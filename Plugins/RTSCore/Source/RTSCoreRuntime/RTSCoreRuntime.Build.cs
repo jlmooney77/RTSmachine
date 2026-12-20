@@ -1,0 +1,11 @@
+using UnrealBuildTool;
+public class RTSCoreRuntime : ModuleRules
+{
+    public RTSCoreRuntime(ReadOnlyTargetRules target) : base(target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new string[] {
+            "Core", "CoreUObject", "Engine"
+        });
+    }
+}
