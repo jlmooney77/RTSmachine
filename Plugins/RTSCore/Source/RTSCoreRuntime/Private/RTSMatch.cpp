@@ -1,4 +1,6 @@
 #include "RTSMatch.h"
+#include "RTSVisuals.h"
+#include "RTSPresentation.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
@@ -138,6 +140,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         for (const auto& Item : Rules->Types)
         {
             if (!Item) { ErrorMessage=TEXT("Null RTS definition"); return; }
+            if (!FMath::IsFinite(Item->VisualScale) || Item->VisualScale<.01 || Item->VisualScale>100)
+            {
+                ErrorMessage=TEXT("VisualScale must be between 0.01 and 100");
+                return;
+            }
             Types.push_back({Item->Key,Item->LifetimeTicks,
                 {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ}});
         }
@@ -151,11 +158,18 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         return;
     }
     Starter=Types.front().key;
+    CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
     Super::PostLogin(NewPlayer);
+    if (auto* PC=Cast<ARTSCommander>(NewPlayer))
+    {
+        const auto& B=Simulation.bounds();
+        PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),
+            FVector(B.upper.x,B.upper.y,B.upper.z),CameraHome);
+    }
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
@@ -191,7 +205,27 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
-    for (const auto& E : Simulation.drain())
+    const auto Events=Simulation.drain();
+    if (!Events.empty() && GetNetMode()!=NM_DedicatedServer)
+    {
+        if (!Presenter)
+        {
+            Presenter=GetWorld()->SpawnActor<ARTSVisuals>();
+            if (Presenter && Rules)
+                for (const auto& Type:Rules->Types) Presenter->Configure(*Type);
+        }
+        if (Presenter)
+        {
+            const auto* PC=GetWorld()->GetFirstPlayerController();
+            const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
+            const int32 LocalId=PS ? PS->GetPlayerId() : -1;
+            rts::presentChanges(Simulation,Events,[this,LocalId](rts::Id Id,const rts::Entity* Entity)
+            {
+                Presenter->Sync(Id,Entity,LocalId);
+            });
+        }
+    }
+    for (const auto& E : Events)
     {
 #if !UE_BUILD_SHIPPING
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
@@ -219,8 +253,26 @@ ARTSMatch* ARTSCommander::Diagnostics()
     return nullptr;
 }
 
+void ARTSCommander::RTSLabels()
+{
+    bShowLabels=!bShowLabels;
+    ClientMessage(bShowLabels ? TEXT("Entity labels on") : TEXT("Entity labels off"));
+}
+
+void ARTSCommander::RTSVisuals()
+{
+    if (auto* Match=Diagnostics())
+    {
+        const auto* View=Match->Presenter.Get();
+        SpatialMessage(FString::Printf(TEXT("Presented %d entities, %d mesh instances"),
+            View ? View->Count() : 0,View ? View->InstanceCount() : 0));
+    }
+}
+
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSLabels | RTSVisuals"));
+    ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
     ClientMessage(TEXT("RTSSpawnAt key X Y Z | RTSPosition id | RTSTeleport id X Y Z | RTSRotate id Pitch Yaw Roll"));
     ClientMessage(TEXT("RTSBounds | RTSNearby X Y Z Radius | RTSNearby2D X Y Radius"));
@@ -294,13 +346,45 @@ void ARTSDebugHUD::DrawHUD()
 {
     Super::DrawHUD();
 #if !UE_BUILD_SHIPPING
+    if (Canvas)
+        if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
+            if (Local->bShowGrid) DrawCameraGrid(*Local);
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Canvas || !Match || !Match->bPanelVisible) return;
+    if (!Canvas || !Match) return;
     const auto& Sim=Match->Simulation;
     const auto* PC=GetOwningPlayerController();
     const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
     const int32 LocalId=PS ? PS->GetPlayerId() : -1;
-    const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/480.f,Canvas->ClipY/405.f));
+    const auto* Local=Cast<ARTSCommander>(PC);
+    if (Local && Local->bShowLabels)
+    {
+        FVector Eye;
+        FRotator Rotation;
+        Local->GetPlayerViewPoint(Eye,Rotation);
+        int32 Drawn=0;
+        for (const auto& Pair:Sim.state())
+        {
+            const auto& E=Pair.second;
+            const auto& P=E.transform.position;
+            const FVector Position(P.x,P.y,P.z);
+            if (((Position-Eye)|Rotation.Vector())<=0) continue;
+            const FVector Pixel=Project(Position);
+            if (Pixel.X<0 || Pixel.X>=Canvas->ClipX || Pixel.Y<0 || Pixel.Y>=Canvas->ClipY) continue;
+            const FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
+                static_cast<unsigned long long>(Pair.first),E.owner,E.key);
+            float Width=0,Height=0;
+            GetTextSize(Text,Width,Height);
+            const double Radius=Match->Presenter ? Match->Presenter->LabelRadius(E.key) : 168.;
+            const FVector Down=Position-Rotation.RotateVector(FVector::UpVector)*Radius;
+            const float X=Pixel.X-Width*.5f,Y=Project(Down).Y+9.f;
+            if (Y+Height>=Canvas->ClipY) continue;
+            DrawRect(FLinearColor(.006f,.013f,.03f,.92f),X-6,Y-3,Width+12,Height+6);
+            DrawText(Text,E.owner==LocalId?FLinearColor(.25f,1.f,.77f):FLinearColor(1.f,.7f,.2f),X,Y);
+            if (++Drawn>=128) break;
+        }
+    }
+    if (!Match->bPanelVisible) return;
+    const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;
     const FLinearColor Ink(.93f,.96f,1.f), Muted(.55f,.69f,.8f), Mint(.18f,.95f,.70f), Gold(1.f,.68f,.19f);
     const auto Accent=Sim.isPaused()?Gold:Mint;

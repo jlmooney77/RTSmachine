@@ -1,6 +1,18 @@
 # Change history
 
-## Unreleased — Phase 2.0 spatial simulation
+## Unreleased — Phase 2.2 visible entities
+
+- Added instanced vehicles and beacons, owner colors, heading chevrons, optional custom meshes and visual scale.
+- Added RTSLabels and RTSVisuals. Default rendering is local to standalone and listen-server hosts.
+- Added portable presentation tests, RTS.Foundation.Visuals and an opt-in screenshot check. See [visible entities](docs/Entities.md).
+
+## Unreleased — Phase 2.1 camera and input
+
+- Added per-player pan, orbit, tilt, zoom, drag, optional edge scrolling and reset.
+- Added a projected development grid, camera readout and five local console commands.
+- Added standalone camera tests and RTS.Foundation.Camera. Rebuild the editor target and follow the [camera guide](docs/Camera.md).
+
+## v0.2.0 — Phase 2.0 spatial simulation
 
 - Added portable 3D transforms, per-match bounds and type restrictions. Existing types default to the origin.
 - Added seven host commands for spawning, inspecting and changing transforms and querying XYZ or XY distances.
