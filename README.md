@@ -1,8 +1,8 @@
 # RTSmachine
 
-RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 1.5 lets you create and remove entities, inspect their ownership and advance the simulation one tick at a time. The host sees a diagnostic overlay on the entry map. Units have no world positions yet.
+RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.0 adds XYZ positions, quaternion rotations, configurable world bounds and radius queries. The host sees a diagnostics panel. World rendering comes later.
 
-[Console and HUD](docs/Diagnostics.md) · [Architecture and configuration](docs/Architecture.md) · [Test checklist](docs/Testing.md) · [Change history](CHANGELOG.md)
+[3D spatial guide](docs/Spatial.md) · [Console and HUD](docs/Diagnostics.md) · [Architecture and configuration](docs/Architecture.md) · [Test checklist](docs/Testing.md) · [Change history](CHANGELOG.md)
 
 ## Build on Windows
 
@@ -32,6 +32,10 @@ RTSResume
 ```
 
 The queued type 2 becomes a new entity on the step. Its marker disappears 40 simulation ticks later, about two seconds at the default rate. The starter remains. Use `RTSStats` and filter the Output Log for `LogRTS` to see all active entities.
+
+## Inspect the starter
+
+Enter `RTSPosition 1` to inspect the starter and `RTSBounds` to see world limits. Try the [vertical separation test](docs/Spatial.md) to compare sphere and XY searches.
 
 ## Before extending the engine
 

@@ -1,6 +1,13 @@
 # Change history
 
-## Unreleased — Phase 1.5 diagnostics
+## Unreleased — Phase 2.0 spatial simulation
+
+- Added portable 3D transforms, per-match bounds and type restrictions. Existing types default to the origin.
+- Added seven host commands for spawning, inspecting and changing transforms and querying XYZ or XY distances.
+- Preserved result codes 0–5 and appended four spatial outcomes. Added standalone tests and RTS.Foundation.Spatial.
+- Rebuild the editor target before opening the project. See the [3D guide](docs/Spatial.md).
+
+## v0.1.5 — Phase 1.5 diagnostics
 
 - Added a host HUD with simulation time, entity ownership markers, queue depth and recent events.
 - Added RTSHelp, RTSHUD, RTSStats, RTSSpawn, RTSPause, RTSStep and RTSResume. RTSRemove retains server-side ownership checks.

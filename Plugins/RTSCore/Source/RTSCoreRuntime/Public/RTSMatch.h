@@ -16,6 +16,16 @@ public:
     int32 Key = 1;
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 LifetimeTicks = 40;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector SpawnPosition = FVector::ZeroVector;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    bool bStationary = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    bool bRestrictZ = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    double MinZ = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    double MaxZ = 0;
 };
 
 UCLASS(BlueprintType)
@@ -25,6 +35,10 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector WorldMin = FVector(-100000,-100000,-100000);
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector WorldMax = FVector(100000,100000,100000);
     UPROPERTY(EditAnywhere, Category="RTS")
     TArray<TObjectPtr<URTSEntityDefinition>> Types;
 };
@@ -50,10 +64,27 @@ public:
     void RTSStep();
     UFUNCTION(Exec)
     void RTSRemove(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSSpawnAt(int32 TypeKey,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSTeleport(int32 EntityNumber,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSRotate(int32 EntityNumber,double Pitch,double Yaw,double Roll);
+    UFUNCTION(Exec)
+    void RTSPosition(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSBounds();
+    UFUNCTION(Exec)
+    void RTSNearby(double X,double Y,double Z,double Radius);
+    UFUNCTION(Exec)
+    void RTSNearby2D(double X,double Y,double Radius);
     UFUNCTION(Server, Reliable)
     void ServerRemove(int32 EntityNumber);
 private:
     class ARTSMatch* Diagnostics();
+    void SubmitSpatial(rts::Command Cmd);
+    void SpatialMessage(const FString& Line);
+    void QueryNearby(rts::Vector3 Center,double Radius,rts::DistanceMode Mode);
 };
 
 UCLASS()

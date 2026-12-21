@@ -6,6 +6,13 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSSpawnAt <key> X Y Z` | Host | Queue a spawn in centimeters. |
+| `RTSPosition <id>` | Host | Print XYZ and orientation. |
+| `RTSTeleport <id> X Y Z` | Host | Queue an absolute position for an owned entity. |
+| `RTSRotate <id> Pitch Yaw Roll` | Host | Queue absolute angles in degrees. |
+| `RTSNearby X Y Z Radius` | Host | List entities inside a sphere including its boundary. |
+| `RTSNearby2D X Y Radius` | Host | List entities within horizontal distance regardless of Z. |
+| `RTSBounds` | Host | Show world limits. |
 | `RTSHelp` | Local player | Show a short command reminder. |
 | `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
 | `RTSStats` | Host | Show a summary and write the type catalog and every active entity to LogRTS. |
@@ -32,5 +39,11 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 3 Invalid | The model rejected a malformed command. |
 | 4 Missing | The ID was absent when the command ran. |
 | 5 Forbidden | The requester did not own the entity. |
+| 6 Teleported | Position updated. |
+| 7 Rotated | Orientation updated. |
+| 8 OutsideBounds | Position exceeded the world box. |
+| 9 Restricted | A stationary flag or altitude constraint prevented the operation. |
+
+See the [3D examples](Spatial.md). A rejected spatial spawn reports ID 0 because no entity was allocated.
 
 An unknown spawn key is rejected before enqueueing. A nonpositive removal ID is ignored. Neither case produces a model event. If an entity expires on the tick when removal runs, expect Expired followed by Missing.

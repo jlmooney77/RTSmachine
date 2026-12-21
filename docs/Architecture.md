@@ -7,7 +7,7 @@
 The RTSmachine game module loads the RTSCore plugin. Its RTSCoreRuntime module contains a portable C++ model and Unreal adapters. One model belongs to each authoritative match on the game thread.
 
 ```text
-Login / host spawn / player removal RPC
+Login / host spatial commands / player removal RPC
                 |
                 v
     ARTSMatch resolves PlayerState
@@ -23,6 +23,7 @@ Login / host spawn / player removal RPC
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSMatch.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) | Match startup, RPC handling, event publication, HUD drawing and Unreal tests |
@@ -47,6 +48,10 @@ Without a Rules asset, the native game mode uses 20 Hz and keys 1 and 2. To test
 4. Restart PIE. Check for Created at tick T and Expired at T+40. Restore the native mode for default-rule tests.
 
 The model takes a snapshot at initialization. Hertz must be 1–120. Types must be nonempty, contain no nulls and use unique positive keys. Lifetimes must be nonnegative. Zero means persistent.
+
+## Spatial state
+
+Each entity owns a transform. The model validates default spawns when loading the catalog, then checks ownership and constraints on queued changes. The controller converts Unreal vectors and degree angles at the adapter boundary. Queries read committed transforms without consuming events. See the [3D guide](Spatial.md) for the full execution contract.
 
 ## Decisions to revisit
 
