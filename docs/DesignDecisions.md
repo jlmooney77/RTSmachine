@@ -1,0 +1,53 @@
+# Design decisions
+
+[Architecture](Architecture.md) · [Roadmap](Roadmap.md) · [Contributing](../CONTRIBUTING.md)
+
+These decisions explain the current implementation and the circumstances that would justify a change. The [architecture guide](Architecture.md) maps the decisions to source files.
+
+## 1. Keep the model portable
+
+The game module depends on one RTSCoreRuntime module. The C++17 model owns gameplay state. Unreal code handles player identity, asset conversion, input, rendering and networking. This lets the standalone suite exercise gameplay without starting the editor. It also means each Unreal adapter needs its own integration tests.
+
+**Revisit when** an editor tool introduces editor-only dependencies or several game modes need a shared runtime service. Keep adapters outside the portable headers.
+
+## 2. Apply gameplay commands on the authoritative tick
+
+The server derives player identity from PlayerState. It ages entities, expires them and processes admitted commands in arrival order. A newly created entity starts at age zero. Removal on an expiry tick can therefore return Missing. Queued work survives a simulation pause.
+
+The default 20 Hz gives a 50 ms interval. The eight-step catch-up cap limits burst work but can leave time debt. The 1,024-command queue limits pending work. Ordered processing alone cannot guarantee replay across machines.
+
+**Revisit when** measuring backlog under load or designing command sequencing, rate limits, acknowledgements and replay.
+
+## 3. Store full 3D transforms and constrain individual types
+
+The model uses double-precision centimeters, Z up and unit quaternions. The adapter translates Unreal rotations and degree inputs. A fixed plane, an altitude band and unrestricted space share the same representation. Visual scale has no effect on spatial queries.
+
+**Revisit when** movement needs terrain height, changing surfaces, obstacle clearance or navigation costs. A flat altitude constraint cannot answer those questions. See [spatial rules](Spatial.md).
+
+## 4. Use stable IDs and publish final state
+
+Every match allocates increasing 64-bit IDs. Controller diagnostics currently target positive signed 32-bit IDs. Events are drained once. During catch-up the presenter collects changed IDs and looks up their final state. An entity that spawns and expires within one frame can leave two log records and no visible mesh.
+
+**Revisit when** implementing persistence, reconnection or snapshot replication. Define match identity and wire ID width before external consumers depend on either.
+
+## 5. Batch meshes and keep picking independent of physics
+
+A transient presenter groups parts by mesh and palette. Stable instance handles allow removal without confusing a surviving entity with a swapped instance. Collision and navigation are disabled. Click tests use transformed part bounds. A curved surface can therefore register a hit at an empty corner of its box.
+
+**Revisit when** geometry demands finer picking or profiling shows linear scans are too costly. Compare identical traces at 1k, 10k and 50k entities before choosing an index or Mass. Record tick latency, pick latency, memory and backlog. Those are proposed test sizes.
+
+## 6. Keep the camera and selection local
+
+Each controller owns its camera, selected IDs and groups. Input stays responsive while the model is paused. The server supplies initial camera bounds and focus. Expiry and removal prune saved IDs. A selection conveys player intent only. Future orders must independently validate control rights.
+
+**Revisit when** remote clients receive entity snapshots. Apply visibility rules before exposing entities to rendering or picking. Verify independent cameras and selection with two clients.
+
+## 7. Snapshot designer settings at match start
+
+Game and entity Data Assets configure the catalog, bounds, spawn positions, lifetime, selection and appearance. Initialization validates the catalog and spatial settings. Designers restart play to apply changes. This keeps a running match insulated from edits to its definitions.
+
+**Revisit when** live editing becomes necessary. Define how existing entities and connected players receive a consistent revision before enabling it.
+
+## Recording a change
+
+Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

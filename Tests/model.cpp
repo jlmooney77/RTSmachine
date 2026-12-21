@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
 #include <cassert>
@@ -160,7 +161,39 @@ static void spatialTests() {
     std::puts("RTS spatial tests passed");
 }
 
+static void selectionTests() {
+    using namespace rts;
+    Selection s;
+    assert(!s.save(10) && !s.recall(10));
+    s.apply({0,1,2},SelectionOp::Replace);
+    s.apply({2,3},SelectionOp::Add);
+    assert((s.ids()==SelectionIds{1,2,3}));
+    assert(s.save(0));
+    s.apply({2,4},SelectionOp::Toggle);
+    assert((s.ids()==SelectionIds{1,3,4}));
+    s.save(9);
+    s.forget(1);
+    s.forget(3);
+    assert(s.recall(0) && s.ids()==SelectionIds{2});
+    assert(s.recall(9,true) && (s.ids()==SelectionIds{2,4}));
+    s.apply({},SelectionOp::Replace);
+    assert(s.ids().empty() && s.save(0) && s.recall(0) && s.ids().empty());
+    const SelectionRect a{10,20,13,24},b{50,100,20,10},c{10,20,11,21};
+    assert(a.drag() && b.drag() && !c.drag());
+    assert(b.contains(20,100) && !b.contains(51,15));
+    const Bounds box{{-1,-1,-1},{1,1,1}};
+    double t=100;
+    assert(!rayBox({2,0,5},{0,0,-1},box,t));
+    assert(!rayBox({0,0,5},{0,0,1},box,t));
+    assert(rayBox({0,0,5},{0,0,-.5},box,t) && t==8);
+    assert(rayBox({0,0,5},{0,0,-1},box,t) && t==4);
+    assert(!rayBox({0,0,5},{0,0,-1},box,t));
+    assert(rayBox({0,0,0},{1,0,0},box,t) && t==0);
+    std::puts("RTS selection tests passed");
+}
+
 int main() {
+    selectionTests();
     presentationTests();
     cameraTests();
     spatialTests();

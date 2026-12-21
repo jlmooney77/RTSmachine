@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSSelection.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
@@ -16,6 +17,8 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Selection")
+    bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
     TObjectPtr<UStaticMesh> VisualMesh;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation", meta=(ClampMin="0.01", ClampMax="100"))
@@ -80,6 +83,18 @@ public:
     UFUNCTION(Exec)
     void RTSHelp();
     UFUNCTION(Exec)
+    void RTSSelection();
+    UFUNCTION(Exec)
+    void RTSSelect(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSClearSelection();
+    UFUNCTION(Exec)
+    void RTSSaveGroup(int32 Slot);
+    UFUNCTION(Exec)
+    void RTSRecallGroup(int32 Slot);
+    UFUNCTION(Exec)
+    void RTSFocusSelection();
+    UFUNCTION(Exec)
     void RTSLabels();
     UFUNCTION(Exec)
     void RTSVisuals();
@@ -116,6 +131,14 @@ public:
 private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
+    friend class ARTSMatch;
+    rts::Selection Picked;
+    FVector2D PickStart{},PickEnd{};
+    bool bPicking=false;
+    void SelectionInput(bool Inside,const FVector2D& Cursor);
+    void CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType);
+    bool CanSelect(const rts::Entity& E) const;
+    void ScheduleSelectionCheck();
     rts::CameraRig Rig;
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
@@ -136,6 +159,7 @@ class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 private:
+    void DrawSelection(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
 
@@ -160,6 +184,7 @@ private:
     FString Summary() const;
     TArray<FString> Recent;
     bool bPanelVisible = true;
+    TSet<int32> Unselectable;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
     int32 Starter = 1;

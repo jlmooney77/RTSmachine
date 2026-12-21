@@ -1,8 +1,25 @@
 # RTSmachine
 
-RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.2 displays live 3D entities in standalone and on the listen-server host. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
+RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.3 adds single selection, drag boxes, type filtering and ten control groups for standalone players and listen-server hosts. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
 
-[Visible entities](docs/Entities.md) · [Camera controls](docs/Camera.md) · [3D spatial guide](docs/Spatial.md) · [Console and HUD](docs/Diagnostics.md) · [Architecture and configuration](docs/Architecture.md) · [Test checklist](docs/Testing.md) · [Change history](CHANGELOG.md)
+## Development status
+
+| Milestone | Status | What you can try |
+| --- | --- | --- |
+| 1.0–1.5 Foundation and diagnostics | Implemented through `v0.1.5` | [Pause and step the simulation](docs/Diagnostics.md) |
+| 2.0 Spatial simulation | Tagged `v0.2.0` | [Compare sphere and horizontal queries](docs/Spatial.md) |
+| 2.1–2.2 Camera and presentation | Implemented, unreleased | [Move the camera](docs/Camera.md) and [inspect entities](docs/Entities.md) |
+| 2.3 Entity selection | Implemented, acceptance pending | [Select units and store groups](docs/Selection.md) |
+| 2.4 Movement and navigation | Next | Issue orders to selected units |
+| 2.5–2.6 Multiplayer | Planned | Synchronize views and verify independent control |
+
+See the [full roadmap](docs/Roadmap.md) for dependencies and later phases or the [changelog](CHANGELOG.md) for release history.
+
+## Find your way around
+
+- **Play** — [Keyboard, mouse and console reference](docs/Controls.md)
+- **Develop** — [Architecture diagram](docs/Architecture.md) · [Design decisions](docs/DesignDecisions.md)
+- **Verify a change** — [Contributing](CONTRIBUTING.md) · [Regression checklist](docs/Testing.md)
 
 ## Build on Windows
 
@@ -26,20 +43,19 @@ Choose one player in Standalone mode and press Play. The default game mode queue
 
 ```text
 RTSPause
-RTSSpawn 2
+RTSSpawnAt 2 240 420 0
 RTSStep
-RTSResume
 ```
 
-The queued type 2 becomes a new entity on the step. Its marker disappears 40 simulation ticks later, about two seconds at the default rate. The starter remains. Use `RTSStats` and filter the Output Log for `LogRTS` to see all active entities.
-
-## See the starter and beacon together
-
-In a fresh session enter `RTSPause`, `RTSSpawnAt 2 240 420 0`, then `RTSStep`. Look for a beacon beside the starter. Use `RTSVisuals` to check the instance count. Resume with `RTSResume`. See [visible entities](docs/Entities.md) to configure custom meshes.
+A beacon should appear beside the starter. Use `RTSVisuals` to inspect mesh counts and `RTSStats` to list IDs under `LogRTS`. Try selecting both while paused. Enter `RTSResume` to continue. The beacon expires after 40 simulation ticks, about two seconds at the default rate. The starter remains.
 
 ## Move the camera
 
 Click the game viewport and close the console. Use WASD to pan, Q/E to orbit and the mouse wheel to zoom. Home resets the view. Try `RTSFocus 500 300 100` and `RTSCamera` in the console. The grid moves independently of simulation time. See [camera and input](docs/Camera.md) for the full controls.
+
+## Select units
+
+Click the vehicle to see a gold ring. Drag around multiple units or Shift-click to toggle one. Store a group with Ctrl+1 and recall it with 1. F centers the camera and C clears the selection. See the [three-entity walkthrough](docs/Selection.md).
 
 ## Inspect the starter
 
@@ -47,4 +63,4 @@ Enter `RTSPosition 1` to inspect the starter and `RTSBounds` to see world limits
 
 ## Before extending the engine
 
-Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds entity selection. Current remote clients have no replicated entity view.
+Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds movement commands. Current remote clients have no replicated entity view.

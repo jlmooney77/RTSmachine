@@ -1,0 +1,114 @@
+# Controls and console quick reference
+
+[Project home](../README.md) · [Camera](Camera.md) · [Selection](Selection.md) · [Event codes](Diagnostics.md)
+
+Click the game viewport to give it focus. Use the tilde key to open the console. Close it before navigating or selecting. Camera and selection still work while the simulation is paused.
+
+## Camera
+
+| Input | Action |
+| --- | --- |
+| W / S or up / down | Pan forward or backward relative to the current yaw |
+| A / D or left / right | Strafe left or right |
+| Shift plus pan | Increase keyboard or edge speed by 2.4 times |
+| Middle mouse drag | Pull the grid with the cursor |
+| Wheel forward / back | Zoom in / out around the focus |
+| Q / E | Orbit left / right at 90 degrees per second |
+| Page Up / Page Down | Tilt toward the horizon / toward overhead |
+| Home | Reset focus, range, pitch and yaw |
+| Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
+
+## Selection
+
+| Input | Effect |
+| --- | --- |
+| Left-click | Select one eligible entity. Empty space clears the selection. |
+| Shift-click | Toggle one entity. An empty click leaves the set intact. |
+| Left-drag in any direction | Select eligible entities whose projected origins lie inside the rectangle. |
+| Shift-drag | Add the rectangle's hits. |
+| Ctrl-click | Select the clicked type across the current viewport. |
+| Ctrl+Shift-click | Add that type to the existing selection. |
+| Ctrl+0 through Ctrl+9 | Replace the numbered group with the current selection. Save an empty set to clear a group. |
+| 0 through 9 | Replace the selection with that group. An empty group clears it. |
+| Shift+number | Add a group without duplicates. |
+| F | Focus the camera at the mean XYZ of selected entities. Zoom and orbit angles are preserved. |
+| C | Clear selection and cancel any pending drag. |
+
+Use the top number row. Hold modifiers through mouse release. A drag starts at five pixels. Right-click orders are planned for Phase 2.4.
+
+## Console
+
+Enter one command at a time. Replace placeholders with numbers and omit angle brackets. Coordinates and radii use centimeters. Angles use degrees. A type key chooses a definition, an ID addresses a live entity and a slot identifies a control group.
+
+**Host** means standalone or listen-server host. **Local** affects your own view. Removal requests are checked by the server. Use a development build for the diagnostic controls.
+
+### Time and diagnostics
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSHelp` | Local player | Show a short command reminder. |
+| `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
+| `RTSStats` | Host | Show a summary and write the type catalog and every active entity to LogRTS. |
+| `RTSPause` | Host | Freeze the simulation clock. The game console remains usable. |
+| `RTSStep` | Host | Run exactly one tick while paused, then remain paused. |
+| `RTSResume` | Host | Continue ticking without accumulating the time spent paused. |
+
+### Camera and overlays
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSCamera` | Local | Print the view under LogRTSCamera. |
+| `RTSFocus X Y Z` | Local | Move focus within the world box. |
+| `RTSResetCamera` | Local | Restore initial pose. |
+| `RTSEdgeScroll` | Local | Toggle 16-pixel edge panning. |
+| `RTSGrid` | Local | Toggle the development grid and camera readout. |
+| `RTSLabels` | Host view | Toggle projected ID, owner and type labels. |
+| `RTSVisuals` | Host | Print entity and mesh instance counts under LogRTS. |
+
+### Entities and position
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSSpawn <key>` | Host | Queue a new entity owned by the host. Use a configured type key. |
+| `RTSSpawnAt <key> X Y Z` | Host | Queue a spawn in centimeters. |
+| `RTSPosition <id>` | Host | Print XYZ and orientation. |
+| `RTSTeleport <id> X Y Z` | Host | Queue an absolute position for an owned entity. |
+| `RTSRotate <id> Pitch Yaw Roll` | Host | Queue absolute angles in degrees. |
+| `RTSRemove <id>` | Owning player | Ask the server to remove an entity. Ownership is checked when the command executes. |
+
+### Queries and bounds
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSNearby X Y Z Radius` | Host | List entities inside a sphere including its boundary. |
+| `RTSNearby2D X Y Radius` | Host | List entities within horizontal distance regardless of Z. |
+| `RTSBounds` | Host | Show world limits. |
+
+### Selection and groups
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSSelect <id>` | Host | Replace selection with one eligible owned ID. |
+| `RTSSelection` | Host | Print selected IDs in LogRTS. |
+| `RTSClearSelection` | Host | Clear the current set. |
+| `RTSSaveGroup <slot>` | Host | Save the current set in slot 0–9. |
+| `RTSRecallGroup <slot>` | Host | Replace selection with a saved group. |
+| `RTSFocusSelection` | Host | Move camera focus to the selection centroid. |
+
+## Example in a fresh standalone session
+
+Wait for the starter, then enter each line separately.
+
+```text
+RTSPause
+RTSSpawnAt 1 420 550 0
+RTSStep
+RTSSelect 2
+RTSSaveGroup 1
+RTSClearSelection
+RTSRecallGroup 1
+RTSFocusSelection
+RTSResume
+```
+
+Expect entity 2 to have a gold ring and the camera to center on it. If IDs differ, use `RTSStats` to find the new ID.

@@ -1,12 +1,20 @@
 # Change history
 
-## Unreleased — Phase 2.2 visible entities
+## Unreleased
+
+### Phase 2.3 entity selection
+
+- Added click and box selection, Shift modifiers, same-type selection, ten groups and camera centering.
+- Added per-type selection eligibility, ownership filtering and cleanup on removal or expiry.
+- Added gold rings, a selection count, six console commands and regression tests. See [selection](docs/Selection.md).
+
+### Phase 2.2 visible entities
 
 - Added instanced vehicles and beacons, owner colors, heading chevrons, optional custom meshes and visual scale.
 - Added RTSLabels and RTSVisuals. Default rendering is local to standalone and listen-server hosts.
 - Added portable presentation tests, RTS.Foundation.Visuals and an opt-in screenshot check. See [visible entities](docs/Entities.md).
 
-## Unreleased — Phase 2.1 camera and input
+### Phase 2.1 camera and input
 
 - Added per-player pan, orbit, tilt, zoom, drag, optional edge scrolling and reset.
 - Added a projected development grid, camera readout and five local console commands.

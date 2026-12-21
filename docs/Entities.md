@@ -44,4 +44,4 @@ Restart the session after changing the catalog. With no mesh, key 2 uses the bea
 
 ## Scope
 
-This is an authoritative-world preview for standalone and listen-server hosts. Remote clients have no entity snapshot feed yet. Dedicated servers skip the presenter. No selection, collision, navigation, team diplomacy, fog of war or automatic overlap resolution is implemented.
+This is an authoritative-world preview for standalone and listen-server hosts. Remote clients have no entity snapshot feed yet. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. No collision, navigation, team diplomacy, fog of war or automatic overlap resolution is implemented.

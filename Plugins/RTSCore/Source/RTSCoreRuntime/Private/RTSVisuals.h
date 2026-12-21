@@ -17,6 +17,7 @@ public:
     ARTSVisuals();
     void Configure(const URTSEntityDefinition& Type);
     void Sync(rts::Id Id, const rts::Entity* Entity, int32 LocalPlayer);
+    bool HitParts(rts::Id Id,const FVector& Origin,const FVector& Direction,double& Closest) const;
     int32 Count() const { return Entries.Num(); }
     int32 InstanceCount() const;
     double LabelRadius(int32 Key) const;

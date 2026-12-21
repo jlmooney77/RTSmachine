@@ -6,6 +6,12 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSSelect <id>` | Host | Replace selection with one eligible owned ID. |
+| `RTSSelection` | Host | Print selected IDs in LogRTS. |
+| `RTSClearSelection` | Host | Clear the current set. |
+| `RTSSaveGroup <slot>` | Host | Save the current set in slot 0–9. |
+| `RTSRecallGroup <slot>` | Host | Replace selection with a saved group. |
+| `RTSFocusSelection` | Host | Move camera focus to the selection centroid. |
 | `RTSLabels` | Host view | Toggle projected ID, owner and type labels. |
 | `RTSVisuals` | Host | Print entity and mesh instance counts under LogRTS. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |

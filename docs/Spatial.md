@@ -26,7 +26,9 @@ RTSBounds
 RTSResume
 ```
 
-Expect XYZ (1, 2, -9) cm and pitch 10°, yaw 90°, roll 15°. The host HUD still uses fixed slots. Read absolute transforms in the log. This phase introduces no world actors, camera, terrain or replicated transforms.
+Expect XYZ (1, 2, -9) cm and pitch 10°, yaw 90°, roll 15°. Read absolute transforms in LogRTS. The [world meshes](Entities.md) are much larger than the few centimeters separating these two origins, so they may look like one vehicle. The queries use positions regardless of visual overlap.
+
+To inspect them separately, enter `RTSTeleport 2 500 300 100` after resuming. Wait one tick, then use `RTSFocus 500 300 100` and orbit with Q/E. [Camera focus](Camera.md) changes the view only. The [selection guide](Selection.md) explains how clicks choose among overlapping mesh bounds. Terrain and remote transform replication remain planned.
 
 ## Coordinates and orientation
 

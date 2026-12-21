@@ -1,4 +1,4 @@
-# Phase 2.2 regression checklist
+# Phase 2.3 regression checklist
 
 [Project home](../README.md) · [Diagnostics](Diagnostics.md)
 
@@ -6,9 +6,9 @@ Record the commit, engine version, platform and results when using this checklis
 
 ## Automated checks
 
-- [ ] Run `bash check.sh` from the repository root. Expect `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
+- [ ] Run `bash check.sh` from the repository root. Expect `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests RTS.Foundation`. Look for **Success** on `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm five tests ran. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests RTS.Foundation`. Look for **Success** on `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm six tests ran. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Standalone smoke test
 
@@ -25,6 +25,19 @@ Start a fresh single-player session with the native game mode. Use the in-game c
 | [ ] | RTSResume | Temporary entity expires at T+41. Active returns to 1. |
 | [ ] | RTSRemove followed by the starter ID, twice on separate lines | Removed followed by Missing. Active 0. |
 | [ ] | RTSHUD twice | Panel hides and returns. |
+
+## Selection acceptance
+
+- [ ] Follow the [selection walkthrough](Selection.md). Verify click, empty-space clear, Shift toggle, reverse drag, additive drag and Ctrl-click type filtering.
+- [ ] Save a group containing a vehicle and a beacon. Resume, wait for expiry and recall. Verify only the vehicle returns. Remove it and check the recalled set is empty.
+- [ ] Turn off Selectable on one type and restart. Check that clicking, dragging and RTSSelect skip it. Verify a listen-server host cannot select a remote owner's entity.
+- [ ] Check Home, F, C and group keys while paused. Verify opening the console mid-drag cancels the gesture. Check camera movement and zoom after release.
+
+For the optional rendered smoke check, launch the default editor game with a rendering device, a 1600 by 900 viewport and the arguments below. The test invokes the viewport picking path with synthetic screen coordinates. It does not exercise hardware input.
+
+    -game -RTSSelectionSmoke -RTSVisualSmoke -ExecCmds="RTSPause,RTSStep,RTSSpawnAt 1 420 550 0,RTSSpawnAt 2 -430 580 0,RTSStep,RTSRotate 2 0 40 0,RTSStep"
+
+Check for "RTS selection viewport checks passed" in the log and two selected vehicles in the screenshot.
 
 ## Presentation acceptance
 
@@ -69,5 +82,5 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than five tests appear | Rebuild the editor target with Phase 2.2 sources and reopen the project. |
+| Fewer than six tests appear | Rebuild the editor target with Phase 2.3 sources and reopen the project. |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

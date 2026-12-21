@@ -145,6 +145,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
                 ErrorMessage=TEXT("VisualScale must be between 0.01 and 100");
                 return;
             }
+            if (!Item->bSelectable) Unselectable.Add(Item->Key);
             Types.push_back({Item->Key,Item->LifetimeTicks,
                 {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ}});
         }
@@ -227,6 +228,12 @@ void ARTSMatch::PublishEvents()
     }
     for (const auto& E : Events)
     {
+        if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
+        {
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+                if (auto* Commander=Cast<ARTSCommander>(It->Get()))
+                    if (Commander->IsLocalController()) Commander->Picked.forget(E.id);
+        }
 #if !UE_BUILD_SHIPPING
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
@@ -271,6 +278,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
@@ -356,6 +364,7 @@ void ARTSDebugHUD::DrawHUD()
     const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
     const int32 LocalId=PS ? PS->GetPlayerId() : -1;
     const auto* Local=Cast<ARTSCommander>(PC);
+    if (Local) DrawSelection(*Local,*Match);
     if (Local && Local->bShowLabels)
     {
         FVector Eye;
