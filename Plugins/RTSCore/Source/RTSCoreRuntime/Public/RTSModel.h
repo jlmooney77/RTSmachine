@@ -21,8 +21,21 @@ class Model {
     Id next=1, tick=0;
     double debt=0;
     int hz=20;
-    bool ready=false;
+    bool ready=false, paused=false;
 
+    void runTick() {
+        ++tick;
+        for (auto it=entities.begin();it!=entities.end();) {
+            auto& e=it->second;
+            ++e.age;
+            if (e.lifetime && e.age>=static_cast<Id>(e.lifetime)) {
+                events.push_back({tick,Result::Expired,it->first,e.owner});
+                it=entities.erase(it);
+            } else ++it;
+        }
+        for (auto c:pending) apply(c);
+        pending.clear();
+    }
     void apply(Command c) {
         auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer}); };
         if (c.issuer<0) return report(Result::Invalid,c.target);
@@ -55,22 +68,22 @@ public:
         pending.push_back(c);
         return true;
     }
+    int rate() const { return hz; }
+    bool isPaused() const { return paused; }
+    void setPaused(bool value) { paused=value; }
+    auto queued() const { return pending.size(); }
+    const auto& definitions() const { return catalog; }
+    bool step() {
+        if (!ready || !paused) return false;
+        runTick();
+        return true;
+    }
     void advance(double seconds) {
-        if (!ready || !(seconds>0)) return;
+        if (paused || !ready || !(seconds>0)) return;
         debt+=seconds*hz;
         for (int i=0;i<8 && debt>=1;++i) {
             debt-=1;
-            ++tick;
-            for (auto it=entities.begin();it!=entities.end();) {
-                auto& e=it->second;
-                ++e.age;
-                if (e.lifetime && e.age>=static_cast<Id>(e.lifetime)) {
-                    events.push_back({tick,Result::Expired,it->first,e.owner});
-                    it=entities.erase(it);
-                } else ++it;
-            }
-            for (auto c:pending) apply(c);
-            pending.clear();
+            runTick();
         }
     }
     auto drain() { return std::exchange(events,std::vector<Event>{}); }

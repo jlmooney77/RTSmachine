@@ -3,6 +3,7 @@
 #include "Engine/DataAsset.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/HUD.h"
 #include "RTSModel.h"
 #include "RTSMatch.generated.h"
 
@@ -34,9 +35,33 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
     GENERATED_BODY()
 public:
     UFUNCTION(Exec)
+    void RTSHelp();
+    UFUNCTION(Exec)
+    void RTSHUD();
+    UFUNCTION(Exec)
+    void RTSStats();
+    UFUNCTION(Exec)
+    void RTSSpawn(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSPause();
+    UFUNCTION(Exec)
+    void RTSResume();
+    UFUNCTION(Exec)
+    void RTSStep();
+    UFUNCTION(Exec)
     void RTSRemove(int32 EntityNumber);
     UFUNCTION(Server, Reliable)
     void ServerRemove(int32 EntityNumber);
+private:
+    class ARTSMatch* Diagnostics();
+};
+
+UCLASS()
+class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
 };
 
 UCLASS()
@@ -52,6 +77,12 @@ public:
 private:
     UPROPERTY(EditDefaultsOnly, Category="RTS")
     TObjectPtr<URTSmachineDefinition> Rules;
+    friend class ARTSCommander;
+    friend class ARTSDebugHUD;
+    void PublishEvents();
+    FString Summary() const;
+    TArray<FString> Recent;
+    bool bPanelVisible = true;
     rts::Model Simulation;
     int32 Starter = 1;
 };

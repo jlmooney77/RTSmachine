@@ -1,0 +1,36 @@
+# Console and HUD
+
+[Project home](../README.md) · [Testing](Testing.md)
+
+Start Play in Editor (PIE) and focus the game window. Use the in-game console for player commands. The host is the local player in standalone mode or on a listen server. The diagnostics controls require a non-shipping build.
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSHelp` | Local player | Show a short command reminder. |
+| `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
+| `RTSStats` | Host | Show a summary and write the type catalog and every active entity to LogRTS. |
+| `RTSSpawn <key>` | Host | Queue a new entity owned by the host. Use a configured type key. |
+| `RTSRemove <id>` | Owning player | Ask the server to remove an entity. Ownership is checked when the command executes. |
+| `RTSPause` | Host | Freeze the simulation clock. The game console remains usable. |
+| `RTSStep` | Host | Run exactly one tick while paused, then remain paused. |
+| `RTSResume` | Host | Continue ticking without accumulating the time spent paused. |
+
+**Type keys and IDs differ.** With default rules, `RTSSpawn 1` creates a persistent entity. If its new ID is 5, use `RTSRemove 5` to remove it. Type 2 expires after 40 ticks. Custom rules can redefine both keys.
+
+## Read the panel
+
+- **Tick, seconds and Hz** show completed steps, simulated elapsed time and configured frequency. Hz is the target rate, not a performance measurement.
+- **Active and Queued** count live entities and pending commands. A paused spawn changes Queued first.
+- **Entity rows** show the first eight IDs in ascending order. A row such as `#5 P256 K1 17` means entity 5, owner 256, type 1 and age 17 ticks. Mint squares mark local ownership and amber squares mark other owners. The squares occupy fixed screen slots.
+- **Recent events** show six records, newest first. A rejected request identifies the requester. Expiry identifies the owner. The development log prints a readable line and a numeric line for the same event.
+
+| Result | Meaning |
+| --- | --- |
+| 0 Created | The model assigned a new ID. |
+| 1 Removed | The owner's request succeeded. |
+| 2 Expired | The configured lifetime elapsed. |
+| 3 Invalid | The model rejected a malformed command. |
+| 4 Missing | The ID was absent when the command ran. |
+| 5 Forbidden | The requester did not own the entity. |
+
+An unknown spawn key is rejected before enqueueing. A nonpositive removal ID is ignored. Neither case produces a model event. If an entity expires on the tick when removal runs, expect Expired followed by Missing.

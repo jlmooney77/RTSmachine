@@ -33,5 +33,22 @@ int main() {
     assert(m.time()==19);
     for(int i=0;i<1024;++i) assert(m.submit(spawn));
     assert(!m.submit(spawn));
+    Model clockTest;
+    assert(clockTest.configure(20,{{1,2}}));
+    assert(!clockTest.step());
+    clockTest.advance(.025);
+    clockTest.setPaused(true);
+    assert(clockTest.submit(spawn));
+    clockTest.advance(60);
+    assert(clockTest.time()==0 && clockTest.queued()==1);
+    assert(clockTest.step() && clockTest.time()==1 && clockTest.queued()==0);
+    assert(clockTest.state().at(1).age==0);
+    clockTest.advance(10);
+    assert(clockTest.step() && clockTest.state().at(1).age==1);
+    clockTest.setPaused(false);
+    clockTest.advance(.025);
+    assert(clockTest.time()==3 && clockTest.state().empty());
+    assert(clockTest.drain().at(1).result==Result::Expired);
+    std::puts("RTS diagnostics tests passed");
     std::puts("RTS lifecycle tests passed");
 }
