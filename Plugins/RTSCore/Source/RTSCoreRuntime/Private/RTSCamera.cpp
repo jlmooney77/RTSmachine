@@ -1,0 +1,208 @@
+#include "RTSMatch.h"
+#include "Engine/Canvas.h"
+#include "Engine/Console.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "InputCoreTypes.h"
+#include "Misc/AutomationTest.h"
+#include "UnrealClient.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogRTSCamera,Log,All);
+
+ARTSCommander::ARTSCommander()
+{
+    PlayerCameraManagerClass=ARTSCameraManager::StaticClass();
+    bShowMouseCursor=true;
+}
+
+void ARTSCommander::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!IsLocalController()) return;
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(false);
+    Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    SetInputMode(Mode);
+}
+
+void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start)
+{
+    const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
+    if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
+        HomePoint=Rig.focus;
+}
+
+void ARTSCameraManager::UpdateViewTargetInternal(FTViewTarget& OutVT,float DeltaTime)
+{
+    const auto* PC=Cast<ARTSCommander>(GetOwningPlayerController());
+    if (!PC || !PC->IsLocalController())
+    {
+        Super::UpdateViewTargetInternal(OutVT,DeltaTime);
+        return;
+    }
+    const auto& View=PC->Rig;
+    const auto Eye=View.eye();
+    OutVT.POV.Location=FVector(Eye.x,Eye.y,Eye.z);
+    OutVT.POV.Rotation=FRotator(View.pitch,View.yaw,0);
+    OutVT.POV.FOV=75.f;
+}
+
+void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
+{
+    Super::PostProcessInput(DeltaTime,bGamePaused);
+    const auto* Local=GetLocalPlayer();
+    const auto* Client=Local ? Local->ViewportClient.Get() : nullptr;
+    if (!Client || !Client->Viewport || bGamePaused || !Client->Viewport->HasFocus() ||
+        !Client->Viewport->IsForegroundWindow() ||
+        (Client->ViewportConsole && Client->ViewportConsole->ConsoleActive()))
+    {
+        bDraggingView=false;
+        return;
+    }
+    if (WasInputKeyJustPressed(EKeys::Home))
+    {
+        RTSResetCamera();
+        return;
+    }
+    rts::CameraInput Input;
+    Input.forward=(IsInputKeyDown(EKeys::W)||IsInputKeyDown(EKeys::Up))-
+                  (IsInputKeyDown(EKeys::S)||IsInputKeyDown(EKeys::Down));
+    Input.right=(IsInputKeyDown(EKeys::D)||IsInputKeyDown(EKeys::Right))-
+                (IsInputKeyDown(EKeys::A)||IsInputKeyDown(EKeys::Left));
+    Input.turn=IsInputKeyDown(EKeys::E)-IsInputKeyDown(EKeys::Q);
+    Input.tilt=IsInputKeyDown(EKeys::PageUp)-IsInputKeyDown(EKeys::PageDown);
+    Input.fast=IsInputKeyDown(EKeys::LeftShift)||IsInputKeyDown(EKeys::RightShift);
+    Input.wheel=GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+    if (Input.wheel==0)
+        Input.wheel=WasInputKeyJustPressed(EKeys::MouseScrollUp)-WasInputKeyJustPressed(EKeys::MouseScrollDown);
+    int32 Width=0,Height=0;
+    GetViewportSize(Width,Height);
+    FVector2D Cursor;
+    const bool Inside=GetMousePosition(Cursor.X,Cursor.Y) && Cursor.X>=0 && Cursor.Y>=0 &&
+        Cursor.X<Width && Cursor.Y<Height;
+    if (Inside && IsInputKeyDown(EKeys::MiddleMouseButton))
+    {
+        if (bDraggingView)
+        {
+            Input.dragX=(Cursor.X-LastCursor.X)/Width;
+            Input.dragY=(Cursor.Y-LastCursor.Y)/Height;
+        }
+        LastCursor=Cursor;
+        bDraggingView=true;
+    }
+    else
+    {
+        bDraggingView=false;
+        if (Inside && bEdgeScroll)
+        {
+            if (!Input.right) Input.right=rts::CameraRig::edge(Cursor.X,Width);
+            if (!Input.forward) Input.forward=-rts::CameraRig::edge(Cursor.Y,Height);
+        }
+    }
+    Rig.update(Input,DeltaTime);
+}
+
+void ARTSCommander::RTSCamera()
+{
+    const auto& F=Rig.focus;
+    const auto Eye=Rig.eye();
+    const FString Line=FString::Printf(TEXT("Focus %.1f %.1f %.1f | Eye %.1f %.1f %.1f | Yaw %.1f Pitch %.1f Range %.1f | Edge %s Grid %s"),
+        F.x,F.y,F.z,Eye.x,Eye.y,Eye.z,Rig.yaw,Rig.pitch,Rig.distance,
+        bEdgeScroll?TEXT("on"):TEXT("off"),bShowGrid?TEXT("on"):TEXT("off"));
+    ClientMessage(Line);
+    UE_LOG(LogRTSCamera,Display,TEXT("%s"),*Line);
+}
+
+void ARTSCommander::RTSFocus(double X,double Y,double Z)
+{
+    if (!Rig.goTo({X,Y,Z}))
+    {
+        ClientMessage(TEXT("Focus outside world bounds."));
+        UE_LOG(LogRTSCamera,Display,TEXT("Focus outside world bounds."));
+        return;
+    }
+    RTSCamera();
+}
+
+void ARTSCommander::RTSResetCamera()
+{
+    Rig.reset(HomePoint);
+    bDraggingView=false;
+    RTSCamera();
+}
+
+void ARTSCommander::RTSEdgeScroll()
+{
+    bEdgeScroll=!bEdgeScroll;
+    RTSCamera();
+}
+
+void ARTSCommander::RTSGrid()
+{
+    bShowGrid=!bShowGrid;
+    RTSCamera();
+}
+
+void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
+{
+    const auto& View=PC.Rig;
+    const auto& F=View.focus;
+    const auto& B=View.limits();
+    FVector Eye;
+    FRotator Rot;
+    PC.GetPlayerViewPoint(Eye,Rot);
+    const FVector Forward=Rot.Vector();
+    const double Step=View.distance<1000 ? 100 : (View.distance<5000 ? 500 : 1000);
+    const double Span=Step*32;
+    const double MinX=FMath::Max(B.lower.x,F.x-Span), MaxX=FMath::Min(B.upper.x,F.x+Span);
+    const double MinY=FMath::Max(B.lower.y,F.y-Span), MaxY=FMath::Min(B.upper.y,F.y+Span);
+    const FLinearColor Minor(.11f,.21f,.30f,.52f),Major(.16f,.37f,.47f,.78f);
+    auto Segment=[&](FVector A,FVector End,double Index,FLinearColor Axis)
+    {
+        const double DA=(A-Eye)|Forward, DB=(End-Eye)|Forward;
+        const double NearDepth=View.distance*.10;
+        if (DA<=NearDepth && DB<=NearDepth) return;
+        if (DA<NearDepth) A+=(End-A)*((NearDepth-DA)/(DB-DA));
+        else if (DB<NearDepth) End+=(A-End)*((NearDepth-DB)/(DA-DB));
+        const FVector P=Project(A), Q=Project(End);
+        DrawLine(P.X,P.Y,Q.X,Q.Y,Index==0?Axis:(std::fmod(Index,5.0)!=0?Minor:Major),Index==0?2.f:1.f);
+    };
+    const double X0=std::floor(F.x/Step), Y0=std::floor(F.y/Step);
+    for (int32 I=-32;I<=32;++I)
+    {
+        const double X=(X0+I)*Step, Y=(Y0+I)*Step;
+        if (X>=MinX && X<=MaxX)
+            Segment({X,MinY,F.z},{X,MaxY,F.z},X0+I,FLinearColor(.1f,.84f,.62f));
+        if (Y>=MinY && Y<=MaxY)
+            Segment({MinX,Y,F.z},{MaxX,Y,F.z},Y0+I,FLinearColor(1.f,.36f,.16f));
+    }
+    const float CX=Canvas->ClipX*.5f,CY=Canvas->ClipY*.5f;
+    DrawLine(CX-6,CY,CX+6,CY,FLinearColor::White,1.5f);
+    DrawLine(CX,CY-6,CX,CY+6,FLinearColor::White,1.5f);
+    const FString Caption=FString::Printf(TEXT("XYZ %.0f  %.0f  %.0f cm    |    Grid %.0f cm    |    Yaw %.0f    Pitch %.0f    Range %.0f"),
+        F.x,F.y,F.z,Step,View.yaw,View.pitch,View.distance);
+    DrawRect(FLinearColor(.01f,.02f,.04f,.88f),12,Canvas->ClipY-40,530,30);
+    DrawText(Caption,FLinearColor::White,22,Canvas->ClipY-33);
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSCameraTest,"RTS.Foundation.Camera",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSCameraTest::RunTest(const FString& Parameters)
+{
+    rts::CameraRig Rig;
+    Rig.goTo({10,20,300});
+    rts::CameraInput Input;
+    Input.turn=1;
+    for (int32 I=0;I<10;++I) Rig.update(Input,.1);
+    const auto Eye=Rig.eye();
+    const FVector Aim=FVector(Eye.x,Eye.y,Eye.z)+FRotator(Rig.pitch,Rig.yaw,0).Vector()*Rig.distance;
+    TestTrue(TEXT("Unreal eye aims at the focus"),Aim.Equals(FVector(10,20,300),.001));
+    Input={};
+    Input.forward=1;
+    Rig.update(Input,.1);
+    TestTrue(TEXT("Forward after yaw"),Rig.focus.y>20 && FMath::IsNearlyEqual(Rig.focus.x,10.0));
+    TestFalse(TEXT("Invalid focus"),Rig.goTo({0,0,100001}));
+    return !HasAnyErrors();
+}
+#endif

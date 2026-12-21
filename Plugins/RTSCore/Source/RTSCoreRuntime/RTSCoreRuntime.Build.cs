@@ -5,7 +5,7 @@ public class RTSCoreRuntime : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] {
-            "Core", "CoreUObject", "Engine"
+            "Core", "CoreUObject", "Engine", "InputCore"
         });
     }
 }

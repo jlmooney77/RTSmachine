@@ -1,0 +1,200 @@
+#include "RTSVisuals.h"
+#include "RTSMatch.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/AutomationTest.h"
+#include "Engine/World.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "TimerManager.h"
+#include "UnrealClient.h"
+#endif
+
+namespace
+{
+enum EInk { Hull, Trim, LocalTeam, OtherTeam, Lamp };
+const FLinearColor Colors[]={
+    {.035f,.075f,.14f}, {.11f,.23f,.38f}, {.018f,.85f,.58f},
+    {1.f,.38f,.035f}, {.84f,.96f,1.f}
+};
+}
+
+ARTSVisuals::ARTSVisuals()
+{
+    PrimaryActorTick.bCanEverTick=false;
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("PresentationRoot")));
+}
+
+void ARTSVisuals::Configure(const URTSEntityDefinition& Type)
+{
+    Styles.Add(Type.Key,FStyle{Type.VisualMesh.Get(),Type.VisualScale});
+}
+
+UInstancedStaticMeshComponent* ARTSVisuals::BatchFor(UStaticMesh* Mesh,int32 Palette)
+{
+    if (!Mesh) return nullptr;
+    const TPair<UStaticMesh*,int32> Key(Mesh,Palette);
+    if (auto** Existing=Lookup.Find(Key)) return *Existing;
+    auto* Batch=NewObject<UInstancedStaticMeshComponent>(this);
+    Batches.Add(Batch);
+    Batch->SetupAttachment(GetRootComponent());
+    Batch->SetMobility(EComponentMobility::Movable);
+    Batch->SetStaticMesh(Mesh);
+    Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Batch->SetGenerateOverlapEvents(false);
+    Batch->SetCanEverAffectNavigation(false);
+    Batch->SetCastShadow(false);
+    Batch->SetRemoveSwap();
+    if (Palette>=0 && Tint)
+    {
+        auto* Material=UMaterialInstanceDynamic::Create(Tint,Batch);
+        Material->SetVectorParameterValue(TEXT("Color"),Colors[Palette]);
+        Batch->SetMaterial(0,Material);
+    }
+    Batch->RegisterComponent();
+    Lookup.Add(Key,Batch);
+    return Batch;
+}
+
+void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
+{
+    auto* Parts=Entries.Find(Id);
+    if (!Entity)
+    {
+        if (Parts)
+        {
+            for (const auto& Part:*Parts) Part.Batch->RemoveInstanceById(Part.Handle);
+            Entries.Remove(Id);
+        }
+        return;
+    }
+
+    const auto& P=Entity->transform.position;
+    const auto& Q=Entity->transform.rotation;
+    const FStyle* Style=Styles.Find(Entity->key);
+    const double Scale=Style ? Style->Scale : 1.0;
+    const FTransform Pose(FQuat(Q.x,Q.y,Q.z,Q.w),FVector(P.x,P.y,P.z),FVector(Scale));
+    if (Parts)
+    {
+        for (const auto& Part:*Parts)
+            Part.Batch->UpdateInstanceTransformById(Part.Handle,Part.Local*Pose,true,true);
+        return;
+    }
+
+    if (!Cube)
+    {
+#if WITH_DEV_AUTOMATION_TESTS
+        // A launch-time Shot can run before asynchronous mesh compilation finishes.
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FTimerHandle Capture;
+            GetWorld()->GetTimerManager().SetTimer(Capture,FTimerDelegate::CreateWeakLambda(this,[]()
+            {
+                FScreenshotRequest::RequestScreenshot(true);
+            }),2.f,false);
+        }
+#endif
+        Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+        Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+        Tint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/LevelColorationUnlitMaterial.LevelColorationUnlitMaterial"));
+        if (!Cube || !Cylinder || !Tint)
+            UE_LOG(LogTemp,Warning,TEXT("RTS preview mesh or tint unavailable. Check engine content."));
+    }
+    auto& NewParts=Entries.Add(Id);
+    auto Add=[&](UStaticMesh* Mesh,int32 Palette,FVector Offset,FVector Size,double Yaw=0.)
+    {
+        if (auto* Batch=BatchFor(Mesh,Palette))
+        {
+            const FTransform Local(FRotator(0,Yaw,0),Offset,Size);
+            const auto Handle=Batch->AddInstanceById(Local*Pose,true);
+            NewParts.Add(FPart{Batch,Handle,Local});
+        }
+    };
+    const int32 Team=Entity->owner==LocalPlayer ? LocalTeam : OtherTeam;
+    // Engine primitives are 100 cm across. The root is the ground contact point.
+    if (Style && Style->Mesh.IsValid())
+    {
+        Add(Style->Mesh.Get(),INDEX_NONE,FVector::ZeroVector,FVector::OneVector);
+    }
+    else if (Entity->key==2)
+    {
+        Add(Cylinder,Hull,{0,0,18},{1.9,1.9,.36});
+        Add(Cylinder,Team,{0,0,40},{1.65,1.65,.12});
+        Add(Cylinder,Trim,{0,0,58},{1.38,1.38,.25});
+        Add(Cube,Team,{0,0,102},{.73,.73,.65},45);
+        Add(Cube,Lamp,{0,0,138},{.42,.42,.10},45);
+    }
+    else
+    {
+        Add(Cube,Hull,{0,0,39},{2.25,1.36,.64});
+        for (int32 Side : {-1,1})
+        {
+            Add(Cube,Trim,{-6,Side*82.,33},{2.40,.40,.66});
+            Add(Cube,Team,{0,Side*82.,69},{1.62,.19,.08});
+            Add(Cube,Lamp,{108,Side*82.,66},{.23,.31,.13});
+        }
+        Add(Cube,Trim,{-12,0,80},{1.46,.94,.25});
+        Add(Cube,Team,{10,0,98},{.78,.66,.13});
+        Add(Cube,Lamp,{70,0,96},{.34,.14,.10});
+    }
+    // Team-colored chevron points down the local +X axis.
+    for (int32 Side : {-1,1})
+        Add(Cube,Team,{190,Side*21.,8},{.66,.13,.09},-Side*42.);
+}
+
+double ARTSVisuals::LabelRadius(int32 Key) const
+{
+    const auto* Style=Styles.Find(Key);
+    if (!Style) return 168.;
+    const auto* Mesh=Style->Mesh.Get();
+    return Style->Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : 168.);
+}
+
+int32 ARTSVisuals::InstanceCount() const
+{
+    int32 Total=0;
+    for (const auto& Batch:Batches) Total+=Batch->GetInstanceCount();
+    return Total;
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSVisualTest,"RTS.Foundation.Visuals",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSVisualTest::RunTest(const FString& Parameters)
+{
+    UWorld* World=UWorld::CreateWorld(EWorldType::Game,false);
+    if (!TestNotNull(TEXT("Transient world"),World)) return false;
+    auto* View=World->SpawnActor<ARTSVisuals>();
+    if (TestNotNull(TEXT("Presenter"),View))
+    {
+        rts::Entity E{7,1,0,0};
+        View->Sync(1,&E,7);
+        const int32 Pieces=View->InstanceCount();
+        TestTrue(TEXT("Mesh parts registered"),Pieces>=3);
+        View->Sync(2,&E,7);
+        View->Sync(1,nullptr,7);
+        E.transform.position={400,200,60};
+        E.transform.rotation={0,0,1,0};
+        View->Sync(2,&E,7);
+        TestEqual(TEXT("Stable handles after swap"),View->InstanceCount(),Pieces);
+        TArray<UInstancedStaticMeshComponent*> Components;
+        View->GetComponents(Components);
+        bool Found=false;
+        for (auto* Batch:Components)
+        {
+            TestEqual(TEXT("Collision disabled"),Batch->GetCollisionEnabled(),ECollisionEnabled::NoCollision);
+            for (int32 I=0;I<Batch->GetInstanceCount();++I)
+            {
+                FTransform T;
+                Batch->GetInstanceTransform(I,T,true);
+                if (T.GetLocation().Equals(FVector(210,179,68),.01)) Found=true;
+            }
+        }
+        TestTrue(TEXT("Translated and rotated chevron"),Found);
+        View->Sync(2,nullptr,7);
+        View->Sync(2,nullptr,7);
+        TestEqual(TEXT("All instances removed"),View->InstanceCount(),0);
+    }
+    World->DestroyWorld(false);
+    return !HasAnyErrors();
+}
+#endif

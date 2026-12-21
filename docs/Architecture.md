@@ -7,7 +7,7 @@
 The RTSmachine game module loads the RTSCore plugin. Its RTSCoreRuntime module contains a portable C++ model and Unreal adapters. One model belongs to each authoritative match on the game thread.
 
 ```text
-Login / host spawn / player removal RPC
+Login / host spatial commands / player removal RPC
                 |
                 v
     ARTSMatch resolves PlayerState
@@ -23,6 +23,11 @@ Login / host spawn / player removal RPC
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSPresentation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentation.h) | Event filtering and final-state lookup |
+| [RTSVisuals.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSVisuals.cpp) | Mesh batches, transforms and visual automation test |
+| [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
+| [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
+| [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSMatch.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) | Match startup, RPC handling, event publication, HUD drawing and Unreal tests |
@@ -47,6 +52,24 @@ Without a Rules asset, the native game mode uses 20 Hz and keys 1 and 2. To test
 4. Restart PIE. Check for Created at tick T and Expired at T+40. Restore the native mode for default-rule tests.
 
 The model takes a snapshot at initialization. Hertz must be 1–120. Types must be nonempty, contain no nulls and use unique positive keys. Lifetimes must be nonnegative. Zero means persistent.
+
+## Spatial state
+
+Each entity owns a transform. The model validates default spawns when loading the catalog, then checks ownership and constraints on queued changes. The controller converts Unreal vectors and degree angles at the adapter boundary. Queries read committed transforms without consuming events. See the [3D guide](Spatial.md) for the full execution contract.
+
+## Entity presentation
+
+ARTSMatch drains events once. The presenter receives each affected ID once per batch and looks up its final committed entity. A missing record removes its instances. A denied operation produces no visual change. A spawn and expiry within one catch-up frame cannot leave a phantom entity.
+
+One transient, non-ticking actor per authoritative game world owns instanced static mesh components grouped by mesh and palette. Each entity holds stable instance handles and local part transforms in the presentation layer. Transform updates compose those parts with the entity quaternion, position and visual scale. Collision, overlap, shadows and navigation are disabled. The portable model has no rendering dependency.
+
+Dedicated servers skip rendering. Host visibility currently includes the whole authoritative state. The eventual remote renderer will need filtered snapshots. See [visible entities](Entities.md).
+
+## Local camera
+
+PostLogin sends the world box and starter spawn point to the owning controller through ClientCameraSetup. This one-time reliable client RPC carries configuration only. ARTSCommander polls keys in PostProcessInput, separate from the fixed-step simulation. ARTSCameraManager builds the perspective view from the local rig without a replicated camera pawn. ARTSDebugHUD projects world-aligned grid lines onto the screen at the current focus elevation.
+
+RTSPause leaves local camera input active. Dedicated servers require no viewport. The local view can inspect the map independently of ownership. Future entity rendering must enforce visibility separately. See [camera controls](Camera.md) for limits and conventions.
 
 ## Decisions to revisit
 

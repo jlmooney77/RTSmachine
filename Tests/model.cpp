@@ -1,7 +1,169 @@
 #include "RTSModel.h"
+#include "RTSPresentation.h"
+#include "RTSCameraRig.h"
 #include <cassert>
 #include <cstdio>
+#include <limits>
+
+static void presentationTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,{{1,0},{2,1}}));
+    std::map<Id,Entity> visible;
+    int changes=0;
+    auto sync=[&] {
+        changes=0;
+        presentChanges(m,m.drain(),[&](Id id,const Entity* entity) {
+            ++changes;
+            if (entity) visible.insert_or_assign(id,*entity);
+            else visible.erase(id);
+        });
+    };
+    m.submit({Action::Spawn,7,1,0});
+    m.submit({Action::Spawn,8,2,0});
+    m.advance(.05);
+    sync();
+    assert(changes==2 && visible.size()==2 && visible.at(2).owner==8);
+    m.setPaused(true);
+    m.submit({Action::Teleport,7,0,1,{{-11,22,33},{}}});
+    m.submit({Action::Rotate,7,0,1,{{},{0,0,1,0}}});
+    sync();
+    assert(changes==0 && visible.at(1).transform.position.z==0);
+    assert(m.step());
+    sync();
+    assert(changes==2 && visible.size()==1);
+    assert(visible.at(1).transform.position.z==33 && visible.at(1).transform.rotation.z==1);
+    m.submit({Action::Destroy,8,0,1});
+    assert(m.step());
+    sync();
+    assert(changes==0 && visible.size()==1);
+    m.submit({Action::Destroy,7,0,1});
+    m.submit({Action::Spawn,8,2,0});
+    m.setPaused(false);
+    m.advance(.1);
+    sync();
+    assert(changes==2 && visible.empty());
+    std::puts("RTS presentation tests passed");
+}
+
+static void cameraTests() {
+    using namespace rts;
+    CameraRig a,b;
+    assert(!a.configure({{0,0,0},{0,0,1}},{}));
+    assert(a.configure({{-1000,-1000,-50},{1000,1000,50}},{0,0,10}));
+    assert(!a.goTo({0,0,51}) && a.focus.z==10);
+    assert(!a.goTo({std::numeric_limits<double>::quiet_NaN(),0,0}));
+    CameraInput input;
+    input.forward=1;
+    for(int i=0;i<6;++i) a.update(input,1.0/60);
+    b.update(input,.1);
+    assert(std::abs(a.focus.x-b.focus.x)<1e-8);
+    assert(a.focus.z==10 && b.focus.z==0);
+    a.reset({});
+    input.right=1;
+    a.update(input,.1);
+    assert(std::abs(std::hypot(a.focus.x,a.focus.y)-b.focus.x)<1e-8);
+    input.fast=true;
+    for(int i=0;i<10;++i) a.update(input,.1);
+    assert(a.focus.x==1000 && a.focus.y==1000);
+    input={};
+    input.wheel=100;
+    input.tilt=1;
+    for(int i=0;i<20;++i) a.update(input,.1);
+    assert(a.distance==300 && a.pitch==-25);
+    input.wheel=-100;
+    input.tilt=-1;
+    for(int i=0;i<20;++i) a.update(input,.1);
+    assert(a.distance==12000 && a.pitch==-85);
+    a.reset({4,5,6});
+    assert(a.yaw==0 && a.pitch==-55 && a.distance==2400 && a.focus.z==6);
+    input={};
+    input.dragX=.05;
+    input.dragY=.05;
+    a.update(input,.016);
+    assert(a.focus.x>4 && a.focus.y<5 && a.focus.z==6);
+    assert(CameraRig::edge(-1,500)==0 && CameraRig::edge(500,500)==0);
+    assert(CameraRig::edge(0,500)==-1 && CameraRig::edge(484,500)==1);
+    assert(CameraRig::edge(16,500)==0 && CameraRig::edge(4,20)==0);
+    a.reset({});
+    input={};
+    input.turn=1;
+    for(int i=0;i<10;++i) a.update(input,.1);
+    input={};
+    input.forward=1;
+    a.update(input,.1);
+    assert(std::abs(a.focus.x)<1e-8 && a.focus.y>0);
+    const auto eye=a.eye();
+    assert(eye.z>0 && eye.y<a.focus.y);
+    assert(std::abs(std::hypot(eye.y-a.focus.y,eye.z)-a.distance)<1e-8);
+    std::puts("RTS camera tests passed");
+}
+
+static void spatialTests() {
+    using namespace rts;
+    const double inf=std::numeric_limits<double>::infinity();
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    Model m;
+    Bounds box{{-10,-10,-20},{10,10,20}};
+    assert(!m.configure(20,{{1,0}},{{0,0,0},{0,1,1}}));
+    assert(!m.configure(20,{{1,0}},{{-1,-1,-1},{1,inf,1}}));
+    assert(!m.configure(20,{{1,0,{{0,0,21}}}},box));
+    assert(!m.configure(20,{{1,0,{{},false,true,4,1}}},box));
+    assert(m.configure(20,{{1,0},{2,0,{{0,0,-5},false,true,-5,-5}},
+        {3,0,{{},true}},{4,1},{5,0,{{0,0,4},false,true,2,6}}},box));
+    m.setPaused(true);
+    auto run=[&](Command c,Result expected) {
+        assert(m.submit(c) && m.step());
+        const auto events=m.drain();
+        assert(events.size()==1 && events[0].result==expected);
+        return events.front().id;
+    };
+    assert(m.submit({Action::SpawnAt,7,1,0,{{3,4,12},{}}}));
+    m.advance(1);
+    assert(m.state().empty() && m.step());
+    assert(m.drain().at(0).id==1);
+    assert(m.nearby({},13).size()==1 && m.nearby({},12.99).empty());
+    assert(m.nearby({},5,DistanceMode::XY).at(0)==1);
+    assert(m.nearby({3,4,12},0).size()==1);
+    assert(m.nearby({},-1).empty() && m.nearby({nan,0,0},10).empty());
+    assert(m.nearby({},inf).empty());
+    run({Action::SpawnAt,7,1,0,{{11,0,0},{}}},Result::OutsideBounds);
+    run({Action::SpawnAt,7,1,0,{{0,nan,0},{}}},Result::Invalid);
+    run({Action::Teleport,8,0,1},Result::Forbidden);
+    run({Action::Rotate,8,0,1},Result::Forbidden);
+    run({Action::Teleport,7,0,1,{{0,0,21},{}}},Result::OutsideBounds);
+    assert(m.state().at(1).transform.position.z==12);
+    run({Action::Rotate,7,0,1,{{},{0,0,0,0}}},Result::Invalid);
+    run({Action::Rotate,7,0,1,{{},{0,inf,0,1}}},Result::Invalid);
+    run({Action::Rotate,7,0,1,{{},{0,0,3,4}}},Result::Rotated);
+    run({Action::Teleport,7,0,1,{{-10,10,20},{}}},Result::Teleported);
+    const auto& pose=m.state().at(1).transform;
+    assert(pose.position.x==-10 && pose.position.z==20);
+    assert(std::abs(pose.rotation.z-.6)<1e-12 && std::abs(pose.rotation.w-.8)<1e-12);
+    assert(run({Action::Spawn,7,2,0},Result::Created)==2);
+    assert(m.state().at(2).transform.position.z==-5);
+    run({Action::Teleport,7,0,2},Result::Restricted);
+    run({Action::SpawnAt,7,2,0},Result::Restricted);
+    run({Action::Spawn,7,3,0},Result::Created);
+    run({Action::Teleport,7,0,3},Result::Restricted);
+    run({Action::Rotate,7,0,3},Result::Restricted);
+    assert((m.nearby({},30)==std::vector<Id>{1,2,3}));
+    run({Action::Destroy,7,0,3},Result::Removed);
+    run({Action::Teleport,7,0,3},Result::Missing);
+    run({Action::Spawn,7,4,0},Result::Created);
+    assert(m.submit({Action::Rotate,7,0,4}) && m.step());
+    const auto events=m.drain();
+    assert(events.size()==2 && events[0].result==Result::Expired && events[1].result==Result::Missing);
+    run({Action::Spawn,7,5,0},Result::Created);
+    run({Action::Teleport,7,0,5,{{0,0,6},{}}},Result::Teleported);
+    run({Action::Teleport,7,0,5,{{0,0,7},{}}},Result::Restricted);
+    std::puts("RTS spatial tests passed");
+}
+
 int main() {
+    presentationTests();
+    cameraTests();
+    spatialTests();
     using namespace rts;
     Model m;
     Command spawn{Action::Spawn,7,1,0};

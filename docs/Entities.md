@@ -1,0 +1,47 @@
+# Phase 2.2 | Visible entities
+
+[Project home](../README.md) · [Camera](Camera.md) · [Console](Diagnostics.md) · [Tests](Testing.md)
+
+## See both default types
+
+Start a fresh standalone session on the entry map using RTSMatch. Wait for the starter at the origin. Use the in-game console one line at a time.
+
+```text
+RTSPause
+RTSSpawnAt 1 300 -520 0
+RTSSpawnAt 2 420 520 0
+RTSStep
+RTSRotate 2 0 40 0
+RTSStep
+RTSVisuals
+```
+
+Expect two tracked vehicles and one beacon. The chevron points along each entity's local +X. The host's color is mint and other owners use amber. The second vehicle should point 40° away from the first. The count is three entities. The mesh instance count is higher because each shape has several parts.
+
+Run `RTSTeleport 2 -480 520 100`, then `RTSStep`. The second vehicle keeps its heading and moves up 100 cm. Orbit with Q/E to inspect it. Run `RTSResume`. The beacon disappears when it reaches 40 ticks. Use `RTSRemove 2` to return to one vehicle.
+
+IDs in this example assume a fresh match. Check the labels or LogRTS for actual IDs. Multiple entities at the same XYZ overlap. Use RTSSpawnAt to separate them. Ordinary RTSSpawn uses the type's configured position.
+
+## Presentation controls
+
+| Command | Purpose |
+| --- | --- |
+| `RTSLabels` | Toggle the on-screen ID, owner and type for the host. |
+| `RTSVisuals` | Log the number of presented IDs and mesh instances. |
+| `RTSGrid` | Hide the reference grid and camera readout. |
+| `RTSHUD` | Hide the diagnostics panel independently. |
+
+The development grid is a screen overlay and draws over geometry. Labels project entity origins and can overlap or show through other geometry. At most 128 on-screen labels are drawn in ID order. This cap does not limit the meshes.
+
+## Configure a type
+
+Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two presentation settings.
+
+- **Visual Mesh** accepts an optional static mesh. Use a base-centered pivot with +X forward and +Z up. Its assigned materials are preserved. On the unlit entry map use an emissive material or supply lighting in your own map. The team chevron remains visible.
+- **Visual Scale** is uniform, defaults to 1 and accepts 0.01 through 100. It scales the visual and chevron together. It has no effect on simulation coordinates or radius searches.
+
+Restart the session after changing the catalog. With no mesh, key 2 uses the beacon and other keys use the vehicle. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
+
+## Scope
+
+This is an authoritative-world preview for standalone and listen-server hosts. Remote clients have no entity snapshot feed yet. Dedicated servers skip the presenter. No selection, collision, navigation, team diplomacy, fog of war or automatic overlap resolution is implemented.

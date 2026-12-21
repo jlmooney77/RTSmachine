@@ -1,4 +1,6 @@
 #include "RTSMatch.h"
+#include "RTSVisuals.h"
+#include "RTSPresentation.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
@@ -7,6 +9,115 @@
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, RTSCoreRuntime)
 DEFINE_LOG_CATEGORY_STATIC(LogRTS, Log, All);
+
+namespace
+{
+rts::Vector3 ToModel(const FVector& P) { return {P.X,P.Y,P.Z}; }
+
+FString PointText(rts::Vector3 P)
+{
+    return FString::Printf(TEXT("(%.3f, %.3f, %.3f)"),P.x,P.y,P.z);
+}
+
+FString PoseText(rts::Id Id,const rts::Entity& E)
+{
+    const auto& Q=E.transform.rotation;
+    const FRotator R=FQuat(Q.x,Q.y,Q.z,Q.w).Rotator();
+    return FString::Printf(TEXT("#%llu P%d K%d XYZ %s cm   Pitch %.2f Yaw %.2f Roll %.2f"),
+        static_cast<unsigned long long>(Id),E.owner,E.key,*PointText(E.transform.position),
+        R.Pitch,R.Yaw,R.Roll);
+}
+}
+
+void ARTSCommander::SpatialMessage(const FString& Line)
+{
+    ClientMessage(Line);
+    UE_LOG(LogRTS,Display,TEXT("%s"),*Line);
+}
+
+void ARTSCommander::SubmitSpatial(rts::Command Cmd)
+{
+    auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!PS || (Cmd.action==rts::Action::SpawnAt ?
+        !Match->Simulation.definitions().count(Cmd.key) : !Cmd.target))
+    {
+        SpatialMessage(TEXT("Check player, type key or entity ID."));
+        return;
+    }
+    Cmd.issuer=PS->GetPlayerId();
+    SpatialMessage(Match->Simulation.submit(Cmd) ?
+        TEXT("Queued for next tick. Check LogRTS for the result.") : TEXT("Queue rejected."));
+}
+
+void ARTSCommander::RTSSpawnAt(int32 TypeKey,double X,double Y,double Z)
+{
+    SubmitSpatial({rts::Action::SpawnAt,-1,TypeKey,0,{{X,Y,Z},{}}});
+}
+
+void ARTSCommander::RTSTeleport(int32 EntityNumber,double X,double Y,double Z)
+{
+    SubmitSpatial({rts::Action::Teleport,-1,0,static_cast<rts::Id>(FMath::Max(0,EntityNumber)),{{X,Y,Z},{}}});
+}
+
+void ARTSCommander::RTSRotate(int32 EntityNumber,double Pitch,double Yaw,double Roll)
+{
+    if (!FMath::IsFinite(Pitch) || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Roll))
+    {
+        SpatialMessage(TEXT("Expected finite angles in degrees."));
+        return;
+    }
+    const FQuat Q=FRotator(Pitch,Yaw,Roll).Quaternion();
+    SubmitSpatial({rts::Action::Rotate,-1,0,static_cast<rts::Id>(FMath::Max(0,EntityNumber)),
+        {{},{Q.X,Q.Y,Q.Z,Q.W}}});
+}
+
+void ARTSCommander::RTSPosition(int32 EntityNumber)
+{
+    if (auto* Match=Diagnostics())
+    {
+        const auto& State=Match->Simulation.state();
+        const auto It=State.find(static_cast<rts::Id>(FMath::Max(0,EntityNumber)));
+        if (It==State.end()) SpatialMessage(TEXT("Entity not found."));
+        else SpatialMessage(PoseText(It->first,It->second));
+    }
+}
+
+void ARTSCommander::RTSBounds()
+{
+    if (auto* Match=Diagnostics())
+    {
+        const auto& B=Match->Simulation.bounds();
+        SpatialMessage(FString::Printf(TEXT("XYZ cm inclusive: %s to %s"),*PointText(B.lower),*PointText(B.upper)));
+    }
+}
+
+void ARTSCommander::QueryNearby(rts::Vector3 Center,double Radius,rts::DistanceMode Mode)
+{
+    auto* Match=Diagnostics();
+    if (!Match) return;
+    if (!Center.valid() || !FMath::IsFinite(Radius) || Radius<0)
+    {
+        SpatialMessage(TEXT("Use finite coordinates and a nonnegative radius."));
+        return;
+    }
+    const auto Hits=Match->Simulation.nearby(Center,Radius,Mode);
+    for (auto Id:Hits)
+        UE_LOG(LogRTS,Display,TEXT("%s"),*PoseText(Id,Match->Simulation.state().at(Id)));
+    SpatialMessage(FString::Printf(TEXT("%llu matches. See LogRTS for positions."),
+        static_cast<unsigned long long>(Hits.size())));
+}
+
+void ARTSCommander::RTSNearby(double X,double Y,double Z,double Radius)
+{
+    QueryNearby({X,Y,Z},Radius,rts::DistanceMode::XYZ);
+}
+
+void ARTSCommander::RTSNearby2D(double X,double Y,double Radius)
+{
+    QueryNearby({X,Y,0},Radius,rts::DistanceMode::XY);
+}
 
 ARTSMatch::ARTSMatch()
 {
@@ -29,21 +140,36 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         for (const auto& Item : Rules->Types)
         {
             if (!Item) { ErrorMessage=TEXT("Null RTS definition"); return; }
-            Types.push_back({Item->Key,Item->LifetimeTicks});
+            if (!FMath::IsFinite(Item->VisualScale) || Item->VisualScale<.01 || Item->VisualScale>100)
+            {
+                ErrorMessage=TEXT("VisualScale must be between 0.01 and 100");
+                return;
+            }
+            Types.push_back({Item->Key,Item->LifetimeTicks,
+                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ}});
         }
     }
     else Types={{1,0},{2,40}};
-    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types))
+    rts::Bounds WorldLimits;
+    if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
+    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits))
     {
-        ErrorMessage=TEXT("Invalid RTS game definition");
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds or default spawn positions");
         return;
     }
     Starter=Types.front().key;
+    CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
     Super::PostLogin(NewPlayer);
+    if (auto* PC=Cast<ARTSCommander>(NewPlayer))
+    {
+        const auto& B=Simulation.bounds();
+        PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),
+            FVector(B.upper.x,B.upper.y,B.upper.z),CameraHome);
+    }
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
@@ -79,11 +205,32 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
-    for (const auto& E : Simulation.drain())
+    const auto Events=Simulation.drain();
+    if (!Events.empty() && GetNetMode()!=NM_DedicatedServer)
+    {
+        if (!Presenter)
+        {
+            Presenter=GetWorld()->SpawnActor<ARTSVisuals>();
+            if (Presenter && Rules)
+                for (const auto& Type:Rules->Types) Presenter->Configure(*Type);
+        }
+        if (Presenter)
+        {
+            const auto* PC=GetWorld()->GetFirstPlayerController();
+            const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
+            const int32 LocalId=PS ? PS->GetPlayerId() : -1;
+            rts::presentChanges(Simulation,Events,[this,LocalId](rts::Id Id,const rts::Entity* Entity)
+            {
+                Presenter->Sync(Id,Entity,LocalId);
+            });
+        }
+    }
+    for (const auto& E : Events)
     {
 #if !UE_BUILD_SHIPPING
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
-            TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden")};
+            TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
+            TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -106,9 +253,29 @@ ARTSMatch* ARTSCommander::Diagnostics()
     return nullptr;
 }
 
+void ARTSCommander::RTSLabels()
+{
+    bShowLabels=!bShowLabels;
+    ClientMessage(bShowLabels ? TEXT("Entity labels on") : TEXT("Entity labels off"));
+}
+
+void ARTSCommander::RTSVisuals()
+{
+    if (auto* Match=Diagnostics())
+    {
+        const auto* View=Match->Presenter.Get();
+        SpatialMessage(FString::Printf(TEXT("Presented %d entities, %d mesh instances"),
+            View ? View->Count() : 0,View ? View->InstanceCount() : 0));
+    }
+}
+
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSLabels | RTSVisuals"));
+    ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
+    ClientMessage(TEXT("RTSSpawnAt key X Y Z | RTSPosition id | RTSTeleport id X Y Z | RTSRotate id Pitch Yaw Roll"));
+    ClientMessage(TEXT("RTSBounds | RTSNearby X Y Z Radius | RTSNearby2D X Y Radius"));
 }
 
 void ARTSCommander::RTSHUD()
@@ -179,13 +346,45 @@ void ARTSDebugHUD::DrawHUD()
 {
     Super::DrawHUD();
 #if !UE_BUILD_SHIPPING
+    if (Canvas)
+        if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
+            if (Local->bShowGrid) DrawCameraGrid(*Local);
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Canvas || !Match || !Match->bPanelVisible) return;
+    if (!Canvas || !Match) return;
     const auto& Sim=Match->Simulation;
     const auto* PC=GetOwningPlayerController();
     const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
     const int32 LocalId=PS ? PS->GetPlayerId() : -1;
-    const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/480.f,Canvas->ClipY/405.f));
+    const auto* Local=Cast<ARTSCommander>(PC);
+    if (Local && Local->bShowLabels)
+    {
+        FVector Eye;
+        FRotator Rotation;
+        Local->GetPlayerViewPoint(Eye,Rotation);
+        int32 Drawn=0;
+        for (const auto& Pair:Sim.state())
+        {
+            const auto& E=Pair.second;
+            const auto& P=E.transform.position;
+            const FVector Position(P.x,P.y,P.z);
+            if (((Position-Eye)|Rotation.Vector())<=0) continue;
+            const FVector Pixel=Project(Position);
+            if (Pixel.X<0 || Pixel.X>=Canvas->ClipX || Pixel.Y<0 || Pixel.Y>=Canvas->ClipY) continue;
+            const FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
+                static_cast<unsigned long long>(Pair.first),E.owner,E.key);
+            float Width=0,Height=0;
+            GetTextSize(Text,Width,Height);
+            const double Radius=Match->Presenter ? Match->Presenter->LabelRadius(E.key) : 168.;
+            const FVector Down=Position-Rotation.RotateVector(FVector::UpVector)*Radius;
+            const float X=Pixel.X-Width*.5f,Y=Project(Down).Y+9.f;
+            if (Y+Height>=Canvas->ClipY) continue;
+            DrawRect(FLinearColor(.006f,.013f,.03f,.92f),X-6,Y-3,Width+12,Height+6);
+            DrawText(Text,E.owner==LocalId?FLinearColor(.25f,1.f,.77f):FLinearColor(1.f,.7f,.2f),X,Y);
+            if (++Drawn>=128) break;
+        }
+    }
+    if (!Match->bPanelVisible) return;
+    const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;
     const FLinearColor Ink(.93f,.96f,1.f), Muted(.55f,.69f,.8f), Mint(.18f,.95f,.70f), Gold(1.f,.68f,.19f);
     const auto Accent=Sim.isPaused()?Gold:Mint;
@@ -251,6 +450,32 @@ bool FRTSLifecycle::RunTest(const FString& Parameters)
     TestTrue(TEXT("Created"),Model.state().size()==1);
     Model.advance(0.05);
     TestTrue(TEXT("Expired"),Model.state().empty());
+    return !HasAnyErrors();
+}
+#endif
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSSpatialTest,"RTS.Foundation.Spatial",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSSpatialTest::RunTest(const FString& Parameters)
+{
+    rts::Model M;
+    if (!TestTrue(TEXT("Spatial configuration"),M.configure(20,{{1,0}}))) return false;
+    M.setPaused(true);
+    M.submit({rts::Action::SpawnAt,7,1,0,{ToModel(FVector(3,4,12)),{}}});
+    M.step();
+    if (!TestTrue(TEXT("XYZ exact radius"),M.nearby({},13).size()==1)) return false;
+    TestTrue(TEXT("Height matters"),M.nearby({},5).empty() &&
+        M.nearby({},5,rts::DistanceMode::XY).size()==1);
+    const FQuat Q=FRotator(15,90,-30).Quaternion();
+    M.submit({rts::Action::Rotate,7,0,1,{{},{Q.X,Q.Y,Q.Z,Q.W}}});
+    M.submit({rts::Action::Teleport,8,0,1,{{0,0,0},{}}});
+    M.step();
+    const auto& Entity=M.state().at(1);
+    const auto& R=Entity.transform.rotation;
+    TestTrue(TEXT("Orientation round trip"),FQuat(R.x,R.y,R.z,R.w).Equals(Q,1e-8));
+    TestTrue(TEXT("Owner protected"),Entity.transform.position.z==12 &&
+        M.drain().back().result==rts::Result::Forbidden);
     return !HasAnyErrors();
 }
 #endif

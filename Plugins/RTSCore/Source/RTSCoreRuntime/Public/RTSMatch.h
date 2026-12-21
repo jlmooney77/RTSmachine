@@ -5,6 +5,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSCameraRig.h"
+#include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
 
 UCLASS(BlueprintType)
@@ -14,8 +16,22 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Presentation")
+    TObjectPtr<UStaticMesh> VisualMesh;
+    UPROPERTY(EditAnywhere, Category="RTS|Presentation", meta=(ClampMin="0.01", ClampMax="100"))
+    double VisualScale=1.0;
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 LifetimeTicks = 40;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector SpawnPosition = FVector::ZeroVector;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    bool bStationary = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    bool bRestrictZ = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    double MinZ = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    double MaxZ = 0;
 };
 
 UCLASS(BlueprintType)
@@ -25,8 +41,20 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector WorldMin = FVector(-100000,-100000,-100000);
+    UPROPERTY(EditAnywhere, Category="RTS|Spatial")
+    FVector WorldMax = FVector(100000,100000,100000);
     UPROPERTY(EditAnywhere, Category="RTS")
     TArray<TObjectPtr<URTSEntityDefinition>> Types;
+};
+
+UCLASS()
+class RTSCORERUNTIME_API ARTSCameraManager : public APlayerCameraManager
+{
+    GENERATED_BODY()
+protected:
+    virtual void UpdateViewTargetInternal(FTViewTarget& OutVT, float DeltaTime) override;
 };
 
 UCLASS()
@@ -34,8 +62,27 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
 {
     GENERATED_BODY()
 public:
+    ARTSCommander();
+    virtual void BeginPlay() override;
+    virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
+    UFUNCTION(Client, Reliable)
+    void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start);
+    UFUNCTION(Exec)
+    void RTSCamera();
+    UFUNCTION(Exec)
+    void RTSFocus(double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSResetCamera();
+    UFUNCTION(Exec)
+    void RTSEdgeScroll();
+    UFUNCTION(Exec)
+    void RTSGrid();
     UFUNCTION(Exec)
     void RTSHelp();
+    UFUNCTION(Exec)
+    void RTSLabels();
+    UFUNCTION(Exec)
+    void RTSVisuals();
     UFUNCTION(Exec)
     void RTSHUD();
     UFUNCTION(Exec)
@@ -50,10 +97,36 @@ public:
     void RTSStep();
     UFUNCTION(Exec)
     void RTSRemove(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSSpawnAt(int32 TypeKey,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSTeleport(int32 EntityNumber,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSRotate(int32 EntityNumber,double Pitch,double Yaw,double Roll);
+    UFUNCTION(Exec)
+    void RTSPosition(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSBounds();
+    UFUNCTION(Exec)
+    void RTSNearby(double X,double Y,double Z,double Radius);
+    UFUNCTION(Exec)
+    void RTSNearby2D(double X,double Y,double Radius);
     UFUNCTION(Server, Reliable)
     void ServerRemove(int32 EntityNumber);
 private:
+    friend class ARTSCameraManager;
+    friend class ARTSDebugHUD;
+    rts::CameraRig Rig;
+    rts::Vector3 HomePoint{};
+    FVector2D LastCursor{};
+    bool bDraggingView=false;
+    bool bEdgeScroll=false;
+    bool bShowGrid=true;
+    bool bShowLabels=true;
     class ARTSMatch* Diagnostics();
+    void SubmitSpatial(rts::Command Cmd);
+    void SpatialMessage(const FString& Line);
+    void QueryNearby(rts::Vector3 Center,double Radius,rts::DistanceMode Mode);
 };
 
 UCLASS()
@@ -62,6 +135,8 @@ class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+private:
+    void DrawCameraGrid(const ARTSCommander& PC);
 };
 
 UCLASS()
@@ -79,10 +154,13 @@ private:
     TObjectPtr<URTSmachineDefinition> Rules;
     friend class ARTSCommander;
     friend class ARTSDebugHUD;
+    UPROPERTY(Transient)
+    TObjectPtr<class ARTSVisuals> Presenter;
     void PublishEvents();
     FString Summary() const;
     TArray<FString> Recent;
     bool bPanelVisible = true;
     rts::Model Simulation;
+    FVector CameraHome=FVector::ZeroVector;
     int32 Starter = 1;
 };

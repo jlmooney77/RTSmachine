@@ -1,8 +1,8 @@
 # RTSmachine
 
-RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 1.5 lets you create and remove entities, inspect their ownership and advance the simulation one tick at a time. The host sees a diagnostic overlay on the entry map. Units have no world positions yet.
+RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.2 displays live 3D entities in standalone and on the listen-server host. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
 
-[Console and HUD](docs/Diagnostics.md) · [Architecture and configuration](docs/Architecture.md) · [Test checklist](docs/Testing.md) · [Change history](CHANGELOG.md)
+[Visible entities](docs/Entities.md) · [Camera controls](docs/Camera.md) · [3D spatial guide](docs/Spatial.md) · [Console and HUD](docs/Diagnostics.md) · [Architecture and configuration](docs/Architecture.md) · [Test checklist](docs/Testing.md) · [Change history](CHANGELOG.md)
 
 ## Build on Windows
 
@@ -33,6 +33,18 @@ RTSResume
 
 The queued type 2 becomes a new entity on the step. Its marker disappears 40 simulation ticks later, about two seconds at the default rate. The starter remains. Use `RTSStats` and filter the Output Log for `LogRTS` to see all active entities.
 
+## See the starter and beacon together
+
+In a fresh session enter `RTSPause`, `RTSSpawnAt 2 240 420 0`, then `RTSStep`. Look for a beacon beside the starter. Use `RTSVisuals` to check the instance count. Resume with `RTSResume`. See [visible entities](docs/Entities.md) to configure custom meshes.
+
+## Move the camera
+
+Click the game viewport and close the console. Use WASD to pan, Q/E to orbit and the mouse wheel to zoom. Home resets the view. Try `RTSFocus 500 300 100` and `RTSCamera` in the console. The grid moves independently of simulation time. See [camera and input](docs/Camera.md) for the full controls.
+
+## Inspect the starter
+
+Enter `RTSPosition 1` to inspect the starter and `RTSBounds` to see world limits. Try the [vertical separation test](docs/Spatial.md) to compare sphere and XY searches.
+
 ## Before extending the engine
 
-Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone covers camera controls, selection, movement and multiplayer presentation. Current remote clients have no replicated entity view.
+Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds entity selection. Current remote clients have no replicated entity view.
