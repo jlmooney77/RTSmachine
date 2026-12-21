@@ -5,3 +5,7 @@ Saved/
 .vs/
 *.sln
 .build/
+.out/
+
+AGENTS.md
+

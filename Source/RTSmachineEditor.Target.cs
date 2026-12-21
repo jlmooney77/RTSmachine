@@ -4,7 +4,8 @@ public class RTSmachineEditorTarget : TargetRules
     public RTSmachineEditorTarget(TargetInfo target) : base(target)
     {
         Type = TargetType.Editor;
-        DefaultBuildSettings = BuildSettingsVersion.V5;
+        DefaultBuildSettings = BuildSettingsVersion.V8;
+        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
         ExtraModuleNames.Add("RTSmachine");
     }
 }
