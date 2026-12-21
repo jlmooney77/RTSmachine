@@ -147,15 +147,23 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             }
             if (!Item->bSelectable) Unselectable.Add(Item->Key);
             Types.push_back({Item->Key,Item->LifetimeTicks,
-                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ}});
+                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ},Item->SpeedCmPerSecond});
         }
     }
     else Types={{1,0},{2,40}};
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
-    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits))
+    std::vector<rts::Barrier> Obstacles;
+    if (Rules)
+        for (const auto& Area:Rules->BlockedAreas)
+            Obstacles.push_back({Area.Lower.X,Area.Lower.Y,Area.Upper.X,Area.Upper.Y});
+#if WITH_DEV_AUTOMATION_TESTS
+    if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSNavigationDemo")))
+        Obstacles.push_back({-250,300,250,650});
+#endif
+    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,Rules ? Rules->NavigationClearance : 160.))
     {
-        ErrorMessage=TEXT("Invalid RTS definitions, bounds or default spawn positions");
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions or navigation barriers");
         return;
     }
     Starter=Types.front().key;
@@ -200,7 +208,13 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    Simulation.advance(DeltaSeconds);
+    Simulation.advance(DeltaSeconds,[this]{
+        if (auto* OwnerPC=ScriptOwner.Get())
+        {
+            PublishEvents();
+            OwnerPC->PumpScript(true);
+        }
+    });
     PublishEvents();
 }
 
@@ -228,6 +242,7 @@ void ARTSMatch::PublishEvents()
     }
     for (const auto& E : Events)
     {
+        if (E.result==rts::Result::Moved) continue; // Presentation only, avoid per-tick log spam.
         if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
         {
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -237,7 +252,8 @@ void ARTSMatch::PublishEvents()
 #if !UE_BUILD_SHIPPING
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
-            TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted")};
+            TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
+            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -278,6 +294,8 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
+    ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
@@ -345,7 +363,11 @@ void ARTSCommander::RTSStep()
 {
     if (auto* M=Diagnostics())
     {
-        if (M->Simulation.step()) M->PublishEvents();
+        if (M->Simulation.step())
+        {
+            M->PublishEvents();
+            if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
+        }
         else ClientMessage(TEXT("Use RTSPause before RTSStep."));
     }
 }
@@ -364,6 +386,7 @@ void ARTSDebugHUD::DrawHUD()
     const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
     const int32 LocalId=PS ? PS->GetPlayerId() : -1;
     const auto* Local=Cast<ARTSCommander>(PC);
+    if (Local && Local->bShowNavigation) DrawNavigation(*Local,*Match);
     if (Local) DrawSelection(*Local,*Match);
     if (Local && Local->bShowLabels)
     {

@@ -1,0 +1,217 @@
+#include "RTSMatch.h"
+#include "Engine/Canvas.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
+#include "Misc/AutomationTest.h"
+#include "TimerManager.h"
+
+namespace
+{
+FVector MovementPoint(rts::Vector3 P) { return FVector(P.x,P.y,P.z); }
+
+// Keep the zero-Z regression case out of MSVC constant-folding (C4723).
+FORCENOINLINE bool PlanePoint(const FVector& Origin,const FVector& Ray,double Z,FVector& Goal)
+{
+    if (FMath::Abs(Ray.Z)<1.e-7) return false;
+    const double T=(Z-Origin.Z)/Ray.Z;
+    if (T<=0) return false;
+    Goal=Origin+T*Ray;
+    return !Goal.ContainsNaN();
+}
+}
+
+void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
+{
+    if (Picked.ids().empty()) return;
+    FVector Origin,Direction,Goal;
+    if (!DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) ||
+        !PlanePoint(Origin,Direction,Rig.focus.z,Goal))
+    {
+        ClientMessage(TEXT("No point on the focus plane under the cursor."));
+        return;
+    }
+    IssueOrder(Append ? rts::Action::AppendMove : rts::Action::Move,Goal,true);
+}
+
+void ARTSCommander::RTSMove(double X,double Y,double Z)
+{
+    IssueOrder(rts::Action::Move,FVector(X,Y,Z),false);
+}
+
+void ARTSCommander::RTSQueueMove(double X,double Y,double Z)
+{
+    IssueOrder(rts::Action::AppendMove,FVector(X,Y,Z),false);
+}
+
+void ARTSCommander::RTSStop()
+{
+    IssueOrder(rts::Action::Stop,FVector::ZeroVector,true);
+}
+
+void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Match || !PS || !IsLocalController()) return;
+    if (Picked.ids().empty())
+    {
+        ClientMessage(TEXT("Select an owned entity first."));
+        return;
+    }
+    auto& Model=Match->Simulation;
+    const auto& State=Model.state();
+    FVector Center=FVector::ZeroVector;
+    int32 Count=0;
+    for (auto Id:Picked.ids())
+    {
+        const auto It=State.find(Id);
+        if (It==State.end() || !CanSelect(It->second)) continue;
+        Center+=(MovementPoint(It->second.transform.position)-Center)/static_cast<double>(++Count);
+    }
+    if (!Count) return;
+    if (Model.queued()+static_cast<size_t>(Count)>rts::Model::commandLimit)
+    {
+        SpatialMessage(TEXT("Order rejected. Insufficient queue capacity for this selection."));
+        return;
+    }
+    for (auto Id:Picked.ids())
+    {
+        const auto It=State.find(Id);
+        if (It==State.end() || !CanSelect(It->second)) continue;
+        const FVector Offset=MovementPoint(It->second.transform.position)-Center;
+        const rts::Vector3 Target{Goal.X+Offset.X,Goal.Y+Offset.Y,Goal.Z};
+        Model.submit({Action,PS->GetPlayerId(),0,Id,{Target,{}},KeepAltitude});
+    }
+    SpatialMessage(FString::Printf(TEXT("Submitted %d orders for the next tick."),Count));
+}
+
+void ARTSCommander::RTSNavigation()
+{
+    bShowNavigation=!bShowNavigation;
+    ClientMessage(bShowNavigation ? TEXT("Routes and barriers on") : TEXT("Routes and barriers off"));
+}
+
+void ARTSCommander::RTSRoutes()
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Model=Match->Simulation;
+    SpatialMessage(FString::Printf(TEXT("Navigation: %d barriers, %d selected"),
+        static_cast<int32>(Model.barriers().size()),static_cast<int32>(Picked.ids().size())));
+    for (auto Id:Picked.ids())
+    {
+        const auto* Path=Model.route(Id);
+        FString Line=FString::Printf(TEXT("#%llu"),static_cast<unsigned long long>(Id));
+        if (!Path) Line+=TEXT(" idle");
+        else for (const auto& P:*Path)
+            Line+=FString::Printf(TEXT(" %s(%.1f %.1f %.1f)"),P.destination?TEXT("goal"):TEXT("via"),
+                P.position.x,P.position.y,P.position.z);
+        SpatialMessage(Line);
+    }
+}
+
+void ARTSDebugHUD::DrawNavigation(const ARTSCommander& PC,const ARTSMatch& Match)
+{
+    const auto& Model=Match.Simulation;
+    FVector Eye;
+    FRotator View;
+    PC.GetPlayerViewPoint(Eye,View);
+    const FVector Forward=View.Vector();
+    const FLinearColor Danger(1.f,.25f,.12f), Cyan(.08f,.85f,1.f), Gold(1.f,.78f,.12f);
+    auto Segment=[&](FVector A,FVector B,FLinearColor Color,float Thickness)
+    {
+        const double DA=(A-Eye)|Forward,DB=(B-Eye)|Forward;
+        constexpr double NearPlane=20.;
+        if (DA<=NearPlane && DB<=NearPlane) return;
+        if (DA<NearPlane) A+=(B-A)*((NearPlane-DA)/(DB-DA));
+        else if (DB<NearPlane) B+=(A-B)*((NearPlane-DB)/(DA-DB));
+        const FVector P=Project(A),Q=Project(B);
+        DrawLine(P.X,P.Y,Q.X,Q.Y,Color,Thickness);
+    };
+    for (const auto& B:Model.barriers())
+    {
+        const double Z=PC.Rig.focus.z;
+        const FVector Corners[]={{B.x0,B.y0,Z},{B.x0,B.y1,Z},{B.x1,B.y1,Z},{B.x1,B.y0,Z}};
+        for (int32 I=0;I<4;++I) Segment(Corners[I],Corners[(I+1)%4],Danger,3);
+        Segment(Corners[0],Corners[2],Danger,1);
+        Segment(Corners[1],Corners[3],Danger,1);
+    }
+    for (auto Id:PC.Picked.ids())
+    {
+        const auto* Path=Model.route(Id);
+        if (!Path) continue;
+        FVector Previous=MovementPoint(Model.state().at(Id).transform.position);
+        for (const auto& Point:*Path)
+        {
+            const FVector Target=MovementPoint(Point.position);
+            Segment(Previous,Target,Cyan,2);
+            if (((Target-Eye)|Forward)>20.)
+            {
+                const FVector P=Project(Target);
+                const float Size=Point.destination?6.f:3.f;
+                DrawRect(Point.destination?Gold:Cyan,P.X-Size,P.Y-Size,Size*2,Size*2);
+                if (Point.destination) DrawRect(FLinearColor::Black,P.X-3,P.Y-3,6,6);
+            }
+            Previous=Target;
+        }
+    }
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMovementTest,"RTS.Foundation.Movement",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMovementTest::RunTest(const FString& Parameters)
+{
+    FVector Point;
+    TestTrue(TEXT("Elevated focus plane"),PlanePoint({0,0,500},{1,0,-1},100,Point) &&
+        Point.Equals(FVector(400,0,100)));
+    TestFalse(TEXT("Parallel ray"),PlanePoint({0,0,500},{1,0,0},100,Point));
+    rts::Model Model;
+    Model.configure(20,{{1,0}}, {},{{-250,300,250,650}},160);
+    Model.setPaused(true);
+    Model.submit({rts::Action::Spawn,7,1,0});
+    Model.submit({rts::Action::Move,7,0,1,{{0,1000,0},{}}});
+    Model.step();
+    const auto* Path=Model.route(1);
+    TestTrue(TEXT("Detour"),Path && Path->size()>1);
+    const auto P=Model.state().at(1).transform.position;
+    TestTrue(TEXT("One tick"),FMath::IsNearlyEqual(rts::pathLength({},P),25.,1.e-7));
+    for (int I=0;I<80;++I) Model.step();
+    TestTrue(TEXT("Arrival"),!Model.route(1) && Model.state().at(1).transform.position.y==1000);
+    return !HasAnyErrors();
+}
+#endif
+
+void ARTSCommander::ScheduleMovementCheck()
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    if (!FParse::Param(FCommandLine::Get(),TEXT("RTSMovementSmoke"))) return;
+    FTimerHandle Check;
+    GetWorld()->GetTimerManager().SetTimer(Check,FTimerDelegate::CreateWeakLambda(this,[this]()
+    {
+        auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+        if (!Match || !Match->Simulation.isPaused() || Picked.ids()!=rts::SelectionIds{1}) return;
+        FVector2D Pixel;
+        if (!ProjectWorldLocationToScreen(FVector(0,1050,0),Pixel,true)) return;
+        const FVector2D FirstPixel=Pixel;
+        OrderAtCursor(Pixel,false);
+        if (!ProjectWorldLocationToScreen(FVector(520,1100,0),Pixel,true)) return;
+        OrderAtCursor(Pixel,true);
+        RTSStep();
+        const auto* Path=Match->Simulation.route(1);
+        // Deprojection uses whole viewport pixels. Check both axes at screen precision.
+        auto HitsPixel=[&](const rts::RoutePoint& P,const FVector2D& Expected)
+        {
+            FVector2D Actual;
+            return P.destination && ProjectWorldLocationToScreen(MovementPoint(P.position),Actual,true) &&
+                FMath::Abs(Actual.X-Expected.X)<=1.01 && FMath::Abs(Actual.Y-Expected.Y)<=1.01;
+        };
+        if (Path && Path->size()==4 && HitsPixel(Path->at(2),FirstPixel) && HitsPixel(Path->back(),Pixel) &&
+            FMath::Abs(Path->front().position.x)>410.)
+        {
+            UE_LOG(LogTemp,Display,TEXT("RTS movement viewport checks passed"));
+        }
+        RTSRoutes();
+    }),.75f,false);
+#endif
+}

@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Current milestone — 2.3, entity selection.** Standalone players and listen-server hosts can select their own entities. Remote clients still need a replicated view. The next milestone turns a local selection into a movement order the server can validate.
+**Current milestone — 2.4.1, command scripts.** Standalone players and listen-server hosts can [issue movement orders](Movement.md). Phase 2.5 will give remote clients a synchronized view.
 
 The numbered milestones below divide the Phase 2 multiplayer prototype into smaller increments. Tags identify releases. An implemented milestone can be tested before it is tagged. The proposed checks for future work describe how to recognize completion.
 
@@ -15,17 +15,17 @@ The numbered milestones below divide the Phase 2 multiplayer prototype into smal
 | 2.0 Spatial model | Tagged `v0.2.0` | Stable IDs and commands | [3D and horizontal queries](Spatial.md) return different hits for vertically separated entities. |
 | 2.1 Camera | Implemented | Spatial bounds | [Pan, zoom and orbit](Camera.md) work while the simulation is paused. |
 | 2.2 Presentation | Implemented | Transforms and camera | [Instanced meshes](Entities.md) follow committed transforms and disappear on expiry. |
-| 2.3 Selection | Implemented, acceptance pending | Local view and mesh bounds | [Click, drag and recall groups](Selection.md). Removed IDs disappear from every group. |
-| 2.4 Movement and navigation | Next | Owned selection and spatial limits | A right-click order moves eligible entities over time. Test destinations, queue order, blocked routes and denied commands. |
-| 2.5 State synchronization | Planned | Authoritative movement and stable IDs | A remote player sees creation, movement and removal. Both players can select from their own views. |
+| 2.3 Selection | Tagged `v0.2.3` | Local view and mesh bounds | [Click, drag and recall groups](Selection.md). Removed IDs disappear from every group. |
+| 2.4 Movement and navigation | Implemented, acceptance pending | Owned selection and spatial limits | A right-click order moves eligible entities over time. Test destinations, queue order, blocked routes and denied commands. |
+| 2.4.1 Command scripts | Implemented | Fixed clock and host diagnostics | [Run repeatable commands](Scripts.md) with tick waits and bounded loops. |
+| 2.5 State synchronization | Next | Authoritative movement and stable IDs | A remote player sees creation, movement and removal. Both players can select from their own views. |
 | 2.6 Multiplayer integration | Planned | Movement and synchronized views | Two players independently command their own units on the same map. Verify ownership and state convergence under latency. |
 
-### Decisions before movement
+### Decisions before synchronization
 
-- Specify how a screen click resolves to XYZ for ground, fixed-height and free-space entities. The camera grid follows focus elevation and cannot define terrain on its own.
-- Define when a new order replaces pending orders, how queued orders behave and what happens when an entity expires en route.
-- Choose how to represent blocked destinations and report per-entity failures for mixed groups. Validate IDs and control rights on the server when orders execute.
-- Keep teleport as a diagnostic operation. Test movement with the same pause and single-step controls used by the existing simulation.
+- Define snapshots and updates keyed by stable entity ID, including late joins and removals.
+- Decide which routes each player can see and how to reconcile selection with updates.
+- Define command IDs, ownership checks and rejection feedback for remote orders.
 
 ## Longer-term plan
 

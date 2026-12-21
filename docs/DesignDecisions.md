@@ -38,7 +38,7 @@ A transient presenter groups parts by mesh and palette. Stable instance handles 
 
 ## 6. Keep the camera and selection local
 
-Each controller owns its camera, selected IDs and groups. Input stays responsive while the model is paused. The server supplies initial camera bounds and focus. Expiry and removal prune saved IDs. A selection conveys player intent only. Future orders must independently validate control rights.
+Each controller owns its camera, selected IDs and groups. Input stays responsive while the model is paused. The server supplies initial camera bounds and focus. Expiry and removal prune saved IDs. A selection conveys player intent only. Movement orders independently validate control rights at execution.
 
 **Revisit when** remote clients receive entity snapshots. Apply visibility rules before exposing entities to rendering or picking. Verify independent cameras and selection with two clients.
 
@@ -47,6 +47,14 @@ Each controller owns its camera, selected IDs and groups. Input stays responsive
 Game and entity Data Assets configure the catalog, bounds, spawn positions, lifetime, selection and appearance. Initialization validates the catalog and spatial settings. Designers restart play to apply changes. This keeps a running match insulated from edits to its definitions.
 
 **Revisit when** live editing becomes necessary. Define how existing entities and connected players receive a consistent revision before enabling it.
+
+## 8. Separate static navigation from presentation
+
+Plan on the authoritative model using a small visibility graph of static exclusion columns. This keeps the empty entry map playable without an Unreal NavMesh or a physics scene. The same graph works at every altitude. Mesh dimensions have no gameplay effect. Designers choose a shared clearance in centimeters. In open space, the planner takes a direct segment.
+
+Mouse orders preserve elevation so moving an aircraft never silently lands it. Explicit XYZ orders can climb or descend. Each group member retains its XY offset at submission. A rejected destination preserves any current route.
+
+**Revisit when** terrain, dynamic blockers or many unit sizes require per-agent clearance and richer navigation. Benchmark large simultaneous orders before expanding the 32-barrier budget. See [navigation tests](Testing.md).
 
 ## Recording a change
 

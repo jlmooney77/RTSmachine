@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Phase 2.4.1 command scripts
+
+- Added host script listing, execution and cancellation with preflight validation, tick waits, bounded repeats and messages.
+- Added [examples](docs/Scripts.md), parser tests and Unreal tick scheduling coverage.
+
+### Phase 2.4 movement and navigation
+
+- Added right-click movement, queued destinations, stop orders and selected-route visualization.
+- Added fixed-tick 3D travel, per-type speed, static XY navigation barriers and adjustable clearance.
+- Added portable, Unreal and viewport checks. See [movement](docs/Movement.md).
+
+## v0.2.3 — Selection, presentation and camera
+
 ### Phase 2.3 entity selection
 
 - Added click and box selection, Shift modifiers, same-type selection, ten groups and camera centering.

@@ -1,6 +1,6 @@
 # RTSmachine
 
-RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.3 adds single selection, drag boxes, type filtering and ten control groups for standalone players and listen-server hosts. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
+RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.4.1 adds [command scripts](docs/Scripts.md). Try `RTSRun TickTrace` after the starter appears. Phase 2.4 lets standalone players and listen-server hosts issue movement orders, queue destinations and navigate around static barriers. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
 
 ## Development status
 
@@ -9,8 +9,9 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2
 | 1.0–1.5 Foundation and diagnostics | Implemented through `v0.1.5` | [Pause and step the simulation](docs/Diagnostics.md) |
 | 2.0 Spatial simulation | Tagged `v0.2.0` | [Compare sphere and horizontal queries](docs/Spatial.md) |
 | 2.1–2.2 Camera and presentation | Implemented, unreleased | [Move the camera](docs/Camera.md) and [inspect entities](docs/Entities.md) |
-| 2.3 Entity selection | Implemented, acceptance pending | [Select units and store groups](docs/Selection.md) |
-| 2.4 Movement and navigation | Next | Issue orders to selected units |
+| 2.3 Entity selection | Tagged `v0.2.3` | [Select units and store groups](docs/Selection.md) |
+| 2.4.1 Command scripts | Implemented | [Run batches with waits and repeats](docs/Scripts.md) |
+| 2.4 Movement and navigation | Implemented, acceptance pending | [Queue and stop movement](docs/Movement.md) |
 | 2.5–2.6 Multiplayer | Planned | Synchronize views and verify independent control |
 
 See the [full roadmap](docs/Roadmap.md) for dependencies and later phases or the [changelog](CHANGELOG.md) for release history.
@@ -57,10 +58,14 @@ Click the game viewport and close the console. Use WASD to pan, Q/E to orbit and
 
 Click the vehicle to see a gold ring. Drag around multiple units or Shift-click to toggle one. Store a group with Ctrl+1 and recall it with 1. F centers the camera and C clears the selection. See the [three-entity walkthrough](docs/Selection.md).
 
+## Move a selection
+
+With the console closed, select the vehicle and right-click an open spot on the grid. Shift-right-click to append another destination. Press X to stop. If paused, use `RTSStep` to process an order or `RTSResume` to watch continuous travel. See [movement and navigation](docs/Movement.md) for the obstacle demo and 3D orders.
+
 ## Inspect the starter
 
 Enter `RTSPosition 1` to inspect the starter and `RTSBounds` to see world limits. Try the [vertical separation test](docs/Spatial.md) to compare sphere and XY searches.
 
 ## Before extending the engine
 
-Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds movement commands. Current remote clients have no replicated entity view.
+Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds multiplayer state synchronization. Current remote clients have no replicated entity view.

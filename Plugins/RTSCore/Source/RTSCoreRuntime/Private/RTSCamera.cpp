@@ -24,6 +24,7 @@ void ARTSCommander::BeginPlay()
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
     ScheduleSelectionCheck();
+    ScheduleMovementCheck();
 }
 
 void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start)

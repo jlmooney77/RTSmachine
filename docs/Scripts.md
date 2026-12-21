@@ -1,0 +1,48 @@
+# Phase 2.4.1 | Command scripts
+
+[Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)
+
+## Run a script
+
+In a Development standalone game or on the listen-server host, wait for the starter vehicle to appear. Open the game console with **~**. Enter `RTSScripts` to list files, then `RTSRun TickTrace`. Check **Output Log** filtered by `LogRTS`.
+
+On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 cm and pauses. Enter `RTSResume` to continue playing. Start each example in a fresh match with entity 1 at the origin and no barriers.
+
+| Console command | Expected result |
+| --- | --- |
+| [`RTSRun TickTrace`](../Scripts/TickTrace.rts) | Sample every two simulation ticks, four times. |
+| [`RTSRun PreciseMove`](../Scripts/PreciseMove.rts) | Step through move, queue and stop. End paused at X = 50 with an idle route. |
+| [`RTSRun Square`](../Scripts/Square.rts) | Travel a 10 m square and log position after 160 ticks. Leave simulation running. |
+
+For a one-off batch, use `RTSPause | RTSStep | RTSStats` in the game console. For a startup test, add `-game -ExecCmds="RTSPause,RTSStep,RTSRun TickTrace"` to the editor launch arguments. The initial step creates the starter if its spawn is still pending.
+
+## Write a script
+
+Save a UTF-8 text file as `Scripts/MyTrace.rts` under the project root. Use 1–64 letters (ASCII), digits, underscores or hyphens for the base name. Run it with `RTSRun MyTrace`. Edits take effect on the next run without rebuilding.
+
+```text
+# Read the position twice, one second apart at 20 Hz
+RTSResume
+RTSRepeat 2
+    RTSWait 20
+    RTSPosition 1
+RTSEnd
+RTSEcho Samples complete
+```
+
+Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. Script management, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
+
+| Script directive | Behavior |
+| --- | --- |
+| `RTSWait N` | Continue after N subsequent simulation ticks, from 1 to 1,000,000. |
+| `RTSRepeat N` | Execute the following block 1 to 100 times. Blocks cannot nest. |
+| `RTSEnd` | Close a nonempty repeat block. |
+| `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
+
+## Timing and recovery
+
+- Commands run in order until a wait or the end of the file. Simulation orders still apply on the next tick. Insert a wait or a paused step before reading their results.
+- A paused wait stays pending until you issue `RTSStep` or `RTSResume` from the console. A later resume inside the file cannot release an earlier wait.
+- Only one script can run in a match. `RTSCancelScript` discards the remaining instructions. Earlier actions, submitted orders, routes and the pause state persist. Use `RTSStop` on selected units to stop movement.
+- The loader validates syntax before executing any line. Limits are 64 KiB per file, 512 bytes per line and 256 commands after expansion. Correct the reported line and rerun. Gameplay failures such as blocked destinations still use the ordinary [diagnostics](Diagnostics.md) and execution continues.
+- Script completion means all instructions were dispatched. A route can continue afterward. These examples use default speeds and tick rates. Files are read from the project directory in development. Remote clients and Shipping builds cannot run scripts.

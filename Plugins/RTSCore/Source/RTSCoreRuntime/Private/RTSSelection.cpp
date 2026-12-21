@@ -1,3 +1,4 @@
+#include "RTSSelection.h"
 #include "RTSMatch.h"
 #include "RTSVisuals.h"
 #include "Engine/Canvas.h"
@@ -103,6 +104,7 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
     if (!GetWorld()->GetAuthGameMode<ARTSMatch>()) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
+    if (WasInputKeyJustPressed(EKeys::X)) RTSStop();
     if (WasInputKeyJustPressed(EKeys::C))
     {
         RTSClearSelection();
@@ -120,6 +122,12 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
     if (!Inside || IsInputKeyDown(EKeys::MiddleMouseButton))
     {
         bPicking=false;
+        return;
+    }
+    if (WasInputKeyJustPressed(EKeys::RightMouseButton))
+    {
+        bPicking=false;
+        OrderAtCursor(Cursor,Shift);
         return;
     }
     if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
@@ -238,8 +246,8 @@ void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC,const ARTSMatch& Match)
         const float X=FMath::Max(0.f,Canvas->ClipX-315.f);
         DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X,16,300,38);
         DrawRect(Gold,X,16,4,38);
-        DrawText(FString::Printf(TEXT("%d SELECTED     F  Focus     C  Clear"),
-            static_cast<int32>(PC.Picked.ids().size())),Gold,X+16,26,nullptr,1.15f);
+        DrawText(FString::Printf(TEXT("%d SELECTED    F Focus   C Clear   X Stop"),
+            static_cast<int32>(PC.Picked.ids().size())),Gold,X+12,26,nullptr,1.f);
     }
     if (!PC.bPicking || FVector2D::Distance(PC.PickStart,PC.PickEnd)<5.) return;
     const float X=FMath::Min(PC.PickStart.X,PC.PickEnd.X);

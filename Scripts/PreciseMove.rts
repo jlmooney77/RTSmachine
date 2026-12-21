@@ -1,0 +1,12 @@
+RTSPause
+RTSSelect 1
+RTSMove 100 0 0
+RTSStep
+RTSPosition 1
+RTSQueueMove 100 100 0
+RTSStep
+RTSRoutes
+RTSStop
+RTSStep
+RTSPosition 1
+RTSRoutes

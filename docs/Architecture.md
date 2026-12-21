@@ -23,6 +23,9 @@ flowchart TD
     PC -->|Click, drag and group keys| Select
     Mesh -->|Part bounds for picking| Select
     View -->|Screen rays and projected positions| Select
+    Select -->|IDs for orders| PC
+    Model -->|Plan and advance| Routes["Fixed-tick routes and static barriers"]
+    Routes -->|Selected paths| HUD
     Select -->|Focus selected IDs| Camera
     Select -->|Rings and count| HUD
     View -->|Grid and labels| HUD
@@ -38,6 +41,8 @@ The diagram shows standalone or listen-server host behavior. A remote controller
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
+| [RTSMovement.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMovement.cpp) | Order submission, projection, controller diagnostics and navigation overlay |
 | [RTSPresentation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentation.h) | Event filtering and final-state lookup |
 | [RTSVisuals.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSVisuals.cpp) | Mesh batches, transforms and visual automation test |
 | [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
@@ -53,9 +58,14 @@ The diagram shows standalone or listen-server host behavior. A remote controller
 1. Accumulate frame time in tick units. Process at most eight due ticks per frame and carry the remainder forward. A pause preserves the existing fraction and ignores new elapsed time. A manual step runs one tick independently of that fraction.
 2. Increment the tick number. Age existing entities in ID order. Expire those reaching a positive lifetime.
 3. Apply pending commands in arrival order. New entities start at age zero. A full queue rejects further submissions at 1,024 pending commands.
-4. After a frame or manual step, the match drains events. Add future listeners at publication time because draining consumes the batch.
+4. Advance active routes in ID order. Spend speed divided by tick rate along the route, carrying unused distance into the next segment. Stops take effect before travel. Arrivals identify completed user destinations. Moved records refresh instanced meshes without flooding the event log.
+5. After a frame or manual step, the match drains events. Add future listeners at publication time because draining consumes the batch.
 
 IDs are unsigned 64-bit values starting at 1 per match and never reused within it. The removal console and RPC accept positive signed 32-bit IDs. Player IDs come from server-side PlayerState. Only removal uses a client-to-server RPC. The server checks ownership at execution. The host's diagnostics expose the full match locally.
+
+## Command scripts
+
+`RTSScript.h` parses a bounded instruction list. `RTSScript.cpp` loads [script files](Scripts.md) and calls typed controller methods. The match holds a weak reference to the active host. After each fixed tick, the match publishes events before resuming a waiting script. Manual steps use the same continuation. A guard prevents a step inside a script from recursively dispatching instructions. Pausing during catch-up stops further ticks in that frame.
 
 ## Configure a match
 
@@ -80,11 +90,15 @@ One transient, non-ticking actor per authoritative game world owns instanced sta
 
 Dedicated servers skip rendering. Host visibility currently includes the whole authoritative state. The eventual remote renderer will need filtered snapshots. See [visible entities](Entities.md).
 
+## Movement
+
+The controller turns a selected group into individual move, append or stop commands. The model validates each owner, destination and type before changing a route. Dijkstra searches a cached visibility graph only when a direct segment is blocked. The graph uses expanded XY rectangles, while travel uses XYZ distance. The route map holds only active paths. Successful teleport, removal and expiry erase the matching route. See [movement and limits](Movement.md).
+
 ## Local selection
 
 [RTSSelection.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSelection.h) holds the ID sets, group operations, drag rectangle and ray intersection math. [RTSSelection.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSelection.cpp) adapts viewport input to those operations. A click transforms the same unit world ray into each eligible mesh part's local space. Keeping the transformed direction unnormalized makes distances comparable across scales. The nearest hit wins, with ascending ID as the tie-breaker.
 
-The local controller owns the selection. Removal and expiry events prune current and stored IDs before reuse. The HUD projects horizontal rings, a drag marquee and a count. Input continues during simulation pause. No model state or network messages change on selection. Future command handlers must validate ownership again on the server. Click scans are linear in eligible mesh parts. Rectangle and same-type scans are linear in entities. Remote selection requires a client-side entity source.
+The local controller owns the selection. Removal and expiry events prune current and stored IDs before reuse. The HUD projects horizontal rings, a drag marquee and a count. Input continues during simulation pause. No model state or network messages change on selection. The model checks order ownership at execution. Click scans are linear in eligible mesh parts. Rectangle and same-type scans are linear in entities. Remote selection requires a client-side entity source.
 
 ## Local camera
 

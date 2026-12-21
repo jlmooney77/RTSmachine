@@ -6,6 +6,14 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSScripts` | Host | List available command scripts. |
+| `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
+| `RTSCancelScript` | Host | Cancel remaining script instructions. |
+| `RTSMove X Y Z` | Host | Replace routes using the group target in centimeters. |
+| `RTSQueueMove X Y Z` | Host | Append a group destination in centimeters. |
+| `RTSStop` | Host | Cancel selected routes on the next tick. |
+| `RTSRoutes` | Host | Log selected routes and barrier count. |
+| `RTSNavigation` | Host | Toggle paths, goals and blocked areas. |
 | `RTSSelect <id>` | Host | Replace selection with one eligible owned ID. |
 | `RTSSelection` | Host | Print selected IDs in LogRTS. |
 | `RTSClearSelection` | Host | Clear the current set. |
@@ -58,6 +66,15 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 7 Rotated | Orientation updated. |
 | 8 OutsideBounds | Position exceeded the world box. |
 | 9 Restricted | A stationary flag or altitude constraint prevented the operation. |
+| 10 Moving | A new route started. |
+| 11 Queued | A destination was appended. |
+| 12 Stopped | The route was cleared. |
+| 13 Arrived | The entity reached its final destination. |
+| 14 Blocked | Navigation could not find a clear route. |
+| 15 RouteFull | The route would exceed 256 points. |
+| 16 Moved | A travel tick updated the transform. |
+
+Moved updates presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 
 See the [3D examples](Spatial.md). A rejected spatial spawn reports ID 0 because no entity was allocated.
 

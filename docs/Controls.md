@@ -34,11 +34,21 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | F | Focus the camera at the mean XYZ of selected entities. Zoom and orbit angles are preserved. |
 | C | Clear selection and cancel any pending drag. |
 
-Use the top number row. Hold modifiers through mouse release. A drag starts at five pixels. Right-click orders are planned for Phase 2.4.
+Use the top number row. Hold modifiers through mouse release. A drag starts at five pixels.
+
+## Movement
+
+| Input | Effect |
+| --- | --- |
+| Right-click | Replace the selected units’ routes with a move to the clicked XY. |
+| Shift+right-click | Append a destination. |
+| X | Stop selected units and discard their routes on the next tick. |
+
+[Movement guide](Movement.md) · Mouse orders preserve altitude. Use console orders for explicit XYZ.
 
 ## Console
 
-Enter one command at a time. Replace placeholders with numbers and omit angle brackets. Coordinates and radii use centimeters. Angles use degrees. A type key chooses a definition, an ID addresses a live entity and a slot identifies a control group.
+Chain commands with `|` in the game console or use [command scripts](Scripts.md) for repeatable batches. Replace placeholders with numbers and omit angle brackets. Coordinates and radii use centimeters. Angles use degrees. A type key chooses a definition, an ID addresses a live entity and a slot identifies a control group.
 
 **Host** means standalone or listen-server host. **Local** affects your own view. Removal requests are checked by the server. Use a development build for the diagnostic controls.
 
@@ -83,6 +93,19 @@ Enter one command at a time. Replace placeholders with numbers and omit angle br
 | `RTSNearby X Y Z Radius` | Host | List entities inside a sphere including its boundary. |
 | `RTSNearby2D X Y Radius` | Host | List entities within horizontal distance regardless of Z. |
 | `RTSBounds` | Host | Show world limits. |
+
+### Movement orders
+
+| Command | Access | Effect |
+| --- | --- | --- |
+| `RTSScripts` | Host | List available command scripts. |
+| `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
+| `RTSCancelScript` | Host | Cancel remaining script instructions. |
+| `RTSMove X Y Z` | Host | Replace routes using the group target in centimeters. |
+| `RTSQueueMove X Y Z` | Host | Append a group destination in centimeters. |
+| `RTSStop` | Host | Cancel selected routes on the next tick. |
+| `RTSRoutes` | Host | Log selected routes and barrier count. |
+| `RTSNavigation` | Host | Toggle paths, goals and blocked areas. |
 
 ### Selection and groups
 

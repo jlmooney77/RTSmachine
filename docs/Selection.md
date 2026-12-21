@@ -31,7 +31,7 @@ Close the console. Click the starter and look for a gold ring. Shift-click the o
 | F | Focus the camera at the mean XYZ of selected entities. Zoom and orbit angles are preserved. |
 | C | Clear selection and cancel any pending drag. |
 
-Use the top number row. Keep modifiers held through mouse release. A displacement of five viewport pixels or more counts as a drag. Edge scrolling stops during the drag. If the cursor leaves the viewport, the console opens, focus is lost, or middle drag begins, the current gesture is canceled. Right-click orders are reserved for movement.
+Use the top number row. Keep modifiers held through mouse release. A displacement of five viewport pixels or more counts as a drag. Edge scrolling stops during the drag. If the cursor leaves the viewport, the console opens, focus is lost, or middle drag begins, the current gesture is canceled. Right-click to [move selected entities](Movement.md), Shift-right-click to queue or press X to stop.
 
 ## Rules and limitations
 
@@ -39,7 +39,7 @@ Only owned entities with **Selectable** enabled in their RTSEntityDefinition qua
 
 A click tests the nearest eligible transformed mesh-part bounding box, including heading markers. Bounding boxes can include empty space around curved or irregular meshes. Ties favor the lower ID. Screen filters use projected origins without terrain or occlusion tests. UI labels and rings are decoration. Select the body or marker.
 
-Selection and groups belong to the local controller for this match. They issue no orders and carry no authority. Groups store stable IDs, so a replacement entity does not inherit membership. The current source of entities is the standalone or listen-server host view. Remote selection awaits the replicated view. This milestone targets one local viewport per process.
+Selection and groups belong to the local controller for this match. Changing the selection never cancels orders. The server checks each targeted entity independently. Groups store stable IDs, so a replacement entity does not inherit membership. The current source of entities is the standalone or listen-server host view. Remote selection awaits the replicated view. This milestone targets one local viewport per process.
 
 ## Console checks
 

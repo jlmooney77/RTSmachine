@@ -45,7 +45,7 @@ Use the [custom game mode setup](Architecture.md). Existing definitions default 
 | RTSEntityDefinition | bStationary | Lock position and orientation after spawn. Removal and lifetime expiry still work. |
 | RTSEntityDefinition | bRestrictZ, MinZ, MaxZ | Enable an inclusive altitude band. Equal values define a horizontal plane. |
 
-For a water surface, enable Restrict Z and set both limits and spawn Z to 0. For a submarine, try limits -5000 to -100 and spawn Z -500. For aircraft, try 500 to 3000 and spawn Z 1000. Leave Restrict Z off for free space. A stationary structure can use any valid initial position. These are geometric constraints. Dynamic terrain, water heights, collision and navigation require later systems.
+For a water surface, enable Restrict Z and set both limits and spawn Z to 0. For a submarine, try limits -5000 to -100 and spawn Z -500. For aircraft, try 500 to 3000 and spawn Z 1000. Leave Restrict Z off for free space. A stationary structure can use any valid initial position. These are geometric constraints. [Navigation](Movement.md) respects altitude limits and routes around static exclusion columns. Dynamic terrain, water heights and collisions remain future work.
 
 World and enabled type limits apply together. Every configured spawn must satisfy both at match initialization. Invalid setup fails initialization. Invalid runtime changes leave the previous state intact. No automatic clamping takes place.
 

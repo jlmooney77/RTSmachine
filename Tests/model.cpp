@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
@@ -192,7 +193,155 @@ static void selectionTests() {
     std::puts("RTS selection tests passed");
 }
 
+static void movementTests() {
+    using namespace rts;
+    Model m;
+    assert(!m.configure(20,{{1,0,{},0}}));
+    assert(!m.configure(20,{{1,0}}, {},{{0,0,0,1}}));
+    assert(!m.configure(20,{{1,0}}, {},std::vector<Barrier>(33,{1,1,2,2})));
+    assert(m.configure(20,{{1,0},{2,0,{{},true}},{3,0,{{},false,true,0,0}},{4,2}}));
+    m.setPaused(true);
+    for(int key=1;key<=4;++key) assert(m.submit({Action::Spawn,7,key,0}));
+    assert(m.step());
+    m.drain();
+    auto order=[&](Action a,Id id,Vector3 p,int owner=7,bool hold=false) {
+        assert(m.submit({a,owner,0,id,{p,{}},hold}));
+    };
+    auto tick=[&](Result first) {
+        assert(m.step());
+        const auto events=m.drain();
+        assert(!events.empty() && events.front().result==first);
+    };
+    order(Action::Move,1,{300,400,0});
+    order(Action::AppendMove,1,{300,400,100});
+    order(Action::Move,2,{100,0,0});
+    order(Action::Move,3,{0,0,1});
+    order(Action::Move,4,{100,0,0});
+    m.advance(30);
+    assert(!m.route(1));
+    assert(m.step());
+    auto batch=m.drain();
+    assert(batch[0].result==Result::Moving && batch[1].result==Result::Queued);
+    assert(batch[2].result==Result::Restricted && batch[3].result==Result::Restricted);
+    assert(m.route(4) && m.route(1)->size()==2);
+    const auto& pose=m.state().at(1).transform;
+    assert(pose.position.x==15 && pose.position.y==20);
+    assert(std::abs(2*pose.rotation.w*pose.rotation.z-.8)<1e-8);
+    std::vector<Id> refreshed;
+    presentChanges(m,batch,[&](Id id,const Entity*){refreshed.push_back(id);});
+    assert((refreshed==std::vector<Id>{1,4}));
+    order(Action::Stop,1,{},8);
+    assert(m.step());
+    batch=m.drain();
+    assert(batch.front().result==Result::Expired && batch[1].result==Result::Forbidden && !m.route(4));
+    order(Action::Move,1,{100001,0,0});
+    tick(Result::OutsideBounds);
+    assert(m.route(1)->size()==2);
+    order(Action::Move,1,{std::numeric_limits<double>::infinity(),0,0});
+    tick(Result::Invalid);
+    order(Action::Stop,1,{});
+    tick(Result::Stopped);
+    assert(!m.route(1) && pose.position.x==60);
+    order(Action::Move,1,{60,80,10});
+    order(Action::AppendMove,1,{75,80,0},7,true);
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.z==10 && pose.position.x==75);
+    order(Action::Move,1,{75,80,100});
+    tick(Result::Moving);
+    assert(pose.position.z==35 && pose.rotation.y<0);
+    order(Action::Move,1,{100,80,35});
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.x==100);
+    order(Action::Move,1,{1000,0,0});
+    order(Action::Teleport,1,{1,2,3});
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.x==1);
+    order(Action::Move,1,{1000,0,0});
+    order(Action::Destroy,1,{});
+    tick(Result::Moving);
+    assert(!m.route(1));
+    order(Action::Move,1,{});
+    tick(Result::Missing);
+    for (int i=0;i<257;++i) order(Action::AppendMove,3,{5000,0,0});
+    assert(m.step());
+    batch=m.drain();
+    assert(batch.at(256).result==Result::RouteFull && m.route(3)->size()==256);
+
+    Model blocked;
+    const Barrier wall{100,-100,200,100};
+    assert(blocked.configure(10,{{1,0,{},1000}}, {},{wall}));
+    blocked.submit({Action::Spawn,9,1,0});
+    blocked.submit({Action::Move,9,0,1,{{350,0,250},{}}});
+    blocked.advance(.1);
+    assert(blocked.route(1) && blocked.route(1)->size()>=3);
+    blocked.drain();
+    blocked.submit({Action::Move,9,0,1,{{150,0,50},{}}});
+    for (int i=0;i<10;++i) {
+        blocked.advance(.1);
+        auto e=blocked.drain();
+        if (i==0) assert(e.front().result==Result::Blocked && blocked.route(1));
+        assert(!wall.intersects(blocked.state().at(1).transform.position,blocked.state().at(1).transform.position));
+    }
+    const auto end=blocked.state().at(1).transform.position;
+    assert(end.x==350 && end.z==250 && !blocked.route(1));
+    Navigation nav;
+    assert(nav.setup({{-500,-100,-5},{500,100,5}},{wall}));
+    assert(nav.plan({},{300,0,0}).empty());
+    assert(nav.setup({}, {wall,{250,-10,275,175}}));
+    auto path=nav.plan({},{400,0,10});
+    assert(path.size()>1);
+    Vector3 last{};
+    for(auto point:path) {
+        assert(nav.clear(last,point.position));
+        last=point.position;
+    }
+    assert(!nav.setup({}, {wall},-1));
+    assert(nav.setup({}, {wall},50));
+    assert(nav.plan({},{60,0,0}).empty());
+    auto padded=nav.plan({},{400,0,0});
+    assert(padded.size()==3 && std::abs(padded.front().position.y)>150);
+    Model fast;
+    assert(fast.configure(20,{{1,0,{},20000}}, {},{wall}));
+    fast.submit({Action::Spawn,1,1,0});
+    fast.submit({Action::Move,1,0,1,{{350,0,0},{}}});
+    fast.advance(.05);
+    assert(!fast.route(1) && fast.state().at(1).transform.position.x==350);
+    std::puts("RTS movement tests passed");
+}
+
+static void scriptTests() {
+    using namespace rts;
+    assert(scriptName("Move_2-a") && !scriptName("../x") && !scriptName("a.rts"));
+    Script s;
+    assert(!compileScript("",s.code).empty());
+    for (const char* bad:{"RTSRun Other", "Quit", "RTSWait 0", "RTSSelect 1.2",
+            "RTSSelect 2147483648", "RTSMove nan 0 1", "RTSMove 0 0", "RTSStats | Quit",
+            "RTSRepeat 2", "RTSEnd", "RTSRepeat 2\nRTSRepeat 3", "RTSEcho",
+            "RTSRepeat 100\nRTSStats\nRTSStats\nRTSStats\nRTSEnd"}) {
+        assert(!compileScript(std::string("RTSPause\n")+bad,s.code).empty());
+        assert(s.code.empty());
+    }
+    assert(compileScript("# test\r\nRTSRepeat 2\nRTSMove -1.5 0 1\nRTSWait 2\nRTSEnd\nRTSEcho all done",s.code).empty());
+    int moves=0;
+    bool done=false;
+    auto dispatch=[&](const ScriptLine& op){
+        if (op.name=="RTSMove") { assert(op.args[0]==-1.5); ++moves; }
+        else done=op.message=="all done";
+    };
+    s.pump(dispatch);
+    Model clockModel;
+    assert(clockModel.configure(20,{{1,0}}));
+    auto tick=[&]{ s.tick(dispatch); if (done) clockModel.setPaused(true); };
+    clockModel.advance(.05,tick);
+    assert(moves==1 && !done);
+    clockModel.advance(.3,tick);
+    assert(moves==2 && done && !s.active() && clockModel.time()==4);
+    std::puts("RTS script tests passed");
+}
+
 int main() {
+    scriptTests();
+    movementTests();
     selectionTests();
     presentationTests();
     cameraTests();
