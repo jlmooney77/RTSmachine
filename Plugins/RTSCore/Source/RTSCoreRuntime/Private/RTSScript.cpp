@@ -106,6 +106,8 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSVisuals") RTSVisuals();
         else if (Op.name=="RTSHUD") RTSHUD();
         else if (Op.name=="RTSStats") RTSStats();
+        else if (Op.name=="RTSNetStats") RTSNetStats();
+        else if (Op.name=="RTSNetEntities") RTSNetEntities();
         else if (Op.name=="RTSSpawn") RTSSpawn(static_cast<int32>(A[0]));
         else if (Op.name=="RTSPause") RTSPause();
         else if (Op.name=="RTSResume") RTSResume();

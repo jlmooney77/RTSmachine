@@ -1,0 +1,64 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/GameStateBase.h"
+#include "Net/Serialization/FastArraySerializer.h"
+#include "RTSModel.h"
+#include "RTSSnapshot.generated.h"
+
+USTRUCT()
+struct FRTSNetEntity : public FFastArraySerializerItem
+{
+    GENERATED_BODY()
+
+    // ID zero is reserved for the snapshot header, including an empty world.
+    UPROPERTY() uint64 EntityId=0;
+    UPROPERTY() uint64 ChangedAt=0;
+    UPROPERTY() uint64 Discontinuity=0;
+    UPROPERTY() int32 PlayerId=0;
+    UPROPERTY() int32 TypeKey=0;
+    UPROPERTY() FVector Position=FVector::ZeroVector;
+    UPROPERTY() FQuat Orientation=FQuat::Identity;
+};
+
+USTRUCT()
+struct FRTSNetSnapshot : public FFastArraySerializer
+{
+    GENERATED_BODY()
+
+    UPROPERTY() TArray<FRTSNetEntity> Items;
+
+    bool NetDeltaSerialize(FNetDeltaSerializeInfo& Info)
+    {
+        return FastArrayDeltaSerialize<FRTSNetEntity,FRTSNetSnapshot>(Items,Info,*this);
+    }
+
+    void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
+    void Seed(const rts::Model& Model);
+    void Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity);
+    const FRTSNetEntity* Header() const;
+    FString Summary() const;
+    uint64 Received=0;
+    uint32 Digest() const;
+
+private:
+    // Authority only. A client's array order is independent of the server's.
+    TMap<uint64,int32> Slots;
+};
+
+template<> struct TStructOpsTypeTraits<FRTSNetSnapshot> : TStructOpsTypeTraitsBase2<FRTSNetSnapshot>
+{
+    enum { WithNetDeltaSerializer=true };
+};
+
+UCLASS()
+class RTSCORERUNTIME_API ARTSSnapshotState : public AGameStateBase
+{
+    GENERATED_BODY()
+public:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    const FRTSNetSnapshot& View() const { return Snapshot; }
+
+private:
+    friend class ARTSMatch;
+    UPROPERTY(Replicated) FRTSNetSnapshot Snapshot;
+};

@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSCameraRig.h"
@@ -84,9 +85,23 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
 public:
     ARTSCommander();
     virtual void BeginPlay() override;
+    virtual void PlayerTick(float DeltaTime) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    UFUNCTION(Exec)
+    void RTSNetCompare();
+    UFUNCTION(Exec)
+    void RTSNetOverlay();
+    UFUNCTION(Exec)
+    void RTSNetReset();
+    UFUNCTION(Server, Reliable)
+    void ServerCheckView(uint64 Tick,uint32 Digest);
+    UFUNCTION(Server, Reliable)
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude);
+    UFUNCTION(Client, Reliable)
+    void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     UFUNCTION(Client, Reliable)
-    void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start);
+    void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
     void RTSCamera();
     UFUNCTION(Exec)
@@ -136,6 +151,10 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSNetStats();
+    UFUNCTION(Exec)
+    void RTSNetEntities();
+    UFUNCTION(Exec)
     void RTSSpawn(int32 TypeKey);
     UFUNCTION(Exec)
     void RTSPause();
@@ -169,6 +188,21 @@ private:
     bool bRunningScript=false;
     void PumpScript(bool AfterTick);
     rts::Selection Picked;
+    rts::ClientView Remote;
+    UPROPERTY(Transient)
+    TObjectPtr<class ARTSVisuals> RemoteMeshes;
+    UPROPERTY(Transient)
+    TObjectPtr<URTSmachineDefinition> RemoteRules;
+    uint64 LastDelivery=0,NextRequest=0,LastRequest=0;
+    double NextCheck=0;
+    int32 ViewPlayer=-1;
+    bool bNetOverlay=false;
+    const std::map<rts::Id,rts::Entity>& LocalEntities() const;
+    class ARTSVisuals* LocalMeshes() const;
+    void RefreshView(float DeltaTime);
+    void ClearView();
+    void CheckMultiplayer();
+    int32 SmokeStage=0;
     FVector2D PickStart{},PickEnd{};
     bool bPicking=false;
     bool bShowNavigation=true;
@@ -200,7 +234,7 @@ public:
     virtual void DrawHUD() override;
 private:
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
-    void DrawSelection(const ARTSCommander& PC,const class ARTSMatch& Match);
+    void DrawSelection(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
 
@@ -210,6 +244,7 @@ class RTSCORERUNTIME_API ARTSMatch : public AGameModeBase
     GENERATED_BODY()
 public:
     ARTSMatch();
+    virtual void InitGameState() override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void Tick(float DeltaSeconds) override;

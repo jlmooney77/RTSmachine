@@ -1,26 +1,31 @@
 # RTSmachine
 
-RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. Phase 2.4.1 adds [command scripts](docs/Scripts.md). Try `RTSRun TickTrace` after the starter appears. Phase 2.4 lets standalone players and listen-server hosts issue movement orders, queue destinations and navigate around static barriers. The starter is a tracked vehicle. Temporary beacons expire after 40 simulation ticks by default.
+RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
 ## Development status
+
+**v0.2.6 — Playable multiplayer prototype.** This version includes the [regression suite](docs/Regression.md) and a [Windows packaging helper](docs/Packaging.md). Validation of a cooked Windows game remains open.
 
 | Milestone | Status | What you can try |
 | --- | --- | --- |
 | 1.0–1.5 Foundation and diagnostics | Implemented through `v0.1.5` | [Pause and step the simulation](docs/Diagnostics.md) |
 | 2.0 Spatial simulation | Tagged `v0.2.0` | [Compare sphere and horizontal queries](docs/Spatial.md) |
-| 2.1–2.2 Camera and presentation | Implemented, unreleased | [Move the camera](docs/Camera.md) and [inspect entities](docs/Entities.md) |
+| 2.1–2.2 Camera and presentation | Included in `v0.2.3` | [Move the camera](docs/Camera.md) and [inspect entities](docs/Entities.md) |
 | 2.3 Entity selection | Tagged `v0.2.3` | [Select units and store groups](docs/Selection.md) |
-| 2.4.1 Command scripts | Implemented | [Run batches with waits and repeats](docs/Scripts.md) |
-| 2.4 Movement and navigation | Implemented, acceptance pending | [Queue and stop movement](docs/Movement.md) |
-| 2.5–2.6 Multiplayer | Planned | Synchronize views and verify independent control |
+| 2.4 Movement and navigation | Tagged `v0.2.4` | [Queue and stop movement](docs/Movement.md) |
+| 2.4.1 Command scripts | Included in `v0.2.4` | [Run batches with waits and repeats](docs/Scripts.md) |
+| 2.5.0 Replication | Included in `v0.2.6` | [Compare host and client snapshots](docs/Snapshots.md) |
+| 2.5.1–2.6 Multiplayer | Included in `v0.2.6` | [Issue independent orders and compare views](docs/Multiplayer.md) |
 
-See the [full roadmap](docs/Roadmap.md) for dependencies and later phases or the [changelog](CHANGELOG.md) for release history.
+See [development status](docs/DevelopmentStatus.md) for verification results and open work, the [full roadmap](docs/Roadmap.md) for dependencies and later phases or the [changelog](CHANGELOG.md) for release history.
 
 ## Find your way around
 
 - **Play** — [Keyboard, mouse and console reference](docs/Controls.md)
 - **Develop** — [Architecture diagram](docs/Architecture.md) · [Design decisions](docs/DesignDecisions.md)
 - **Verify a change** — [Contributing](CONTRIBUTING.md) · [Regression checklist](docs/Testing.md)
+- **Plan** — [Phase 3 proposal](docs/Phase3.md) · [Display targets](docs/Display.md)
+- **Release** — [Release process](docs/ReleaseProcess.md) · [Windows packaging](docs/Packaging.md)
 
 ## Build on Windows
 
@@ -37,6 +42,10 @@ bash build.sh
 3. Look for `Result: Succeeded` or an up-to-date target. Open `RTSmachine.uproject` with UE 5.9. The build produces editor modules. Launching the project is a separate step.
 
 For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. The build script also has a native Linux target, which remains unverified.
+
+## Regression and packaging
+
+Use `bash regression.sh quick` for development or `bash regression.sh full` for network and viewport coverage. The [regression guide](docs/Regression.md) explains how to add cases and read reports. To run outside the editor, see [Windows packaging and server targets](docs/Packaging.md).
 
 ## First session
 
@@ -68,4 +77,4 @@ Enter `RTSPosition 1` to inspect the starter and `RTSBounds` to see world limits
 
 ## Before extending the engine
 
-Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. The next planned milestone adds multiplayer state synchronization. Current remote clients have no replicated entity view.
+Run the [regression checks](docs/Testing.md). Keep authoritative state changes in the model and UI code in the HUD. Use the two-process tests to verify replication and independent control.

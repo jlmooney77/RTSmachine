@@ -27,8 +27,9 @@ void ARTSCommander::BeginPlay()
     ScheduleMovementCheck();
 }
 
-void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start)
+void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start,URTSmachineDefinition* Definition)
 {
+    if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
         HomePoint=Rig.focus;

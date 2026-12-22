@@ -50,39 +50,75 @@ void ARTSCommander::RTSStop()
 
 void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude)
 {
-    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    const auto* PS=GetPlayerState<APlayerState>();
-    if (!Match || !PS || !IsLocalController()) return;
+    if (!IsLocalController()) return;
     if (Picked.ids().empty())
     {
         ClientMessage(TEXT("Select an owned entity first."));
         return;
     }
-    auto& Model=Match->Simulation;
-    const auto& State=Model.state();
-    FVector Center=FVector::ZeroVector;
-    int32 Count=0;
-    for (auto Id:Picked.ids())
+    TArray<uint64> Targets;
+    for (auto Id:Picked.ids()) Targets.Add(Id);
+    ServerOrder(++NextRequest,static_cast<uint8>(Action),Targets,Goal,KeepAltitude);
+}
+
+void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FString& Status)
+{
+    if (!Sequence)
     {
-        const auto It=State.find(Id);
-        if (It==State.end() || !CanSelect(It->second)) continue;
-        Center+=(MovementPoint(It->second.transform.position)-Center)/static_cast<double>(++Count);
-    }
-    if (!Count) return;
-    if (Model.queued()+static_cast<size_t>(Count)>rts::Model::commandLimit)
-    {
-        SpatialMessage(TEXT("Order rejected. Insufficient queue capacity for this selection."));
+        SpatialMessage(Status);
+#if WITH_DEV_AUTOMATION_TESTS
+        if (SmokeStage==3 && Status==TEXT("Snapshot match"))
+        {
+            SmokeStage=4;
+            RTSRemove(2);
+        }
+#endif
         return;
     }
-    for (auto Id:Picked.ids())
+    SpatialMessage(FString::Printf(TEXT("Order %llu: %s"),static_cast<unsigned long long>(Sequence),*Status));
+}
+
+void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,
+    FVector Goal,bool KeepAltitude)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    const auto Action=static_cast<rts::Action>(Kind);
+    if (!Match || !PS || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    {
+        ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
+        return;
+    }
+    LastRequest=Sequence;
+    auto& Model=Match->Simulation;
+    if (Model.queued()+static_cast<size_t>(Targets.Num())>rts::Model::commandLimit)
+    {
+        ClientOrderResult(Sequence,TEXT("Insufficient queue capacity"));
+        return;
+    }
+    // Resolve all IDs before admission. No player, offsets or paths are trusted from the client.
+    const auto& State=Model.state();
+    FVector Center=FVector::ZeroVector;
+    uint64 Previous=0;
+    int32 Count=0;
+    for (uint64 Id:Targets)
     {
         const auto It=State.find(Id);
-        if (It==State.end() || !CanSelect(It->second)) continue;
-        const FVector Offset=MovementPoint(It->second.transform.position)-Center;
-        const rts::Vector3 Target{Goal.X+Offset.X,Goal.Y+Offset.Y,Goal.Z};
-        Model.submit({Action,PS->GetPlayerId(),0,Id,{Target,{}},KeepAltitude});
+        if (Id<=Previous || It==State.end() || !CanSelect(It->second))
+        {
+            ClientOrderResult(Sequence,TEXT("Forbidden or missing target"));
+            return;
+        }
+        Previous=Id;
+        Center+=(MovementPoint(It->second.transform.position)-Center)/static_cast<double>(++Count);
     }
-    SpatialMessage(FString::Printf(TEXT("Submitted %d orders for the next tick."),Count));
+    for (uint64 Id:Targets)
+    {
+        const FVector Offset=MovementPoint(State.at(Id).transform.position)-Center;
+        const rts::Vector3 Target{Goal.X+Offset.X,Goal.Y+Offset.Y,Goal.Z};
+        Model.submit({Action,PS->GetPlayerId(),0,Id,{Target,{}},KeepAltitude,Sequence});
+    }
+    ClientOrderResult(Sequence,FString::Printf(TEXT("Submitted %d orders for the next tick."),Count));
 }
 
 void ARTSCommander::RTSNavigation()

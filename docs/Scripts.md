@@ -16,6 +16,8 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 For a one-off batch, use `RTSPause | RTSStep | RTSStats` in the game console. For a startup test, add `-game -ExecCmds="RTSPause,RTSStep,RTSRun TickTrace"` to the editor launch arguments. The initial step creates the starter if its spawn is still pending.
 
+The [SnapshotTest](../Scripts/SnapshotTest.rts) fixture is reserved for the [two-process network test](Testing.md#network-snapshot-test). It changes and removes the host starter. Run it only in a fresh test session.
+
 ## Write a script
 
 Save a UTF-8 text file as `Scripts/MyTrace.rts` under the project root. Use 1–64 letters (ASCII), digits, underscores or hyphens for the base name. Run it with `RTSRun MyTrace`. Edits take effect on the next run without rebuilding.
@@ -30,7 +32,7 @@ RTSEnd
 RTSEcho Samples complete
 ```
 
-Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. Script management, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
+Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. Script management, RTSNetCompare, RTSNetOverlay, RTSNetReset, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
 
 | Script directive | Behavior |
 | --- | --- |

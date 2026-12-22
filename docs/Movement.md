@@ -6,7 +6,7 @@
 
 Start a standalone session with the default game mode. Click the starter vehicle, then right-click an open point on the grid. The vehicle turns to face travel and advances over successive simulation ticks. Shift-right-click another point to add a destination. Press **X** to stop all selected entities and discard their routes on the next tick.
 
-A cyan line shows the remaining path for each selected entity. Small cyan squares mark automatic detours. Gold squares mark destinations. Red crossed rectangles show exclusion columns. Use `RTSNavigation` to toggle this overlay independently of the grid and selection rings.
+On the host, a cyan line shows the remaining path for each selected entity. Small cyan squares mark automatic detours. Gold squares mark destinations. Red crossed rectangles show exclusion columns. Use `RTSNavigation` to toggle this overlay independently of the grid and selection rings.
 
 ## Reproduce a precise move
 
@@ -51,4 +51,4 @@ There is no terrain sampling, dynamic obstacle detection, collision avoidance, a
 
 The game accepts up to 32 static rectangles and 256 remaining route points per entity including detours. A group must fit the 1,024-command admission queue. Each admitted member is validated separately, so a stationary or blocked member can fail while others move. Check `LogRTS` for each ID and use `RTSRoutes` for the selected routes. The [event table](Diagnostics.md) lists outcomes.
 
-This phase supports standalone and listen-server host orders. A remote client needs a replicated entity view and a validated movement transport before it can submit orders.
+[Both players](Multiplayer.md) can move, queue and stop their own units. Route geometry and the barrier overlay are host diagnostics.

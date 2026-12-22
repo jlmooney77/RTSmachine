@@ -1,6 +1,29 @@
 # Change history
 
-## Unreleased
+## v0.2.6 — Playable multiplayer prototype
+
+Two players can select and command their own vehicles in a listen-server match. This version combines Phases 2.5.0–2.6 with regression tooling and a Windows packaging helper. See the [verification record](docs/DevelopmentStatus.md#verification-record) for test coverage and outstanding checks.
+
+### Regression, packaging and documentation
+
+- Add the [regression runner](regression.sh) with automatic test discovery, staged reports and headless and rendered multiplayer checks.
+- Add [package.cmd](package.cmd) for Win64 Development packaging. Argument handling was checked with a mock tool. A cooked game still needs validation.
+- Document [development status](docs/DevelopmentStatus.md), [release steps](docs/ReleaseProcess.md), [viewport targets](docs/Display.md) and the [Phase 3 proposal](docs/Phase3.md).
+
+### Phases 2.5.1 through 2.6 — Playable multiplayer
+
+- Smooth received poses, snap teleports and reconcile removed IDs with meshes, selections and groups.
+- Render client vehicles with owner colors and support local picking, camera focus and control groups.
+- Add snapshot comparison, overlay and presentation reset commands.
+- Validate remote movement, queue and stop requests on the server and return admission and execution results.
+- Add standalone, Unreal and [two-process multiplayer checks](docs/Testing.md#multiplayer-integration).
+
+### Phase 2.5.0 authoritative entity snapshots
+
+- Replicate the current entity set to late joiners and publish changed transforms, creation, removal and expiry through GameState.
+- Add [snapshot diagnostics](docs/Snapshots.md), standalone and Unreal tests, and a two-process loopback check.
+
+## v0.2.4 — Movement, navigation and command scripts
 
 ### Phase 2.4.1 command scripts
 

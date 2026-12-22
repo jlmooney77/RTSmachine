@@ -40,7 +40,7 @@ A transient presenter groups parts by mesh and palette. Stable instance handles 
 
 Each controller owns its camera, selected IDs and groups. Input stays responsive while the model is paused. The server supplies initial camera bounds and focus. Expiry and removal prune saved IDs. A selection conveys player intent only. Movement orders independently validate control rights at execution.
 
-**Revisit when** remote clients receive entity snapshots. Apply visibility rules before exposing entities to rendering or picking. Verify independent cameras and selection with two clients.
+**Revisit when** adding filtered visibility or split-screen views. Each remote controller currently smooths and picks its local mesh set. The server checks authority independently.
 
 ## 7. Snapshot designer settings at match start
 
@@ -55,6 +55,12 @@ Plan on the authoritative model using a small visibility graph of static exclusi
 Mouse orders preserve elevation so moving an aircraft never silently lands it. Explicit XYZ orders can climb or descend. Each group member retains its XY offset at submission. A rejected destination preserves any current route.
 
 **Revisit when** terrain, dynamic blockers or many unit sizes require per-agent clearance and richer navigation. Benchmark large simultaneous orders before expanding the 32-barrier budget. See [navigation tests](Testing.md).
+
+## 9. Publish stable IDs through GameState
+
+Replicate the current entity set with one Fast Array. A client joining mid-match can receive the current values without a command history. Stable simulation IDs survive array reordering. Unreal manages delivery and per-connection changes. The server never consumes a client copy as simulation input.
+
+**Revisit when** introducing visibility rules or large populations. Everyone currently receives all records. Measure initial transfer size, change rate and engine Fast Array limits before selecting a partitioning strategy.
 
 ## Recording a change
 

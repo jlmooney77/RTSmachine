@@ -45,14 +45,19 @@ bool ARTSCommander::CanSelect(const rts::Entity& E) const
 {
     const auto* PS=GetPlayerState<APlayerState>();
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    return Match && PS && PS->GetPlayerId()==E.owner && !Match->Unselectable.Contains(E.key);
+    if (!PS || PS->GetPlayerId()!=E.owner) return false;
+    if (Match) return !Match->Unselectable.Contains(E.key);
+    if (RemoteRules)
+        for (const auto& Type:RemoteRules->Types)
+            if (Type && Type->Key==E.key) return Type->bSelectable;
+    return !RemoteRules;
 }
 
 void ARTSCommander::CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType)
 {
-    const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Match || !Match->Presenter) return;
-    const auto& State=Match->Simulation.state();
+    const auto* Meshes=LocalMeshes();
+    if (!Meshes) return;
+    const auto& State=LocalEntities();
     const rts::SelectionRect Rect{Start.X,Start.Y,End.X,End.Y};
     rts::SelectionIds Hits;
     int32 Width=0,Height=0;
@@ -78,7 +83,7 @@ void ARTSCommander::CommitPick(const FVector2D& Start,const FVector2D& End,bool 
         double Distance=std::numeric_limits<double>::max();
         rts::Id Best=0;
         for (const auto& Pair:State)
-            if (CanSelect(Pair.second) && Match->Presenter->HitParts(Pair.first,Origin,Direction,Distance))
+            if (CanSelect(Pair.second) && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
                 Best=Pair.first;
         if (Best)
         {
@@ -101,7 +106,7 @@ void ARTSCommander::CommitPick(const FVector2D& Start,const FVector2D& End,bool 
 
 void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 {
-    if (!GetWorld()->GetAuthGameMode<ARTSMatch>()) return;
+    if (!IsLocalController()) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
     if (WasInputKeyJustPressed(EKeys::X)) RTSStop();
@@ -153,9 +158,7 @@ void ARTSCommander::RTSClearSelection()
 
 void ARTSCommander::RTSSelect(int32 EntityNumber)
 {
-    const auto* Match=Diagnostics();
-    if (!Match) return;
-    const auto& State=Match->Simulation.state();
+    const auto& State=LocalEntities();
     const auto It=State.find(static_cast<rts::Id>(EntityNumber));
     if (EntityNumber<=0 || It==State.end() || !CanSelect(It->second))
     {
@@ -168,7 +171,6 @@ void ARTSCommander::RTSSelect(int32 EntityNumber)
 
 void ARTSCommander::RTSSelection()
 {
-    if (!Diagnostics()) return;
     FString Line=FString::Printf(TEXT("Selected %d"),static_cast<int32>(Picked.ids().size()));
     for (auto Id:Picked.ids()) Line+=FString::Printf(TEXT(" #%llu"),static_cast<unsigned long long>(Id));
     SpatialMessage(Line);
@@ -176,23 +178,19 @@ void ARTSCommander::RTSSelection()
 
 void ARTSCommander::RTSSaveGroup(int32 Slot)
 {
-    if (!Diagnostics()) return;
     if (!Picked.save(static_cast<unsigned>(Slot))) ClientMessage(TEXT("Choose group 0 through 9."));
     else ClientMessage(FString::Printf(TEXT("Group %d saved (%d)"),Slot,static_cast<int32>(Picked.ids().size())));
 }
 
 void ARTSCommander::RTSRecallGroup(int32 Slot)
 {
-    if (!Diagnostics()) return;
     if (!Picked.recall(static_cast<unsigned>(Slot))) ClientMessage(TEXT("Choose group 0 through 9."));
     else RTSSelection();
 }
 
 void ARTSCommander::RTSFocusSelection()
 {
-    const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Match) return;
-    const auto& State=Match->Simulation.state();
+    const auto& State=LocalEntities();
     FVector Center=FVector::ZeroVector;
     int32 Count=0;
     for (auto Id:Picked.ids())
@@ -204,10 +202,10 @@ void ARTSCommander::RTSFocusSelection()
     if (Count) Rig.goTo(SelectionVector(Center));
 }
 
-void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC,const ARTSMatch& Match)
+void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC)
 {
     const FLinearColor Gold(1.f,.78f,.12f);
-    const auto& State=Match.Simulation.state();
+    const auto& State=PC.LocalEntities();
     FVector Eye;
     FRotator ViewRotation;
     PC.GetPlayerViewPoint(Eye,ViewRotation);
@@ -218,7 +216,7 @@ void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC,const ARTSMatch& Match)
         if (It==State.end()) continue;
         const FVector Center=EntityPoint(It->second);
         if (((Center-Eye)|Forward)<=0) continue;
-        const double Radius=Match.Presenter ? Match.Presenter->LabelRadius(It->second.key) : 168.;
+        const double Radius=PC.LocalMeshes() ? PC.LocalMeshes()->LabelRadius(It->second.key) : 168.;
         constexpr int32 Steps=48;
         FVector Points[Steps];
         bool Front[Steps];

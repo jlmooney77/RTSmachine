@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSPresentation.h"
@@ -339,7 +340,83 @@ static void scriptTests() {
     std::puts("RTS script tests passed");
 }
 
+static void snapshotTests() {
+    using namespace rts;
+    Model server;
+    assert(server.configure(20,{{1,0},{2,2}}));
+    server.setPaused(true);
+    server.submit({Action::Spawn,7,1,0});
+    server.submit({Action::Spawn,8,2,0});
+    assert(server.step());
+    server.drain();
+    // A late subscriber starts from current state without replaying creation.
+    auto replica=server.state();
+    auto publish=[&] {
+        int writes=0;
+        presentChanges(server,server.drain(),[&](Id id,const Entity* value){
+            ++writes;
+            if (value) replica.insert_or_assign(id,*value);
+            else replica.erase(id);
+        });
+        return writes;
+    };
+    server.submit({Action::Destroy,8,0,1});
+    assert(server.step() && publish()==0 && replica.size()==2);
+    server.submit({Action::Move,7,0,1,{{0,0,100},{}}});
+    assert(server.step() && publish()==2 && replica.size()==1);
+    assert(replica.at(1).owner==7 && replica.at(1).transform.position.z==25);
+    assert(server.step() && server.step() && publish()==1);
+    assert(replica.at(1).transform.position.z==75);
+    server.submit({Action::Destroy,7,0,1});
+    assert(server.step() && publish()==1 && replica.empty());
+    std::puts("RTS snapshot tests passed");
+}
+
+static void multiplayerTests() {
+    using namespace rts;
+    ClientView view;
+    Entity e{7,1,0,0};
+    assert(view.receive(10,5,e));
+    e.transform={{100,200,300},{0,0,0,-1}};
+    assert(view.receive(10,6,e) && !view.receive(10,5,e));
+    auto noop=[](auto,const auto&){};
+    view.advance(.05,noop);
+    const auto& pose=view.visible.at(10).transform;
+    assert(pose.position.y==100 && pose.rotation.w==1);
+    e.transform.position.z=600;
+    view.receive(10,9,e);
+    view.advance(.5,noop);
+    assert(pose.position.z==600 && view.active.empty());
+    e.discontinuity=10;
+    e.transform.position.z=-600;
+    view.receive(10,11,e);
+    assert(pose.position.z==-600 && view.active.empty());
+    view.forget(10);
+    assert(view.visible.empty() && view.tracks.empty());
+    assert(validOrder(Action::Move,{},2,1,1));
+    assert(!validOrder(Action::Stop,{},2,2,1));
+    assert(!validOrder(Action::Spawn,{},3,2,1));
+    assert(!validOrder(Action::Move,{},3,2,1025));
+    assert(!validOrder(Action::Move,{0,0,std::numeric_limits<double>::infinity()},3,2,1));
+    Model server;
+    assert(server.configure(20,{{1,0}}));
+    server.submit({Action::Spawn,7,1,0});
+    server.submit({Action::Spawn,8,1,0});
+    server.advance(.05);
+    server.drain();
+    server.submit({Action::Move,7,0,1,{{100,0,0},{}},false,1});
+    server.submit({Action::Move,8,0,2,{{0,100,0},{}},false,1});
+    server.submit({Action::Stop,8,0,1,{},false,2});
+    server.advance(.05);
+    const auto events=server.drain();
+    assert(events.at(2).request==2 && events.at(2).result==Result::Forbidden);
+    assert(server.state().at(1).transform.position.x==25 && server.state().at(2).transform.position.y==25);
+    std::puts("RTS multiplayer tests passed");
+}
+
 int main() {
+    multiplayerTests();
+    snapshotTests();
     scriptTests();
     movementTests();
     selectionTests();

@@ -39,7 +39,7 @@ Only owned entities with **Selectable** enabled in their RTSEntityDefinition qua
 
 A click tests the nearest eligible transformed mesh-part bounding box, including heading markers. Bounding boxes can include empty space around curved or irregular meshes. Ties favor the lower ID. Screen filters use projected origins without terrain or occlusion tests. UI labels and rings are decoration. Select the body or marker.
 
-Selection and groups belong to the local controller for this match. Changing the selection never cancels orders. The server checks each targeted entity independently. Groups store stable IDs, so a replacement entity does not inherit membership. The current source of entities is the standalone or listen-server host view. Remote selection awaits the replicated view. This milestone targets one local viewport per process.
+Selection and groups belong to the local controller for this match. Changing the selection never cancels orders. The server checks each targeted entity independently. Groups store stable IDs, so a replacement entity does not inherit membership. Remote picking follows the [displayed client meshes](Multiplayer.md). This milestone targets one local viewport per process.
 
 ## Console checks
 

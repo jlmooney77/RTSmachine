@@ -1,0 +1,24 @@
+# Require a complete, nonempty run even if the editor exits successfully.
+# Keep the established tests as a baseline. Additional RTS.* tests run automatically.
+BEGIN {
+    split("Camera ClientView Diagnostics Lifecycle Movement Scripts Selection Snapshots Spatial Visuals", names)
+    for (i in names) required["RTS.Foundation." names[i]]=1
+}
+/Found [0-9]+ automation tests based on/ {
+    match($0, /Found [0-9]+/)
+    expected=substr($0,RSTART+6,RLENGTH-6)+0
+}
+/Test Completed[.] Result=/ {
+    if (!/Result=\{Success\}/) bad=1
+    path=$0
+    sub(/^.*Path=\{/, "", path)
+    sub(/\}.*/, "", path)
+    if (path !~ /^RTS\./ || seen[path]++) bad=1
+    delete required[path]
+    count++
+}
+END {
+    for (name in required) { print "Missing test", name; bad=1 }
+    print "Completed", count+0, "of", expected+0, "Unreal tests"
+    if (bad || !expected || count!=expected) exit 1
+}

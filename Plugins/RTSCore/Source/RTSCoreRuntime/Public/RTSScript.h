@@ -75,6 +75,8 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSVisuals",""},
                 {"RTSHUD",""},
                 {"RTSStats",""},
+                {"RTSNetStats",""},
+                {"RTSNetEntities",""},
                 {"RTSSpawn","i"},
                 {"RTSPause",""},
                 {"RTSResume",""},

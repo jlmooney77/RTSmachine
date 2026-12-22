@@ -10,11 +10,15 @@ The RTSmachine game loads the RTSCore plugin. Its RTSCoreRuntime module contains
 flowchart TD
     Assets["Game and entity Data Assets"] -->|Initialize| Match
     Input["Local keyboard and mouse"] --> PC["ARTSCommander"]
-    PC -->|Host commands or removal RPC| Match["ARTSMatch"]
+    PC -->|Host commands or validated RPC| Match["ARTSMatch"]
     Match -->|Resolve issuer and queue command| Model["rts::Model"]
     Match -->|Advance or step| Model
     Model -->|Committed state and events| Publish["ARTSMatch publishes once"]
+    Remote -->|Reconcile and smooth| ClientMesh["Client mesh batches"]
+    ClientMesh -->|Owned hits| Select
     Publish -->|Changed IDs and final transforms| Mesh["ARTSVisuals mesh batches"]
+    Publish -->|Committed records| State["ARTSSnapshotState"]
+    State -->|Fast Array deltas| Remote["Remote entity records"]
     Publish -->|Events and counts| HUD["ARTSDebugHUD"]
     Publish -->|Removed and expired IDs| Select["Local selection and groups"]
     Match -->|Initial camera bounds and focus| Camera["Local camera rig"]
@@ -35,7 +39,7 @@ flowchart TD
 
 **Between ticks**, the local camera and selection respond to input even during simulation pause. A click uses the current view and mesh bounds. Pressing F moves the camera to the selected entities without changing their positions.
 
-The diagram shows standalone or listen-server host behavior. A remote controller can request removal through the server RPC. Remote entity snapshots and client picking are planned. See [design decisions](DesignDecisions.md) for the reasoning and [roadmap](Roadmap.md) for the planned dependencies.
+The diagram shows standalone or listen-server host behavior. Remote controllers pick locally rendered entities and submit [validated requests](Multiplayer.md). See [design decisions](DesignDecisions.md) for the reasoning and [roadmap](Roadmap.md) for the planned dependencies.
 
 ## Source map
 
@@ -50,8 +54,21 @@ The diagram shows standalone or listen-server host behavior. A remote controller
 | [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
+| [RTSSnapshot.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSnapshot.h) and [RTSSnapshot.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSnapshot.cpp) | Replicated GameState, change tracking and client inspection |
 | [RTSMatch.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) | Match startup, RPC handling, event publication, HUD drawing and Unreal tests |
 | [model.cpp](../Tests/model.cpp) | Standalone model regression tests |
+
+## Network publication
+
+`ARTSMatch::InitGameState` seeds the GameState from the model. After advancement or a manual step, `presentChanges` visits the final value for each changed ID once per publication. The match updates the Fast Array even on a dedicated server without a presenter. Position and rotation use Unreal FVector and FQuat values.
+
+`RTSSnapshot.h` and `RTSSnapshot.cpp` implement the GameState, Fast Array and diagnostic commands. A server-only slot map supports updates in place and repairs the index after swap removal. New and changed rows use MarkItemDirty. Deletion uses MarkArrayDirty. An ID-zero header in the same array distinguishes a delivered empty set from a pending connection. The server indexes it first. Clients look it up by ID.
+
+## Client presentation and order transport
+
+[RTSClientView.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSClientView.h) maintains a separate map of displayed entities and tracks active blends. [RTSClientView.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSClientView.cpp) reconciles membership on receipt, advances displayed transforms and manages the local presenter. Every committed teleport stamps a persistent tick on its entity. A changed stamp bypasses smoothing even when deliveries coalesce.
+
+The controller sends sorted unique IDs, a goal, an altitude mode, an action and a rising request number through ServerOrder. The host uses the same handler. Admission checks precede submission. Outcomes are grouped by player and request ID after execution. Server-owned routes stay private to the match. See [diagnostics and timing](Multiplayer.md).
 
 ## Tick contract
 
@@ -61,7 +78,7 @@ The diagram shows standalone or listen-server host behavior. A remote controller
 4. Advance active routes in ID order. Spend speed divided by tick rate along the route, carrying unused distance into the next segment. Stops take effect before travel. Arrivals identify completed user destinations. Moved records refresh instanced meshes without flooding the event log.
 5. After a frame or manual step, the match drains events. Add future listeners at publication time because draining consumes the batch.
 
-IDs are unsigned 64-bit values starting at 1 per match and never reused within it. The removal console and RPC accept positive signed 32-bit IDs. Player IDs come from server-side PlayerState. Only removal uses a client-to-server RPC. The server checks ownership at execution. The host's diagnostics expose the full match locally.
+IDs are unsigned 64-bit values starting at 1 per match and never reused within it. The removal console and RPC accept positive signed 32-bit IDs. Player IDs come from server-side PlayerState. Movement, removal and snapshot comparisons use controller RPCs. The server checks ownership at execution. The host's diagnostics expose the full match locally.
 
 ## Command scripts
 
@@ -88,7 +105,7 @@ ARTSMatch drains events once. The presenter receives each affected ID once per b
 
 One transient, non-ticking actor per authoritative game world owns instanced static mesh components grouped by mesh and palette. Each entity holds stable instance handles and local part transforms in the presentation layer. Transform updates compose those parts with the entity quaternion, position and visual scale. Collision, overlap, shadows and navigation are disabled. The portable model has no rendering dependency.
 
-Dedicated servers skip rendering. Host visibility currently includes the whole authoritative state. The eventual remote renderer will need filtered snapshots. See [visible entities](Entities.md).
+Dedicated servers skip rendering. Host visibility currently includes the whole authoritative state. Clients currently receive and draw all records. Filter on the server before adding hidden information. See [visible entities](Entities.md).
 
 ## Movement
 
@@ -98,11 +115,11 @@ The controller turns a selected group into individual move, append or stop comma
 
 [RTSSelection.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSelection.h) holds the ID sets, group operations, drag rectangle and ray intersection math. [RTSSelection.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSelection.cpp) adapts viewport input to those operations. A click transforms the same unit world ray into each eligible mesh part's local space. Keeping the transformed direction unnormalized makes distances comparable across scales. The nearest hit wins, with ascending ID as the tie-breaker.
 
-The local controller owns the selection. Removal and expiry events prune current and stored IDs before reuse. The HUD projects horizontal rings, a drag marquee and a count. Input continues during simulation pause. No model state or network messages change on selection. The model checks order ownership at execution. Click scans are linear in eligible mesh parts. Rectangle and same-type scans are linear in entities. Remote selection requires a client-side entity source.
+The local controller owns the selection. Removal and expiry events prune current and stored IDs before reuse. The HUD projects horizontal rings, a drag marquee and a count. Input continues during simulation pause. No model state or network messages change on selection. The model checks order ownership at execution. Click scans are linear in eligible mesh parts. Rectangle and same-type scans are linear in entities. Remote selection reads the interpolated view.
 
 ## Local camera
 
-PostLogin sends the world box and starter spawn point to the owning controller through ClientCameraSetup. This one-time reliable client RPC carries configuration only. ARTSCommander polls keys in PostProcessInput, separate from the fixed-step simulation. ARTSCameraManager builds the perspective view from the local rig without a replicated camera pawn. ARTSDebugHUD projects world-aligned grid lines onto the screen at the current focus elevation.
+PostLogin sends the rules asset reference, world box and starting focus to the owning controller through ClientCameraSetup. This one-time reliable client RPC carries configuration only. ARTSCommander polls keys in PostProcessInput, separate from the fixed-step simulation. ARTSCameraManager builds the perspective view from the local rig without a replicated camera pawn. ARTSDebugHUD projects world-aligned grid lines onto the screen at the current focus elevation.
 
 RTSPause leaves local camera input active. Dedicated servers require no viewport. The local view can inspect the map independently of ownership. Future entity rendering must enforce visibility separately. See [camera controls](Camera.md) for limits and conventions.
 
@@ -110,4 +127,4 @@ RTSPause leaves local camera input active. Dedicated servers require no viewport
 
 Keep a single runtime module until editor tooling or reusable services require separate dependencies. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
 
-Before public multiplayer, define throttling, command acknowledgements, reconnect identity, disconnect cleanup and visibility-filtered snapshots. Ordered iteration alone gives no replay guarantee.
+Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and visibility-filtered snapshots. Ordered iteration alone gives no replay guarantee.

@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Current milestone — 2.4.1, command scripts.** Standalone players and listen-server hosts can [issue movement orders](Movement.md). Phase 2.5 will give remote clients a synchronized view.
+**v0.2.6 — Playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 
 The numbered milestones below divide the Phase 2 multiplayer prototype into smaller increments. Tags identify releases. An implemented milestone can be tested before it is tagged. The proposed checks for future work describe how to recognize completion.
 
@@ -13,25 +13,36 @@ The numbered milestones below divide the Phase 2 multiplayer prototype into smal
 | 1.0 Foundation | Implemented | UE C++ project | The server creates a starter, checks ownership and processes removal on a fixed tick. |
 | 1.5 Diagnostics | Tagged `v0.1.5` | Lifecycle events | Pause, enqueue a spawn and step once. The HUD reports the new entity and an empty queue. |
 | 2.0 Spatial model | Tagged `v0.2.0` | Stable IDs and commands | [3D and horizontal queries](Spatial.md) return different hits for vertically separated entities. |
-| 2.1 Camera | Implemented | Spatial bounds | [Pan, zoom and orbit](Camera.md) work while the simulation is paused. |
-| 2.2 Presentation | Implemented | Transforms and camera | [Instanced meshes](Entities.md) follow committed transforms and disappear on expiry. |
+| 2.1 Camera | Included in `v0.2.3` | Spatial bounds | [Pan, zoom and orbit](Camera.md) work while the simulation is paused. |
+| 2.2 Presentation | Included in `v0.2.3` | Transforms and camera | [Instanced meshes](Entities.md) follow committed transforms and disappear on expiry. |
 | 2.3 Selection | Tagged `v0.2.3` | Local view and mesh bounds | [Click, drag and recall groups](Selection.md). Removed IDs disappear from every group. |
-| 2.4 Movement and navigation | Implemented, acceptance pending | Owned selection and spatial limits | A right-click order moves eligible entities over time. Test destinations, queue order, blocked routes and denied commands. |
-| 2.4.1 Command scripts | Implemented | Fixed clock and host diagnostics | [Run repeatable commands](Scripts.md) with tick waits and bounded loops. |
-| 2.5 State synchronization | Next | Authoritative movement and stable IDs | A remote player sees creation, movement and removal. Both players can select from their own views. |
-| 2.6 Multiplayer integration | Planned | Movement and synchronized views | Two players independently command their own units on the same map. Verify ownership and state convergence under latency. |
+| 2.4 Movement and navigation | Tagged `v0.2.4` | Owned selection and spatial limits | A right-click order moves eligible entities over time. Test destinations, queue order, blocked routes and denied commands. |
+| 2.4.1 Command scripts | Included in `v0.2.4` | Fixed clock and host diagnostics | [Run repeatable commands](Scripts.md) with tick waits and bounded loops. |
+| 2.5.0 Authoritative snapshots | Included in `v0.2.6` | Stable IDs and committed events | Late clients inspect current records, changes and deletions. |
+| 2.5.1 Movement synchronization | Included in `v0.2.6` | Replicated poses | Interpolate movement between updates. |
+| 2.5.2 Client presentation | Included in `v0.2.6` | Client pose history | Render units and enable local selection by ownership. |
+| 2.5.3 Network diagnostics | Included in `v0.2.6` | Synchronized views | Check convergence under latency and loss. |
+| 2.6 Multiplayer integration | Included in `v0.2.6` | Movement and synchronized views | Two players independently command their own units on the same map. Verify ownership and state convergence under latency. |
 
-### Decisions before synchronization
+### Multiplayer follow-up
 
-- Define snapshots and updates keyed by stable entity ID, including late joins and removals.
-- Decide which routes each player can see and how to reconcile selection with updates.
-- Define command IDs, ownership checks and rejection feedback for remote orders.
+Test visibility filtering, reconnect ownership and large matches before production use. Routes remain server-side. See [multiplayer limits](Multiplayer.md).
+
+## Proposed engineering work
+
+The runner and packaging helper are part of `v0.2.6`. The milestone numbers below describe a possible sequence before Phase 3. They do not designate approved releases or prerequisites for gameplay development.
+
+| Proposal | Current state | Next verification |
+| --- | --- | --- |
+| 2.7 Regression infrastructure | [Runner](Regression.md) implemented | Exercise a fresh full build and retain the report with the candidate revision. |
+| 2.8 Standalone packaging | [Helper](Packaging.md) implemented | Cook and launch the Windows game, check assets and connect two packaged processes. |
+| 2.9 Dedicated server and client | Proposed | Build separate targets using a compatible engine, then verify two remote players without a local host player. |
 
 ## Longer-term plan
 
 | Phase | Builds on | Intended outcome |
 | --- | --- | --- |
-| 3 Core RTS gameplay | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
+| [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
 | 4 Mission framework | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
 | 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |

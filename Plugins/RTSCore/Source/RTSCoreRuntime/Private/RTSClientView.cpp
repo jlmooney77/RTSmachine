@@ -1,0 +1,233 @@
+#include "RTSClientView.h"
+#include "RTSMatch.h"
+#include "RTSSnapshot.h"
+#include "RTSVisuals.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
+#include "Misc/AutomationTest.h"
+
+const std::map<rts::Id,rts::Entity>& ARTSCommander::LocalEntities() const
+{
+    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match->Simulation.state();
+    return Remote.visible;
+}
+
+ARTSVisuals* ARTSCommander::LocalMeshes() const
+{
+    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match->Presenter.Get();
+    return RemoteMeshes.Get();
+}
+
+void ARTSCommander::ClearView()
+{
+    if (IsValid(RemoteMeshes)) RemoteMeshes->Destroy();
+    RemoteMeshes=nullptr;
+    Remote={};
+    LastDelivery=0;
+    ViewPlayer=-1;
+}
+
+void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
+{
+    ClearView();
+    Super::EndPlay(Reason);
+}
+
+void ARTSCommander::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    if (HasAuthority() || !IsLocalController()) return;
+    RefreshView(DeltaTime);
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
+#endif
+}
+
+void ARTSCommander::RefreshView(float DeltaTime)
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!State || !PS || !State->View().Received) return;
+    const auto& View=State->View();
+    if (ViewPlayer!=PS->GetPlayerId() || !IsValid(RemoteMeshes))
+    {
+        ClearView();
+        RemoteMeshes=GetWorld()->SpawnActor<ARTSVisuals>();
+        if (!RemoteMeshes) return;
+        ViewPlayer=PS->GetPlayerId();
+        if (RemoteRules)
+            for (const auto& Type:RemoteRules->Types)
+                if (Type) RemoteMeshes->Configure(*Type);
+    }
+    if (LastDelivery!=View.Received)
+    {
+        LastDelivery=View.Received;
+        TSet<uint64> Live;
+        for (const auto& Row:View.Items)
+        {
+            if (!Row.EntityId) continue;
+            Live.Add(Row.EntityId);
+            const auto& P=Row.Position;
+            const auto& Q=Row.Orientation;
+            rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity};
+            if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
+                RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
+            if (!CanSelect(E)) Picked.forget(Row.EntityId);
+        }
+        for (auto It=Remote.visible.begin();It!=Remote.visible.end();)
+        {
+            const auto Id=(It++)->first;
+            if (Live.Contains(Id)) continue;
+            RemoteMeshes->Sync(Id,nullptr,ViewPlayer);
+            Remote.forget(Id);
+            Picked.forget(Id);
+        }
+    }
+    Remote.advance(DeltaTime,[this](rts::Id Id,const rts::Entity& E){
+        RemoteMeshes->Sync(Id,&E,ViewPlayer);
+    });
+}
+
+void ARTSCommander::RTSNetOverlay()
+{
+    bNetOverlay=!bNetOverlay;
+}
+
+void ARTSCommander::RTSNetReset()
+{
+    if (HasAuthority()) { SpatialMessage(TEXT("Only clients have a remote view.")); return; }
+    Picked={};
+    ClearView();
+    RefreshView(0);
+    SpatialMessage(TEXT("Rebuilt local presentation from received records."));
+}
+
+uint32 FRTSNetSnapshot::Digest() const
+{
+    // Order-independent diagnostic fingerprint of the wire records.
+    uint32 Sum=0;
+    for (const auto& Row:Items)
+    {
+        uint32 H=GetTypeHash(Row.EntityId);
+        auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
+        Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
+        const auto& P=Row.Position;
+        const auto& Q=Row.Orientation;
+        for (double Value:{P.X,P.Y,P.Z}) Mix(Value==0. ? 0. : Value);
+        // FQuat::NetSerialize sends XYZ after forcing W non-negative. W is reconstructed.
+        // Round away tiny normalization differences near 180 degrees.
+        const double Scale=Q.W<0 ? -1.e7 : 1.e7;
+        for (double Value:{Q.X,Q.Y,Q.Z}) Mix(FMath::RoundToInt(Value*Scale));
+        Sum+=H;
+    }
+    return Sum;
+}
+
+void ARTSCommander::RTSNetCompare()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Marker=State ? State->View().Header() : nullptr;
+    if (!Marker) { SpatialMessage(TEXT("Snapshot pending")); return; }
+    ServerCheckView(Marker->ChangedAt,State->View().Digest());
+}
+
+void ARTSCommander::ServerCheckView_Implementation(uint64 Tick,uint32 Digest)
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    if (!State || !State->View().Header() || GetWorld()->GetTimeSeconds()<NextCheck) return;
+    NextCheck=GetWorld()->GetTimeSeconds()+.5;
+    const auto& View=State->View();
+    const TCHAR* Result=Tick!=View.Header()->ChangedAt ? TEXT("Different ticks, retry when idle") :
+        (Digest==View.Digest() ? TEXT("Snapshot match") : TEXT("Snapshot mismatch"));
+    ClientOrderResult(0,Result);
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+// Only run against the explicit two-process fixture.
+void ARTSCommander::CheckMultiplayer()
+{
+    if (!RemoteMeshes) return;
+    const auto& Entities=Remote.visible;
+    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==2)
+    {
+        RTSSelect(1);
+        if (!Picked.ids().empty()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            const auto& P=Entities.at(2).transform.position;
+            if (!ProjectWorldLocationToScreen(FVector(P.x,P.y,P.z),Pixel,true)) return;
+            CommitPick(Pixel,Pixel,false,false);
+            if (Picked.ids()!=rts::SelectionIds{2}) return;
+            SpatialMessage(TEXT("Remote viewport pick passed"));
+        }
+        else RTSSelect(2);
+        RTSSaveGroup(4);
+        RTSClearSelection();
+        RTSRecallGroup(4);
+        if (Picked.ids()!=rts::SelectionIds{2}) return;
+        SpatialMessage(TEXT("Remote presentation and owned selection passed"));
+        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{1},FVector(99,0,0),false);
+        ServerOrder(NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector(99,0,0),false);
+        RTSMove(999999,0,0);
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Goal;
+            if (!ProjectWorldLocationToScreen(FVector(0,900,0),Goal,true)) return;
+            OrderAtCursor(Goal,false);
+        }
+        else RTSMove(0,1000,0);
+        SmokeStage=1;
+    }
+    else if (SmokeStage==1 && Entities.count(2) && Entities.at(2).transform.position.y>30)
+    {
+        RTSStop();
+        RTSMove(0,300,0);
+        RTSQueueMove(0,450,100);
+        SmokeStage=2;
+    }
+    else if (SmokeStage==2 && Entities.count(2) && Entities.count(1) && Remote.active.empty() &&
+        Entities.at(2).transform.position.z==100 && Entities.at(2).transform.position.y==450 &&
+        Entities.at(1).transform.position.x==600)
+    {
+        SpatialMessage(TEXT("Independent movement converged"));
+        RTSNetCompare();
+        SmokeStage=3;
+    }
+    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==1)
+    {
+        RTSRecallGroup(4);
+        if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));
+        SmokeStage=5;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSClientViewTest,"RTS.Foundation.ClientView",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSClientViewTest::RunTest(const FString& Parameters)
+{
+    rts::ClientView View;
+    rts::Entity E{7,1,0,0};
+    View.receive(1,1,E);
+    E.transform.position.x=100;
+    View.receive(1,2,E);
+    View.advance(.05,[](auto,const auto&){});
+    TestTrue(TEXT("Halfway"),View.visible.at(1).transform.position.x==50);
+    E.discontinuity=3;
+    E.transform.position.x=-500;
+    View.receive(1,3,E);
+    TestTrue(TEXT("Teleport snaps"),View.active.empty() && View.visible.at(1).transform.position.x==-500);
+    TestFalse(TEXT("No stale updates"),View.receive(1,2,E));
+    FRTSNetSnapshot Wire;
+    auto& Row=Wire.Items.AddDefaulted_GetRef();
+    Row.EntityId=1;
+    Row.Orientation=FQuat(.5,.5,.5,-.5);
+    const uint32 Expected=Wire.Digest();
+    Row.Orientation=FQuat(-.5,-.5,-.5,.5000000000000001);
+    TestTrue(TEXT("Wire sign and reconstructed W"),Wire.Digest()==Expected);
+    Row.Orientation=FQuat::Identity;
+    TestTrue(TEXT("Different heading detected"),Wire.Digest()!=Expected);
+    TestFalse(TEXT("Reject invalid order"),rts::validOrder(rts::Action::Destroy,{},2,1,1));
+    return true;
+}
+#endif

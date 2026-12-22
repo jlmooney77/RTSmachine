@@ -1,4 +1,4 @@
-# Phase 2.4.1 regression checklist
+# Regression and acceptance checklist
 
 [Project home](../README.md) · [Diagnostics](Diagnostics.md)
 
@@ -6,9 +6,17 @@ Record the commit, engine version, platform and results when using this checklis
 
 ## Automated checks
 
-- [ ] Run `bash check.sh` from the repository root. Expect `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
+Run the [automated regression suite](Regression.md) with `bash regression.sh quick` or `bash regression.sh full`. Use `--list` to preview the stages. The following commands let you isolate individual failures. The manual checks still cover physical input and visual inspection.
+
+- [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests RTS.Foundation`. Look for **Success** on `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm eight tests ran. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all ten baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+
+## Display and distribution checks
+
+- [ ] Exercise the [viewport matrix](Display.md) and record the actual window size and scaling.
+- [ ] For a Windows build, follow the [packaging guide](Packaging.md). Launch the staged game, confirm vehicle meshes and test a second packaged process.
+- [ ] Record candidate results using the [release process](ReleaseProcess.md).
 
 ## Standalone smoke test
 
@@ -28,7 +36,7 @@ Start a fresh single-player session with the native game mode. Use the in-game c
 
 ## Command script acceptance
 
-- [ ] Start fresh for each [example](Scripts.md). Check all three names with `RTSScripts` and compare LogRTS output to the example table.
+- [ ] Start fresh for each [example](Scripts.md). Check the three example names with `RTSScripts` and compare LogRTS output to the example table.
 - [ ] Run `RTSRun Square | RTSPause`. Try a second script and confirm it is refused. Step once and cancel with `RTSCancelScript`. Confirm the selected route remains.
 - [ ] Verify `RTSRun ../Missing` is rejected. Syntax tests also cover invalid numeric arguments, console chaining, nested repeats and expansion limits.
 
@@ -65,7 +73,7 @@ Check for "RTS selection viewport checks passed" in the log and two selected veh
 - [ ] Toggle RTSLabels, RTSHUD and RTSGrid separately. Meshes should remain visible.
 - [ ] Verify a denied command leaves the visual unchanged. Check the beacon disappears on expiry. Remove all remaining entities and verify RTSVisuals reports zero entities and zero instances.
 - [ ] Assign a custom mesh and scale to a Data Asset. Start a new session, inspect its orientation, and verify the simulation position is unchanged. Restart PIE to check for stale instances.
-- [ ] In a listen-server session inspect both owners from the host. Move the host's starter aside if both players started at the same point. Remote clients do not receive entity visuals yet.
+- [ ] In a listen-server session inspect both owners from the host. Move the host's starter aside if both players started at the same point. Verify the client sees both entities with the local ownership colors reversed.
 
 For a repeatable screenshot, launch a development editor game with `-game -RTSVisualSmoke` and a rendering device. The presenter requests a screenshot with UI two seconds after first use. Check Saved/Screenshots for the result. The timer is a capture aid. Inspect the image for actual geometry after shader compilation.
 
@@ -87,6 +95,22 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 - [ ] Configure a stationary type. Confirm rotation and teleport produce Restricted while owner removal still succeeds.
 - [ ] From a remote client try RTSSpawnAt and verify no new entity appears. From the host try teleporting the client's entity and verify Forbidden.
 
+## Multiplayer integration
+
+- [ ] Run `bash Tests/multiplayer.sh` with UE_ROOT set in Git Bash or MSYS. Expect `RTS multiplayer checks passed`. Set `RTS_RENDER=1` for an offscreen DX11 client. The default uses NullRHI.
+- [ ] Check the printed folder in Saved/MultiplayerTests. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The native map, two fresh controllers and default movement settings are required.
+- [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence and group cleanup.
+- [ ] Follow [Play a two-player match](Multiplayer.md#play-a-two-player-match). Test physical clicks, Shift-right-click, X, drag selection, groups and independent camera movement. Verify both vehicles remain visible, with owner colors reversed.
+- [ ] Toggle RTSNetOverlay on the client. Move and then teleport the host vehicle. Verify smooth travel, an immediate jump on receipt and no overshoot. Run RTSNetCompare when idle. Expect Snapshot match.
+- [ ] Run RTSNetReset on the client. Confirm selections and groups clear and the correct vehicle count returns without changing server orders.
+
+## Network snapshot test
+
+- [ ] Build the Development Editor target. From Git Bash or MSYS on Windows, set `UE_ROOT` to the engine installation and run `bash Tests/snapshots.sh`. Expect `RTS network snapshot checks passed`.
+- [ ] For a manual check, follow [Compare two windows](Snapshots.md#compare-two-windows). Confirm that the host and remote player can inspect matching transforms after a paused step.
+
+The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Check the printed directory under Saved/SnapshotTests for host.txt and client.txt. Use the default rules and a warm editor build. Client startup must complete within the fixture's 25-second join window.
+
 ## Two-player authority test
 
 Verify that the server controls the simulation and checks ownership on removal requests. Use a fresh Development session on one computer. Run commands manually in the indicated game window. Only the host can run scripts, so `RTSRun` cannot exercise the remote client's permissions.
@@ -97,7 +121,7 @@ Verify that the server controls the simulation and checks ownership on removal r
 2. Open the **⋮** menu beside **Play**. Select **New Editor Window (PIE)**, set **Number of Players** to **2** and choose **Net Mode → Play As Listen Server**. Enable **Run Under One Process** under Advanced Settings if available. See [Epic's multiplayer testing guide](https://dev.epicgames.com/documentation/unreal-engine/testing-multiplayer-in-unreal-engine?lang=en-US).
 3. Open **Window → Output Log** and filter for `LogRTS`. Keep the log visible to check the server's responses.
 4. Press **Play**. Arrange the **Server** (host) and **Client 1** (remote player) windows side by side. Click inside the intended game window and press **~** to open its console. Enter one command at a time.
-5. Wait for both players to join. The client may lack vehicles and the diagnostics HUD until state synchronization is implemented. Use the server's log and HUD to judge the test.
+5. Wait for both players to join. Both windows should show vehicles. The full match panel is host-only. Use `RTSNetEntities` to inspect its records. Use the server's log and HUD to judge the test.
 
 ### Identify the two starters
 
@@ -150,5 +174,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than eight tests appear | Rebuild the editor target with Phase 2.4.1 sources and reopen the project. |
+| Fewer than ten tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

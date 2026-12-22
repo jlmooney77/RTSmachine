@@ -1,0 +1,14 @@
+@echo off
+setlocal
+if not defined UE_ROOT (
+    echo Set UE_ROOT to the UE installation containing Engine.
+    exit /b 2
+)
+set "UAT=%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat"
+if not exist "%UAT%" (
+    echo RunUAT.bat not found in "%UE_ROOT%".
+    exit /b 2
+)
+if not defined RTS_ARCHIVE set "RTS_ARCHIVE=%~dp0.out\Packages"
+call "%UAT%" BuildCookRun "-project=%~dp0RTSmachine.uproject" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=%RTS_ARCHIVE%"
+exit /b %errorlevel%

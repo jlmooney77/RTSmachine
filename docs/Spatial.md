@@ -51,7 +51,7 @@ World and enabled type limits apply together. Every configured spawn must satisf
 
 ## Execution and query contracts
 
-- Host-only development commands obtain the issuer from PlayerState. No new client RPCs were added. The host can inspect every entity. Only owners may change their own entities.
+- Host-only development commands obtain the issuer from PlayerState. The [movement RPC](Multiplayer.md) applies server-side ownership and destination checks. The host can inspect every entity. Only owners may change their own entities.
 - SpawnAt, Teleport and Rotate use the existing FIFO. Success at submission means queued. Expiration runs first. Commands submitted while paused wait for a step or resume. Reading before a step returns the last committed transform.
 - Invalid spawns consume no ID. The model rejects nonfinite positions, near-zero or nonfinite quaternion norms and out-of-bounds positions. Stationary entities reject both transform changes.
 - Queries read committed state in ascending ID order, with a linear scan and storage proportional to matches. The center may lie outside the world. Radius must be finite and nonnegative. Zero selects exact matches. XY ignores elevation. The console logs one line per hit, so prefer small radii in large matches.

@@ -8,12 +8,12 @@
 namespace rts {
 using Id = std::uint64_t;
 struct Definition { int key, lifetime; SpatialRules spatial{}; double speed=500; }; // zero lifetime persists
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; };
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; };
 enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop };
-struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; };
+struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved };
-struct Event { Id tick; Result result; Id id; int player; };
+struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
     std::map<int,int> catalog;
@@ -80,7 +80,7 @@ class Model {
         advanceRoutes();
     }
     void apply(Command c) {
-        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer}); };
+        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer,c.request}); };
         if (c.issuer<0) return report(Result::Invalid,c.target);
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
@@ -132,6 +132,7 @@ class Model {
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
             routes.erase(c.target);
             entity.transform.position=p;
+            entity.discontinuity=tick;
             return report(Result::Teleported,c.target);
         }
         if (c.action==Action::Rotate) {

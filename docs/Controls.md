@@ -58,6 +58,11 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | --- | --- | --- |
 | `RTSHelp` | Local player | Show a short command reminder. |
 | `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
+| `RTSNetCompare` | Host or client | Compare snapshot tick and fingerprint with the server. |
+| `RTSNetOverlay` | Local | Toggle publication and smoothing counters. |
+| `RTSNetReset` | Client | Rebuild the local view from received records and clear groups. |
+| `RTSNetStats` | Host or client | Show local [snapshot](Snapshots.md) readiness, publication tick and entity count. |
+| `RTSNetEntities` | Host or client | List received IDs, owners, types, transforms and change ticks in LogRTS. |
 | `RTSStats` | Host | Show a summary and write the type catalog and every active entity to LogRTS. |
 | `RTSPause` | Host | Freeze the simulation clock. The game console remains usable. |
 | `RTSStep` | Host | Run exactly one tick while paused, then remain paused. |
@@ -72,8 +77,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSResetCamera` | Local | Restore initial pose. |
 | `RTSEdgeScroll` | Local | Toggle 16-pixel edge panning. |
 | `RTSGrid` | Local | Toggle the development grid and camera readout. |
-| `RTSLabels` | Host view | Toggle projected ID, owner and type labels. |
-| `RTSVisuals` | Host | Print entity and mesh instance counts under LogRTS. |
+| `RTSLabels` | Host or client | Toggle projected ID, owner and type labels. |
+| `RTSVisuals` | Host or client | Print entity and mesh instance counts under LogRTS. |
 
 ### Entities and position
 
@@ -101,9 +106,9 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSScripts` | Host | List available command scripts. |
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
 | `RTSCancelScript` | Host | Cancel remaining script instructions. |
-| `RTSMove X Y Z` | Host | Replace routes using the group target in centimeters. |
-| `RTSQueueMove X Y Z` | Host | Append a group destination in centimeters. |
-| `RTSStop` | Host | Cancel selected routes on the next tick. |
+| `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |
+| `RTSQueueMove X Y Z` | Host or client | Append a group destination in centimeters. |
+| `RTSStop` | Host or client | Cancel selected routes on the next tick. |
 | `RTSRoutes` | Host | Log selected routes and barrier count. |
 | `RTSNavigation` | Host | Toggle paths, goals and blocked areas. |
 
@@ -111,12 +116,12 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
-| `RTSSelect <id>` | Host | Replace selection with one eligible owned ID. |
-| `RTSSelection` | Host | Print selected IDs in LogRTS. |
-| `RTSClearSelection` | Host | Clear the current set. |
-| `RTSSaveGroup <slot>` | Host | Save the current set in slot 0–9. |
-| `RTSRecallGroup <slot>` | Host | Replace selection with a saved group. |
-| `RTSFocusSelection` | Host | Move camera focus to the selection centroid. |
+| `RTSSelect <id>` | Host or client | Replace selection with one eligible owned ID. |
+| `RTSSelection` | Host or client | Print selected IDs in LogRTS. |
+| `RTSClearSelection` | Host or client | Clear the current set. |
+| `RTSSaveGroup <slot>` | Host or client | Save the current set in slot 0–9. |
+| `RTSRecallGroup <slot>` | Host or client | Replace selection with a saved group. |
+| `RTSFocusSelection` | Host or client | Move camera focus to the selection centroid. |
 
 ## Example in a fresh standalone session
 

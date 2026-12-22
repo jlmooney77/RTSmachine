@@ -15,6 +15,8 @@ Phase 2 work is integrated on `feature/phase-2`. Preserve unrelated edits and un
 
 ## Build and test
 
+Use the [regression runner](docs/Regression.md) for repeatable checks. Add a failing case before a bug fix and verify it passes afterward. New Bash cases in Tests/Regression/quick or Tests/Regression/full are discovered automatically.
+
 On Windows use Unreal Engine 5.9, Visual Studio 2022 C++ tools, the Windows SDK and Git Bash. Start Git Bash from an x64 developer prompt to expose MSVC. Use the engine directory containing `Engine` and adjust the example path for your machine.
 
 ```bash
@@ -23,7 +25,7 @@ bash check.sh
 bash build.sh
 ```
 
-Close the editor and game before the external editor build if Live Coding is active. The first script runs the portable C++17 suite. The second builds the Development editor target. Open the project and run `Automation RunTests RTS.Foundation` in the editor console. Check the Output Log for the individual test results and the completed count.
+Close the editor and game before the external editor build if Live Coding is active. The first script runs the portable C++17 suite. The second builds the Development editor target. Open the project and run `Automation RunTests ^RTS.` in the editor console. Check the Output Log for the individual test results and the completed count.
 
 | Change | Evidence to collect |
 | --- | --- |
@@ -38,7 +40,7 @@ Close the editor and game before the external editor build if Live Coding is act
 - Keep simulation code in portable C++17 under `Plugins/RTSCore/Source/RTSCoreRuntime/Public`. Use the existing `rts` namespace and standard types. Put Unreal conversion and presentation logic in the runtime adapter.
 - Follow nearby formatting and naming. Use Unreal reflection conventions for editor-facing types. Keep the generated header last among includes in a reflected header.
 - Submit gameplay changes through the model's command path. Derive ownership on the server. Keep local controls responsive during simulation pause.
-- Cover new behavior in `Tests/model.cpp` or an Unreal automation test as appropriate. Keep test names discoverable under `RTS.Foundation`.
+- Cover new behavior in `Tests/model.cpp` or an Unreal automation test as appropriate. Use a unique test name beginning with `RTS.`. Keep foundation checks under `RTS.Foundation` and use a subsystem prefix for new areas. Update the [required test list](Tests/Regression/automation.awk) when a case becomes part of the baseline.
 - Update the relevant guide and [changelog](CHANGELOG.md). Check [controls](docs/Controls.md) and [diagnostics](docs/Diagnostics.md) when changing input or console signatures. Record architectural trade-offs in [design decisions](docs/DesignDecisions.md).
 
 ## Review and commit
@@ -59,4 +61,4 @@ git diff --cached
 
 Keep generated binaries, caches, local credentials and machine-specific configuration out of commits. Use a subject such as `Phase 2.3: Add local entity selection and control groups`. In the review description, identify the behavior, tests run, manual checks still outstanding and any compatibility impact.
 
-Keep untagged milestones under one **Unreleased** heading. At release time, move the delivered entries under the actual version, update [milestone status](docs/Roadmap.md) and confirm the tag points at the intended commit. A phase number alone does not establish a release.
+Keep untagged milestones under one **Unreleased** heading. At release time, move the delivered entries under the actual version, update [milestone status](docs/Roadmap.md) and confirm the tag points at the intended commit. A phase number alone does not establish a release. Follow the [release process](docs/ReleaseProcess.md) for candidate verification and tag checks.

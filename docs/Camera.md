@@ -1,6 +1,6 @@
 # Phase 2.1 | Camera and input
 
-[Project home](../README.md) · [Console reference](Diagnostics.md) · [Acceptance tests](Testing.md)
+[Project home](../README.md) · [Console reference](Diagnostics.md) · [Acceptance tests](Testing.md) · [Display and viewport testing](Display.md)
 
 ## First flight
 
