@@ -4,7 +4,9 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.7.3 — Performance baseline (unreleased).** The [benchmark](Performance.md) measures a rendered listen server with one loopback client.
+**Phase 2.8 — Standalone packaging (unreleased).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
+
+**v0.2.9 — Performance baseline (Phase 2.7.3).** The [benchmark](Performance.md) measures a rendered listen server with one loopback client.
 
 **v0.2.8 — Display validation (Phase 2.7.2).** The [display stage](Display.md) exercises eight viewport sizes. Grid and network diagnostics now use separate rows.
 
@@ -18,9 +20,11 @@
 | Interaction | Camera, mesh picking, groups, movement, static barriers and queued orders | [Viewport tests](Testing.md) with synthetic input |
 | Multiplayer | Listen server, late snapshots, interpolated client meshes and independent orders | [Two-process tests](Testing.md#multiplayer-integration) with headless and rendered clients |
 | Regression | Portable, quick and full suites with per-stage logs | [Runner](Regression.md) and local results below |
-| Packaging | [Win64 Development helper](Packaging.md) | Argument handling checked with a mock tool. No packaged game validated. |
+| Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+On 2026-12-23 the UE 5.9 Win64 Development package passed standalone and two-process tests on the build machine. The rendered game loaded the Cube, Cylinder and tint material, ran PreciseMove and produced a 1600 × 900 capture. The remote player selected its vehicle, moved independently, matched the host snapshot and cleared the removed vehicle from its group. The suite used a headless listen host and rendered DX11 client on loopback. Shipping builds and dedicated servers remain untested.
 
 On 2026-12-23 the quick suite passed all five stages including the Development Editor build and ten Unreal tests. The expanded framework suite passed eleven tests. Three performance runs confirmed client populations of 2, 64 and 256 stationary vehicles. See [measurements and limitations](Performance.md#reference-measurements).
 
@@ -34,7 +38,7 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 
 - Complete [manual acceptance](Testing.md) for physical input and independent controls in two game windows.
 - Review [display behavior](Display.md) with physical monitors, interactive resizing, DPI scaling and mouse focus.
-- Build and launch a [packaged game](Packaging.md), check cooked assets and connect a second packaged process.
+- Verify prerequisites and physical controls on a clean Windows PC using the entire [packaged folder](Packaging.md).
 - Dedicated server and client-only targets are absent. Separate deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
 See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.

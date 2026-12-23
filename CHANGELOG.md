@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 2.8 — Standalone packaging
+
+- Cook the entry map and engine assets for the Win64 Development game and stage five example scripts.
+- Add a [package suite](docs/Packaging.md) for archive integrity, standalone movement, rendered asset loading and two-process multiplayer.
+- Block stale archive tests after a packaging failure and retain per-process diagnostics.
+
+## v0.2.9 — Performance baseline
+
 ### Phase 2.7.3 — Performance baseline
 
 - Add an opt-in [listen-server benchmark](docs/Performance.md) with a headless client and three population levels.

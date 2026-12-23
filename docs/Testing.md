@@ -6,7 +6,7 @@ Record the commit, engine version, platform and results when using this checklis
 
 ## Regression framework checks
 
-- [ ] Run `bash regression.sh selftest`. Check framework.log for eleven passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
+- [ ] Run `bash regression.sh selftest`. Check framework.log for sixteen passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
 - [ ] Run `bash regression.sh full --list --timeout full-multiplayer=240`. Verify only the headless multiplayer limit changes.
 - [ ] Close the editor and run `bash regression.sh full --rebuild`. Confirm the build log shows the rebuild and results.json lists all planned stages as PASS. Preserve the complete report directory.
 
@@ -32,7 +32,8 @@ Run the [automated regression suite](Regression.md) with `bash regression.sh qui
 ## Display and distribution checks
 
 - [ ] Exercise the [viewport matrix](Display.md) and record the actual window size and scaling.
-- [ ] For a Windows build, follow the [packaging guide](Packaging.md). Launch the staged game, confirm vehicle meshes and test a second packaged process.
+- [ ] Run `bash regression.sh package` and check the [packaged game](Packaging.md) logs and captures.
+- [ ] Copy the whole Windows directory to a clean PC. Launch the game, select the starter and issue a move order. Check independent controls with two visible windows.
 - [ ] Record candidate results using the [release process](ReleaseProcess.md).
 
 ## Standalone smoke test

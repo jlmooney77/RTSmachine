@@ -19,6 +19,7 @@ bash regression.sh full --rebuild
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
 | `quick` (default) | Portable, framework, editor build, Unreal automation and the PreciseMove scenario | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
 | `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
 | `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, and late joining | Quick prerequisites, DX11 desktop and local networking |
 
@@ -26,14 +27,14 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 
 - **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat for an incremental Win64 Development Editor build.
 - **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
-- **Existing binaries.** Use `--skip-build` only with current editor binaries. This omits the build stage entirely. It cannot be combined with `--rebuild`.
+- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
 A full run with a build currently has eleven stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 
-The build gets 1,800 seconds by default. Each other stage gets 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds and package-build gets 3,600 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90
@@ -64,13 +65,13 @@ JSON is replaced atomically after each completed stage. A stage record includes 
 | FAIL | The child returned nonzero. Inspect the log tail and the stage directory. |
 | ERROR | A required tool, fixture or file was missing, or the stage could not start. Check the reported dependency and PATH. |
 | TIMEOUT | The stage exceeded its limit. Check the last output and artifacts before raising the timeout. |
-| SKIP | The editor build did not pass. Fix the build before running dependent tests. |
+| SKIP | The editor or package build did not pass. Fix the build before running dependent tests. |
 
-The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments or a missing Python prerequisite, and 130 for a handled keyboard interrupt. Startup errors can occur before a report directory is created. Independent checks continue after failures. A failed build blocks the remaining editor stages so stale binaries cannot produce misleading results.
+The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments or a missing Python prerequisite, and 130 for a handled keyboard interrupt. Startup errors can occur before a report directory is created. Independent checks continue after failures. A failed build blocks the remaining editor or packaged game stages so stale binaries cannot produce misleading results.
 
 ## Test the framework
 
-Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence and performance samples. They create temporary projects and use controlled failures without launching Unreal.
+Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence, performance samples, packaged files and screenshot dimensions. They create temporary projects and use controlled failures without launching Unreal.
 
 ## Add coverage
 

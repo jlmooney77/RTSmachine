@@ -2,7 +2,23 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
-**Verification status.** The helper passed an argument and path-quoting check using a mock Automation Tool. A Windows package has yet to be cooked, launched and checked for asset inclusion and multiplayer connectivity. See [development status](DevelopmentStatus.md).
+The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.
+
+## Build and test from Bash
+
+Close Unreal Editor and running copies of the game. Use the [regression prerequisites](Regression.md) and run from the repository root.
+
+```bash
+export UE_ROOT="$HOME/Epic Games/UE_5.9"
+bash regression.sh package
+./.out/Packages/Windows/RTSmachine.exe -windowed -ResX=1600 -ResY=900
+```
+
+The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default packaging limit is one hour. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
+
+The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and five script files. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, matching snapshots and removal cleanup.
+
+Look under `Saved/Regression/<run>/` for results.json, package-build.log and package-smoke.log. The package-smoke directory contains process logs and isolated user directories. Inspect the images for visual defects. A local check cannot verify prerequisites on a clean PC.
 
 ## Which build do I need?
 
@@ -35,7 +51,7 @@ export RTS_ARCHIVE='D:\Builds\RTSmachine'
 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c package.cmd
 ```
 
-From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. If the console scripts are needed during development, copy the project's Scripts folder into the staged RTSmachine project directory. These loose files are outside the Content folder.
+From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
 
 ### Try a listen server
 

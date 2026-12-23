@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import runner
 import performance
+import packaged
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
@@ -36,6 +37,56 @@ class RunnerTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text + "\n", encoding="utf-8")
         return path
+
+    def test_package_plan(self):
+        _, stages, limits = runner.options(["package"])
+        self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
+        self.assertEqual(limits["package-build"], 3600)
+        self.assertNotIn("package-build", runner.options(["package", "--skip-build"])[1])
+        self.assertNotIn("package-smoke", runner.options(["full"])[1])
+
+    def test_package_build_failure_blocks_archive_reuse(self):
+        with patch.object(runner, "plan", return_value={
+                "package-build": Path("missing.cmd"), "package-smoke": Path("packaged.py")}):
+            self.assertEqual(runner.main(["package"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual([r["result"] for r in report["stages"]], ["ERROR", "SKIP"])
+
+    def test_package_layout(self):
+        folder = Path("Archive with spaces/Windows")
+        launcher = self.write(folder / "RTSmachine.exe", "launcher")
+        project = folder / "RTSmachine"
+        self.write(project / "Binaries/Win64/RTSmachine.exe", "game")
+        for name in packaged.EXAMPLES:
+            self.write(project / "Scripts" / (name + ".rts"), "RTSStats")
+        with self.assertRaisesRegex(ValueError, "pak"):
+            packaged.validate_archive(folder)
+        self.write(project / "Content/Paks/game.pak", "cooked")
+        self.assertEqual(packaged.validate_archive(folder), launcher)
+        (project / "Scripts/PreciseMove.rts").write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "PreciseMove"):
+            packaged.validate_archive(folder)
+
+    def test_package_capture(self):
+        folder = Path("game")
+        path = self.write(folder / "Saved/Screenshots/Windows/shot.png", "invalid")
+        with self.assertRaises(ValueError):
+            packaged.validate_capture(folder)
+        prefix = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+        path.write_bytes(prefix + bytes.fromhex("00000500000002d0"))
+        with self.assertRaises(ValueError):
+            packaged.validate_capture(folder)
+        path.write_bytes(prefix + bytes.fromhex("0000064000000384"))
+        packaged.validate_capture(folder)
+
+    def test_package_evidence(self):
+        markers = [packaged.ASSETS, "Snapshot match"]
+        good = "\n".join(markers)
+        packaged.validate_log(good, markers)
+        for bad in (markers[0], markers[1], good + "\nBroadcastNetworkFailure",
+                    good + "\nLogTemp: Error: failed", good + "\nRTS preview mesh or tint unavailable"):
+            with self.assertRaises(ValueError):
+                packaged.validate_log(bad, markers)
 
     def test_performance_plan(self):
         _, stages, _ = runner.options(["performance"])

@@ -29,6 +29,12 @@ FIXTURES = {
 def plan(args):
     if args.suite == "selftest":
         return {"framework": None}
+    if args.suite == "package":
+        stages = {"framework": None}
+        if not args.skip_build:
+            stages["package-build"] = Path("package.cmd")
+        stages["package-smoke"] = BASE / "packaged.py"
+        return stages
     stages = {"portable": None}
     if args.suite != "portable":
         stages["framework"] = None
@@ -49,7 +55,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full", "performance"])
+                        choices=["portable", "selftest", "quick", "full", "performance", "package"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
     group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
@@ -69,7 +75,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    limits = {name: overrides.get(name, default or (1800 if name == "build" else 360))
+    limits = {name: overrides.get(name, default or (3600 if name == "package-build" else 1800 if name == "build" else 360))
               for name in stages}
     return args, stages, limits
 
@@ -82,6 +88,14 @@ def prepare(name, path, args, env):
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
+    elif name == "package-build":
+        files.append(path)
+        tools = ["cmd.exe"]
+        env["MSYS2_ARG_CONV_EXCL"] = "*"
+        command = ["cmd.exe", "/d", "/c", str(path)]
+    elif name == "package-smoke":
+        files.append(path)
+        command = [sys.executable, "-B", str(path)]
     elif name == "framework":
         files += [BASE / "test_runner.py"]
         tools = ["awk"]
@@ -172,6 +186,8 @@ def main(argv=None):
     out = Path(tempfile.mkdtemp(dir=base, prefix=time.strftime("%Y%m%d-%H%M%S-")))
     print(f"Regression results: {out}", flush=True)
     mode = "rebuild" if args.rebuild else "incremental" if "build" in stages else "none"
+    if "package-build" in stages:
+        mode = "package"
     report = dict(suite=args.suite, build=mode, status="RUNNING", planned=list(stages), stages=[])
     with (out / "context.txt").open("w", encoding="utf-8") as stream:
         print(f"Suite {args.suite}\nBuild {mode}\nUE_ROOT={os.getenv('UE_ROOT', '')}", file=stream, flush=True)
@@ -184,8 +200,8 @@ def main(argv=None):
         for name, path in stages.items():
             row = run(out, name, path, args, limits[name], blocked)
             report["stages"].append(row)
-            if name == "build" and row["result"] != "PASS":
-                blocked = "Editor build did not pass. Skipping tests against stale binaries."
+            if name in ("build", "package-build") and row["result"] != "PASS":
+                blocked = f"{name} did not pass. Skipping tests against stale binaries."
             record(out, report)
     except KeyboardInterrupt:
         report["status"] = "INTERRUPTED"

@@ -11,8 +11,8 @@ Keep ongoing changes under **Unreleased** in the [changelog](../CHANGELOG.md). W
 ## Verify the candidate
 
 1. Close running game instances and Unreal Editor. Set UE_ROOT as shown in the [regression guide](Regression.md).
-2. Run `bash regression.sh full --list` to check coverage, then `bash regression.sh full --rebuild` for a fresh build and all checks. Confirm results.json reports PASS, every planned stage completed and the build mode is rebuild. Archive the full results directory with the candidate revision.
-3. Exercise the affected [manual cases](Testing.md), especially physical input, HUD layout and multiplayer ownership. For a binary release, also run the [packaging checks](Packaging.md) from the staged directory.
+2. Run `bash regression.sh full --list` to check coverage, then `bash regression.sh full --rebuild` for a fresh editor build and full editor suite. Confirm results.json reports PASS, every planned stage completed and the build mode is rebuild. Archive the full results directory with the candidate revision.
+3. Exercise the affected [manual cases](Testing.md), especially physical input, HUD layout and multiplayer ownership. For a binary release, run `bash regression.sh package` from the repository root and verify the [archive](Packaging.md) on a separate PC.
 4. Review changes with `git diff --check` and `git status --short`. Stage the intended files explicitly, including new source, tests and guides. Inspect `git diff --cached --check` and `git diff --cached`. Exclude generated artifacts, local credentials and unrelated work.
 
 ## Commit and tag

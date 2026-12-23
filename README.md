@@ -4,13 +4,15 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
-**Phase 2.7.3 — Performance baseline (unreleased).** Run `bash regression.sh performance` to [measure a listen server](docs/Performance.md) at 2, 64 and 256 vehicles.
+**Phase 2.8 — Standalone packaging (unreleased).** Run `bash regression.sh package` to build and test the [Windows game](docs/Packaging.md). Start `.out/Packages/Windows/RTSmachine.exe` and keep the whole Windows directory together.
+
+**v0.2.9 — Performance baseline (Phase 2.7.3).** Run `bash regression.sh performance` to [measure a listen server](docs/Performance.md) at 2, 64 and 256 vehicles.
 
 **v0.2.8 — Display validation (Phase 2.7.2).** The [display matrix](docs/Display.md) exercises eight rendered viewport sizes from 720p through 4K and ultrawide. Run it with `bash regression.sh full`.
 
 **v0.2.7 — Regression framework hardening.** The [runner](docs/Regression.md) checks dependencies, limits stage runtime and saves logs, artifacts and JSON results for each run.
 
-**v0.2.6 — Playable multiplayer prototype.** This version includes the [regression suite](docs/Regression.md) and a [Windows packaging helper](docs/Packaging.md). Validation of a cooked Windows game remains open.
+**v0.2.6 — Playable multiplayer prototype.** This version includes the [regression suite](docs/Regression.md) and a [Windows packaging helper](docs/Packaging.md).
 
 | Milestone | Status | What you can try |
 | --- | --- | --- |

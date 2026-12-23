@@ -97,7 +97,15 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
         Tint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/LevelColorationUnlitMaterial.LevelColorationUnlitMaterial"));
         if (!Cube || !Cylinder || !Tint)
+        {
             UE_LOG(LogTemp,Warning,TEXT("RTS preview mesh or tint unavailable. Check engine content."));
+        }
+#if !UE_BUILD_SHIPPING
+        else if (FParse::Param(FCommandLine::Get(),TEXT("RTSPackageSmoke")))
+        {
+            UE_LOG(LogTemp,Display,TEXT("RTS package assets loaded: Cube Cylinder Tint"));
+        }
+#endif
     }
     auto& NewParts=Entries.Add(Id);
     auto Add=[&](UStaticMesh* Mesh,int32 Palette,FVector Offset,FVector Size,double Yaw=0.)
