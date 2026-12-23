@@ -4,6 +4,8 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
+**Phase 2.7.1 — Regression framework hardening (unreleased).** The [regression suite](Regression.md) now checks dependencies, enforces time limits, retains stage artifacts and writes JSON alongside TSV. The runner requires Python 3.9 or later.
+
 ## Implementation and evidence
 
 | Area | Implementation | Evidence |
@@ -16,9 +18,9 @@
 
 ## Verification record
 
-On 2026-12-22, the Windows UE 5.9 run of `bash regression.sh full --skip-build` passed all eight executed stages. These included ten portable test groups, ten Unreal tests, the PreciseMove scenario, two viewport checks, two multiplayer configurations and the late-join check. The run used existing Development Editor binaries. The editor target had built successfully in a separate run.
+On 2026-12-22, `bash regression.sh full --rebuild` passed all ten stages on Windows with UE 5.9. This included a clean Development Editor rebuild, portable checks, six framework tests, ten Unreal automation tests, PreciseMove, movement and selection viewports, headless and rendered multiplayer, and late joining. The expanded framework suite passed all eight tests in a separate `bash regression.sh selftest` run.
 
-The local report was `Saved/Regression/20261222-161732-yTtZpU/results.tsv`. Saved output is ignored by Git. This record describes the working tree tested at that time. For a fresh build and regression report, close Unreal Editor and run `bash regression.sh full` as described in the [release process](ReleaseProcess.md).
+Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` and `Saved/Regression/20261222-193922-j05lwbpb/results.json`. Git ignores these reports. To repeat the fresh run, close Unreal Editor and follow the [release process](ReleaseProcess.md).
 
 ## Outstanding verification
 

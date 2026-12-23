@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 : "${UE_ROOT:?Set UE_ROOT to your UE 5.9 directory}"
 editor="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 project=$(cygpath -am RTSmachine.uproject)
-logs=$(cygpath -am "Saved/MultiplayerTests/run-$$")
+logs=$(cygpath -am "${RTS_CASE_DIR:-Saved/MultiplayerTests/run-$$}")
 mkdir -p "$logs"
 echo "Multiplayer logs in $logs"
 port=${RTS_TEST_PORT:-17858}
@@ -31,7 +31,7 @@ client="$logs/client.txt"
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \
   "${video[@]}" -seconds=22 -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
 wait "$host"
-if grep -F 'BroadcastNetworkFailure' "$client"; then exit 1; fi
+if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
   'Order 6: Accepted' 'Independent movement converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do

@@ -2,30 +2,74 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
-Run [regression.sh](../regression.sh) from the repository root. The Windows suites need Git Bash or MSYS, UE 5.9 with Windows support, a C++17 compiler and Visual Studio C++ tools. For MSVC start Bash from an x64 Visual Studio developer prompt. The portable suite only needs Bash and a compiler supported by [check.sh](../check.sh).
+## Run the suite
+
+Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
 
 ```bash
 export UE_ROOT="$HOME/Epic Games/UE_5.9"
 bash regression.sh full --list
+bash regression.sh selftest
 bash regression.sh quick
-bash regression.sh full
+bash regression.sh full --rebuild
 ```
 
-Close the editor and game before rebuilding. If you only changed scripts or documentation and the editor binaries are current, use `bash regression.sh quick --skip-build` or `bash regression.sh full --skip-build`. Skipping the build after changing C++ can test old code.
-
-| Mode | Checks | When to run |
+| Mode | Coverage | Requirements |
 | --- | --- | --- |
-| `portable` | Compile and run the standalone model tests | While changing simulation logic |
-| `quick` (default) | Portable tests, Development Editor build, every Unreal test under RTS., and PreciseMove in a fresh game | Before committing |
-| `full` | Quick checks, movement and selection viewport tests, headless and rendered multiplayer, and late joining | Before tagging a milestone |
+| `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
+| `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
+| `quick` (default) | Portable, framework, editor build, Unreal automation and the PreciseMove scenario | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, and late joining | Quick prerequisites, DX11 desktop and local networking |
 
-Full runs need a DX11-capable Windows desktop. The viewport stages use 1600 × 900 offscreen windows. The network checks launch local server and client processes sequentially by scenario. They use loopback ports 17857 and 17858 by default. The complete run takes several minutes. Physical input, manual visual inspection and packaged builds have separate [acceptance checks](Testing.md).
+For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
+
+- **Normal build.** Close the editor and running game. Quick and full use Build.bat for an incremental Win64 Development Editor build.
+- **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
+- **Existing binaries.** Use `--skip-build` only with current editor binaries. This omits the build stage entirely. It cannot be combined with `--rebuild`.
+- **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
+
+A full run with a build currently has ten stages. The viewport tests use 1600 × 900. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+
+## Control timeouts
+
+The build gets 1,800 seconds by default. Each other stage gets 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+
+```bash
+bash regression.sh portable --timeout 90
+bash regression.sh full --timeout 420 --timeout build=2400 --timeout full-snapshots=180
+```
+
+The outer limit covers the complete stage, including startup and shutdown. Individual scenarios can still have shorter internal limits. A larger timeout does not extend their fixture windows.
+
+The [process supervisor](../Tests/Regression/processes.py) places each stage in a private Windows Job Object or POSIX process group. A launch gate keeps the stage from starting tests until containment is ready. Cleanup targets that stage's descendants, including background game processes. It does not search for or close other editor windows.
 
 ## Read the report
 
-Each invocation prints its own directory under `Saved/Regression`. Open `results.tsv` in a text editor or spreadsheet. It lists each stage's status, elapsed seconds and log filename. `context.txt` records the commit, working tree status and engine path. The network stage logs point to the individual host and client logs under Saved. These generated files are ignored by Git.
+Each run prints a unique directory under `Saved/Regression`. Preserve the entire directory when investigating a failure. The runner does not purge prior runs. These files are ignored by Git.
 
-The runner exits 0 for a successful run and nonzero for failures or invalid options. Independent stages continue after a failed check. A failed editor build skips dependent checks to prevent using stale binaries. CI can run the same commands and retain the report and referenced logs as artifacts.
+| File | Contents |
+| --- | --- |
+| `context.txt` | Suite, build mode, engine path, and Git revision and working tree when Git is available |
+| `results.json` | Planned stages, overall status, completed stage records and final failure count |
+| `results.tsv` | Spreadsheet summary of status, seconds, stage label and log filename |
+| `<stage>.log` | Combined stdout and stderr, including failure notes |
+| `<stage>/` | Stage-specific artifacts, including Unreal logs, captured output, host/client traces and screenshots when produced |
+
+JSON is replaced atomically after each completed stage. A stage record includes `stage`, `result`, `seconds`, `timeout_seconds`, `exit_code`, `reason`, `log` and `artifacts`. Paths are relative to the run directory. An absent process exit code is represented by null. Archive the run directory even when a CI step fails. Only an overall PASS is a successful finished run.
+
+| Result | Meaning and response |
+| --- | --- |
+| PASS | All checks in this stage passed. |
+| FAIL | The child returned nonzero. Inspect the log tail and the stage directory. |
+| ERROR | A required tool, fixture or file was missing, or the stage could not start. Check the reported dependency and PATH. |
+| TIMEOUT | The stage exceeded its limit. Check the last output and artifacts before raising the timeout. |
+| SKIP | The editor build did not pass. Fix the build before running dependent tests. |
+
+The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments or a missing Python prerequisite, and 130 for a handled keyboard interrupt. Startup errors can occur before a report directory is created. Independent checks continue after failures. A failed build blocks the remaining editor stages so stale binaries cannot produce misleading results.
+
+## Test the framework
+
+Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup and Unreal result validation. They create temporary projects and use controlled failures without launching Unreal.
 
 ## Add coverage
 

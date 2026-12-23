@@ -1,5 +1,14 @@
 # Change history
 
+## Unreleased
+
+### Phase 2.7.1 — Regression framework hardening
+
+- Add a [framework self-test suite](Tests/Regression/test_runner.py), required-stage checks and configurable timeouts with process-tree cleanup.
+- Support a fresh Win64 Development Editor build with `bash regression.sh full --rebuild`.
+- Write per-stage logs, isolated multiplayer artifacts, a TSV summary and machine-readable JSON under Saved/Regression.
+- Keep the Bash entry point. The runner now uses Python 3.9+ and its standard library. Direct `bash check.sh` remains independent of Python.
+
 ## v0.2.6 — Playable multiplayer prototype
 
 Two players can select and command their own vehicles in a listen-server match. This version combines Phases 2.5.0–2.6 with regression tooling and a Windows packaging helper. See the [verification record](docs/DevelopmentStatus.md#verification-record) for test coverage and outstanding checks.

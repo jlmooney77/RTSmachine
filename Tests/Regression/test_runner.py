@@ -1,0 +1,124 @@
+"""Framework regressions run in temporary projects and never launch the real editor."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import runner
+
+CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="RTS runner ")
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(tmp.name)
+        self.write("Tests/model.cpp", "")
+        self.write("check.sh", "echo portable")
+        self.write("Tests/Regression/ue.sh", "")
+        self.write("RTSmachine.uproject", "")
+        self.write("Mock engine/Engine/Binaries/Win64/UnrealEditor-Cmd.exe", "")
+        env = patch.dict(os.environ, CXX=sys.executable, UE_ROOT=str(Path("Mock engine").resolve()))
+        env.start()
+        self.addCleanup(env.stop)
+
+    @staticmethod
+    def write(name, text):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+        return path
+
+    def test_discovery_and_timeout_precedence(self):
+        self.write("Tests/Regression/quick/new case.sh", "exit 0")
+        self.write("Tests/Regression/full/other.sh", "exit 0")
+        _, stages, limits = runner.options(["quick", "--timeout", "25", "--timeout", "build=90"])
+        self.assertIn("quick-new case", stages)
+        self.assertNotIn("full-other", stages)
+        self.assertEqual((limits["build"], limits["portable"]), (90, 25))
+        self.assertIn("full-other", runner.options(["full"])[1])
+
+    def test_invalid_configuration(self):
+        for args in (["--timeout", "0"], ["--timeout", "unknown=5"],
+                     ["--rebuild", "--skip-build"], ["portable", "--rebuild"]):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                runner.options(args)
+            self.assertEqual(error.exception.code, 2)
+
+    def test_success_and_unique_reports(self):
+        for _ in range(2):
+            self.assertEqual(runner.main(["portable"]), 0)
+        reports = list(Path("Saved").rglob("results.json"))
+        self.assertEqual(len(reports), 2)
+        for path in reports:
+            report = json.loads(path.read_text())
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["stages"][0]["exit_code"], 0)
+
+    def test_missing_dependency_retains_report(self):
+        Path("Tests/model.cpp").unlink()
+        self.assertEqual(runner.main(["portable"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["stages"][0]["result"], "ERROR")
+        self.assertIn("Tests/model.cpp", report["stages"][0]["reason"])
+
+    def test_failed_build_blocks_stale_binaries(self):
+        with patch.object(runner, "plan", return_value={"build": None, "quick-next": Path("next.sh")}):
+            self.assertEqual(runner.main(["quick", "--rebuild"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual([r["result"] for r in report["stages"]], ["ERROR", "SKIP"])
+        self.assertIn("Rebuild.bat", report["stages"][0]["reason"])
+
+    def test_failed_stage_preserves_artifacts_and_continues(self):
+        first = self.write("first.sh", 'echo trace > "$RTS_CASE_DIR/proof"; echo why; exit 7')
+        second = self.write("second.sh", "echo continued")
+        def bash_stage(name, path, args, env):
+            return [env["RTS_BASH"], "-euo", "pipefail", str(path)]
+
+        with patch.object(runner, "prepare", bash_stage), \
+                patch.object(runner, "plan", return_value={"first": first, "second": second}):
+            self.assertEqual(runner.main(["quick", "--skip-build"]), 1)
+        path = next(Path("Saved").rglob("results.json"))
+        rows = json.loads(path.read_text())["stages"]
+        self.assertEqual([r["result"] for r in rows], ["FAIL", "PASS"])
+        self.assertEqual(rows[0]["exit_code"], 7)
+        self.assertIn("why", (path.parent / "first.log").read_text())
+        self.assertTrue((path.parent / "first/proof").exists())
+        self.assertIn("PASS", (path.parent / "results.tsv").read_text())
+
+    def test_timeout_contains_descendants(self):
+        self.write("check.sh", 'echo started; (sleep 2; echo leaked > orphan) & wait')
+        self.assertEqual(runner.main(["portable", "--timeout", "1"]), 1)
+        path = next(Path("Saved").rglob("results.json"))
+        row = json.loads(path.read_text())["stages"][0]
+        self.assertEqual(row["result"], "TIMEOUT")
+        self.assertIn("started", (path.parent / row["log"]).read_text())
+        time.sleep(1.5)
+        self.assertFalse(Path("orphan").exists())
+
+    def test_automation_results(self):
+        names = "Camera ClientView Diagnostics Lifecycle Movement Scripts Selection Snapshots Spatial Visuals".split()
+        lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
+        def passes(records, count):
+            text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
+            return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
+                                  capture_output=True).returncode == 0
+        self.assertTrue(passes(lines, 10))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 11))
+        self.assertFalse(passes([], 0))
+        self.assertFalse(passes(lines[1:], 9))
+        self.assertFalse(passes(lines, 11))
+        self.assertFalse(passes(lines + lines[:1], 11))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 10))
+
+
+if __name__ == "__main__":
+    unittest.main(buffer=True)

@@ -15,7 +15,7 @@ Phase 2 work is integrated on `feature/phase-2`. Preserve unrelated edits and un
 
 ## Build and test
 
-Use the [regression runner](docs/Regression.md) for repeatable checks. Add a failing case before a bug fix and verify it passes afterward. New Bash cases in Tests/Regression/quick or Tests/Regression/full are discovered automatically.
+Use the [regression runner](docs/Regression.md) with Python 3.9+ for repeatable checks. Run `bash regression.sh selftest` after framework changes. Include a case for each new failure mode and preserve logs in RTS_CASE_DIR. Add a failing case before a bug fix and verify it passes afterward. New Bash cases in Tests/Regression/quick or Tests/Regression/full are discovered automatically.
 
 On Windows use Unreal Engine 5.9, Visual Studio 2022 C++ tools, the Windows SDK and Git Bash. Start Git Bash from an x64 developer prompt to expose MSVC. Use the engine directory containing `Engine` and adjust the example path for your machine.
 

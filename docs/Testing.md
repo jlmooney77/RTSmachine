@@ -4,9 +4,15 @@
 
 Record the commit, engine version, platform and results when using this checklist for a release. The manual checks below describe expected behavior.
 
+## Regression framework checks
+
+- [ ] Run `bash regression.sh selftest`. Check framework.log for eight passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
+- [ ] Run `bash regression.sh full --list --timeout full-multiplayer=240`. Verify only the headless multiplayer limit changes.
+- [ ] Close the editor and run `bash regression.sh full --rebuild`. Confirm the build log shows the rebuild and results.json lists all planned stages as PASS. Preserve the complete report directory.
+
 ## Automated checks
 
-Run the [automated regression suite](Regression.md) with `bash regression.sh quick` or `bash regression.sh full`. Use `--list` to preview the stages. The following commands let you isolate individual failures. The manual checks still cover physical input and visual inspection.
+Run the [automated regression suite](Regression.md) with `bash regression.sh quick` or `bash regression.sh full`. Use `--list` to preview the stages and their timeouts. Add `--rebuild` to quick or full to clean and rebuild the editor target. The following commands let you isolate individual failures. The manual checks still cover physical input and visual inspection.
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
@@ -98,7 +104,7 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 ## Multiplayer integration
 
 - [ ] Run `bash Tests/multiplayer.sh` with UE_ROOT set in Git Bash or MSYS. Expect `RTS multiplayer checks passed`. Set `RTS_RENDER=1` for an offscreen DX11 client. The default uses NullRHI.
-- [ ] Check the printed folder in Saved/MultiplayerTests. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The native map, two fresh controllers and default movement settings are required.
+- [ ] Check the printed folder under Saved/MultiplayerTests for direct runs or the corresponding full-multiplayer or full-rendered-client directory in the regression report. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The native map, two fresh controllers and default movement settings are required.
 - [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence and group cleanup.
 - [ ] Follow [Play a two-player match](Multiplayer.md#play-a-two-player-match). Test physical clicks, Shift-right-click, X, drag selection, groups and independent camera movement. Verify both vehicles remain visible, with owner colors reversed.
 - [ ] Toggle RTSNetOverlay on the client. Move and then teleport the host vehicle. Verify smooth travel, an immediate jump on receipt and no overshoot. Run RTSNetCompare when idle. Expect Snapshot match.
@@ -109,7 +115,7 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 - [ ] Build the Development Editor target. From Git Bash or MSYS on Windows, set `UE_ROOT` to the engine installation and run `bash Tests/snapshots.sh`. Expect `RTS network snapshot checks passed`.
 - [ ] For a manual check, follow [Compare two windows](Snapshots.md#compare-two-windows). Confirm that the host and remote player can inspect matching transforms after a paused step.
 
-The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Check the printed directory under Saved/SnapshotTests for host.txt and client.txt. Use the default rules and a warm editor build. Client startup must complete within the fixture's 25-second join window.
+The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Find host.txt and client.txt under Saved/SnapshotTests for direct runs or in the full-snapshots directory of a regression report. Use the default rules and a warm editor build. Client startup must complete within the fixture's 25-second join window.
 
 ## Two-player authority test
 
