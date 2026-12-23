@@ -26,8 +26,8 @@ Look under `Saved/Regression/<run>/` for results.json, package-build.log and pac
 | --- | --- | --- |
 | Work in Unreal Editor | [RTSmachineEditor](../Source/RTSmachineEditor.Target.cs) | Editor modules used by build.sh and the regression suite |
 | Run without Unreal Editor, host a listen server or join one | [RTSmachine](../Source/RTSmachine.Target.cs) | Packaged Game executable and cooked content |
-| Run a dedicated server without a local player | Proposed RTSmachineServer | Requires a Server target and server-capable engine build |
-| Distribute a client-only build | Proposed RTSmachineClient | Requires a Client target and client-capable engine build |
+| Run a dedicated server without a local player | [RTSmachineServer](../Source/RTSmachineServer.Target.cs) | Requires a server-capable engine build |
+| Distribute a client-only build | [RTSmachineClient](../Source/RTSmachineClient.Target.cs) | Requires a client-capable engine build |
 
 ## Package the current game
 
@@ -69,8 +69,4 @@ Both processes use the Game executable. The host plays and runs the authoritativ
 
 ## Separate dedicated server and client
 
-This repository currently declares Game and Editor targets. The inspected Windows UE 5.9 installation lists Game and Editor configurations. Epic's [dedicated server guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-dedicated-servers-in-unreal-engine) uses a source build of Unreal Engine.
-
-For that workflow, associate the project with a server-capable source build. Create `Source/RTSmachineServer.Target.cs` and `Source/RTSmachineClient.Target.cs` with matching target class names and TargetType.Server and TargetType.Client. Keep the RTSmachine module, V8 defaults and UE 5.9 include order. Regenerate project files, build Development Server and Development Client, then cook and stage content for each target.
-
-The existing loopback tests exercise a listen server. A dedicated server needs a separate acceptance test with two connecting clients, including distinct spawn positions, ownership and disconnect behavior. A dedicated host has no local player to run host-only diagnostics.
+The [dedicated workflow](Dedicated.md) uses separate Win64 Development Server and Client targets. The standard Game package remains the listen-server option. See [Epic’s dedicated server guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-dedicated-servers-in-unreal-engine) for the source-engine workflow.

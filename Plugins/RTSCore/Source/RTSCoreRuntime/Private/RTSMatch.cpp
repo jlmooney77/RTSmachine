@@ -182,6 +182,10 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
 void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
+    if (GetNetMode()==NM_DedicatedServer)
+    {
+        UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
+    }
     if (auto* State=GetGameState<ARTSSnapshotState>()) State->Snapshot.Seed(Simulation);
 }
 
@@ -198,11 +202,17 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     {
         const int32 Player=PS->GetPlayerId();
         rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
-        // Separate the two native PIE starters. Authored rules retain their spawn transforms.
-        if (!Rules && !NewPlayer->IsLocalController() && GetNetMode()==NM_ListenServer)
+        // Count logins, including pending starters before the next simulation tick.
+        if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
         {
+            const int32 Slot=NativeJoinIndex++;
             Spawn.action=rts::Action::SpawnAt;
-            Spawn.transform.position={-480.,0.,0.};
+            Spawn.transform.position={-480.*(Slot%8),480.*((Slot/8)%8),0.};
+            if (GetNetMode()==NM_DedicatedServer)
+            {
+                UE_LOG(LogRTS,Display,TEXT("Dedicated join player=%d slot=%d local=%d"),
+                    Player,Slot,NewPlayer->IsLocalController()?1:0);
+            }
         }
         if (!Simulation.submit(Spawn))
             UE_LOG(LogRTS,Warning,TEXT("Starter queue rejected"));

@@ -40,6 +40,31 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&
+        Remote.visible.size()==2 && Remote.visible.count(1) && Remote.visible.count(2))
+    {
+        const auto& A=Remote.visible.at(1);
+        const auto& B=Remote.visible.at(2);
+        if (A.owner==B.owner || CanSelect(A)==CanSelect(B)) return;
+        const int32 Mine=CanSelect(A)?1:2;
+        if (SmokeStage==0 && A.transform.position.x==0 && B.transform.position.x==-480)
+        {
+            RTSSelect(Mine);
+            if (Picked.ids().size()!=1) return;
+            ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),
+                {static_cast<uint64>(3-Mine)},FVector(50,0,0),false);
+            RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
+            SpatialMessage(FString::Printf(TEXT("Dedicated owned starter %d"),Mine));
+            SmokeStage=10;
+        }
+        if (SmokeStage==10 && Remote.active.empty() &&
+            A.transform.position.y==500 && B.transform.position.y==-500)
+        {
+            SpatialMessage(TEXT("Dedicated moves converged"));
+            RTSNetCompare();
+            SmokeStage=11;
+        }
+    }
 #endif
 }
 

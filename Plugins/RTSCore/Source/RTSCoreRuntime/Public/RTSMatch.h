@@ -265,5 +265,6 @@ private:
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
+    int32 NativeJoinIndex = 0;
     int32 Starter = 1;
 };

@@ -2,9 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Current work — Phase 2.8, standalone packaging.** See the [Windows package and smoke tests](Packaging.md).
+**Current work — Phase 2.9, dedicated server and client.** [Native targets and tests](Dedicated.md) are in place. Packaging requires a compatible engine.
 
-**Latest release — v0.2.9, performance baseline.** See the [benchmark](Performance.md).
+**Latest release — v0.2.10, standalone packaging.** See the [Windows game](Packaging.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 
@@ -31,7 +31,7 @@ The numbered milestones below divide the Phase 2 multiplayer prototype into smal
 | 2.7.1 Regression hardening | Tagged `v0.2.7` | Regression runner | Verify a fresh build, detect missing cases and retain failure evidence in [structured reports](Regression.md#read-the-report). |
 | 2.7.2 Display validation | Tagged `v0.2.8` | Rendered regression runner | Check [eight viewport sizes](Display.md) and review captures. |
 | 2.7.3 Performance baseline | Tagged `v0.2.9` | Rendered listen server and loopback client | Collect [performance samples](Performance.md) at 2, 64 and 256 vehicles. |
-| 2.8 Standalone packaging | Implemented, unreleased | Win64 Development Game | [Build and launch](Packaging.md) the game and connect a remote player using two copies of the archive executable. |
+| 2.8 Standalone packaging | Tagged `v0.2.10` | Win64 Development Game | [Build and launch](Packaging.md) the game and connect a remote player using two copies of the archive executable. |
 
 ### Multiplayer follow-up
 
@@ -43,7 +43,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 
 | Proposal | Current state | Next verification |
 | --- | --- | --- |
-| 2.9 Dedicated server and client | Proposed | Build separate targets using a compatible engine, then verify two remote players without a local host player. |
+| 2.9 Dedicated server and client | Editor topology tested, native build pending | Run the [native suite](Dedicated.md) with a Server and Client capable engine. |
 
 ## Longer-term plan
 

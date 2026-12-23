@@ -12,6 +12,7 @@ from unittest.mock import patch
 import runner
 import performance
 import packaged
+import dedicated
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
@@ -37,6 +38,41 @@ class RunnerTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text + "\n", encoding="utf-8")
         return path
+
+    def test_dedicated_plans(self):
+        _, native, limits = runner.options(["dedicated"])
+        self.assertEqual(list(native), ["framework", "dedicated-build", "dedicated"])
+        self.assertEqual(limits["dedicated-build"], 14400)
+        self.assertEqual(list(runner.options(["dedicated-editor"])[1]),
+                         ["framework", "build", "dedicated-editor"])
+        self.assertNotIn("dedicated-build", runner.options(["dedicated", "--skip-build"])[1])
+
+    def test_dedicated_requires_separate_binaries(self):
+        folder = Path("Native builds")
+        for role in ("Server", "Client"):
+            base = folder / ("Windows" + role)
+            exe = "RTSmachine" + role + ".exe"
+            self.write(base / exe, "launcher")
+            self.write(base / "RTSmachine/Binaries/Win64" / exe, "binary")
+        self.assertEqual(len(dedicated.archive_commands(folder)), 2)
+        (folder / "WindowsClient/RTSmachineClient.exe").rename(folder / "RTSmachine.exe")
+        with self.assertRaisesRegex(ValueError, "RTSmachineClient"):
+            dedicated.archive_commands(folder)
+
+    def test_dedicated_authority(self):
+        server = ("Dedicated authority ready\nDedicated join player=256 slot=0 local=0\n"
+                  "Dedicated join player=257 slot=1 local=0\nArrived   #1\nArrived   #2")
+        clients = [f"Dedicated owned starter {n}\nOrder 1: Forbidden or missing target\n"
+                   "Order 2: Accepted\nDedicated moves converged\nSnapshot match" for n in (1, 2)]
+        dedicated.validate(server, clients)
+        for invalid in (server.replace("257", "256"), server.replace("local=0", "local=1"),
+                        server.replace("slot=1", "slot=0")):
+            with self.assertRaises(ValueError):
+                dedicated.validate(invalid, clients)
+        for invalid in (clients[0], clients[1].replace("Snapshot match", "Snapshot mismatch"),
+                        clients[1].replace("Forbidden", "Accepted")):
+            with self.assertRaises(ValueError):
+                dedicated.validate(server, [clients[0], invalid])
 
     def test_package_plan(self):
         _, stages, limits = runner.options(["package"])

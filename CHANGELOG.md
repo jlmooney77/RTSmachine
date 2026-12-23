@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 2.9 — Dedicated server and client
+
+- Declare Win64 Server and Client targets and add independent [archive commands](docs/Dedicated.md). Native build verification remains open.
+- Set a server default map, separate native starter positions and test authority with two remote players.
+- Add regression coverage for ownership, rejected orders, movement convergence and native executable layout.
+
+## v0.2.10 — Standalone packaging
+
 ### Phase 2.8 — Standalone packaging
 
 - Cook the entry map and engine assets for the Win64 Development game and stage five example scripts.

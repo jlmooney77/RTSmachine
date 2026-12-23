@@ -29,6 +29,15 @@ FIXTURES = {
 def plan(args):
     if args.suite == "selftest":
         return {"framework": None}
+    if args.suite in ("dedicated", "dedicated-editor"):
+        stages = {"framework": None}
+        if not args.skip_build:
+            if args.suite == "dedicated":
+                stages["dedicated-build"] = Path("dedicated.cmd")
+            else:
+                stages["build"] = None
+        stages[args.suite] = BASE / "dedicated.py"
+        return stages
     if args.suite == "package":
         stages = {"framework": None}
         if not args.skip_build:
@@ -55,7 +64,8 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full", "performance", "package"])
+                        choices=["portable", "selftest", "quick", "full", "performance", "package",
+                                 "dedicated", "dedicated-editor"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
     group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
@@ -64,7 +74,7 @@ def options(argv):
     args = parser.parse_args(argv)
     stages = plan(args)
     if args.rebuild and "build" not in stages:
-        parser.error("--rebuild requires quick, full or performance")
+        parser.error("--rebuild requires an editor build suite")
     default = None
     overrides = {}
     for value in args.timeout:
@@ -75,8 +85,8 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    limits = {name: overrides.get(name, default or (3600 if name == "package-build" else 1800 if name == "build" else 360))
-              for name in stages}
+    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 14400}
+    limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 
 
@@ -88,11 +98,16 @@ def prepare(name, path, args, env):
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
-    elif name == "package-build":
+    elif name in ("package-build", "dedicated-build"):
         files.append(path)
         tools = ["cmd.exe"]
         env["MSYS2_ARG_CONV_EXCL"] = "*"
         command = ["cmd.exe", "/d", "/c", str(path)]
+    elif name in ("dedicated", "dedicated-editor"):
+        files += [path, BASE / "packaged.py"]
+        if name == "dedicated-editor" and not env.get("UE_ROOT"):
+            raise ValueError("Set UE_ROOT to the editor installation")
+        command = [sys.executable, "-B", str(path), name]
     elif name == "package-smoke":
         files.append(path)
         command = [sys.executable, "-B", str(path)]
@@ -186,6 +201,8 @@ def main(argv=None):
     out = Path(tempfile.mkdtemp(dir=base, prefix=time.strftime("%Y%m%d-%H%M%S-")))
     print(f"Regression results: {out}", flush=True)
     mode = "rebuild" if args.rebuild else "incremental" if "build" in stages else "none"
+    if "dedicated-build" in stages:
+        mode = "dedicated"
     if "package-build" in stages:
         mode = "package"
     report = dict(suite=args.suite, build=mode, status="RUNNING", planned=list(stages), stages=[])
@@ -200,7 +217,7 @@ def main(argv=None):
         for name, path in stages.items():
             row = run(out, name, path, args, limits[name], blocked)
             report["stages"].append(row)
-            if name in ("build", "package-build") and row["result"] != "PASS":
+            if name in ("build", "package-build", "dedicated-build") and row["result"] != "PASS":
                 blocked = f"{name} did not pass. Skipping tests against stale binaries."
             record(out, report)
     except KeyboardInterrupt:

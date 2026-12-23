@@ -4,7 +4,9 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.8 — Standalone packaging (unreleased).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
+**Phase 2.9 — Dedicated server and client (in progress).** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
+
+**v0.2.10 — Standalone packaging (Phase 2.8).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
 
 **v0.2.9 — Performance baseline (Phase 2.7.3).** The [benchmark](Performance.md) measures a rendered listen server with one loopback client.
 
@@ -24,6 +26,8 @@
 
 ## Verification record
 
+On 2026-12-23 the Phase 2.9 changes based on v0.2.10 passed the quick suite and 19 framework tests. A UE 5.9 editor server admitted two remote clients with distinct owners and no local player. Both clients saw unauthorized moves rejected, completed their own moves and matched the authoritative snapshot. UnrealBuildTool independently rejected both native target types as unsupported by the installed distribution. Neither native archive was produced.
+
 On 2026-12-23 the UE 5.9 Win64 Development package passed standalone and two-process tests on the build machine. The rendered game loaded the Cube, Cylinder and tint material, ran PreciseMove and produced a 1600 × 900 capture. The remote player selected its vehicle, moved independently, matched the host snapshot and cleared the removed vehicle from its group. The suite used a headless listen host and rendered DX11 client on loopback. Shipping builds and dedicated servers remain untested.
 
 On 2026-12-23 the quick suite passed all five stages including the Development Editor build and ten Unreal tests. The expanded framework suite passed eleven tests. Three performance runs confirmed client populations of 2, 64 and 256 stationary vehicles. See [measurements and limitations](Performance.md#reference-measurements).
@@ -39,6 +43,6 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 - Complete [manual acceptance](Testing.md) for physical input and independent controls in two game windows.
 - Review [display behavior](Display.md) with physical monitors, interactive resizing, DPI scaling and mouse focus.
 - Verify prerequisites and physical controls on a clean Windows PC using the entire [packaged folder](Packaging.md).
-- Dedicated server and client-only targets are absent. Separate deployment, visibility filtering, reconnect identity and larger moving populations remain open.
+- Build and test the separate Server and Client archives on a compatible engine. Separate deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
 See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.
