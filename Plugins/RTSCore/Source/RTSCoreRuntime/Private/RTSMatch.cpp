@@ -448,19 +448,29 @@ void ARTSDebugHUD::DrawHUD()
             if (++Drawn>=128) break;
         }
     }
+    const float NetY=Canvas->ClipY-(Local && Local->bShowGrid ? 82.f : 45.f);
     if (Local && Local->bNetOverlay)
         if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
         {
             const FString Net=FString::Printf(TEXT("%s  |  received %llu  |  smoothing %d"),
                 *State->View().Summary(),static_cast<unsigned long long>(State->View().Received),
                 static_cast<int32>(Local->Remote.active.size()));
-            DrawRect(FLinearColor(.01f,.03f,.06f,.9f),14,Canvas->ClipY-45,500,32);
-            DrawText(Net,FLinearColor::White,24,Canvas->ClipY-38);
+            DrawRect(FLinearColor(.01f,.03f,.06f,.9f),14,NetY,500,32);
+            DrawText(Net,FLinearColor::White,24,NetY+7);
         }
     if (!Match || !Match->bPanelVisible) return;
     const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Local && Local->Picked.ids().size()==2 && Local->bShowGrid && Local->bNetOverlay &&
+        FParse::Param(FCommandLine::Get(),TEXT("RTSDisplaySmoke")))
+    {
+        const bool Fits=468*S<Canvas->ClipX-315 && 392*S<NetY && NetY+32<Canvas->ClipY-40;
+        if (Fits) { UE_LOG(LogTemp,Display,TEXT("RTS HUD bounds passed %dx%d"),Canvas->SizeX,Canvas->SizeY); }
+        else { UE_LOG(LogTemp,Error,TEXT("RTS HUD overlap")); }
+    }
+#endif
     const FLinearColor Ink(.93f,.96f,1.f), Muted(.55f,.69f,.8f), Mint(.18f,.95f,.70f), Gold(1.f,.68f,.19f);
     const auto Accent=Sim.isPaused()?Gold:Mint;
     auto Label=[&](float X,float Y,const FString& Text,FLinearColor Color) {

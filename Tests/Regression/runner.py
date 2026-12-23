@@ -14,7 +14,7 @@ from processes import execute
 BASE = Path("Tests/Regression")
 REQUIRED = {
     "quick": ["automation", "precise-move"],
-    "full": ["movement", "multiplayer", "rendered-client", "selection", "snapshots"],
+    "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
 }
 FIXTURES = {
     "quick-automation": ["Tests/Regression/automation.awk"],

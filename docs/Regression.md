@@ -28,7 +28,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has ten stages. The viewport tests use 1600 × 900. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has eleven stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

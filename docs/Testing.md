@@ -6,9 +6,14 @@ Record the commit, engine version, platform and results when using this checklis
 
 ## Regression framework checks
 
-- [ ] Run `bash regression.sh selftest`. Check framework.log for eight passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
+- [ ] Run `bash regression.sh selftest`. Check framework.log for nine passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
 - [ ] Run `bash regression.sh full --list --timeout full-multiplayer=240`. Verify only the headless multiplayer limit changes.
 - [ ] Close the editor and run `bash regression.sh full --rebuild`. Confirm the build log shows the rebuild and results.json lists all planned stages as PASS. Preserve the complete report directory.
+
+## Display validation
+
+- [ ] Run `bash regression.sh full --timeout full-display=600`. Verify all eight sizes in `full-display.log`.
+- [ ] Inspect the captures using the [display checklist](Display.md). Repeat the physical input checks in a focused game window.
 
 ## Automated checks
 

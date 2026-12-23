@@ -302,6 +302,24 @@ void ARTSCommander::ScheduleSelectionCheck()
         const FVector2D Center(Width*.5,Height*.5);
         CommitPick(Center,Center,false,false);
         bool Ok=Picked.ids()==rts::SelectionIds{1};
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSDisplaySmoke")))
+        {
+            const auto& Focus=Rig.focus;
+            FVector2D Aim;
+            Ok=Ok && ProjectWorldLocationToScreen(FVector(Focus.x,Focus.y,Focus.z),Aim,true)
+                && FVector2D::Distance(Aim,Center)<1.;
+            for (const FVector2D& Pixel : {FVector2D(2,Center.Y),FVector2D(Width-2,Center.Y),
+                FVector2D(Center.X,2),FVector2D(Center.X,Height-2)})
+            {
+                FVector Origin,Direction;
+                FVector2D Back;
+                Ok=Ok && DeprojectScreenPositionToWorld(Pixel.X,Pixel.Y,Origin,Direction)
+                    && Direction.Z < -0.001 && Origin.Z>Focus.z
+                    && ProjectWorldLocationToScreen(Origin+Direction*((Focus.z-Origin.Z)/Direction.Z),Back,true)
+                    && FVector2D::Distance(Back,Pixel)<1.;
+            }
+            UE_LOG(LogTemp,Display,TEXT("RTS actual viewport %dx%d"),Width,Height);
+        }
         CommitPick(Center,Center,true,false);
         Ok=Ok && Picked.ids().empty();
         CommitPick({Width-1.,Height-1.},{1,1},false,false);

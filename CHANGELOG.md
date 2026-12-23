@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 2.7.2 — Display validation
+
+- Add [eight rendered cases](docs/Display.md) to the full regression suite. Check actual resolution, camera projection, selection and HUD bounds.
+- Move the network overlay above the camera caption while the grid is visible.
+
+## v0.2.7 — Regression framework hardening
+
 ### Phase 2.7.1 — Regression framework hardening
 
 - Add a [framework self-test suite](Tests/Regression/test_runner.py), required-stage checks and configurable timeouts with process-tree cleanup.

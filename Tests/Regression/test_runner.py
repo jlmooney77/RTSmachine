@@ -36,6 +36,37 @@ class RunnerTests(unittest.TestCase):
         path.write_text(text + "\n", encoding="utf-8")
         return path
 
+    def test_display_evidence(self):
+        stage = Path(__file__).resolve().parent / "full/display.sh"
+        self.write("Tests/Regression/ue.sh", """
+run_editor() {
+  local width height arg
+  for arg in "$@"; do
+    case "$arg" in
+      -ResX=*) width=${arg#*=} ;;
+      -ResY=*) height=${arg#*=} ;;
+    esac
+  done
+  {
+    echo "RTS actual viewport ${width}x${height}"
+    if [[ $MOCK != missing ]]; then echo "RTS HUD bounds passed ${width}x${height}"; fi
+    echo "RTS selection viewport checks passed"
+  } > "$RTS_CASE_DIR/output.txt"
+  if [[ $MOCK == resized ]]; then echo "RTS actual viewport 1x1" > "$RTS_CASE_DIR/output.txt"; fi
+}
+""")
+        for mode in ("ok", "resized", "missing"):
+            with self.subTest(mode=mode):
+                result = subprocess.run(
+                    [os.environ["RTS_BASH"], "-euo", "pipefail", stage.as_posix()],
+                    env=dict(os.environ, RTS_CASE_DIR=mode, MOCK=mode),
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, mode == "ok", result.stderr)
+                if mode == "ok":
+                    self.assertEqual(len(list(Path(mode).glob("*/output.txt"))), 8)
+                else:
+                    self.assertIn("Missing RTS", result.stderr)
+
     def test_discovery_and_timeout_precedence(self):
         self.write("Tests/Regression/quick/new case.sh", "exit 0")
         self.write("Tests/Regression/full/other.sh", "exit 0")
