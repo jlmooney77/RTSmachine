@@ -2,9 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Current work — Phase 2.7.2, display validation.** The [viewport matrix](Display.md) checks HUD placement, selection and camera projection across eight sizes.
+**Current work — Phase 2.7.3, performance baseline.** See the [measurement procedure and reference results](Performance.md).
 
-**Latest release — v0.2.7, regression framework hardening.** See the [runner guide](Regression.md).
+**Latest release — v0.2.8, display validation.** See the [viewport matrix](Display.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 
@@ -29,7 +29,8 @@ The numbered milestones below divide the Phase 2 multiplayer prototype into smal
 | 2.6 Multiplayer integration | Included in `v0.2.6` | Movement and synchronized views | Two players independently command their own units on the same map. Verify ownership and state convergence under latency. |
 | 2.7.0 Regression infrastructure | Included in `v0.2.6` | Portable and Unreal automation | Discover cases and run quick or full checks. |
 | 2.7.1 Regression hardening | Tagged `v0.2.7` | Regression runner | Verify a fresh build, detect missing cases and retain failure evidence in [structured reports](Regression.md#read-the-report). |
-| 2.7.2 Display validation | Implemented, unreleased | Rendered regression runner | Check [eight viewport sizes](Display.md) and review captures. |
+| 2.7.2 Display validation | Tagged `v0.2.8` | Rendered regression runner | Check [eight viewport sizes](Display.md) and review captures. |
+| 2.7.3 Performance baseline | Implemented, unreleased | Rendered listen server and loopback client | Collect [performance samples](Performance.md) at 2, 64 and 256 vehicles. |
 
 ### Multiplayer follow-up
 
@@ -41,7 +42,6 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 
 | Proposal | Current state | Next verification |
 | --- | --- | --- |
-| 2.7.3 Performance baseline | Proposed | Measure tick duration, rendering, memory and network costs at increasing entity counts. |
 | 2.8 Standalone packaging | [Helper](Packaging.md) implemented | Cook and launch the Windows game, check assets and connect two packaged processes. |
 | 2.9 Dedicated server and client | Proposed | Build separate targets using a compatible engine, then verify two remote players without a local host player. |
 

@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import runner
+import performance
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
@@ -35,6 +36,31 @@ class RunnerTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text + "\n", encoding="utf-8")
         return path
+
+    def test_performance_plan(self):
+        _, stages, _ = runner.options(["performance"])
+        self.assertEqual(list(stages), ["portable", "framework", "build", "performance"])
+        self.assertNotIn("performance", runner.options(["full"])[1])
+        self.assertNotIn("build", runner.options(["performance", "--skip-build"])[1])
+
+    def test_performance_samples(self):
+        counts = (2, 64, 256)
+        host = "taken with size: 1600 x 900\n" + "".join(
+            f"RTS_PERF count={n} seconds=5 ticks=100 tick_us=3.5 frames=300 "
+            "p95_ms=19 resident_bytes=1048576 out_bytes=500 ramp_bytes=25\n"
+            for n in counts)
+        client = "".join(f"Received Snapshot tick=12 entities={n}\n" for n in counts)
+        sample = performance.summarize(host, client)["samples"][1]
+        self.assertEqual((sample["fps"], sample["resident_mib"], sample["out_bytes_per_second"]),
+                         (60, 1, 100))
+        for broken in ("", host + host, host.replace("1600", "800"),
+                       host.replace("tick_us=3.5", "tick_us=nan"),
+                       host.replace("seconds=5", "seconds=4"),
+                       host.replace("ramp_bytes=25", "ramp_bytes=0")):
+            with self.assertRaises(ValueError):
+                performance.summarize(broken, client)
+        with self.assertRaises(ValueError):
+            performance.summarize(host, client.replace("entities=64", "entities=6"))
 
     def test_display_evidence(self):
         stage = Path(__file__).resolve().parent / "full/display.sh"

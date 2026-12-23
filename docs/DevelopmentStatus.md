@@ -4,7 +4,9 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.7.2 — Display validation (unreleased).** The [display stage](Display.md) exercises eight viewport sizes. Grid and network diagnostics now use separate rows.
+**Phase 2.7.3 — Performance baseline (unreleased).** The [benchmark](Performance.md) measures a rendered listen server with one loopback client.
+
+**v0.2.8 — Display validation (Phase 2.7.2).** The [display stage](Display.md) exercises eight viewport sizes. Grid and network diagnostics now use separate rows.
 
 **v0.2.7 — Regression framework hardening (Phase 2.7.1).** The [regression suite](Regression.md) now checks dependencies, enforces time limits, retains stage artifacts and writes JSON alongside TSV. The runner requires Python 3.9 or later.
 
@@ -20,6 +22,8 @@
 
 ## Verification record
 
+On 2026-12-23 the quick suite passed all five stages including the Development Editor build and ten Unreal tests. The expanded framework suite passed eleven tests. Three performance runs confirmed client populations of 2, 64 and 256 stationary vehicles. See [measurements and limitations](Performance.md#reference-measurements).
+
 On 2026-12-23, the Windows UE 5.9 DX11 run of `bash regression.sh full --timeout full-display=600` passed all eight [display cases](Display.md). The saved PNG dimensions matched each requested size. At 1280 × 720, visual inspection confirmed separate network and camera rows. The expanded `selftest` suite passed all nine tests separately, including rejection of missing HUD evidence and an incorrect viewport size. See `Saved/Regression/20261223-115914-qqdvkbbi/results.json` for the local stage results.
 
 On 2026-12-22, `bash regression.sh full --rebuild` passed all ten stages on Windows with UE 5.9. This included a clean Development Editor rebuild, portable checks, six framework tests, ten Unreal automation tests, PreciseMove, movement and selection viewports, headless and rendered multiplayer, and late joining. The expanded framework suite passed all eight tests in a separate `bash regression.sh selftest` run.
@@ -31,6 +35,6 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 - Complete [manual acceptance](Testing.md) for physical input and independent controls in two game windows.
 - Review [display behavior](Display.md) with physical monitors, interactive resizing, DPI scaling and mouse focus.
 - Build and launch a [packaged game](Packaging.md), check cooked assets and connect a second packaged process.
-- Dedicated server and client-only targets are absent. Separate deployment, visibility filtering, reconnect identity and high-population performance remain open.
+- Dedicated server and client-only targets are absent. Separate deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
 See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.

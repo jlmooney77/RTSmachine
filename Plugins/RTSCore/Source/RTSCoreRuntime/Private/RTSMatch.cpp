@@ -1,5 +1,8 @@
 #include "RTSMatch.h"
 #include "RTSVisuals.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "RTSPerformance.h"
+#endif
 #include "RTSSnapshot.h"
 #include "RTSPresentation.h"
 #include "Engine/World.h"
@@ -168,6 +171,10 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions or navigation barriers");
         return;
     }
+#if WITH_DEV_AUTOMATION_TESTS
+    if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
+        Performance=MakeShared<FRTSPerformance>();
+#endif
     Starter=Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
@@ -223,6 +230,10 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+#if WITH_DEV_AUTOMATION_TESTS
+    const uint64 Before=Simulation.time();
+    const double Start=Performance ? FPlatformTime::Seconds() : 0.;
+#endif
     Simulation.advance(DeltaSeconds,[this]{
         if (auto* OwnerPC=ScriptOwner.Get())
         {
@@ -230,6 +241,10 @@ void ARTSMatch::Tick(float DeltaSeconds)
             OwnerPC->PumpScript(true);
         }
     });
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Performance)
+        Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
+#endif
     PublishEvents();
 }
 

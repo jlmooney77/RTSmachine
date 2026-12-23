@@ -262,6 +262,7 @@ private:
     bool bPanelVisible = true;
     TSet<int32> Unselectable;
     TWeakObjectPtr<ARTSCommander> ScriptOwner;
+    TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
     int32 Starter = 1;

@@ -6,9 +6,15 @@ Record the commit, engine version, platform and results when using this checklis
 
 ## Regression framework checks
 
-- [ ] Run `bash regression.sh selftest`. Check framework.log for nine passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
+- [ ] Run `bash regression.sh selftest`. Check framework.log for eleven passing tests. The suite deliberately exercises failure and timeout paths in temporary directories.
 - [ ] Run `bash regression.sh full --list --timeout full-multiplayer=240`. Verify only the headless multiplayer limit changes.
 - [ ] Close the editor and run `bash regression.sh full --rebuild`. Confirm the build log shows the rebuild and results.json lists all planned stages as PASS. Preserve the complete report directory.
+
+## Performance baseline
+
+- [ ] Close the editor and run `bash regression.sh performance` on an otherwise idle machine.
+- [ ] Verify all three samples in `performance/baseline.json` and the corresponding client snapshot counts.
+- [ ] Record the revision, hardware and build mode using the [comparison procedure](Performance.md).
 
 ## Display validation
 

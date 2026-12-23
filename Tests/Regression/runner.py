@@ -17,6 +17,7 @@ REQUIRED = {
     "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
 }
 FIXTURES = {
+    "performance": ["Tests/Regression/performance.py"],
     "quick-automation": ["Tests/Regression/automation.awk"],
     "quick-precise-move": ["Scripts/PreciseMove.rts"],
     "full-snapshots": ["Tests/snapshots.sh", "Scripts/SnapshotTest.rts"],
@@ -33,6 +34,9 @@ def plan(args):
         stages["framework"] = None
         if not args.skip_build:
             stages["build"] = None
+        if args.suite == "performance":
+            stages["performance"] = BASE / "performance.sh"
+            return stages
         for group in (["quick", "full"] if args.suite == "full" else ["quick"]):
             folder = BASE / group
             paths = set(folder.glob("*.sh"))
@@ -45,7 +49,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full"])
+                        choices=["portable", "selftest", "quick", "full", "performance"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
     group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
@@ -54,7 +58,7 @@ def options(argv):
     args = parser.parse_args(argv)
     stages = plan(args)
     if args.rebuild and "build" not in stages:
-        parser.error("--rebuild requires quick or full")
+        parser.error("--rebuild requires quick, full or performance")
     default = None
     overrides = {}
     for value in args.timeout:
@@ -101,6 +105,9 @@ def prepare(name, path, args, env):
             env["RTS_EDITOR"] = editor.as_posix()
             files += [path, BASE / "ue.sh", editor]
             tools = ["cygpath", "grep", "tee", "awk"]
+            if name == "performance":
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
+                tools += ["sleep", "mkdir"]
             if name.startswith("full-"):
                 tools += ["sleep", "sed", "tail", "tr", "mkdir"]
             command = [bash, "-euo", "pipefail", path.as_posix()]

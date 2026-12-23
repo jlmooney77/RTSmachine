@@ -1,0 +1,164 @@
+{
+  "date": "2026-12-23",
+  "base": "064e295a4ea65bcf484285678ec05b337d9de838",
+  "changes": "Phase 2.7.3 working tree",
+  "engine": "UE 5.9 Win64 Development Editor DX11",
+  "cpu": "AMD Ryzen AI 9 HX 370",
+  "gpu": "AMD Radeon 890M",
+  "driver": "25.10.30.02",
+  "runs": [
+    {
+      "id": "20261223-123212-5ssxzsaa",
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.00126,
+          "ticks": 100,
+          "tick_us": 3.5723,
+          "frames": 544,
+          "p95_ms": 10.2901,
+          "resident_bytes": 2777546752,
+          "out_bytes": 19032,
+          "ramp_bytes": 0,
+          "fps": 108.77,
+          "resident_mib": 2648.88,
+          "out_bytes_per_second": 3805.44
+        },
+        {
+          "count": 64,
+          "seconds": 5.00546,
+          "ticks": 100,
+          "tick_us": 7.5639,
+          "frames": 471,
+          "p95_ms": 12.0799,
+          "resident_bytes": 2794991616,
+          "out_bytes": 19377,
+          "ramp_bytes": 18082,
+          "fps": 94.1,
+          "resident_mib": 2665.51,
+          "out_bytes_per_second": 3871.17
+        },
+        {
+          "count": 256,
+          "seconds": 5.016617,
+          "ticks": 100,
+          "tick_us": 25.2211,
+          "frames": 209,
+          "p95_ms": 26.9957,
+          "resident_bytes": 2799419392,
+          "out_bytes": 9008,
+          "ramp_bytes": 23902,
+          "fps": 41.66,
+          "resident_mib": 2669.73,
+          "out_bytes_per_second": 1795.63
+        }
+      ]
+    },
+    {
+      "id": "20261223-123354-r358sz3v",
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.007784,
+          "ticks": 100,
+          "tick_us": 3.837,
+          "frames": 567,
+          "p95_ms": 9.9833,
+          "resident_bytes": 2709934080,
+          "out_bytes": 16749,
+          "ramp_bytes": 0,
+          "fps": 113.22,
+          "resident_mib": 2584.39,
+          "out_bytes_per_second": 3344.59
+        },
+        {
+          "count": 64,
+          "seconds": 5.00808,
+          "ticks": 100,
+          "tick_us": 7.3892,
+          "frames": 502,
+          "p95_ms": 10.8797,
+          "resident_bytes": 2718580736,
+          "out_bytes": 20512,
+          "ramp_bytes": 18427,
+          "fps": 100.24,
+          "resident_mib": 2592.64,
+          "out_bytes_per_second": 4095.78
+        },
+        {
+          "count": 256,
+          "seconds": 5.024004,
+          "ticks": 100,
+          "tick_us": 32.0621,
+          "frames": 214,
+          "p95_ms": 26.1335,
+          "resident_bytes": 2719887360,
+          "out_bytes": 9182,
+          "ramp_bytes": 24223,
+          "fps": 42.6,
+          "resident_mib": 2593.89,
+          "out_bytes_per_second": 1827.63
+        }
+      ]
+    },
+    {
+      "id": "20261223-123524-j1ktrxfj",
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.004286,
+          "ticks": 100,
+          "tick_us": 3.0519,
+          "frames": 559,
+          "p95_ms": 10.002,
+          "resident_bytes": 2704482304,
+          "out_bytes": 17672,
+          "ramp_bytes": 0,
+          "fps": 111.7,
+          "resident_mib": 2579.2,
+          "out_bytes_per_second": 3531.37
+        },
+        {
+          "count": 64,
+          "seconds": 5.001265,
+          "ticks": 100,
+          "tick_us": 7.4951,
+          "frames": 495,
+          "p95_ms": 11.1101,
+          "resident_bytes": 2712875008,
+          "out_bytes": 20217,
+          "ramp_bytes": 18442,
+          "fps": 98.97,
+          "resident_mib": 2587.2,
+          "out_bytes_per_second": 4042.38
+        },
+        {
+          "count": 256,
+          "seconds": 5.02158,
+          "ticks": 100,
+          "tick_us": 32.2691,
+          "frames": 213,
+          "p95_ms": 26.2249,
+          "resident_bytes": 2714697728,
+          "out_bytes": 9153,
+          "ramp_bytes": 24222,
+          "fps": 42.42,
+          "resident_mib": 2588.94,
+          "out_bytes_per_second": 1822.73
+        }
+      ]
+    }
+  ]
+}

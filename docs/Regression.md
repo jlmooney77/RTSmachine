@@ -19,11 +19,12 @@ bash regression.sh full --rebuild
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
 | `quick` (default) | Portable, framework, editor build, Unreal automation and the PreciseMove scenario | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
 | `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, and late joining | Quick prerequisites, DX11 desktop and local networking |
 
 For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
 
-- **Normal build.** Close the editor and running game. Quick and full use Build.bat for an incremental Win64 Development Editor build.
+- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat for an incremental Win64 Development Editor build.
 - **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
 - **Existing binaries.** Use `--skip-build` only with current editor binaries. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
@@ -69,7 +70,7 @@ The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments o
 
 ## Test the framework
 
-Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup and Unreal result validation. They create temporary projects and use controlled failures without launching Unreal.
+Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence and performance samples. They create temporary projects and use controlled failures without launching Unreal.
 
 ## Add coverage
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 2.7.3 — Performance baseline
+
+- Add an opt-in [listen-server benchmark](docs/Performance.md) with a headless client and three population levels.
+- Record simulation timing, rendered frame intervals, resident memory and outbound connection data in JSON.
+- Test report validation, client population evidence and benchmark isolation from standard suites.
+
+## v0.2.8 — Display validation
+
 ### Phase 2.7.2 — Display validation
 
 - Add [eight rendered cases](docs/Display.md) to the full regression suite. Check actual resolution, camera projection, selection and HUD bounds.

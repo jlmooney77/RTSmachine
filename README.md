@@ -4,7 +4,9 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
-**Phase 2.7.2 — Display validation (unreleased).** The [display matrix](docs/Display.md) exercises eight rendered viewport sizes from 720p through 4K and ultrawide. Run it with `bash regression.sh full`.
+**Phase 2.7.3 — Performance baseline (unreleased).** Run `bash regression.sh performance` to [measure a listen server](docs/Performance.md) at 2, 64 and 256 vehicles.
+
+**v0.2.8 — Display validation (Phase 2.7.2).** The [display matrix](docs/Display.md) exercises eight rendered viewport sizes from 720p through 4K and ultrawide. Run it with `bash regression.sh full`.
 
 **v0.2.7 — Regression framework hardening.** The [runner](docs/Regression.md) checks dependencies, limits stage runtime and saves logs, artifacts and JSON results for each run.
 
