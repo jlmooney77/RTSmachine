@@ -99,6 +99,11 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSBuild") RTSBuild(static_cast<int32>(A[0]),A[1],A[2],A[3]);
         else if (Op.name=="RTSCancelBuild") RTSCancelBuild();
         else if (Op.name=="RTSSites") RTSSites();
+        else if (Op.name=="RTSProduce") RTSProduce();
+        else if (Op.name=="RTSProduction") RTSProduction();
+        else if (Op.name=="RTSCancelProduction") RTSCancelProduction(static_cast<int64>(A[0]));
+        else if (Op.name=="RTSRally") RTSRally(A[0],A[1],A[2]);
+        else if (Op.name=="RTSClearRally") RTSClearRally();
         else if (Op.name=="RTSGather") RTSGather(static_cast<int32>(A[0]));
         else if (Op.name=="RTSHarvest") RTSHarvest();
         else if (Op.name=="RTSStop") RTSStop();

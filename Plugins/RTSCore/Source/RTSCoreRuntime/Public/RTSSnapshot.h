@@ -26,6 +26,13 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() uint64 BuilderId=0;
     UPROPERTY() int32 WorkDone=0;
     UPROPERTY() int32 WorkRequired=0;
+    UPROPERTY() TArray<uint64> ProductionOrders;
+    UPROPERTY() int32 Product=0;
+    UPROPERTY() int32 TrainingDone=0;
+    UPROPERTY() int32 TrainingRequired=0;
+    UPROPERTY() bool bExitBlocked=false;
+    UPROPERTY() bool bHasRally=false;
+    UPROPERTY() FVector RallyPoint=FVector::ZeroVector;
     UPROPERTY() FVector Position=FVector::ZeroVector;
     UPROPERTY() FQuat Orientation=FQuat::Identity;
 };

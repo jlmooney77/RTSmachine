@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
+**Phase 3.5 — Unit production (unreleased).** Try `RTSRun Produce` or `RTSRun BlockedExit` in separate fresh matches. See [factory controls, refunds and rally points](docs/Production.md).
+
 **Phase 3.4 — Construction (unreleased).** Try `RTSRun Construct` in a fresh match or use [placement controls](docs/Construction.md). The Factory example gathers enough Metal before construction.
 
 **Phase 3.3 — Storage and delivery (unreleased).** Run `RTSRun Delivery` in a fresh default match to collect 125 Metal in three trips. See the [delivery guide](docs/Delivery.md) for manual unloading and multiplayer setup.

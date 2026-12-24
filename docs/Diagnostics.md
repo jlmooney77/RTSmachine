@@ -10,6 +10,11 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
 | `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |
 | `RTSCancelBuild` | Player | Cancel work on the selected builder. |
+| `RTSProduce` | Host or client | Queue the selected factory's product. |
+| `RTSProduction` | Local | Inspect order IDs, work, exit status and rally point. |
+| `RTSCancelProduction order` | Host or client | Cancel one order and refund its price. |
+| `RTSRally X Y Z` | Host or client | Set the destination for future deployments. |
+| `RTSClearRally` | Host or client | Leave units at the exit. |
 | `RTSSites` | Local | Show progress and completed buildings. |
 | `RTSDeliver <id>` | Player | Unload once at an owned [depot](Delivery.md). |
 | `RTSHarvest` | Local player | Show stock, cargo, source and destination IDs, and depot ownership. |
@@ -110,8 +115,17 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 34 Unaffordable | Insufficient available resources. |
 | 35 Busy | Worker already has a job. |
 | 36 NoSite | No active site for this worker. |
+| 37 Training | Production order accepted and price reserved. |
+| 38 TrainingProgress | Front order advanced one tick. |
+| 39 ProductionCancelled | Order removed and refunded. |
+| 40 Produced | A unit deployed and consumed its reservation. |
+| 41 ExitBlocked | Waiting for exit clearance or a reachable rally. |
+| 42 QueueFull | Five active and waiting orders combined. |
+| 43 UnknownOrder | This factory has no such pending order. |
+| 44 RallySet | Rally updated. |
+| 45 RallyCleared | Rally removed. |
 
-Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
+TrainingProgress, Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 
 See the [3D examples](Spatial.md). A rejected spatial spawn reports ID 0 because no entity was allocated.
 

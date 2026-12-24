@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("Construct", "CancelBuild", "Factory", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -77,7 +77,7 @@ def main():
                                "XYZ (50.000, 0.000, 0.000)", "#1 idle", "Script complete"])
 
     host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
-                  "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=55",
+                  "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=68",
                   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
     for _ in range(120):
         if "T2   Moving" in read("host"):
@@ -86,11 +86,11 @@ def main():
             break
         time.sleep(1)
     validate_log(read("host"), ["T2   Moving"])
-    client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=22",
+    client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=30",
                     "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
     check("client", client, [ASSETS, "Remote viewport pick passed",
                             "Remote presentation and owned selection passed",
-                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Snapshot match",
+                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged", "Snapshot match",
                             "Remote removal and group cleanup passed"])
     check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2"])
 

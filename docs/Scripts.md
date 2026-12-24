@@ -10,6 +10,8 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Produce`](../Scripts/Produce.rts) | Queue two soldiers, refund one and send the other to a [rally point](Production.md). |
+| [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
 | [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
 | [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
 | [`RTSRun Factory`](../Scripts/Factory.rts) | Gather and deliver enough resources to construct a factory. |

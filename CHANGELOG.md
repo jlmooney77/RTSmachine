@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.5 — Unit production
+
+- Queue soldiers at owned factories and send them to a rally point.
+- Reserve prices per order, refund cancellations and factory losses, and retry blocked deployments.
+- Replicate progress, order IDs and rally state. Add [two examples](docs/Production.md), portable tests, Unreal automation and multiplayer checks.
+
 ### Phase 3.4 — Construction
 
 - Preview, reserve, construct and cancel outposts and factories with one owned worker.

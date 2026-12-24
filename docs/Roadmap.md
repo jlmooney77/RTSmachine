@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.4 — Construction (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Phase 3.5 introduces production.
+**Phase 3.5 — Unit production (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). Phase 3.6 introduces health and damage.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

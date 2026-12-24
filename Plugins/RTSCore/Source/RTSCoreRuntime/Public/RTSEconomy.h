@@ -16,12 +16,13 @@ struct Wallet {
 enum class TradeResult { Reserved, Refunded, Insufficient, Missing };
 struct Receipt { int player, type; std::uint64_t request; TradeResult result; };
 
+enum class JobKind { Construction, Production };
 class Economy {
     struct Order { int player, type; std::uint64_t request; bool refund; };
     Amounts initial, limits;
     std::map<int,Amounts> prices;
     std::map<int,Wallet> accounts;
-    std::map<std::uint64_t,std::pair<int,int>> sites;
+    std::map<std::pair<JobKind,std::uint64_t>,std::pair<int,int>> holds;
     std::vector<Order> orders;
     std::vector<Receipt> results;
 
@@ -87,8 +88,8 @@ public:
         return true;
     }
     // A site ID owns its hold. General trade refunds cannot release it.
-    bool reserveSite(std::uint64_t id,int player,int type) {
-        if (!id || !affordable(player,type) || !sites.emplace(id,std::make_pair(player,type)).second) return false;
+    bool reserveJob(JobKind kind,std::uint64_t id,int player,int type) {
+        if (!id || !affordable(player,type) || !holds.emplace(std::make_pair(kind,id),std::make_pair(player,type)).second) return false;
         auto& wallet=accounts.at(player);
         for (auto item:prices.at(type)) {
             wallet.available.at(item.first)-=item.second;
@@ -96,15 +97,15 @@ public:
         }
         return true;
     }
-    bool settleSite(std::uint64_t id,bool refund) {
-        const auto site=sites.find(id);
-        if (site==sites.end()) return false;
+    bool settleJob(JobKind kind,std::uint64_t id,bool refund) {
+        const auto site=holds.find({kind,id});
+        if (site==holds.end()) return false;
         auto& wallet=accounts.at(site->second.first);
         for (auto item:prices.at(site->second.second)) {
             wallet.held.at(item.first)-=item.second;
             if (refund) wallet.available.at(item.first)+=item.second;
         }
-        sites.erase(site);
+        holds.erase(site);
         return true;
     }
     int space(int player,int key) const {

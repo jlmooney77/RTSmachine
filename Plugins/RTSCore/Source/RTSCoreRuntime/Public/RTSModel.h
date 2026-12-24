@@ -25,6 +25,7 @@ struct Definition {
     bool storage=false;
     int buildWork=0;
     double halfWidth=0;
+    int productionTicks=40;
 
     bool supports(Capability ability) const {
         switch (ability) {
@@ -49,8 +50,8 @@ struct Definition {
             return "CargoCapacity and GatherRate must both be positive or both zero";
         if (a.buildRate<0 || (spatial.stationary && (a.buildRate || a.gatherRate)))
             return "BuildRate must be nonnegative and workers must be mobile";
-        if (a.productKey<0 || (a.productKey && !spatial.stationary))
-            return "Production requires a stationary facility and positive product key";
+        if (a.productKey<0 || (a.productKey && (!spatial.stationary || productionTicks<=0)))
+            return "Production requires a stationary facility and positive product key and duration";
         if (!std::isfinite(a.rangeCm) || a.rangeCm<0 || a.damage<0 || a.cooldownTicks<0 ||
             (a.damage>0)!=(a.rangeCm>0) || (a.damage>0)!=(a.cooldownTicks>0))
             return "Damage, RangeCm and CooldownTicks must all be positive or all zero";
@@ -97,13 +98,21 @@ struct Construction {
     int done=0, required=0;
     bool complete() const { return required && !builder; }
 };
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; };
-enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild };
+struct Production {
+    static constexpr size_t capacity=5;
+    std::vector<Id> orders{};
+    int product=0, done=0, required=0;
+    bool blocked=false, hasRally=false;
+    Vector3 rally{};
+};
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; };
+enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
     Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
-    Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite };
+    Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
+    Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
@@ -339,7 +348,7 @@ class Model {
 
     void abandon(Id worker) {
         const Id site=jobs.at(worker);
-        ledger.settleSite(site,true);
+        ledger.settleJob(JobKind::Construction,site,true);
         events.push_back({tick,Result::Cancelled,site,entities.at(site).owner});
         jobs.erase(worker);
         routes.erase(worker);
@@ -403,14 +412,117 @@ class Model {
                 if (pair.first!=id && area.intersects(p,p)) { occupied=true; break; }
             }
             if (occupied) continue; // Allow passing units to leave before closing the route.
-            ledger.settleSite(id,false);
+            ledger.settleJob(JobKind::Construction,id,false);
             work.builder=0;
             site.age=0;
+            activate(site);
             jobs.erase(worker);
             changed=true;
             events.push_back({tick,Result::Completed,id,site.owner});
         }
         if (changed) rebuildNavigation();
+    }
+    std::set<Id> producing;
+    Id nextOrder=1;
+
+    Vector3 exitPoint(const Entity& factory) const {
+        auto point=factory.transform.position;
+        point.x+=types.at(factory.key).halfWidth+std::max(160.,buildingClearance)+40.;
+        return point;
+    }
+    void activate(Entity& factory) {
+        const auto& type=types.at(factory.key);
+        if (!type.supports(Capability::Produce)) return;
+        factory.production.product=type.attributes.productKey;
+        factory.production.required=type.productionTicks;
+    }
+    void releaseOrders(Id id,const Entity& factory) {
+        for (Id order:factory.production.orders) {
+            ledger.settleJob(JobKind::Production,order,true);
+            events.push_back({tick,Result::ProductionCancelled,id,factory.owner});
+        }
+        producing.erase(id);
+    }
+    Result productionCommand(const Command& c,Entity& factory) {
+        auto& q=factory.production;
+        if (!q.product) return Result::Restricted;
+        if (c.action==Action::CancelProduction) {
+            auto item=std::find(q.orders.begin(),q.orders.end(),c.source);
+            if (item==q.orders.end()) return Result::UnknownOrder;
+            if (!ledger.settleJob(JobKind::Production,*item,true)) return Result::Invalid;
+            if (item==q.orders.begin()) { q.done=0; q.blocked=false; }
+            q.orders.erase(item);
+            if (q.orders.empty()) producing.erase(c.target);
+            return Result::ProductionCancelled;
+        }
+        if (c.action==Action::ClearRally) {
+            q.hasRally=false;
+            q.rally={};
+            return Result::RallyCleared;
+        }
+        const auto& policy=types.at(q.product).spatial;
+        const auto exit=exitPoint(factory);
+        if (!world.contains(exit)) return Result::OutsideBounds;
+        if (!policy.allows(exit)) return Result::Restricted;
+        if (c.action==Action::Rally) {
+            auto goal=c.transform.position;
+            if (!goal.valid()) return Result::Invalid;
+            if (!world.contains(goal)) return Result::OutsideBounds;
+            if (!policy.allows(goal)) return Result::Restricted;
+            if (navigation.plan(exit,goal).empty()) return Result::Blocked;
+            q.hasRally=true;
+            q.rally=goal;
+            return Result::RallySet;
+        }
+        if (q.orders.size()>=Production::capacity) return Result::QueueFull;
+        if (!nextOrder || !ledger.price(q.product)) return Result::Invalid;
+        if (!ledger.reserveJob(JobKind::Production,nextOrder,factory.owner,q.product)) return Result::Unaffordable;
+        q.orders.push_back(nextOrder++);
+        producing.insert(c.target);
+        return Result::Training;
+    }
+    bool canDeploy(const Entity& factory,Vector3 point,Route& path) const {
+        if (!next || !navigation.clear(point,point)) return false;
+        const auto area=footprint(point,std::max(150.,buildingClearance));
+        for (const auto& pair:entities) {
+            const auto& other=pair.second;
+            const auto& type=types.at(other.key);
+            const double radius=type.spatial.stationary ? (type.halfWidth ? type.halfWidth : 120.) : 0.;
+            if (&other!=&factory && overlaps(area,footprint(other.transform.position,radius))) return false;
+        }
+        if (!factory.production.hasRally) return true;
+        path=navigation.plan(point,factory.production.rally);
+        return !path.empty();
+    }
+    void productionTick() {
+        // Resolve contested exits in factory ID order, at most one unit per factory.
+        for (auto it=producing.begin();it!=producing.end();) {
+            const Id id=*it++;
+            auto& factory=entities.at(id);
+            auto& q=factory.production;
+            if (q.done<q.required) {
+                ++q.done;
+                events.push_back({tick,Result::TrainingProgress,id,factory.owner});
+            }
+            if (q.done<q.required) continue;
+            const auto point=exitPoint(factory);
+            Route path;
+            if (!canDeploy(factory,point,path)) {
+                if (!q.blocked) events.push_back({tick,Result::ExitBlocked,id,factory.owner});
+                q.blocked=true;
+                continue;
+            }
+            if (!ledger.settleJob(JobKind::Production,q.orders.front(),false)) continue;
+            const Id unit=next++;
+            entities.emplace(unit,Entity{factory.owner,q.product,0,catalog.at(q.product),{point,{}}});
+            if (!path.empty()) routes.emplace(unit,std::move(path));
+            q.orders.erase(q.orders.begin());
+            q.blocked=false;
+            q.done=0;
+            if (q.orders.empty()) producing.erase(id);
+            events.push_back({tick,Result::Created,unit,factory.owner});
+            events.push_back({tick,Result::Produced,id,factory.owner});
+        }
     }
     void runTick() {
         ++tick;
@@ -422,12 +534,14 @@ class Model {
                 events.push_back({tick,Result::Expired,it->first,e.owner});
                 if (jobs.count(it->first)) abandon(it->first);
                 cancel(it->first);
+                releaseOrders(it->first,e);
                 it=entities.erase(it);
             } else ++it;
         }
         for (auto c:pending) apply(c);
         pending.clear();
         buildTick();
+        productionTick();
         harvestTick();
         advanceRoutes();
     }
@@ -445,13 +559,14 @@ class Model {
             const Id id=next++;
             const auto& type=types.at(c.key);
             entities.emplace(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock,0,0,0,0,type.storage}});
+            activate(entities.at(id));
             return report(Result::Created,id);
         }
         if (c.action==Action::Build) {
             Route path;
             const auto result=placement(c.issuer,c.target,c.key,c.transform.position,path);
             if (result!=Result::Started) return report(result,c.target);
-            if (!next || !ledger.reserveSite(next,c.issuer,c.key)) return report(Result::Unaffordable,c.target);
+            if (!next || !ledger.reserveJob(JobKind::Construction,next,c.issuer,c.key)) return report(Result::Unaffordable,c.target);
             const Id id=next++;
             cancel(c.target);
             jobs.emplace(c.target,id);
@@ -460,7 +575,9 @@ class Model {
                 {c.target,0,types.at(c.key).buildWork}});
             return report(Result::Started,id);
         }
-        if (c.key || !c.target || (c.action!=Action::Destroy &&
+        const bool production=c.action==Action::Produce || c.action==Action::CancelProduction ||
+            c.action==Action::Rally || c.action==Action::ClearRally;
+        if (c.key || !c.target || (!production && c.action!=Action::Destroy &&
             c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
             c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver && c.action!=Action::CancelBuild))
             return report(Result::Invalid,c.target);
@@ -468,6 +585,7 @@ class Model {
         if (it==entities.end()) return report(Result::Missing,c.target);
         auto& entity=it->second;
         if (entity.owner!=c.issuer) return report(Result::Forbidden,c.target);
+        if (production) return report(productionCommand(c,entity),c.target);
         if (c.action==Action::CancelBuild) {
             if (!jobs.count(c.target)) return report(Result::NoSite,c.target);
             abandon(c.target);
@@ -559,6 +677,7 @@ class Model {
             return report(Result::Rotated,c.target);
         }
         cancel(c.target);
+        releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
         entities.erase(it);
         if (building) rebuildNavigation();

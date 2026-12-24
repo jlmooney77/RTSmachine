@@ -109,6 +109,7 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
     if (!IsLocalController()) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
+    if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::P)) RTSProduce();
     if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::V))
     {
         PreviewAtCursor(Cursor,Shift ? 4 : 11);

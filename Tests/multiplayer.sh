@@ -11,7 +11,7 @@ echo "Multiplayer logs in $logs"
 port=${RTS_TEST_PORT:-17858}
 common=("-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" -game -PktLag=80 -PktLoss=5 -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause)
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "/Engine/Maps/Entry?listen" "${common[@]}" \
-  -NullRHI -RTSWorkers -RTSHarvestSmoke -port="$port" -MULTIHOME=127.0.0.1 -seconds=56 "-UserDir=$logs/host" \
+  -NullRHI -RTSWorkers -RTSHarvestSmoke -port="$port" -MULTIHOME=127.0.0.1 -seconds=68 "-UserDir=$logs/host" \
   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0; i<120; i++)); do
@@ -29,12 +29,12 @@ if [[ "${RTS_RENDER:-0}" == 1 ]]; then
 fi
 client="$logs/client.txt"
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \
-  "${video[@]}" -seconds=22 -RTSEconomySmoke -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
+  "${video[@]}" -seconds=30 -RTSEconomySmoke -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
-  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Remote production converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
 grep -F 'Stopped   #2' "$logs/host.txt"

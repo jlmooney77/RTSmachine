@@ -139,7 +139,7 @@ ARTSMatch::ARTSMatch()
 rts::Definition URTSEntityDefinition::ToDefinition() const
 {
     return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
-        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage,BuildWork,FootprintHalfWidth};
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage,BuildWork,FootprintHalfWidth,ProductionTicks};
 }
 
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -192,6 +192,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     for (const auto& Type:Types)
     {
+        if (Type.attributes.productKey && !Simulation.economy().price(Type.attributes.productKey))
+        {
+            ErrorMessage=TEXT("Production requires a priced unit");
+            return;
+        }
         if (Type.buildWork && !Simulation.economy().price(Type.key))
         {
             ErrorMessage=TEXT("Buildable types require a resource cost");
@@ -263,6 +268,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         {
             Simulation.submit({rts::Action::SpawnAt,Player,7,0,{{600,450,100},{}}});
             Simulation.submit({rts::Action::SpawnAt,Player,8,0,{{-600,450,100},{}}});
+            Simulation.submit({rts::Action::SpawnAt,Player,4,0,{{-900,-600,0},{}}});
         }
 #endif
     }
@@ -350,27 +356,33 @@ void ARTSMatch::PublishEvents()
     }
     // One outcome per group. Include the first rejected ID if validation failed on the tick.
     TSet<int32> Delivered,StorageFull,StorageLost;
-    TMap<int32,FString> Construction;
+    TMap<int32,FString> JobNotice;
     TMap<TPair<int32,uint64>,FString> Outcomes;
     for (const auto& E : Events)
     {
-        if (E.result==rts::Result::Started) Construction.Add(E.player,TEXT("Construction reserved"));
-        if (E.result==rts::Result::Completed) Construction.Add(E.player,TEXT("Construction completed"));
-        if (E.result==rts::Result::Cancelled) Construction.Add(E.player,TEXT("Construction refunded"));
+        if (E.result==rts::Result::Training) JobNotice.Add(E.player,TEXT("Production reserved"));
+        if (E.result==rts::Result::ProductionCancelled) JobNotice.Add(E.player,TEXT("Production refunded"));
+        if (E.result==rts::Result::ExitBlocked) JobNotice.Add(E.player,TEXT("Production blocked"));
+        if (E.result==rts::Result::Produced) JobNotice.Add(E.player,TEXT("Production completed"));
+        if (E.result==rts::Result::Started) JobNotice.Add(E.player,TEXT("Construction reserved"));
+        if (E.result==rts::Result::Completed) JobNotice.Add(E.player,TEXT("Construction completed"));
+        if (E.result==rts::Result::Cancelled) JobNotice.Add(E.player,TEXT("Construction refunded"));
         if (E.result==rts::Result::Delivered) Delivered.Add(E.player);
         if (E.result==rts::Result::StorageFull) StorageFull.Add(E.player);
         if (E.result==rts::Result::StorageLost) StorageLost.Add(E.player);
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Started || E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            if (E.result==rts::Result::Training || E.result==rts::Result::ProductionCancelled ||
+                E.result==rts::Result::RallySet || E.result==rts::Result::RallyCleared ||
+                E.result==rts::Result::Started || E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
                 if (Status.IsEmpty()) Status=TEXT("Accepted");
             }
             else if (!Status.StartsWith(TEXT("Rejected")))
                 Status=FString::Printf(TEXT("Rejected #%llu (result=%d)"),static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
         }
-        if (E.result==rts::Result::Progress || E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
+        if (E.result==rts::Result::TrainingProgress || E.result==rts::Result::Progress || E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
         if (E.result==rts::Result::Cancelled || E.result==rts::Result::Removed || E.result==rts::Result::Expired)
         {
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -385,7 +397,9 @@ void ARTSMatch::PublishEvents()
             TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource"),
             TEXT("Delivering"),TEXT("Delivered"),TEXT("StorageFull"),TEXT("StorageLost"),TEXT("EmptyCargo"),TEXT("Returning"),
             TEXT("Started"),TEXT("Progress"),TEXT("Completed"),TEXT("Cancelled"),
-            TEXT("Occupied"),TEXT("Unaffordable"),TEXT("Busy"),TEXT("NoSite")};
+            TEXT("Occupied"),TEXT("Unaffordable"),TEXT("Busy"),TEXT("NoSite"),
+            TEXT("Training"),TEXT("TrainingProgress"),TEXT("ProductionCancelled"),TEXT("Produced"),
+            TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -396,7 +410,7 @@ void ARTSMatch::PublishEvents()
             static_cast<unsigned long long>(E.tick),E.player,
             static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
     }
-    if (Construction.Num() || Delivered.Num() || StorageFull.Num() || StorageLost.Num())
+    if (JobNotice.Num() || Delivered.Num() || StorageFull.Num() || StorageLost.Num())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {
@@ -404,7 +418,7 @@ void ARTSMatch::PublishEvents()
             const auto* PS=Commander ? Commander->GetPlayerState<APlayerState>() : nullptr;
             if (!PS) continue;
             const int32 OwnerId=PS->GetPlayerId();
-            FString Notice=Construction.FindRef(OwnerId);
+            FString Notice=JobNotice.FindRef(OwnerId);
             if (Delivered.Contains(OwnerId)) Notice+=TEXT(" Cargo delivered");
             if (StorageFull.Contains(OwnerId)) Notice+=TEXT(" Storage full. Excess cargo retained.");
             if (StorageLost.Contains(OwnerId)) Notice+=TEXT(" Depot lost. Cargo retained.");
@@ -448,6 +462,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("Factory: P / RTSProduce | RMB / RTSRally X Y Z | RTSClearRally | RTSProduction | RTSCancelProduction order"));
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
@@ -490,6 +505,7 @@ void ARTSCommander::RTSType(int32 TypeKey)
         if (Type.storage) Abilities+=TEXT(" Storage");
         if (Type.supports(C::Produce)) Abilities+=TEXT(" Produce");
         if (Type.supports(C::Attack)) Abilities+=TEXT(" Attack");
+        if (Type.attributes.productKey) Abilities+=FString::Printf(TEXT(" TrainingTicks=%d"),Type.productionTicks);
         if (Type.buildWork) Abilities+=FString::Printf(TEXT(" Buildable Work=%d HalfWidth=%.1f"),Type.buildWork,Type.halfWidth);
         SpatialMessage(FString::Printf(TEXT("Type %d:%s | MaxHP=%d Speed=%.1f Cargo=%d Gather=%d Build=%d Product=%d Damage=%d Range=%.1f Cooldown=%d"),
             Type.key,Abilities.IsEmpty()?TEXT(" None"):*Abilities,A.maxHealth,Type.spatial.stationary?0.:Type.speed,
@@ -638,6 +654,10 @@ void ARTSDebugHUD::DrawHUD()
             if (H.depositKey)
                 Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
             if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
+            const auto& Queue=E.production;
+            if (!Queue.orders.empty())
+                Text+=FString::Printf(TEXT("  #%llu %d/%d (%d)%s"),static_cast<unsigned long long>(Queue.orders.front()),
+                    Queue.done,Queue.required,static_cast<int32>(Queue.orders.size()),Queue.blocked ? TEXT(" BLOCKED") : TEXT(""));
             if (E.site.builder) Text+=FString::Printf(TEXT("  Build %d/%d%s"),E.site.done,E.site.required,
                 E.site.done==E.site.required ? TEXT(" Waiting for clearance") : TEXT(""));
             if (H.storage) Text+=TEXT("  Depot");

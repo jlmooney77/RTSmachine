@@ -6,6 +6,12 @@
 
 Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Without a depot neither balance changes. In a new match use `-RTSWorkers -RTSDepots` on the host and repeat. The remote worker now delivers automatically. Expect 282 Energy on the remote player and 250 on the host. Both windows should show an empty worker at its own [depot](Delivery.md). See [harvesting](Harvesting.md).
 
+## Unit production
+
+The automated two-player fixture gives the remote player factory #5 at (-900, -600, 0). After finishing outpost #6, that player releases a trade hold, sets a rally and trains a soldier. The client must see the queue in progress, soldier #7 arrive at (500, -600, 0), 100 Metal and 132 Energy with nothing held, and a matching snapshot. Both the headless and rendered checks require `Remote production converged`.
+
+For a manual check, start a fresh two-player listen session. On the host use `RTSSpawnAt 4 -900 -600 0`. Find the factory ID with `RTSStats`. On the client clear selection and try selecting that ID. Selection must stay empty. On the host select the factory, set a rally and press P. Check the new soldier and factory labels on both screens. Only the host pays. See [production](Production.md).
+
 ## Construction
 
 Start a native listen server with `-RTSWorkers`. Select the remote player's worker on that client and run `RTSPreview 11 500 600 0`. Only the requester sees the outline. Confirm with B or enter `RTSBuild 11 500 600 0`. Use `RTSSites` on both machines to compare the site and work. Only the owner pays 100 Metal and 50 Energy. The server validates the selected worker, coordinates and available resources again when processing the order. See [construction rules](Construction.md).
@@ -39,7 +45,7 @@ Wait for arrival. Each window should list the host at (600, 0, 0) and the client
 ## What each player controls
 
 - The host can pause, resume, step, create test entities and run scripts. Pausing holds both players' accepted orders until a step or resume.
-- Both players can select their own eligible entities and submit move, append, stop, gather, delivery, construction and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
+- Both players can select their own eligible entities and submit move, append, stop, gather, delivery, construction, production, rally and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
 - Movement requests include an increasing request number, action, selected IDs, target and altitude mode. The server obtains the sender from PlayerState, verifies ownership and selection eligibility, and computes group offsets. It rejects stale requests and malformed or oversized groups before queueing.
 - A submission message confirms queue admission. The tick result confirms execution or identifies a rejected ID and [result code](Diagnostics.md). A gameplay restriction can reject one member while other members move. The server validates bounds, altitude, mobility and path availability at execution.
 - Route points and barrier overlays remain host diagnostics. Remote players see movement through the replicated transforms. All players currently see every entity.

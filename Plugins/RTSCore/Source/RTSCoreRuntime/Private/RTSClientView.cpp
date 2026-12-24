@@ -97,6 +97,14 @@ void ARTSCommander::RefreshView(float DeltaTime)
             rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity,
                 {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId,Row.DestinationId,Row.bStorage},
                 {Row.BuilderId,Row.WorkDone,Row.WorkRequired}};
+            auto& Queue=E.production;
+            for (uint64 Order:Row.ProductionOrders) Queue.orders.push_back(Order);
+            Queue.product=Row.Product;
+            Queue.done=Row.TrainingDone;
+            Queue.required=Row.TrainingRequired;
+            Queue.blocked=Row.bExitBlocked;
+            Queue.hasRally=Row.bHasRally;
+            Queue.rally={Row.RallyPoint.X,Row.RallyPoint.Y,Row.RallyPoint.Z};
             if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
                 RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
             if (!CanSelect(E)) Picked.forget(Row.EntityId);
@@ -139,6 +147,10 @@ uint32 FRTSNetSnapshot::Digest() const
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
+        Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
+        Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
+        for (uint64 Order:Row.ProductionOrders) Mix(Order);
+        for (double Value:{Row.RallyPoint.X,Row.RallyPoint.Y,Row.RallyPoint.Z}) Mix(Value==0. ? 0. : Value);
         Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
         const auto& P=Row.Position;
         const auto& Q=Row.Orientation;
@@ -177,7 +189,7 @@ void ARTSCommander::CheckMultiplayer()
 {
     if (!RemoteMeshes) return;
     const auto& Entities=Remote.visible;
-    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==4 && Entities.count(3) && Entities.count(4))
+    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==5 && Entities.count(5) && Entities.count(3) && Entities.count(4))
     {
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSEconomySmoke")))
         {
@@ -259,15 +271,35 @@ void ARTSCommander::CheckMultiplayer()
         ConfirmPlacement();
         SmokeStage=8;
     }
-    else if (SmokeStage==8 && Entities.count(5) && Entities.at(5).site.complete() &&
+    else if (SmokeStage==8 && Entities.count(6) && Entities.at(6).site.complete() &&
         Funds.Contains(TEXT("Metal 100/2000 (300 held)")) && Funds.Contains(TEXT("Energy 132/1000 (100 held)")) &&
         Remote.active.empty())
     {
         SpatialMessage(TEXT("Remote construction converged"));
+        RTSRefund(5);
+        RTSClearSelection();
+        RTSSelect(5);
+        RTSRally(500,-600,0);
+        RTSProduce();
+        RTSClearSelection();
+        SmokeStage=12;
+    }
+    else if (SmokeStage==12 && Entities.count(5) && Entities.at(5).production.hasRally &&
+        !Entities.at(5).production.orders.empty() && Entities.at(5).production.done>0)
+    {
+        SmokeStage=13;
+    }
+    else if (SmokeStage==13 && Entities.count(7) && Entities.at(7).key==5 &&
+        Entities.at(7).owner==Entities.at(5).owner && Entities.at(5).production.orders.empty() &&
+        Entities.at(7).transform.position.x==500 && Entities.at(7).transform.position.y==-600 &&
+        Funds.Contains(TEXT("Metal 100/2000 (0 held)")) && Funds.Contains(TEXT("Energy 132/1000 (0 held)")) &&
+        Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote production converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==4)
+    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==6)
     {
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));

@@ -55,6 +55,15 @@ void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
         Record.BuilderId=Entity->site.builder;
         Record.WorkDone=Entity->site.done;
         Record.WorkRequired=Entity->site.required;
+        const auto& Queue=Entity->production;
+        Record.ProductionOrders.Reset();
+        for (auto Order:Queue.orders) Record.ProductionOrders.Add(Order);
+        Record.Product=Queue.product;
+        Record.TrainingDone=Queue.done;
+        Record.TrainingRequired=Queue.required;
+        Record.bExitBlocked=Queue.blocked;
+        Record.bHasRally=Queue.hasRally;
+        Record.RallyPoint=FVector(Queue.rally.x,Queue.rally.y,Queue.rally.z);
         Record.Position=FVector(P.x,P.y,P.z);
         Record.Orientation=FQuat(Q.x,Q.y,Q.z,Q.w);
         Record.ChangedAt=Tick;

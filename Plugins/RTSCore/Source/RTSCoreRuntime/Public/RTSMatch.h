@@ -65,6 +65,8 @@ public:
     int32 BuildRate = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 ProductKey = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Production", meta=(ClampMin="1"))
+    int32 ProductionTicks = 40;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 Damage = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
@@ -195,6 +197,18 @@ public:
     void RTSCancelBuild();
     UFUNCTION(Exec)
     void RTSSites();
+    UFUNCTION(Exec)
+    void RTSProduce();
+    UFUNCTION(Exec)
+    void RTSCancelProduction(int64 OrderId);
+    UFUNCTION(Exec)
+    void RTSProduction();
+    UFUNCTION(Exec)
+    void RTSRally(double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSClearRally();
+    UFUNCTION(Server,Reliable)
+    void ServerProduction(uint64 Sequence,uint64 Factory,uint8 Mode,uint64 OrderId,FVector Point);
     UFUNCTION(Server,Reliable)
     void ServerConstruction(uint64 Sequence,uint64 Worker,int32 Key,FVector Point,uint8 Mode);
     UFUNCTION(Client,Reliable)
@@ -273,6 +287,7 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    void RequestProduction(rts::Action Action,uint64 OrderId=0,FVector Point=FVector::ZeroVector);
     void RequestBuild(int32 Key,FVector Point,uint8 Mode);
     void PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey);
     void ConfirmPlacement();

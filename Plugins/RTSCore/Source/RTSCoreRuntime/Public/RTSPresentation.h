@@ -9,6 +9,13 @@ void presentChanges(const Model& model,const std::vector<Event>& events,Visitor 
     std::set<Id> changed;
     for (const auto& e:events) {
         switch(e.result) {
+            case Result::Training:
+            case Result::TrainingProgress:
+            case Result::ExitBlocked:
+            case Result::Produced:
+            case Result::ProductionCancelled:
+            case Result::RallySet:
+            case Result::RallyCleared:
             case Result::Started:
             case Result::Cancelled:
             case Result::Progress:

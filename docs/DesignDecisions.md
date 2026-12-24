@@ -68,7 +68,7 @@ A separate role enum would duplicate the meaning of speed restrictions, product 
 
 ## Hold whole resource units at tick settlement
 
-Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Construction now uses a separate site ID for each hold. Revisit reservation identity when adding production queues.
+Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Construction and [production](Production.md) identify holds by job kind and ID so a site and an order can share the same number without sharing funds. A blocked exit retains the hold and completed work. Charging on deployment allows a full refund until a unit exists.
 
 ## Keep stock, cargo and balances separate
 

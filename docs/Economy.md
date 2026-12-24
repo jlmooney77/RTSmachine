@@ -2,7 +2,7 @@
 
 [Phase 3](Phase3.md) · [Entity types](Capabilities.md) · [Console](Diagnostics.md) · [Tests](Testing.md)
 
-Phase 3.1 lets each player inspect costs, reserve funds for a type and refund a reservation. The server owns the balances. A reservation holds the full price until refunded. It creates no unit or building. [Construction](Construction.md) reserves its own price on acceptance and consumes it at completion. A normal trade refund cannot cancel a site. Diagnostic spawns remain free.
+Phase 3.1 lets each player inspect costs, reserve funds for a type and refund a reservation. The server owns the balances. A reservation holds the full price until refunded. It creates no unit or building. [Construction](Construction.md) reserves its own price on acceptance and consumes it at completion. [Production](Production.md) reserves the product price until deployment. A normal trade refund cannot cancel a site or production order. Diagnostic spawns remain free.
 
 ## Native examples
 
@@ -51,4 +51,4 @@ Edit Resources on the match definition Data Asset. Each row needs a unique posit
 
 The [simulation ledger](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSEconomy.h) uses whole units. It checks every price component before transferring funds. Orders settle in server arrival order at the start of a fixed tick. The bounded queue accepts at most 1,024 pending requests. Each account tracks its own increasing request numbers. Unknown types and stale requests cannot debit an account. A credit is atomic. Workers request only the amount that fits and keep the rest on board. Held resources still occupy storage so a refund always fits.
 
-The [controller adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSEconomy.cpp) derives identity from the server PlayerState. Clients submit a type key, operation and sequence. Only the owning controller receives balance and receipt messages. Resource balances stay outside public entity snapshots. The HUD uses the most recent server confirmation. New player IDs get independent accounts. Accounts last for the match. Reconnect identity, persistent balances, allied storage and production costs remain open.
+The [controller adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSEconomy.cpp) derives identity from the server PlayerState. Clients submit a type key, operation and sequence. Only the owning controller receives balance and receipt messages. Resource balances stay outside public entity snapshots. The HUD uses the most recent server confirmation. New player IDs get independent accounts. Accounts last for the match. Reconnect identity, persistent balances, and allied storage remain open.

@@ -856,7 +856,123 @@ static void constructionTests() {
     std::puts("RTS construction tests passed");
 }
 
+static void productionTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    for (auto& type:defs) if (type.key==4) {
+        type.productionTicks=0;
+        Model invalid;
+        assert(!invalid.configure(20,defs));
+        type.productionTicks=3;
+    }
+    Model m;
+    assert(m.configure(20,defs));
+    auto& bank=m.economy();
+    assert(bank.configure({{1,600,2000},{2,250,1000}},{{5,{{1,100},{2,40}}},{4,{{1,100},{2,40}}}}));
+    bank.open(1);
+    m.setPaused(true);
+    auto step=[&](Command command,Result expected) {
+        assert(m.submit(command) && m.step());
+        auto results=m.drain();
+        assert(!results.empty() && results.front().result==expected);
+    };
+    auto funds=[&](int metal,int energy,int count) {
+        auto& wallet=*bank.find(1);
+        assert(wallet.available.at(1)==metal && wallet.available.at(2)==energy);
+        assert(wallet.held.at(1)==count*100 && wallet.held.at(2)==count*40);
+    };
+    step({Action::Spawn,1,4,0},Result::Created);
+    step({Action::Produce,2,0,1},Result::Forbidden);
+    step({Action::Produce,1,5,1},Result::Invalid);
+    step({Action::Rally,1,0,1,{{800,0,0},{}}},Result::RallySet);
+    step({Action::Rally,1,0,1,{{1e20,0,0},{}}},Result::OutsideBounds);
+    step({Action::SpawnAt,1,1,0,{{380,0,0},{}}},Result::Created);
+    const auto& q=m.state().at(1).production;
+    assert(q.hasRally && q.rally.x==800);
+    const Command train{Action::Produce,1,0,1};
+    for (int i=0;i<5;++i) assert(m.submit(train));
+    m.step();
+    m.drain();
+    assert(q.orders.size()==5 && q.done==1);
+    step(train,Result::QueueFull);
+    funds(100,50,5);
+    assert(bank.submit(1,5,1,true));
+    step({Action::CancelProduction,1,0,1,{},false,0,2},Result::ProductionCancelled);
+    assert(q.done==3 && q.blocked && q.orders.front()==1);
+    funds(200,90,4);
+    step({Action::CancelProduction,1,0,1,{},false,0,2},Result::UnknownOrder);
+    step({Action::CancelProduction,2,0,1,{},false,0,1},Result::Forbidden);
+    for (int i=0;i<10;++i) m.step();
+    assert(m.drain().empty() && m.state().size()==2);
+    step({Action::CancelProduction,1,0,1,{},false,0,1},Result::ProductionCancelled);
+    assert(!q.blocked && q.done==1 && q.orders.front()==3);
+    step({Action::Destroy,1,0,2},Result::Removed);
+    m.step();
+    m.drain();
+    assert(m.state().at(3).key==5 && m.state().at(3).owner==1 && m.route(3));
+    funds(300,130,2);
+    step({Action::ClearRally,1,0,1},Result::RallyCleared);
+    assert(!q.hasRally);
+    step({Action::Destroy,1,0,1},Result::ProductionCancelled);
+    funds(500,210,0);
+    for (int i=0;i<30;++i) m.step();
+    assert(m.state().size()==1 && m.state().at(3).transform.position.x==800);
+    m.drain();
+
+    // Training is unavailable until the factory becomes a solid building.
+    step({Action::SpawnAt,1,3,0,{{-331,0,0},{}}},Result::Created);
+    step({Action::Build,1,4,4,{{0,0,0},{}}},Result::Started);
+    step({Action::Produce,1,0,5},Result::Restricted);
+    for (int i=0;i<60;++i) m.step();
+    m.drain();
+    assert(m.state().at(5).site.complete());
+    funds(400,170,0);
+    step({Action::Produce,1,0,5},Result::Training);
+    for (int i=0;i<8;++i) m.step();
+    assert(m.state().at(6).key==5 && m.state().size()==4);
+    funds(300,130,0);
+    m.drain();
+    for (int i=0;i<3;++i) assert(m.submit({Action::Produce,1,0,5}));
+    m.step();
+    m.drain();
+    step({Action::Produce,1,0,5},Result::Unaffordable);
+    funds(0,10,3);
+
+    // The same numeric ID can safely address a site and a training order.
+    Economy holds;
+    assert(holds.configure({{1,200,200}},{{4,{{1,120}}},{5,{{1,80}}}}));
+    assert(holds.open(1));
+    assert(holds.reserveJob(JobKind::Construction,1,1,4));
+    assert(holds.reserveJob(JobKind::Production,1,1,5));
+    assert(holds.settleJob(JobKind::Production,1,true));
+    assert(!holds.settleJob(JobKind::Production,1,true));
+    assert(holds.find(1)->available.at(1)==80 && holds.find(1)->held.at(1)==120);
+    assert(holds.settleJob(JobKind::Construction,1,false));
+    assert(!holds.find(1)->held.at(1));
+
+    // A time-limited producer can expire with a completed, obstructed order.
+    Definition temporary{12,5};
+    temporary.attributes.productKey=5;
+    temporary.spatial.stationary=true;
+    temporary.productionTicks=2;
+    defs.push_back(temporary);
+    Model timed;
+    assert(timed.configure(20,defs,{},{{190,-10,210,10}}));
+    assert(timed.economy().configure({{1,100,200}},{{5,{{1,80}}}}));
+    assert(timed.economy().open(1));
+    timed.setPaused(true);
+    assert(timed.submit({Action::Spawn,1,12,0}) && timed.submit(train));
+    timed.step();
+    timed.step();
+    assert(timed.state().at(1).production.blocked);
+    assert(timed.economy().find(1)->held.at(1)==80);
+    for (int i=0;i<8;++i) timed.step();
+    assert(timed.state().empty() && timed.economy().find(1)->available.at(1)==100);
+    assert(!timed.economy().find(1)->held.at(1));
+}
+
 int main() {
+    productionTests();
     constructionTests();
     deliveryTests();
     harvestTests();

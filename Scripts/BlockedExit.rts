@@ -1,0 +1,18 @@
+# Fresh match. Park #3 at the factory exit and hold the finished order.
+RTSPause
+RTSSpawnAt 4 -700 -600 0
+RTSSpawnAt 1 -320 -600 0
+RTSStep
+RTSSelect 2
+RTSProduce
+RTSRepeat 45
+RTSStep
+RTSEnd
+RTSProduction
+RTSResources
+RTSRemove 3
+RTSStep
+RTSProduction
+RTSPosition 4
+RTSResources
+RTSResume

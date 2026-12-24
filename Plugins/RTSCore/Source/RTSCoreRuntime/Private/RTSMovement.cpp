@@ -42,6 +42,13 @@ void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
         ClientMessage(TEXT("No point on the focus plane under the cursor."));
         return;
     }
+    if (Picked.ids().size()==1)
+    {
+        const auto& Entities=LocalEntities();
+        auto Factory=Entities.find(*Picked.ids().begin());
+        if (Factory!=Entities.end() && Factory->second.production.product)
+            return RTSRally(Goal.X,Goal.Y,Goal.Z);
+    }
     if (!Append)
     {
         if (auto* Meshes=LocalMeshes())

@@ -18,6 +18,18 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Unit production
+
+Select one owned operational factory. Press **P** to train one unit. Right-click to set its rally point. See [production](Production.md) for blocked exits and refunds.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSProduce` | Host or client | Queue the selected factory's product. |
+| `RTSProduction` | Local | Inspect order IDs, work, exit status and rally point. |
+| `RTSCancelProduction order` | Host or client | Cancel one order and refund its price. |
+| `RTSRally X Y Z` | Host or client | Set the destination for future deployments. |
+| `RTSClearRally` | Host or client | Leave units at the exit. |
+
 ## Construction
 
 Select one owned worker. **V** previews an outpost at the cursor, **Shift+V** previews a factory, **B** confirms a green preview and **C** clears it and the selection. **X** cancels unfinished work and refunds the site. See [construction](Construction.md).

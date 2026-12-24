@@ -42,7 +42,7 @@ Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two
 
 Restart the session after changing the catalog. With no authored mesh, key 2 uses the beacon and other custom keys use the vehicle. The built-in [worker, factory, soldier, deposits and storage depot](Capabilities.md) have distinct prototype shapes. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
 
-Unfinished [construction](Construction.md) rises with work progress. World labels show work and a clearance warning when an occupied site cannot close. The factory and outpost use stable mesh instances through completion.
+Unfinished [construction](Construction.md) rises with work progress. World labels show work and a clearance warning when an occupied site cannot close. The factory and outpost use stable mesh instances through completion. During [production](Production.md), the factory label shows the active order ID, work, total queue size and BLOCKED when deployment must wait.
 
 ## Scope
 

@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 3.4 — Construction (unreleased).** [Builders](Construction.md) place outposts and factories. Production is planned for Phase 3.5.
+**Phase 3.5 — Unit production (unreleased).** [Factories](Production.md) train soldiers, hold orders at blocked exits and send deployed units to rally points.
+
+**Phase 3.4 — Construction (unreleased).** [Builders](Construction.md) place outposts and factories.
 
 **Phase 3.3 — Storage and delivery (unreleased).** [Owned depots](Delivery.md) accept cargo into player accounts. Automatic return trips support repeated loads.
 
@@ -29,6 +31,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Unit production | Per-order holds, cancellation, blocked exits and rally routes | [Production checks](../Tests/Regression/quick/production.sh) and [multiplayer tests](Multiplayer.md#unit-production) |
 | Construction | Validated sites, per-site funding, progress, cancellation and replanning | [Scenario](../Tests/Regression/quick/construction.sh) and [portable tests](../Tests/model.cpp) |
 | Storage | Owned depots, automatic trips, manual unloading and capacity checks | [Delivery tests](../Tests/Regression/quick/delivery.sh) and [portable model](../Tests/model.cpp) |
 | Harvesting | Shared deposits, tick-based extraction and replicated cargo | [Harvest script](../Scripts/Harvest.rts), [scenario](../Tests/Regression/quick/harvest.sh) and multiplayer checks |
@@ -38,6 +41,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.5 on Windows UE 5.9 (2026-12-24) passed 17 full regression stages, including 16 Unreal cases and 22 framework tests. Both remote clients observed queue progress, rally arrival, payment and snapshot agreement. A further portable run covered expiry and independent holds with equal IDs. The Win64 Development package passed standalone and listen-server checks. Produce and BlockedExit each deployed exactly one soldier in the packaged game. Physical key and mouse input and dedicated native executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-150212-8u2agsva` (full), `Saved/Regression/20261224-150443-1c_4fxj3` (expanded portable tests) and `Saved/Regression/20261224-151555-wrkgnjo7` (package and example logs).
 
 Phase 3.4 on Windows UE 5.9 (2026-12-24) passed all 16 full regression stages with 15 Unreal cases and 22 framework tests. Headless and rendered clients previewed and completed an outpost and matched the server snapshot. Construct, CancelBuild and Factory also ran in the packaged game. After moving labels above buildings, the rebuilt Development package passed standalone and listen-server checks and a captured outpost preview. Local reports are `Saved/Regression/20261224-142802-e_m_zr3i/results.json` and `Saved/Regression/20261224-144650-fe5c0m0f/results.json`. Example logs are under `Saved/Regression/20261224-144022-huc9az3y/examples`. Dedicated editor and separate native Server and Client tests were not repeated for this increment.
 

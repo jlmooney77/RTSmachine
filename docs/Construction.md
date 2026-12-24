@@ -47,7 +47,7 @@ RTSResume
 | Outpost | 11 | 100 | 50 | 260 × 260 cm | 60 | 1.5 s |
 | Factory | 4 | 600 | 200 | 360 × 360 cm | 100 | 2.5 s |
 
-The native worker contributes two work units per tick. Travel and waiting for clearance add time. The outpost is a stationary structure. Factory production is scheduled for Phase 3.5.
+The native worker contributes two work units per tick. Travel and waiting for clearance add time. The outpost is a stationary structure. Completed factories can [train soldiers](Production.md) once you have enough Metal and Energy.
 
 - The footprint is an axis-aligned square. It must fit the world and respect the builder and structure altitude rules. Clearance expands the square for occupancy and navigation. Overlap checks apply across heights. A site must have a reachable work position and cannot overlap a barrier, another site, a stationary footprint or a unit center within clearance.
 - The full price moves from available to held on acceptance. Do not issue `RTSBuy` first. Construction has its own hold per site. `RTSRefund` releases only ordinary trade reservations. Finishing spends the hold once. Cancelling unfinished work, losing the builder or removing the site refunds the full amount including partial progress. Removing a finished building gives no refund.
