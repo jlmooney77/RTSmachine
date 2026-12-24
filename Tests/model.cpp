@@ -743,7 +743,121 @@ static void deliveryTests() {
     std::puts("RTS delivery tests passed");
 }
 
+static void constructionTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    Model invalid;
+    defs.back().halfWidth=0;
+    assert(!invalid.configure(20,defs));
+    defs=prototypeTypes();
+    defs.back().spatial.stationary=false;
+    assert(!invalid.configure(20,defs));
+    auto initialize=[](Model& m,int lifetime=0) {
+        auto types=prototypeTypes();
+        types[2].lifetime=lifetime;
+        assert(m.configure(20,types,{},{{-60,800,60,950}},160));
+        assert(m.economy().configure({{1,500,2000},{2,250,1000}},
+            {{11,{{1,100},{2,50}}},{4,{{1,600},{2,200}}}}));
+        assert(m.economy().open(1) && m.economy().open(2));
+        m.setPaused(true);
+        m.submit({Action::SpawnAt,1,3,0,{{0,-291,0},{}}});
+        m.submit({Action::SpawnAt,1,3,0,{{0,500,0},{}}});
+        m.submit({Action::SpawnAt,1,1,0,{{-1400,0,0},{}}});
+        m.step();
+        m.drain();
+    };
+    const Command build{Action::Build,1,11,1,{},false,1};
+    Model m;
+    initialize(m);
+    const auto* wallet=m.economy().find(1);
+    assert(m.preview(1,1,11,{})==Result::Started);
+    assert(m.preview(2,1,11,{})==Result::Forbidden);
+    assert(m.preview(1,3,11,{})==Result::Restricted);
+    assert(m.preview(1,1,3,{})==Result::Invalid);
+    assert(m.preview(1,1,11,{99990,0,0})==Result::OutsideBounds);
+    assert(m.preview(1,1,11,{0,900,0})==Result::Occupied);
+    assert(m.preview(1,1,11,{-1400,0,200})==Result::Occupied);
+    assert(m.preview(1,1,4,{1000,0,0})==Result::Unaffordable);
+    assert(wallet->available.at(1)==500 && !m.route(1) && m.state().size()==3);
+    m.submit({Action::Build,2,11,1});
+    m.submit(build);
+    m.submit({Action::Build,1,11,2});
+    m.submit({Action::CancelBuild,2,0,1});
+    m.step();
+    auto events=m.drain();
+    assert(events.at(0).result==Result::Forbidden && events.at(1).result==Result::Started &&
+        events.at(2).result==Result::Occupied && events.at(3).result==Result::Forbidden);
+    assert(m.state().at(4).site.builder==1 && m.state().at(4).site.done==0);
+    assert(wallet->available.at(1)==400 && wallet->held.at(2)==50);
+    assert(m.economy().submit(1,11,1,true));
+    m.submit({Action::Move,1,0,1,{{500,0,0},{}}});
+    m.step();
+    assert(m.economy().drain().front().result==TradeResult::Missing);
+    assert(m.drain().front().result==Result::Busy && m.state().at(4).site.done==2);
+    m.submit({Action::CancelBuild,1,0,1});
+    m.submit({Action::CancelBuild,1,0,1});
+    m.step();
+    assert(!m.state().count(4) && wallet->available.at(1)==500 && !wallet->held.at(2));
+    assert(m.drain().back().result==Result::NoSite && m.barriers().size()==1);
+
+    // A moving vehicle has two queued goals when the building becomes solid.
+    m.submit(build);
+    m.submit({Action::Move,1,0,3,{{1400,0,0},{}}});
+    m.submit({Action::AppendMove,1,0,3,{{1500,500,0},{}}});
+    for (int i=0;i<31;++i) m.step();
+    assert(m.state().at(5).site.complete() && m.barriers().size()==2);
+    assert(m.route(3) && m.route(3)->size()>2 && m.route(3)->back().position.y==500);
+    assert(!wallet->held.at(1) && wallet->available.at(1)==400);
+    const Barrier exclusion{-290,-290,290,290};
+    for (int i=0;i<175;++i) {
+        m.step();
+        const auto p=m.state().at(3).transform.position;
+        assert(!exclusion.intersects(p,p));
+    }
+    assert(!m.route(3) && m.state().at(3).transform.position.y==500);
+    m.drain();
+    m.submit({Action::Teleport,1,0,3,{}});
+    m.submit({Action::Spawn,1,1,0});
+    m.step();
+    events=m.drain();
+    assert(events.at(0).result==Result::Occupied && events.at(1).result==Result::Occupied);
+    m.submit({Action::Destroy,1,0,5});
+    m.step();
+    assert(m.barriers().size()==1 && wallet->available.at(1)==400);
+    assert(m.preview(1,1,11,{})==Result::Started);
+
+    Model waiting;
+    initialize(waiting);
+    waiting.submit(build);
+    waiting.submit({Action::Teleport,1,0,3,{}});
+    for (int i=0;i<35;++i) waiting.step();
+    assert(waiting.state().at(4).site.builder && waiting.barriers().size()==1);
+    waiting.submit({Action::Teleport,1,0,3,{{1000,0,0},{}}});
+    waiting.step();
+    assert(waiting.state().at(4).site.complete());
+
+    Model expiry;
+    initialize(expiry,4);
+    expiry.submit(build);
+    for (int i=0;i<5;++i) expiry.step();
+    assert(!expiry.state().count(4) && expiry.economy().find(1)->available.at(1)==500);
+
+    Model lost;
+    initialize(lost);
+    lost.submit(build);
+    lost.submit({Action::Destroy,1,0,4});
+    lost.step();
+    assert(!lost.route(1) && lost.economy().find(1)->available.at(1)==500);
+    assert(lost.economy().credit(1,1,100));
+    lost.submit({Action::Build,1,4,1,{{1000,0,0},{}}});
+    for (int i=0;i<120;++i) lost.step();
+    assert(lost.state().at(5).site.complete() && lost.state().at(5).key==4);
+    assert(!lost.economy().find(1)->available.at(1) && lost.economy().find(1)->available.at(2)==50);
+    std::puts("RTS construction tests passed");
+}
+
 int main() {
+    constructionTests();
     deliveryTests();
     harvestTests();
     economyTests();

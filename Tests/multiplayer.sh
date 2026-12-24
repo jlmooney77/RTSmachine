@@ -34,7 +34,7 @@ wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
-  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
 grep -F 'Stopped   #2' "$logs/host.txt"

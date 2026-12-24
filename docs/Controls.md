@@ -18,6 +18,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Construction
+
+Select one owned worker. **V** previews an outpost at the cursor, **Shift+V** previews a factory, **B** confirms a green preview and **C** clears it and the selection. **X** cancels unfinished work and refunds the site. See [construction](Construction.md).
+
 ## Selection
 
 | Input | Effect |
@@ -107,6 +111,10 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
 | `RTSCancelScript` | Host | Cancel remaining script instructions. |
 | `RTSGather ID` | Host or client | Order selected workers to gather from a deposit. |
+| `RTSPreview key X Y Z` | Host or client | Check placement without reserving funds. |
+| `RTSBuild key X Y Z` | Host or client | Start construction. |
+| `RTSCancelBuild` | Host or client | Cancel the selected worker's job. |
+| `RTSSites` | Local | Inspect site IDs, builders and work. |
 | `RTSDeliver ID` | Host or client | Unload selected workers at an owned depot once. |
 | `RTSHarvest` | Host or client | Inspect stock, worker cargo, depots, sources and destinations. |
 | `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |

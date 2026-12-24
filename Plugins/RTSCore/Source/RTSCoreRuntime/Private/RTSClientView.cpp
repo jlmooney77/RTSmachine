@@ -95,7 +95,8 @@ void ARTSCommander::RefreshView(float DeltaTime)
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
             rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity,
-                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId,Row.DestinationId,Row.bStorage}};
+                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId,Row.DestinationId,Row.bStorage},
+                {Row.BuilderId,Row.WorkDone,Row.WorkRequired}};
             if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
                 RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
             if (!CanSelect(E)) Picked.forget(Row.EntityId);
@@ -137,6 +138,7 @@ uint32 FRTSNetSnapshot::Digest() const
         uint32 H=GetTypeHash(Row.EntityId);
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
+        Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
         Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
         const auto& P=Row.Position;
         const auto& Q=Row.Orientation;
@@ -243,10 +245,29 @@ void ARTSCommander::CheckMultiplayer()
         !Entities.at(2).harvest.cargo && Funds.Contains(TEXT("Energy 182/1000 (100 held)")) && Remote.active.empty())
     {
         SpatialMessage(TEXT("Remote delivery converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(-300,900,0),Pixel,true)) return;
+            PreviewAtCursor(Pixel,11);
+        }
+        else RTSPreview(11,-300,900,0);
+        SmokeStage=9;
+    }
+    else if (SmokeStage==9 && PreviewWidth>0 && bPreviewValid)
+    {
+        ConfirmPlacement();
+        SmokeStage=8;
+    }
+    else if (SmokeStage==8 && Entities.count(5) && Entities.at(5).site.complete() &&
+        Funds.Contains(TEXT("Metal 100/2000 (300 held)")) && Funds.Contains(TEXT("Energy 132/1000 (100 held)")) &&
+        Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote construction converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==3)
+    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==4)
     {
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));

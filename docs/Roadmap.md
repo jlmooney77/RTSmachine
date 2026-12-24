@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.3 — Storage and delivery (unreleased).** Workers [deliver cargo](Delivery.md) into the [economy](Economy.md). Phase 3.4 introduces construction.
+**Phase 3.4 — Construction (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Phase 3.5 introduces production.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

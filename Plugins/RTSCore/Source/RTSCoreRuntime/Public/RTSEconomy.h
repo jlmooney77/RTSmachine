@@ -21,6 +21,7 @@ class Economy {
     Amounts initial, limits;
     std::map<int,Amounts> prices;
     std::map<int,Wallet> accounts;
+    std::map<std::uint64_t,std::pair<int,int>> sites;
     std::vector<Order> orders;
     std::vector<Receipt> results;
 
@@ -77,6 +78,35 @@ public:
         return it==prices.end()?nullptr:&it->second;
     }
     const Amounts& caps() const { return limits; }
+    bool affordable(int player,int type) const {
+        const auto* wallet=find(player);
+        const auto* cost=price(type);
+        if (!wallet || !cost) return false;
+        for (auto item:*cost)
+            if (wallet->available.at(item.first)<item.second) return false;
+        return true;
+    }
+    // A site ID owns its hold. General trade refunds cannot release it.
+    bool reserveSite(std::uint64_t id,int player,int type) {
+        if (!id || !affordable(player,type) || !sites.emplace(id,std::make_pair(player,type)).second) return false;
+        auto& wallet=accounts.at(player);
+        for (auto item:prices.at(type)) {
+            wallet.available.at(item.first)-=item.second;
+            wallet.held.at(item.first)+=item.second;
+        }
+        return true;
+    }
+    bool settleSite(std::uint64_t id,bool refund) {
+        const auto site=sites.find(id);
+        if (site==sites.end()) return false;
+        auto& wallet=accounts.at(site->second.first);
+        for (auto item:prices.at(site->second.second)) {
+            wallet.held.at(item.first)-=item.second;
+            if (refund) wallet.available.at(item.first)+=item.second;
+        }
+        sites.erase(site);
+        return true;
+    }
     int space(int player,int key) const {
         const auto* wallet=find(player);
         if (!wallet || !limits.count(key)) return 0;

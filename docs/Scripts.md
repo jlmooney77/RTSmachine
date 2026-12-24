@@ -10,6 +10,9 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
+| [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
+| [`RTSRun Factory`](../Scripts/Factory.rts) | Gather and deliver enough resources to construct a factory. |
 | [`RTSRun Delivery`](../Scripts/Delivery.rts) | Deliver 125 Metal in three trips and report the new balance. |
 | [`RTSRun Unload`](../Scripts/Unload.rts) | Spawn storage after gathering and deliver 32 Energy once. |
 | [`RTSRun Harvest`](../Scripts/Harvest.rts) | Gather 50 Metal, report 75 remaining and leave the simulation running. |

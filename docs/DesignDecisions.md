@@ -68,7 +68,7 @@ A separate role enum would duplicate the meaning of speed restrictions, product 
 
 ## Hold whole resource units at tick settlement
 
-Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Revisit the reservation identity and consumption policy when construction and production acquire per-job state.
+Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Construction now uses a separate site ID for each hold. Revisit reservation identity when adding production queues.
 
 ## Keep stock, cargo and balances separate
 
@@ -79,6 +79,12 @@ During [harvesting](Harvesting.md), the authority transfers whole units from a s
 A stationary [depot](Delivery.md) accepts the owner's cargo into the existing per-player account. No depot holds an independent balance. This makes destruction safe for previously delivered goods and prevents a new depot from bypassing capacity limits. At arrival the authority computes free space after held funds, credits only what fits, then removes exactly that amount from the worker. The portable two-worker test covers a partial second delivery and a subsequent refund. Revisit this choice if localized inventories or allied delivery become gameplay requirements.
 
 Workers choose the closest reachable owned depot by 3D distance, with lower ID winning a tie. This deterministic rule can favor a longer detour around barriers. Reconsider route cost if maps with complex obstacles become common. Explicit unload orders end at storage so players can interrupt automatic return trips.
+
+## Reserve by site and close the footprint at completion
+
+[Construction](Construction.md) has two distinct commitments. The worker reserves land and the full price when a validated order starts. A cancellation before completion returns all held funds, even after partial work. No job can be refunded through the general trade API. The site becomes a building with the same ID when work is complete and the footprint is clear. This avoids trapping moving workers and lets clients keep stable visual handles.
+
+Rebuild the visibility graph on completion and removal. Replan intersecting routes from the current position through each outstanding destination. Unreachable routes stop. The [portable tests](../Tests/model.cpp) verify route detours, queued destinations, cancellation and occupancy. Reconsider partial refunds when construction consumes materials progressively.
 
 ## Recording a change
 

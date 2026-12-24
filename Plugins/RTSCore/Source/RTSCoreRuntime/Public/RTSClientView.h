@@ -28,6 +28,7 @@ struct ClientView {
             active.erase(id);
         } else {
             it->second.harvest=incoming.harvest;
+            it->second.site=incoming.site;
             track.start=it->second.transform;
             track.elapsed=0;
             active.insert(id);

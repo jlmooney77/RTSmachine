@@ -52,6 +52,9 @@ void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
         Record.SourceId=H.source;
         Record.DestinationId=H.destination;
         Record.bStorage=H.storage;
+        Record.BuilderId=Entity->site.builder;
+        Record.WorkDone=Entity->site.done;
+        Record.WorkRequired=Entity->site.required;
         Record.Position=FVector(P.x,P.y,P.z);
         Record.Orientation=FQuat(Q.x,Q.y,Q.z,Q.w);
         Record.ChangedAt=Tick;

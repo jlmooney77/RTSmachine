@@ -1,0 +1,20 @@
+# Fresh default match. Reject overlap and cancel after work starts.
+RTSPause
+RTSSpawnAt 3 -100 500 0
+RTSStep
+RTSSelect 2
+RTSPreview 11 0 0 0
+RTSBuild 11 0 0 0
+RTSStep
+RTSBuild 11 250 500 0
+RTSRepeat 10
+RTSStep
+RTSEnd
+RTSSites
+RTSResources
+RTSCancelBuild
+RTSStep
+RTSResources
+RTSCancelBuild
+RTSStep
+RTSResume

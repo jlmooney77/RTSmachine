@@ -57,6 +57,10 @@ public:
     int32 InitialStock = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay")
     bool bStorage = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Construction", meta=(ClampMin="0"))
+    int32 BuildWork = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Construction", meta=(ClampMin="0", Units="cm"))
+    double FootprintHalfWidth = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 BuildRate = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
@@ -184,6 +188,18 @@ public:
     UFUNCTION(Exec)
     void RTSDeliver(int32 DepotId);
     UFUNCTION(Exec)
+    void RTSPreview(int32 Key,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSBuild(int32 Key,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSCancelBuild();
+    UFUNCTION(Exec)
+    void RTSSites();
+    UFUNCTION(Server,Reliable)
+    void ServerConstruction(uint64 Sequence,uint64 Worker,int32 Key,FVector Point,uint8 Mode);
+    UFUNCTION(Client,Reliable)
+    void ClientPlacement(uint64 Sequence,FVector Point,double HalfWidth,int32 ResultCode);
+    UFUNCTION(Exec)
     void RTSRoutes();
     UFUNCTION(Exec)
     void RTSNavigation();
@@ -257,6 +273,14 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    void RequestBuild(int32 Key,FVector Point,uint8 Mode);
+    void PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey);
+    void ConfirmPlacement();
+    uint64 PreviewRequest=0,PreviewWorker=0;
+    int32 PreviewKey=0;
+    FVector PreviewPoint=FVector::ZeroVector;
+    double PreviewWidth=0;
+    bool bPreviewValid=false;
     uint64 NextTrade=0;
     FString Funds;
     rts::Script ScriptState;

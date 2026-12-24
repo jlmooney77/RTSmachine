@@ -10,6 +10,8 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Phase 3.4 — Construction (unreleased).** [Builders](Construction.md) place outposts and factories. Production is planned for Phase 3.5.
+
 **Phase 3.3 — Storage and delivery (unreleased).** [Owned depots](Delivery.md) accept cargo into player accounts. Automatic return trips support repeated loads.
 
 **v0.2.11 — Dedicated server and client.** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
@@ -27,6 +29,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Construction | Validated sites, per-site funding, progress, cancellation and replanning | [Scenario](../Tests/Regression/quick/construction.sh) and [portable tests](../Tests/model.cpp) |
 | Storage | Owned depots, automatic trips, manual unloading and capacity checks | [Delivery tests](../Tests/Regression/quick/delivery.sh) and [portable model](../Tests/model.cpp) |
 | Harvesting | Shared deposits, tick-based extraction and replicated cargo | [Harvest script](../Scripts/Harvest.rts), [scenario](../Tests/Regression/quick/harvest.sh) and multiplayer checks |
 | Interaction | Camera, mesh picking, groups, movement, static barriers and queued orders | [Viewport tests](Testing.md) with synthetic input |
@@ -35,6 +38,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.4 on Windows UE 5.9 (2026-12-24) passed all 16 full regression stages with 15 Unreal cases and 22 framework tests. Headless and rendered clients previewed and completed an outpost and matched the server snapshot. Construct, CancelBuild and Factory also ran in the packaged game. After moving labels above buildings, the rebuilt Development package passed standalone and listen-server checks and a captured outpost preview. Local reports are `Saved/Regression/20261224-142802-e_m_zr3i/results.json` and `Saved/Regression/20261224-144650-fe5c0m0f/results.json`. Example logs are under `Saved/Regression/20261224-144022-huc9az3y/examples`. Dedicated editor and separate native Server and Client tests were not repeated for this increment.
 
 Phase 3.3 on Windows UE 5.9 (2026-12-24) passed all 15 full regression stages, including 14 Unreal cases and 22 framework tests. Headless and rendered clients delivered 32 Energy with 100 held and matched the server snapshot. The Development game package passed standalone and listen-server checks. Both staged scripts ran in separate packaged sessions, finishing at 625 Metal for Delivery and 282 Energy for Unload. Local reports are `Saved/Regression/20261224-134850-zkxiibj2/results.json` and `Saved/Regression/20261224-135749-6uo7gt3_/results.json`. Example logs and captures are in the package report's examples folder. Dedicated editor and separate native Server and Client verification were not repeated for this increment.
 

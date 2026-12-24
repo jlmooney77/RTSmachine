@@ -42,6 +42,8 @@ Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two
 
 Restart the session after changing the catalog. With no authored mesh, key 2 uses the beacon and other custom keys use the vehicle. The built-in [worker, factory, soldier, deposits and storage depot](Capabilities.md) have distinct prototype shapes. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
 
+Unfinished [construction](Construction.md) rises with work progress. World labels show work and a clearance warning when an occupied site cannot close. The factory and outpost use stable mesh instances through completion.
+
 ## Scope
 
-The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured static barriers. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.
+The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured barriers and completed buildings. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.

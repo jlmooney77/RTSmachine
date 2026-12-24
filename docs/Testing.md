@@ -28,6 +28,15 @@ Record the commit, engine version, platform and results when using this checklis
 - [ ] Run `bash regression.sh full --timeout full-display=600`. Verify all eight sizes in `full-display.log`.
 - [ ] Inspect the captures using the [display checklist](Display.md). Repeat the physical input checks in a focused game window.
 
+## Phase 3.4 construction acceptance
+
+- [ ] Start [Construct](Construction.md) on a fresh map. Verify the preview, progress, completed outpost and 400 Metal / 200 Energy remaining. Check that the site ID stays the same.
+- [ ] Run CancelBuild on a new map. Expect Occupied, a single refund to 500 Metal / 250 Energy and NoSite on retry.
+- [ ] Run Factory on a new map. Check the initial red preview, three Metal deliveries and completed factory #5. Expect 25 Metal and 50 Energy.
+- [ ] Try V, Shift+V, B, X and C with one worker selected. Confirm a preview leaves funds available and X refunds unfinished work.
+- [ ] After Construct finishes, select starter #1. Issue `RTSMove 900 1000 0` and inspect the detour. Remove #3 and confirm the same path is open.
+- [ ] Run the [remote construction check](Multiplayer.md#construction). Compare `RTSSites` and ownership of the debit.
+
 ## Phase 3.3 delivery acceptance
 
 - [ ] Run [Delivery](Delivery.md) in a fresh native match. Expect three Metal balances of 550, 600 and 625. Verify the empty deposit, empty worker and unchanged Energy. Reserve a factory with `RTSBuy 4` and refund it.
@@ -60,7 +69,7 @@ Run the [automated regression suite](Regression.md) with `bash regression.sh qui
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all fourteen baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all fifteen baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -150,7 +159,7 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 
 - [ ] Run `bash Tests/multiplayer.sh` with UE_ROOT set in Git Bash or MSYS. Expect `RTS multiplayer checks passed`. Set `RTS_RENDER=1` for an offscreen DX11 client. The default uses NullRHI.
 - [ ] Check the printed folder under Saved/MultiplayerTests for direct runs or the corresponding full-multiplayer or full-rendered-client directory in the regression report. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The host fixture uses worker starters and creates an Energy deposit and a client-owned depot after the remote player joins.
-- [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence, `Remote harvest converged`, `Remote delivery converged` and group cleanup.
+- [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence, `Remote harvest converged`, `Remote delivery converged`, `Remote construction converged` and group cleanup.
 - [ ] Follow [Play a two-player match](Multiplayer.md#play-a-two-player-match). Test physical clicks, Shift-right-click, X, drag selection, groups and independent camera movement. Verify both vehicles remain visible, with owner colors reversed.
 - [ ] Toggle RTSNetOverlay on the client. Move and then teleport the host vehicle. Verify smooth travel, an immediate jump on receipt and no overshoot. Run RTSNetCompare when idle. Expect Snapshot match.
 - [ ] Run RTSNetReset on the client. Confirm selections and groups clear and the correct vehicle count returns without changing server orders.
@@ -225,5 +234,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than fourteen tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than fifteen tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

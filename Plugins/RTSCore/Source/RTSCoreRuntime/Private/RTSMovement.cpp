@@ -22,6 +22,16 @@ FORCENOINLINE bool PlanePoint(const FVector& Origin,const FVector& Ray,double Z,
 }
 }
 
+void ARTSCommander::PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey)
+{
+    FVector Origin,Direction,Point;
+    if (DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) &&
+        PlanePoint(Origin,Direction,Rig.focus.z,Point))
+        RTSPreview(TypeKey,Point.X,Point.Y,Point.Z);
+    else
+        SpatialMessage(TEXT("No placement point on the focus plane."));
+}
+
 void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
 {
     if (Picked.ids().empty()) return;

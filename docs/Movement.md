@@ -48,8 +48,10 @@ For a small test, set Lower to (-250, 300) and Upper to (250, 650). Select the s
 
 The planner routes entity origins around closed XY rectangles spanning all heights. Navigation Clearance expands each side by 160 cm by default. The red overlay shows the original rectangle. Adjust clearance to suit the largest vehicle. It uses precomputed corner visibility and a shortest path search over that graph. Each corner is offset by 1 cm. Narrow passages may have no usable corner. Z changes linearly with horizontal distance on detours. Vertical travel is supported in clear space.
 
-There is no terrain sampling, dynamic obstacle detection, collision avoidance, acceleration or network replication of routes. These restrictions apply to movement. Spawn and diagnostic teleport still permit positions inside a barrier. Move those entities out with teleport before planning.
+[Construction](Construction.md) adds an obstacle when the work is finished and the area is clear. The server replans affected routes through their remaining destinations. If a goal is covered or the replacement exceeds the waypoint limit, the unit stops. Removing a building frees the area. Diagnostic spawns and teleports reject positions inside completed buildings including clearance, but still allow positions inside authored terrain barriers.
 
-The game accepts up to 32 static rectangles and 256 remaining route points per entity including detours. A group must fit the 1,024-command admission queue. Each admitted member is validated separately, so a stationary or blocked member can fail while others move. Check `LogRTS` for each ID and use `RTSRoutes` for the selected routes. The [event table](Diagnostics.md) lists outcomes.
+There is no terrain sampling, unit collision avoidance, acceleration or network replication of routes.
+
+The game accepts up to 32 total authored barriers, building footprints and pending sites and 256 remaining route points per entity including detours. A group must fit the 1,024-command admission queue. Each admitted member is validated separately, so a stationary or blocked member can fail while others move. Check `LogRTS` for each ID and use `RTSRoutes` for the selected routes. The [event table](Diagnostics.md) lists outcomes.
 
 [Both players](Multiplayer.md) can move, queue and stop their own units. Route geometry and the barrier overlay are host diagnostics.

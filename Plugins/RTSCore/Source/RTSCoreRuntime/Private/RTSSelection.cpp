@@ -109,6 +109,16 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
     if (!IsLocalController()) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
+    if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::V))
+    {
+        PreviewAtCursor(Cursor,Shift ? 4 : 11);
+        return;
+    }
+    if (!Ctrl && WasInputKeyJustPressed(EKeys::B))
+    {
+        ConfirmPlacement();
+        return;
+    }
     if (WasInputKeyJustPressed(EKeys::X)) RTSStop();
     if (WasInputKeyJustPressed(EKeys::C))
     {
@@ -152,6 +162,8 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 
 void ARTSCommander::RTSClearSelection()
 {
+    PreviewRequest=0;
+    PreviewWidth=0;
     bPicking=false;
     Picked.apply({},rts::SelectionOp::Replace);
 }

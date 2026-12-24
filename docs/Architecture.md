@@ -28,7 +28,7 @@ flowchart TD
     Mesh -->|Part bounds for picking| Select
     View -->|Screen rays and projected positions| Select
     Select -->|IDs for orders| PC
-    Model -->|Plan and advance| Routes["Fixed-tick routes and static barriers"]
+    Model -->|Plan and advance| Routes["Fixed-tick routes, terrain and building footprints"]
     Routes -->|Selected paths| HUD
     Select -->|Focus selected IDs| Camera
     Select -->|Rings and count| HUD
@@ -45,6 +45,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSConstruction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSConstruction.cpp) | Builder selection, preview and site commands, server identity checks and snapshot test |
 | [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
 | [RTSMovement.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMovement.cpp) | Order submission, projection, controller diagnostics and navigation overlay |
 | [RTSPresentation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentation.h) | Event filtering and final-state lookup |

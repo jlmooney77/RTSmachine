@@ -23,6 +23,8 @@ struct Definition {
 
     int depositKey=0, stock=0;
     bool storage=false;
+    int buildWork=0;
+    double halfWidth=0;
 
     bool supports(Capability ability) const {
         switch (ability) {
@@ -35,6 +37,9 @@ struct Definition {
         return false;
     }
     const char* invalidAttributes() const {
+        if (!std::isfinite(halfWidth) || halfWidth<0 || buildWork<0 || (buildWork>0)!=(halfWidth>0) ||
+            (buildWork && (!spatial.stationary || lifetime || depositKey || storage)))
+            return "Construction needs a permanent stationary non-resource type with positive work and half width";
         if (storage && (!spatial.stationary || depositKey)) return "Storage requires a stationary non-deposit type";
         if (depositKey<0 || stock<0 || (depositKey>0)!=(stock>0) || (stock && !spatial.stationary))
             return "Deposits require a stationary type, positive resource key and stock";
@@ -59,6 +64,12 @@ inline std::vector<Definition> prototypeTypes() {
     worker.attributes={80,50,5,2};
     Definition factory{4,0};
     factory.spatial.stationary=true;
+    factory.buildWork=100;
+    factory.halfWidth=180;
+    Definition outpost{11,0};
+    outpost.spatial.stationary=true;
+    outpost.buildWork=60;
+    outpost.halfWidth=130;
     factory.attributes={600,0,0,0,5};
     Definition soldier{5,0};
     soldier.attributes={150,0,0,0,0,15,20,800};
@@ -73,7 +84,7 @@ inline std::vector<Definition> prototypeTypes() {
     Definition depot{8,0};
     depot.spatial.stationary=true;
     depot.storage=true;
-    return {{1,0},{2,40},worker,factory,soldier,metal,energy,depot};
+    return {{1,0},{2,40},worker,factory,soldier,metal,energy,depot,outpost};
 }
 struct Harvest {
     int depositKey=0, remaining=0;
@@ -81,12 +92,18 @@ struct Harvest {
     Id source=0, destination=0;
     bool storage=false;
 };
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; };
-enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver };
+struct Construction {
+    Id builder=0;
+    int done=0, required=0;
+    bool complete() const { return required && !builder; }
+};
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; };
+enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
-    Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning };
+    Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
+    Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
@@ -260,6 +277,141 @@ class Model {
     }
 
     Economy ledger;
+    std::map<Id,Id> jobs; // worker -> site
+    std::vector<Barrier> terrain;
+    double buildingClearance=0;
+
+    static Barrier footprint(Vector3 point,double radius) {
+        return {point.x-radius,point.y-radius,point.x+radius,point.y+radius};
+    }
+    static bool overlaps(Barrier a,Barrier b) {
+        return a.x0<=b.x1 && a.x1>=b.x0 && a.y0<=b.y1 && a.y1>=b.y0;
+    }
+    bool insideBuilding(Vector3 point) const {
+        const auto& blocks=navigation.barriers();
+        for (size_t i=terrain.size();i<blocks.size();++i)
+            if (navigation.expanded(blocks[i]).intersects(point,point)) return true;
+        return false;
+    }
+    Result placement(int player,Id worker,int key,Vector3 point,Route& route) const {
+        const auto found=entities.find(worker);
+        const auto* spec=definition(key);
+        if (found==entities.end()) return Result::Missing;
+        const auto& unit=found->second;
+        if (unit.owner!=player) return Result::Forbidden;
+        if (!spec || !spec->buildWork || !ledger.price(key) || !point.valid()) return Result::Invalid;
+        const auto& builder=types.at(unit.key);
+        if (!builder.supports(Capability::Build) || !builder.spatial.allows(point) ||
+            !spec->spatial.allows(point)) return Result::Restricted;
+        if (jobs.count(worker)) return Result::Busy;
+        const auto box=footprint(point,spec->halfWidth);
+        if (!box.valid() || !world.contains({box.x0,box.y0,point.z}) ||
+            !world.contains({box.x1,box.y1,point.z})) return Result::OutsideBounds;
+        if (navigation.barriers().size()+jobs.size()>=32) return Result::Blocked;
+        const auto exclusion=navigation.expanded(box);
+        for (auto b:terrain) if (overlaps(exclusion,b)) return Result::Occupied;
+        for (const auto& pair:entities) {
+            const auto& other=pair.second;
+            const auto& type=types.at(other.key);
+            const double radius=type.spatial.stationary ? (type.halfWidth ? type.halfWidth : 120.) : 0.;
+            if (overlaps(exclusion,footprint(other.transform.position,radius))) return Result::Occupied;
+        }
+        if (!ledger.affordable(player,key)) return Result::Unaffordable;
+        // Choose the shortest reachable side before the footprint becomes solid.
+        const auto start=unit.transform.position;
+        const double d=spec->halfWidth+std::max(buildingClearance,150.)+1;
+        double best=std::numeric_limits<double>::infinity();
+        for (Vector3 side:std::initializer_list<Vector3>{{point.x-d,point.y,point.z},{point.x+d,point.y,point.z},
+                {point.x,point.y-d,point.z},{point.x,point.y+d,point.z}}) {
+            if (!world.contains(side) || !navigation.clear(side,point)) continue;
+            auto path=navigation.plan(start,side);
+            if (path.empty()) continue;
+            double length=0;
+            auto previous=start;
+            for (const auto& step:path) {
+                length+=pathLength(previous,step.position);
+                previous=step.position;
+            }
+            if (length<best) { best=length; route=std::move(path); }
+        }
+        return route.empty() ? Result::Blocked : Result::Started;
+    }
+
+    void abandon(Id worker) {
+        const Id site=jobs.at(worker);
+        ledger.settleSite(site,true);
+        events.push_back({tick,Result::Cancelled,site,entities.at(site).owner});
+        jobs.erase(worker);
+        routes.erase(worker);
+        entities.erase(site);
+    }
+
+    void rebuildNavigation() {
+        auto blocks=terrain;
+        for (const auto& pair:entities) {
+            const auto& e=pair.second;
+            if (e.site.complete()) blocks.push_back(footprint(e.transform.position,types.at(e.key).halfWidth));
+        }
+        navigation.setup(world,blocks,buildingClearance);
+        // Keep user destinations, replacing only routes cut by a new footprint.
+        for (auto it=routes.begin();it!=routes.end();) {
+            const Id id=it->first;
+            auto& path=(it++)->second;
+            const auto& unit=entities.at(id);
+            auto previous=unit.transform.position;
+            bool clear=true;
+            for (const auto& step:path) {
+                if (!navigation.clear(previous,step.position)) { clear=false; break; }
+                previous=step.position;
+            }
+            if (clear) continue;
+            previous=unit.transform.position;
+            Route replacement;
+            for (const auto& step:path) if (step.destination) {
+                auto leg=navigation.plan(previous,step.position);
+                if (leg.empty() || replacement.size()+leg.size()>256) { replacement.clear(); break; }
+                replacement.insert(replacement.end(),leg.begin(),leg.end());
+                previous=step.position;
+            }
+            if (!replacement.empty()) path=std::move(replacement);
+            else {
+                if (jobs.count(id)) abandon(id);
+                cancel(id);
+                events.push_back({tick,Result::Blocked,id,unit.owner});
+            }
+        }
+    }
+
+    void buildTick() {
+        bool changed=false;
+        for (auto it=jobs.begin();it!=jobs.end();) {
+            const auto worker=it->first, id=it->second;
+            ++it;
+            if (routes.count(worker)) continue;
+            auto& site=entities.at(id);
+            auto& work=site.site;
+            const auto rate=types.at(entities.at(worker).key).attributes.buildRate;
+            if (work.done<work.required) {
+                work.done+=std::min(rate,work.required-work.done);
+                events.push_back({tick,Result::Progress,id,site.owner});
+            }
+            if (work.done!=work.required) continue;
+            const auto area=navigation.expanded(footprint(site.transform.position,types.at(site.key).halfWidth));
+            bool occupied=false;
+            for (const auto& pair:entities) {
+                const auto p=pair.second.transform.position;
+                if (pair.first!=id && area.intersects(p,p)) { occupied=true; break; }
+            }
+            if (occupied) continue; // Allow passing units to leave before closing the route.
+            ledger.settleSite(id,false);
+            work.builder=0;
+            site.age=0;
+            jobs.erase(worker);
+            changed=true;
+            events.push_back({tick,Result::Completed,id,site.owner});
+        }
+        if (changed) rebuildNavigation();
+    }
     void runTick() {
         ++tick;
         ledger.settle();
@@ -268,12 +420,14 @@ class Model {
             ++e.age;
             if (e.lifetime && e.age>=static_cast<Id>(e.lifetime)) {
                 events.push_back({tick,Result::Expired,it->first,e.owner});
+                if (jobs.count(it->first)) abandon(it->first);
                 cancel(it->first);
                 it=entities.erase(it);
             } else ++it;
         }
         for (auto c:pending) apply(c);
         pending.clear();
+        buildTick();
         harvestTick();
         advanceRoutes();
     }
@@ -287,19 +441,46 @@ class Model {
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
             if (!world.contains(pose.position)) return report(Result::OutsideBounds,0);
             if (!policy.allows(pose.position)) return report(Result::Restricted,0);
+            if (insideBuilding(pose.position)) return report(Result::Occupied,0);
             const Id id=next++;
             const auto& type=types.at(c.key);
             entities.emplace(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock,0,0,0,0,type.storage}});
             return report(Result::Created,id);
         }
+        if (c.action==Action::Build) {
+            Route path;
+            const auto result=placement(c.issuer,c.target,c.key,c.transform.position,path);
+            if (result!=Result::Started) return report(result,c.target);
+            if (!next || !ledger.reserveSite(next,c.issuer,c.key)) return report(Result::Unaffordable,c.target);
+            const Id id=next++;
+            cancel(c.target);
+            jobs.emplace(c.target,id);
+            routes.emplace(c.target,std::move(path));
+            entities.emplace(id,Entity{c.issuer,c.key,0,0,{c.transform.position,{}},0,{},
+                {c.target,0,types.at(c.key).buildWork}});
+            return report(Result::Started,id);
+        }
         if (c.key || !c.target || (c.action!=Action::Destroy &&
             c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
-            c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver))
+            c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver && c.action!=Action::CancelBuild))
             return report(Result::Invalid,c.target);
         auto it=entities.find(c.target);
         if (it==entities.end()) return report(Result::Missing,c.target);
         auto& entity=it->second;
         if (entity.owner!=c.issuer) return report(Result::Forbidden,c.target);
+        if (c.action==Action::CancelBuild) {
+            if (!jobs.count(c.target)) return report(Result::NoSite,c.target);
+            abandon(c.target);
+            return report(Result::Stopped,c.target);
+        }
+        if (jobs.count(c.target)) {
+            if (c.action!=Action::Stop && c.action!=Action::Destroy) return report(Result::Busy,c.target);
+            abandon(c.target);
+        }
+        if (entity.site.builder && c.action==Action::Destroy) {
+            abandon(entity.site.builder);
+            return;
+        }
         const auto& policy=types.at(entity.key).spatial;
         if (c.action!=Action::Destroy && !types.at(entity.key).supports(Capability::Move)) return report(Result::Restricted,c.target);
         if (c.action==Action::Gather || c.action==Action::Deliver) {
@@ -366,6 +547,7 @@ class Model {
             if (!p.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(p)) return report(Result::OutsideBounds,c.target);
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
+            if (insideBuilding(p)) return report(Result::Occupied,c.target);
             cancel(c.target);
             entity.transform.position=p;
             entity.discontinuity=tick;
@@ -377,10 +559,16 @@ class Model {
             return report(Result::Rotated,c.target);
         }
         cancel(c.target);
+        const bool building=entity.site.complete();
         entities.erase(it);
+        if (building) rebuildNavigation();
         report(Result::Removed,c.target);
     }
 public:
+    Result preview(int player,Id worker,int key,Vector3 point) const {
+        Route path;
+        return placement(player,worker,key,point,path);
+    }
     Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
                    const std::vector<Barrier>& obstacles={},double clearance=0) {
@@ -398,6 +586,8 @@ public:
             if (product==checked.end() || !product->second.supports(Capability::Move)) return false;
         }
         if (!navigation.setup(limits,obstacles,clearance)) return false;
+        terrain=obstacles;
+        buildingClearance=clearance;
         types=std::move(checked);
         world=limits;
         catalog=std::move(proposed);

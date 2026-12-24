@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.4 — Construction
+
+- Preview, reserve, construct and cancel outposts and factories with one owned worker.
+- Replicate site progress, refund unfinished sites and replan routes when completed buildings become obstacles.
+- Add [construction examples](docs/Construction.md) and cover placement, refunds, progress, navigation and multiplayer spending in regression tests.
+
 ### Phase 3.3 — Storage and delivery
 
 - Add player-owned depots, automatic return trips and manual delivery with a right click or `RTSDeliver`.

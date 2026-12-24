@@ -7,6 +7,10 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSGather <id>` | Player | Send selected workers to a [deposit](Harvesting.md). |
+| `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
+| `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |
+| `RTSCancelBuild` | Player | Cancel work on the selected builder. |
+| `RTSSites` | Local | Show progress and completed buildings. |
 | `RTSDeliver <id>` | Player | Unload once at an owned [depot](Delivery.md). |
 | `RTSHarvest` | Local player | Show stock, cargo, source and destination IDs, and depot ownership. |
 | `RTSResources` | Local player | Show the latest confirmed [resource balances](Economy.md). |
@@ -98,8 +102,16 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 26 StorageLost | The depot disappeared during the trip. |
 | 27 EmptyCargo | The selected worker has nothing to deliver. |
 | 28 Returning | The worker is going back to its resource deposit. |
+| 29 Started | Site accepted or valid preview. |
+| 30 Progress | Worker contributed work. |
+| 31 Completed | Building finished and funds spent. |
+| 32 Cancelled | Unfinished site removed and funds restored. |
+| 33 Occupied | Placement overlaps an obstacle or entity. |
+| 34 Unaffordable | Insufficient available resources. |
+| 35 Busy | Worker already has a job. |
+| 36 NoSite | No active site for this worker. |
 
-StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
+Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 
 See the [3D examples](Spatial.md). A rejected spatial spawn reports ID 0 because no entity was allocated.
 

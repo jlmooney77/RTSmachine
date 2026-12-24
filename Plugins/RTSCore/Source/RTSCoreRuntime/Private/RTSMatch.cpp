@@ -139,7 +139,7 @@ ARTSMatch::ARTSMatch()
 rts::Definition URTSEntityDefinition::ToDefinition() const
 {
     return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
-        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage};
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage,BuildWork,FootprintHalfWidth};
 }
 
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -192,6 +192,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     for (const auto& Type:Types)
     {
+        if (Type.buildWork && !Simulation.economy().price(Type.key))
+        {
+            ErrorMessage=TEXT("Buildable types require a resource cost");
+            return;
+        }
         if (Type.depositKey && !ResourceNames.Contains(Type.depositKey))
         {
             ErrorMessage=TEXT("Unknown deposit resource key");
@@ -345,24 +350,28 @@ void ARTSMatch::PublishEvents()
     }
     // One outcome per group. Include the first rejected ID if validation failed on the tick.
     TSet<int32> Delivered,StorageFull,StorageLost;
+    TMap<int32,FString> Construction;
     TMap<TPair<int32,uint64>,FString> Outcomes;
     for (const auto& E : Events)
     {
+        if (E.result==rts::Result::Started) Construction.Add(E.player,TEXT("Construction reserved"));
+        if (E.result==rts::Result::Completed) Construction.Add(E.player,TEXT("Construction completed"));
+        if (E.result==rts::Result::Cancelled) Construction.Add(E.player,TEXT("Construction refunded"));
         if (E.result==rts::Result::Delivered) Delivered.Add(E.player);
         if (E.result==rts::Result::StorageFull) StorageFull.Add(E.player);
         if (E.result==rts::Result::StorageLost) StorageLost.Add(E.player);
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            if (E.result==rts::Result::Started || E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
                 if (Status.IsEmpty()) Status=TEXT("Accepted");
             }
             else if (!Status.StartsWith(TEXT("Rejected")))
                 Status=FString::Printf(TEXT("Rejected #%llu (result=%d)"),static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
         }
-        if (E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
-        if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
+        if (E.result==rts::Result::Progress || E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
+        if (E.result==rts::Result::Cancelled || E.result==rts::Result::Removed || E.result==rts::Result::Expired)
         {
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
                 if (auto* Commander=Cast<ARTSCommander>(It->Get()))
@@ -374,7 +383,9 @@ void ARTSMatch::PublishEvents()
             TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
             TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved"),
             TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource"),
-            TEXT("Delivering"),TEXT("Delivered"),TEXT("StorageFull"),TEXT("StorageLost"),TEXT("EmptyCargo"),TEXT("Returning")};
+            TEXT("Delivering"),TEXT("Delivered"),TEXT("StorageFull"),TEXT("StorageLost"),TEXT("EmptyCargo"),TEXT("Returning"),
+            TEXT("Started"),TEXT("Progress"),TEXT("Completed"),TEXT("Cancelled"),
+            TEXT("Occupied"),TEXT("Unaffordable"),TEXT("Busy"),TEXT("NoSite")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -385,7 +396,7 @@ void ARTSMatch::PublishEvents()
             static_cast<unsigned long long>(E.tick),E.player,
             static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
     }
-    if (Delivered.Num() || StorageFull.Num() || StorageLost.Num())
+    if (Construction.Num() || Delivered.Num() || StorageFull.Num() || StorageLost.Num())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {
@@ -393,8 +404,8 @@ void ARTSMatch::PublishEvents()
             const auto* PS=Commander ? Commander->GetPlayerState<APlayerState>() : nullptr;
             if (!PS) continue;
             const int32 OwnerId=PS->GetPlayerId();
-            FString Notice;
-            if (Delivered.Contains(OwnerId)) Notice=TEXT("Cargo delivered");
+            FString Notice=Construction.FindRef(OwnerId);
+            if (Delivered.Contains(OwnerId)) Notice+=TEXT(" Cargo delivered");
             if (StorageFull.Contains(OwnerId)) Notice+=TEXT(" Storage full. Excess cargo retained.");
             if (StorageLost.Contains(OwnerId)) Notice+=TEXT(" Depot lost. Cargo retained.");
             if (!Notice.IsEmpty()) Commander->ClientFunds(BalanceFor(OwnerId),Notice.TrimStart());
@@ -437,6 +448,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
@@ -478,6 +490,7 @@ void ARTSCommander::RTSType(int32 TypeKey)
         if (Type.storage) Abilities+=TEXT(" Storage");
         if (Type.supports(C::Produce)) Abilities+=TEXT(" Produce");
         if (Type.supports(C::Attack)) Abilities+=TEXT(" Attack");
+        if (Type.buildWork) Abilities+=FString::Printf(TEXT(" Buildable Work=%d HalfWidth=%.1f"),Type.buildWork,Type.halfWidth);
         SpatialMessage(FString::Printf(TEXT("Type %d:%s | MaxHP=%d Speed=%.1f Cargo=%d Gather=%d Build=%d Product=%d Damage=%d Range=%.1f Cooldown=%d"),
             Type.key,Abilities.IsEmpty()?TEXT(" None"):*Abilities,A.maxHealth,Type.spatial.stationary?0.:Type.speed,
             A.cargoCapacity,A.gatherRate,A.buildRate,A.productKey,A.damage,A.rangeCm,A.cooldownTicks));
@@ -568,6 +581,19 @@ void ARTSDebugHUD::DrawHUD()
     const auto* Local=Cast<ARTSCommander>(PC);
     if (Match && Local && Local->bShowNavigation) DrawNavigation(*Local,*Match);
     if (Local) DrawSelection(*Local);
+    if (Local && Local->PreviewWidth>0)
+    {
+        const double R=Local->PreviewWidth;
+        const FVector Corners[]={{-R,-R,0},{R,-R,0},{R,R,0},{-R,R,0}};
+        const auto Color=Local->bPreviewValid ? FLinearColor::Green : FLinearColor::Red;
+        for (int32 I=0;I<4;++I)
+        {
+            FVector2D A,B;
+            if (Local->ProjectWorldLocationToScreen(Local->PreviewPoint+Corners[I],A,true) &&
+                Local->ProjectWorldLocationToScreen(Local->PreviewPoint+Corners[(I+1)%4],B,true))
+                DrawLine(A.X,A.Y,B.X,B.Y,Color,3);
+        }
+    }
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {
         float Width=0,Height=0;
@@ -612,6 +638,8 @@ void ARTSDebugHUD::DrawHUD()
             if (H.depositKey)
                 Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
             if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
+            if (E.site.builder) Text+=FString::Printf(TEXT("  Build %d/%d%s"),E.site.done,E.site.required,
+                E.site.done==E.site.required ? TEXT(" Waiting for clearance") : TEXT(""));
             if (H.storage) Text+=TEXT("  Depot");
             if (H.destination) Text+=FString::Printf(TEXT("  -> Depot #%llu"),static_cast<unsigned long long>(H.destination));
             else if (H.source) Text+=FString::Printf(TEXT("  -> #%llu"),static_cast<unsigned long long>(H.source));
@@ -620,7 +648,7 @@ void ARTSDebugHUD::DrawHUD()
             const double Radius=Local->LocalMeshes() ? Local->LocalMeshes()->LabelRadius(E.key) : 168.;
             const FVector Offset=Rotation.RotateVector(FVector::UpVector)*Radius;
             const float X=Pixel.X-Width*.5f;
-            const float Y=H.depositKey ? Project(Position+Offset).Y-Height-9.f : Project(Position-Offset).Y+9.f;
+            const float Y=(H.depositKey || E.site.required) ? Project(Position+Offset).Y-Height-9.f : Project(Position-Offset).Y+9.f;
             if (Y<0 || Y+Height>=Canvas->ClipY) continue;
             DrawRect(FLinearColor(.006f,.013f,.03f,.92f),X-6,Y-3,Width+12,Height+6);
             DrawText(Text,E.owner==LocalId?FLinearColor(.25f,1.f,.77f):FLinearColor(1.f,.7f,.2f),X,Y);

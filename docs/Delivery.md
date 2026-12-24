@@ -13,7 +13,7 @@ Start a fresh Development match with the default rules. Wait for starter #1, ope
 | Second load | 50 | 600 | 25 |
 | Last load | 25 | 625 | 0 |
 
-The worker stops empty. Energy stays at 250. Run `RTSHarvest` to inspect the worker and depot, then `RTSResources` to check your balance. You can now try `RTSBuy 4`. At the default price, the reservation leaves 25 Metal and 50 Energy available. Use `RTSRefund 4` to release it. Building placement is planned for Phase 3.4.
+The worker stops empty. Energy stays at 250. Run `RTSHarvest` to inspect the worker and depot, then `RTSResources` to check your balance. You can now try `RTSBuy 4`. At the default price, the reservation leaves 25 Metal and 50 Energy available. Use `RTSRefund 4` to release it. To [construct a factory](Construction.md) after refunding, select worker #2 and issue `RTSBuild 4 450 -600 0`.
 
 ## Deliver a single load
 

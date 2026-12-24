@@ -24,6 +24,8 @@ The header tick marks the last publication that changed the entity view. Each re
 
 The [harvest state](Harvesting.md) travels with each entity. A late join receives the remaining deposit stock, cargo type and amount, source ID, [depot role and delivery destination](Delivery.md). These values enter the snapshot digest. Use `RTSHarvest` to inspect them. Balance and reservation details travel separately to the owning controller.
 
+[Construction records](Construction.md) include builder ID, work done and work required. Progress and completion update the same entity. Cancellation removes the site. Late joins receive current work. The digest covers all three fields. Balance changes and placement previews remain private.
+
 ## Scope and limits
 
 - The view includes every player's entities. This prototype has no per-player visibility filtering. Implement filtering on the server before introducing hidden information.

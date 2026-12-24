@@ -1,0 +1,15 @@
+# Fresh default match. Worker #2 builds outpost #3.
+RTSPause
+RTSSpawnAt 3 -550 500 0
+RTSStep
+RTSSelect 2
+RTSPreview 11 450 500 0
+RTSResume
+RTSWait 40
+RTSBuild 11 450 500 0
+RTSWait 50
+RTSSites
+RTSResources
+RTSWait 30
+RTSSites
+RTSResources

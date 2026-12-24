@@ -72,7 +72,8 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     const auto& Q=Entity->transform.rotation;
     const FStyle* Style=Styles.Find(Entity->key);
     const double Scale=Style ? Style->Scale : 1.0;
-    const FTransform Pose(FQuat(Q.x,Q.y,Q.z,Q.w),FVector(P.x,P.y,P.z),FVector(Scale));
+    const FTransform Pose(FQuat(Q.x,Q.y,Q.z,Q.w),FVector(P.x,P.y,P.z),FVector(Scale,Scale,Scale*(Entity->site.builder ?
+        .12+.88*Entity->site.done/Entity->site.required : 1.)));
     if (Parts)
     {
         for (const auto& Part:*Parts)
@@ -163,6 +164,15 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Add(Cube,Lamp,{107,0,120},{1.36,.16,.16});
         Add(Cube,Hull,{167,0,120},{.4,.28,.28});
     }
+    else if (!Style && Entity->key==11)
+    {
+        Add(Cube,Trim,{0,0,16},{2.35,2.35,.32});
+        Add(Cylinder,Hull,{0,0,100},{1.32,1.32,1.5});
+        Add(Cylinder,Team,{0,0,177},{1.78,1.78,.18});
+        Add(Cylinder,Trim,{0,0,210},{1.6,1.6,.5});
+        Add(Cylinder,Lamp,{0,0,241},{1.3,1.3,.12});
+        return;
+    }
     else if (!Style && Entity->harvest.storage)
     {
         Add(Cube,Trim,{0,0,12},{2.4,2.6,.24});
@@ -212,7 +222,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 double ARTSVisuals::LabelRadius(int32 Key) const
 {
     const auto* Style=Styles.Find(Key);
-    if (!Style) return Key==4 ? 250. : 168.;
+    if (!Style) return Key==4 || Key==11 ? 320. : 168.;
     const auto* Mesh=Style->Mesh.Get();
     return Style->Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : 168.);
 }

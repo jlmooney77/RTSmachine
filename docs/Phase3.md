@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
 
-**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. Increments 3.4–3.9 and their sample quantities remain proposals.
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. [Phase 3.4](Construction.md) adds construction and route replanning. Increments 3.5–3.9 and their sample quantities remain proposals.
 
 ## Suggested sequence
 
@@ -12,7 +12,7 @@
 | [3.1 Resources and economy](Economy.md) | Stable player identity and definitions | Define resources, starting balances, costs and limits. Two concurrent purchases cannot spend the same funds. |
 | [3.2 Resource harvesting](Harvesting.md) | Movement and resource definitions | Issue a gather order. A worker travels, extracts up to its carry limit and stops when a deposit is empty. |
 | [3.3 Storage and delivery](Delivery.md) | Gathering and inventories | Deliver cargo and repeat. A full or destroyed destination cannot duplicate or silently discard cargo. |
-| 3.4 Construction | Validated orders, balances and navigation | Preview placement, reserve cost and build. Reject overlaps, test cancellation refunds and replan routes affected by completed buildings. |
+| [3.4 Construction](Construction.md) | Validated orders, balances and navigation | Preview placement, reserve cost and build. Reject overlaps, test cancellation refunds and replan routes affected by completed buildings. |
 | 3.5 Production | Facilities, transactions and spawn validation | Queue units, cancel an order and handle a blocked exit without charging twice. Send completed units to a rally point. |
 | 3.6 Health and damage | Attributes and lifecycle cleanup | Apply bounded damage and healing. Destruction clears orders, selection and occupied space exactly once. |
 | 3.7 Basic combat | Movement, targeting and health | Approach an eligible enemy and attack on a tick-based cooldown. Reject invalid targets and end the order when the target dies. |
@@ -39,4 +39,4 @@ Start each player with a headquarters, three workers, 500 metal and 250 energy. 
 
 ## Decisions for later increments
 
-Choose refunds for partially completed work, blocked-exit behavior, 3D versus horizontal weapon range, and the simultaneous-defeat policy. Record accepted trade-offs in [design decisions](DesignDecisions.md). Missions, campaigns, advanced AI, diplomacy and fog of war remain later roadmap topics.
+Choose blocked-exit behavior, 3D versus horizontal weapon range, and the simultaneous-defeat policy. Record accepted trade-offs in [design decisions](DesignDecisions.md). Missions, campaigns, advanced AI, diplomacy and fog of war remain later roadmap topics.
