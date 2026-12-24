@@ -18,6 +18,16 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Health and damage
+
+[Health examples](Health.md) use entity IDs. The host can affect any owner.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSHealth id` | Local | Inspect current and maximum HP. |
+| `RTSDamage id amount` | Development host | Apply positive damage on the next tick. |
+| `RTSHeal id amount` | Development host | Restore HP up to the maximum. |
+
 ## Unit production
 
 Select one owned operational factory. Press **P** to train one unit. Right-click to set its rally point. See [production](Production.md) for blocked exits and refunds.

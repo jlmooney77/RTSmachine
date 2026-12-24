@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <vector>
+#include <variant>
 #include <utility>
 
 namespace rts {
@@ -105,21 +106,25 @@ struct Production {
     bool blocked=false, hasRally=false;
     Vector3 rally{};
 };
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; };
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; int health=100, maxHealth=100; };
 enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
     Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
-    Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared };
+    Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
+    Damaged, Healed, FullHealth, Killed };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
     std::map<int,int> catalog;
     Bounds world{};
     std::map<Id,Entity> entities;
-    std::vector<Command> pending;
+    // Trusted effects share tick order and capacity with player commands, but
+    // cannot be selected through any player action or network order.
+    struct HealthChange { Id target; int amount; bool healing; };
+    std::vector<std::variant<Command,HealthChange>> pending;
     std::vector<Event> events;
     Id next=1, tick=0;
     double debt=0;
@@ -132,6 +137,11 @@ class Model {
 
     // Ordered by worker ID so contention for the final units is deterministic.
     std::set<Id> gathering;
+
+    void insertEntity(Id id,Entity entity) {
+        entity.health=entity.maxHealth=types.at(entity.key).attributes.maxHealth;
+        entities.emplace(id,std::move(entity));
+    }
 
     void cancel(Id id) {
         routes.erase(id);
@@ -514,7 +524,7 @@ class Model {
             }
             if (!ledger.settleJob(JobKind::Production,q.orders.front(),false)) continue;
             const Id unit=next++;
-            entities.emplace(unit,Entity{factory.owner,q.product,0,catalog.at(q.product),{point,{}}});
+            insertEntity(unit,Entity{factory.owner,q.product,0,catalog.at(q.product),{point,{}}});
             if (!path.empty()) routes.emplace(unit,std::move(path));
             q.orders.erase(q.orders.begin());
             q.blocked=false;
@@ -538,12 +548,38 @@ class Model {
                 it=entities.erase(it);
             } else ++it;
         }
-        for (auto c:pending) apply(c);
+        for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry);
         pending.clear();
         buildTick();
         productionTick();
         harvestTick();
         advanceRoutes();
+    }
+    void apply(HealthChange change) {
+        const auto found=entities.find(change.target);
+        if (found==entities.end()) {
+            events.push_back({tick,Result::Missing,change.target,-1});
+            return;
+        }
+        auto& e=found->second;
+        auto report=[&](Result result){ events.push_back({tick,result,change.target,e.owner}); };
+        if (change.healing) {
+            const int restored=std::min(change.amount,e.maxHealth-e.health);
+            e.health+=restored;
+            return report(restored ? Result::Healed : Result::FullHealth);
+        }
+        if (change.amount<e.health) {
+            e.health-=change.amount;
+            return report(Result::Damaged);
+        }
+        // Killed is informational. Removed or Cancelled performs cleanup once.
+        report(Result::Killed);
+        apply(Command{Action::Destroy,e.owner,0,change.target});
+    }
+    bool enqueueHealth(HealthChange change) {
+        if (!ready || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
+        pending.emplace_back(change);
+        return true;
     }
     void apply(Command c) {
         auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer,c.request}); };
@@ -558,7 +594,7 @@ class Model {
             if (insideBuilding(pose.position)) return report(Result::Occupied,0);
             const Id id=next++;
             const auto& type=types.at(c.key);
-            entities.emplace(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock,0,0,0,0,type.storage}});
+            insertEntity(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock,0,0,0,0,type.storage}});
             activate(entities.at(id));
             return report(Result::Created,id);
         }
@@ -571,7 +607,7 @@ class Model {
             cancel(c.target);
             jobs.emplace(c.target,id);
             routes.emplace(c.target,std::move(path));
-            entities.emplace(id,Entity{c.issuer,c.key,0,0,{c.transform.position,{}},0,{},
+            insertEntity(id,Entity{c.issuer,c.key,0,0,{c.transform.position,{}},0,{},
                 {c.target,0,types.at(c.key).buildWork}});
             return report(Result::Started,id);
         }
@@ -731,6 +767,8 @@ public:
         return hits;
     }
     static constexpr size_t commandLimit=1024;
+    bool damage(Id target,int amount) { return enqueueHealth({target,amount,false}); }
+    bool heal(Id target,int amount) { return enqueueHealth({target,amount,true}); }
     bool submit(Command c) {
         if (!ready || pending.size()>=commandLimit) return false;
         pending.push_back(c);

@@ -10,6 +10,8 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Phase 3.6 — Health and damage (unreleased).** [Health changes](Health.md) replicate to clients and lethal hits remove entities and release outstanding work.
+
 **Phase 3.5 — Unit production (unreleased).** [Factories](Production.md) train soldiers, hold orders at blocked exits and send deployed units to rally points.
 
 **Phase 3.4 — Construction (unreleased).** [Builders](Construction.md) place outposts and factories.
@@ -31,6 +33,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Health | Tick-based damage, healing and removal | [Health scenario](../Tests/Regression/quick/health.sh) and [portable tests](../Tests/model.cpp) |
 | Unit production | Per-order holds, cancellation, blocked exits and rally routes | [Production checks](../Tests/Regression/quick/production.sh) and [multiplayer tests](Multiplayer.md#unit-production) |
 | Construction | Validated sites, per-site funding, progress, cancellation and replanning | [Scenario](../Tests/Regression/quick/construction.sh) and [portable tests](../Tests/model.cpp) |
 | Storage | Owned depots, automatic trips, manual unloading and capacity checks | [Delivery tests](../Tests/Regression/quick/delivery.sh) and [portable model](../Tests/model.cpp) |
@@ -41,6 +44,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.6 on Windows UE 5.9 (2026-12-24) passed all 18 full regression stages, including 17 Unreal cases and 22 framework tests. Headless and rendered remote clients saw the wounded soldier at 105/150 HP, matched the host snapshot and cleared selection and group membership after lethal damage. The Win64 Development package passed standalone and listen-server tests. Health and FactoryLoss passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-152646-vgrbhpb3` (full) and `Saved/Regression/20261224-154430-f8ras1h4` (package and example logs).
 
 Phase 3.5 on Windows UE 5.9 (2026-12-24) passed 17 full regression stages, including 16 Unreal cases and 22 framework tests. Both remote clients observed queue progress, rally arrival, payment and snapshot agreement. A further portable run covered expiry and independent holds with equal IDs. The Win64 Development package passed standalone and listen-server checks. Produce and BlockedExit each deployed exactly one soldier in the packaged game. Physical key and mouse input and dedicated native executables were outside this run.
 

@@ -10,6 +10,8 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Health`](../Scripts/Health.rts) | Damage and heal a vehicle, then verify [lethal damage](Health.md). |
+| [`RTSRun FactoryLoss`](../Scripts/FactoryLoss.rts) | Destroy a training factory and verify a single refund. |
 | [`RTSRun Produce`](../Scripts/Produce.rts) | Queue two soldiers, refund one and send the other to a [rally point](Production.md). |
 | [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
 | [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |

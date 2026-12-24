@@ -268,6 +268,12 @@ public:
     UFUNCTION(Exec)
     void RTSRemove(int32 EntityNumber);
     UFUNCTION(Exec)
+    void RTSHealth(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSDamage(int32 EntityNumber,int32 Amount);
+    UFUNCTION(Exec)
+    void RTSHeal(int32 EntityNumber,int32 Amount);
+    UFUNCTION(Exec)
     void RTSSpawnAt(int32 TypeKey,double X,double Y,double Z);
     UFUNCTION(Exec)
     void RTSTeleport(int32 EntityNumber,double X,double Y,double Z);
@@ -334,6 +340,7 @@ private:
     bool bEdgeScroll=false;
     bool bShowGrid=true;
     bool bShowLabels=true;
+    void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
     void SubmitSpatial(rts::Command Cmd);
     void SpatialMessage(const FString& Line);

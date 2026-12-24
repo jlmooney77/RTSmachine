@@ -99,6 +99,8 @@ void ARTSCommander::RefreshView(float DeltaTime)
                 {Row.BuilderId,Row.WorkDone,Row.WorkRequired}};
             auto& Queue=E.production;
             for (uint64 Order:Row.ProductionOrders) Queue.orders.push_back(Order);
+            E.health=Row.Health;
+            E.maxHealth=Row.MaxHealth;
             Queue.product=Row.Product;
             Queue.done=Row.TrainingDone;
             Queue.required=Row.TrainingRequired;
@@ -147,6 +149,7 @@ uint32 FRTSNetSnapshot::Digest() const
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
+        Mix(Row.Health); Mix(Row.MaxHealth);
         Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
         Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
         for (uint64 Order:Row.ProductionOrders) Mix(Order);
@@ -295,12 +298,21 @@ void ARTSCommander::CheckMultiplayer()
         Funds.Contains(TEXT("Metal 100/2000 (0 held)")) && Funds.Contains(TEXT("Energy 132/1000 (0 held)")) &&
         Remote.active.empty())
     {
+        if (Entities.at(7).health!=105 || Entities.at(7).maxHealth!=150) return;
+        RTSHealth(7);
+        RTSSelect(7);
+        if (Picked.ids()!=rts::SelectionIds{7}) return;
+        RTSSaveGroup(5);
         SpatialMessage(TEXT("Remote production converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==6)
+    else if (SmokeStage==4 && !Entities.count(2) && !Entities.count(7) && RemoteMeshes->Count()==5)
     {
+        if (!Picked.ids().empty()) return;
+        RTSRecallGroup(5);
+        if (!Picked.ids().empty()) return;
+        SpatialMessage(TEXT("Remote lethal damage cleanup passed"));
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));
         SmokeStage=5;

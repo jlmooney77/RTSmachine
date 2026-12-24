@@ -971,7 +971,72 @@ static void productionTests() {
     assert(!timed.economy().find(1)->held.at(1));
 }
 
+static void healthTests() {
+    using namespace rts;
+    Model m;
+    assert(!m.damage(1,1) && m.configure(20,prototypeTypes()));
+    m.setPaused(true);
+    assert(!m.damage(0,1) && !m.damage(1,-1) && !m.heal(1,0));
+    assert(m.submit({Action::Spawn,1,3,0}) && m.damage(1,79));
+    m.advance(1.);
+    assert(m.state().empty() && m.queued()==2);
+    m.step();
+    const auto& worker=m.state().at(1);
+    assert(worker.maxHealth==80 && worker.health==1);
+    ClientView client;
+    client.receive(1,m.time(),worker);
+    assert(m.heal(1,std::numeric_limits<int>::max()) && m.heal(1,2));
+    m.step();
+    assert(worker.health==80 && m.drain().back().result==Result::FullHealth);
+    client.receive(1,m.time(),worker);
+    assert(client.visible.at(1).health==80);
+    assert(m.submit({Action::Move,1,0,1,{{500,0,0},{}}}));
+    m.step();
+    assert(m.route(1));
+    m.drain();
+    assert(m.damage(1,80) && m.heal(1,1) && m.damage(1,1));
+    m.step();
+    const auto events=m.drain();
+    assert(events.size()==4 && events[0].result==Result::Killed && events[1].result==Result::Removed);
+    assert(events[2].result==Result::Missing && events[3].result==Result::Missing);
+    assert(!m.route(1) && m.state().empty());
+
+    auto& ledger=m.economy();
+    assert(ledger.configure({{1,1000,1000}},{{4,{{1,200}}},{5,{{1,100}}}}) && ledger.open(1));
+    assert(m.submit({Action::SpawnAt,1,3,0,{{-331,0,0},{}}}));
+    const Command build{Action::Build,1,4,2,{{0,0,0},{}}};
+    assert(m.submit(build) && m.damage(3,50));
+    m.step();
+    assert(m.state().at(3).health==550 && m.state().at(3).site.builder==2);
+    assert(m.damage(3,550));
+    m.step();
+    assert(!m.state().count(3) && !m.route(2) && ledger.find(1)->available.at(1)==1000);
+    assert(m.submit(build) && m.damage(4,50));
+    for (int i=0;i<55;++i) m.step();
+    assert(m.state().at(4).site.complete() && m.state().at(4).health==550 && m.barriers().size()==1);
+    assert(m.submit({Action::Produce,1,0,4}));
+    for (int i=0;i<40;++i) m.step();
+    assert(m.state().at(5).health==150);
+    // The first soldier blocks deployment. Kill the factory with two holds.
+    assert(m.submit({Action::Produce,1,0,4}) && m.submit({Action::Produce,1,0,4}));
+    for (int i=0;i<45;++i) m.step();
+    assert(m.state().at(4).production.blocked && ledger.find(1)->held.at(1)==200);
+    assert(m.damage(4,std::numeric_limits<int>::max()) && m.damage(4,1));
+    m.step();
+    assert(m.barriers().empty() && ledger.find(1)->available.at(1)==700 && !ledger.find(1)->held.at(1));
+    assert(m.submit(build) && m.damage(2,80));
+    m.step();
+    assert(m.state().size()==1 && m.state().count(5) && ledger.find(1)->available.at(1)==700);
+    assert(!ledger.find(1)->held.at(1));
+
+    Model bounded;
+    assert(bounded.configure(20,prototypeTypes()));
+    for (size_t i=0;i<Model::commandLimit;++i) assert(bounded.heal(1,1));
+    assert(!bounded.damage(1,1) && !bounded.submit(build));
+}
+
 int main() {
+    healthTests();
     productionTests();
     constructionTests();
     deliveryTests();

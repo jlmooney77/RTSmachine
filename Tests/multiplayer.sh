@@ -34,11 +34,14 @@ wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
-  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Remote production converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Remote production converged' 'Health #7 HP 105/150' 'Remote lethal damage cleanup passed' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
 grep -F 'Stopped   #2' "$logs/host.txt"
 grep -F 'Queued   #2' "$logs/host.txt"
+grep -F 'Damaged   #7' "$logs/host.txt"
+[[ $(grep -c 'Killed   #7' "$logs/host.txt") == 1 ]]
+[[ $(grep -c 'Removed   #7' "$logs/host.txt") == 1 ]]
 grep -F 'Removed   #2' "$logs/host.txt"
 if [[ "${RTS_RENDER:-0}" == 1 ]]; then grep -F "Remote viewport pick passed" "$client"; fi
 grep -F 'Trade 1 type 5: Reserved' "$client"

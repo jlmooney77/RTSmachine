@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
+**Phase 3.6 — Health and damage (unreleased).** Try `RTSRun Health` or `RTSRun FactoryLoss` in fresh Development matches. See [health, healing and destruction](docs/Health.md).
+
 **Phase 3.5 — Unit production (unreleased).** Try `RTSRun Produce` or `RTSRun BlockedExit` in separate fresh matches. See [factory controls, refunds and rally points](docs/Production.md).
 
 **Phase 3.4 — Construction (unreleased).** Try `RTSRun Construct` in a fresh match or use [placement controls](docs/Construction.md). The Factory example gathers enough Metal before construction.

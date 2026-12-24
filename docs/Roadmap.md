@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.5 — Unit production (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). Phase 3.6 introduces health and damage.
+**Phase 3.6 — Health and damage (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. Basic combat follows in Phase 3.7.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
 
-**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. [Phase 3.4](Construction.md) adds construction and route replanning. [Phase 3.5](Production.md) adds unit training and deployment. Increments 3.6–3.9 and their sample quantities remain proposals.
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. [Phase 3.4](Construction.md) adds construction and route replanning. [Phase 3.5](Production.md) adds unit training and deployment. [Phase 3.6](Health.md) adds health, healing and lethal damage. Increments 3.7–3.9 and their sample quantities remain proposals.
 
 ## Suggested sequence
 
@@ -14,7 +14,7 @@
 | [3.3 Storage and delivery](Delivery.md) | Gathering and inventories | Deliver cargo and repeat. A full or destroyed destination cannot duplicate or silently discard cargo. |
 | [3.4 Construction](Construction.md) | Validated orders, balances and navigation | Preview placement, reserve cost and build. Reject overlaps, test cancellation refunds and replan routes affected by completed buildings. |
 | [3.5 Production](Production.md) | Facilities, transactions and spawn validation | Queue units, cancel an order and handle a blocked exit without charging twice. Send completed units to a rally point. |
-| 3.6 Health and damage | Attributes and lifecycle cleanup | Apply bounded damage and healing. Destruction clears orders, selection and occupied space exactly once. |
+| [3.6 Health and damage](Health.md) | Attributes and lifecycle cleanup | Apply bounded damage and healing. Destruction clears orders, selection and occupied space exactly once. |
 | 3.7 Basic combat | Movement, targeting and health | Approach an eligible enemy and attack on a tick-based cooldown. Reject invalid targets and end the order when the target dies. |
 | 3.8 Defeat and match outcome | Ownership and destruction events | Evaluate a configurable defeat rule. Resolve simultaneous eliminations consistently and reject new gameplay orders after the match ends. |
 | 3.9 Integration and UI | All preceding increments | Complete the reference match with two players and the player-facing interface. Verify resources, progress bars and final results on both clients. |

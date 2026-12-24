@@ -58,6 +58,8 @@ void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
         const auto& Queue=Entity->production;
         Record.ProductionOrders.Reset();
         for (auto Order:Queue.orders) Record.ProductionOrders.Add(Order);
+        Record.Health=Entity->health;
+        Record.MaxHealth=Entity->maxHealth;
         Record.Product=Queue.product;
         Record.TrainingDone=Queue.done;
         Record.TrainingRequired=Queue.required;

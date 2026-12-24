@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.6 — Health and damage
+
+- Track and replicate current and maximum HP. Show health in labels and the console.
+- Process host damage and healing in tick order. Release unfinished work and clear selection and occupied space on lethal damage.
+- Include [Health and FactoryLoss](docs/Health.md) in Development builds and test snapshots, refunds, multiplayer cleanup and healing limits.
+
 ### Phase 3.5 — Unit production
 
 - Queue soldiers at owned factories and send them to a rally point.

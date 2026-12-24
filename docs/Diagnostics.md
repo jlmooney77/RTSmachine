@@ -10,6 +10,9 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
 | `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |
 | `RTSCancelBuild` | Player | Cancel work on the selected builder. |
+| `RTSHealth id` | Local | Inspect current and maximum HP. |
+| `RTSDamage id amount` | Development host | Apply positive damage on the next tick. |
+| `RTSHeal id amount` | Development host | Restore HP up to the maximum. |
 | `RTSProduce` | Host or client | Queue the selected factory's product. |
 | `RTSProduction` | Local | Inspect order IDs, work, exit status and rally point. |
 | `RTSCancelProduction order` | Host or client | Cancel one order and refund its price. |
@@ -124,6 +127,10 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 43 UnknownOrder | This factory has no such pending order. |
 | 44 RallySet | Rally updated. |
 | 45 RallyCleared | Rally removed. |
+| 46 Damaged | A nonlethal hit reduced HP. |
+| 47 Healed | HP increased. |
+| 48 FullHealth | Target already at maximum HP. |
+| 49 Killed | Lethal damage. Removed or Cancelled follows. |
 
 TrainingProgress, Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 

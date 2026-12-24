@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -90,9 +90,10 @@ def main():
                     "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
     check("client", client, [ASSETS, "Remote viewport pick passed",
                             "Remote presentation and owned selection passed",
-                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged", "Snapshot match",
+                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged",
+                            "Health #7 HP 105/150", "Remote lethal damage cleanup passed", "Snapshot match",
                             "Remote removal and group cleanup passed"])
-    check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2"])
+    check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2", "Killed   #7", "Removed   #7"])
 
 
 if __name__ == "__main__":

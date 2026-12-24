@@ -6,6 +6,12 @@
 
 Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Without a depot neither balance changes. In a new match use `-RTSWorkers -RTSDepots` on the host and repeat. The remote worker now delivers automatically. Expect 282 Energy on the remote player and 250 on the host. Both windows should show an empty worker at its own [depot](Delivery.md). See [harvesting](Harvesting.md).
 
+## Health and damage
+
+In a fresh two-player listen session, find the client's starter ID in the host's `RTSStats` output. On the client select that entity and save group 1. Run `RTSHealth id` in both windows using its actual ID. Attempt `RTSDamage id 1` on the client and verify HP stays unchanged. On the host apply 35 damage, then heal 10. Allow a tick and replication after each change. Expect matching HP in both windows. Deal the remaining HP on the host. Recall group 1 on the client and verify an empty selection and a missing entity.
+
+The automated fixture wounds the remote player's soldier on the way to its rally. It checks 105/150 HP and a matching snapshot. After worker removal the host kills the selected soldier. The client verifies removal of its mesh and saved group member. See [health rules](Health.md).
+
 ## Unit production
 
 The automated two-player fixture gives the remote player factory #5 at (-900, -600, 0). After finishing outpost #6, that player releases a trade hold, sets a rally and trains a soldier. The client must see the queue in progress, soldier #7 arrive at (500, -600, 0), 100 Metal and 132 Energy with nothing held, and a matching snapshot. Both the headless and rendered checks require `Remote production converged`.

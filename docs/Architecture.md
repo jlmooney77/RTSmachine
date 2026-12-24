@@ -45,6 +45,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSHealth.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSHealth.cpp) | Local HP inspection, host diagnostics and snapshot automation. Trusted health changes share the command queue without exposing a damage RPC. |
 | [RTSProduction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSProduction.cpp) | Factory commands, server validation, queue inspection and snapshot test. The model advances production after construction and before harvesting and movement. |
 | [RTSConstruction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSConstruction.cpp) | Builder selection, preview and site commands, server identity checks and snapshot test |
 | [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
