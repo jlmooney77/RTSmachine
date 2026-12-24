@@ -1,5 +1,6 @@
 #include "RTSSnapshot.h"
 #include "RTSMatch.h"
+#include "RTSPresentation.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
@@ -43,6 +44,12 @@ void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
         Record.PlayerId=Entity->owner;
         Record.Discontinuity=Entity->discontinuity;
         Record.TypeKey=Entity->key;
+        const auto& H=Entity->harvest;
+        Record.DepositKey=H.depositKey;
+        Record.Remaining=H.remaining;
+        Record.CargoKey=H.cargoKey;
+        Record.Cargo=H.cargo;
+        Record.SourceId=H.source;
         Record.Position=FVector(P.x,P.y,P.z);
         Record.Orientation=FQuat(Q.x,Q.y,Q.z,Q.w);
         Record.ChangedAt=Tick;
@@ -109,6 +116,43 @@ void ARTSCommander::RTSNetEntities()
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSHarvestTest,"RTS.Foundation.Harvest",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSHarvestTest::RunTest(const FString& Parameters)
+{
+    auto* Asset=NewObject<URTSEntityDefinition>();
+    Asset->Key=8;
+    Asset->bStationary=true;
+    Asset->InitialStock=7;
+    Asset->DepositKey=2;
+    auto Types=rts::prototypeTypes();
+    Types.push_back(Asset->ToDefinition());
+    rts::Model Model;
+    if (!TestTrue(TEXT("Stationary deposit asset"),Model.configure(20,Types))) return false;
+    Model.setPaused(true);
+    Model.submit({rts::Action::Spawn,1,3,0});
+    Model.submit({rts::Action::Spawn,2,8,0});
+    Model.submit({rts::Action::Gather,1,0,1,{},false,1,2});
+    Model.step();
+    Model.step();
+    FRTSNetSnapshot View;
+    View.Seed(Model);
+    if (!TestEqual(TEXT("Worker and deposit"),View.Items.Num(),3)) return false;
+    TestTrue(TEXT("Mid-order seed"),View.Items[1].Cargo==5 && View.Items[1].SourceId==2 &&
+        View.Items[2].Remaining==2 && View.Items[2].DepositKey==2);
+    const uint32 Before=View.Digest();
+    Model.drain();
+    Model.step();
+    rts::presentChanges(Model,Model.drain(),[&](rts::Id Id,const rts::Entity* Entity)
+    {
+        View.Apply(Model.time(),Id,Entity);
+    });
+    TestTrue(TEXT("Final partial load updates both records"),View.Items[1].Cargo==7 &&
+        View.Items[1].CargoKey==2 && !View.Items[1].SourceId && !View.Items[2].Remaining &&
+        Before!=View.Digest());
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSSnapshotTest,"RTS.Foundation.Snapshots",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSSnapshotTest::RunTest(const FString& Parameters)

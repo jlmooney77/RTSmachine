@@ -31,7 +31,8 @@ At the default 500 cm/s and 20 Hz, each step allows 25 cm of travel. The first p
 
 ## How destinations work
 
-- **Right-click** intersects the cursor ray with the horizontal plane at the camera's focus Z. Its XY coordinates set the group target. Each unit keeps its own altitude. When appending, the previous route endpoint supplies that altitude.
+- **Right-click on a deposit** issues a [gather order](Harvesting.md). A new move or appended move cancels gathering while retaining cargo.
+- **Right-click on open ground** intersects the cursor ray with the horizontal plane at the camera's focus Z. Its XY coordinates set the group target. Each unit keeps its own altitude. When appending, the previous route endpoint supplies that altitude.
 - **Console** orders take absolute X, Y and Z in centimeters. All selected units receive the specified Z. Fixed-altitude types must receive their configured elevation. Out-of-band targets are rejected.
 - **Groups** preserve each member's current XY offset from the selected centroid at submission. Spacing is a destination offset only. Units plan independently, can cross and may arrive at different times. Coincident starts can yield coincident destinations.
 - **Timing** follows the simulation. While paused, orders wait in the command queue. Step once to validate and see the new path. Changing the selection afterward does not cancel submitted orders. The host's Queued count measures pending commands, not remaining waypoints.

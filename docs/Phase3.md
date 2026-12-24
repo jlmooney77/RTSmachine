@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
 
-**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. Increments 3.2–3.9 and their sample quantities remain proposals.
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. Increments 3.3–3.9 and their sample quantities remain proposals.
 
 ## Suggested sequence
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [3.0 Capabilities and attributes](Capabilities.md) | Phase 2 entities and definitions | Configure worker, factory and soldier roles from shared capabilities. Reject incompatible definitions at match initialization. |
 | [3.1 Resources and economy](Economy.md) | Stable player identity and definitions | Define resources, starting balances, costs and limits. Two concurrent purchases cannot spend the same funds. |
-| 3.2 Gathering | Movement and resource definitions | Issue a gather order. A worker travels, extracts up to its carry limit and stops when a deposit is empty. |
+| [3.2 Resource harvesting](Harvesting.md) | Movement and resource definitions | Issue a gather order. A worker travels, extracts up to its carry limit and stops when a deposit is empty. |
 | 3.3 Storage and delivery | Gathering and inventories | Deliver cargo and repeat. A full or destroyed destination cannot duplicate or silently discard cargo. |
 | 3.4 Construction | Validated orders, balances and navigation | Preview placement, reserve cost and build. Reject overlaps, test cancellation refunds and replan routes affected by completed buildings. |
 | 3.5 Production | Facilities, transactions and spawn validation | Queue units, cancel an order and handle a blocked exit without charging twice. Send completed units to a rally point. |

@@ -6,6 +6,8 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSGather <id>` | Player | Send selected workers to a [deposit](Harvesting.md). |
+| `RTSHarvest` | Local player | Show remaining stock, cargo and active source IDs. |
 | `RTSResources` | Local player | Show the latest confirmed [resource balances](Economy.md). |
 | `RTSCost <key>` | Player | Request a quote and your reservation count. |
 | `RTSBuy <key>` | Player | Reserve one type price on the next tick. |
@@ -83,8 +85,14 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 14 Blocked | Navigation could not find a clear route. |
 | 15 RouteFull | The route would exceed 256 points. |
 | 16 Moved | A travel tick updated the transform. |
+| 17 Gathering | The worker received a gathering route. |
+| 18 StockChanged | Cargo, stock or harvest activity changed. |
+| 19 CargoFull | The worker reached its carry limit. |
+| 20 Depleted | The deposit is empty. |
+| 21 SourceLost | The deposit disappeared during the order. |
+| 22 WrongResource | A partial load cannot mix resources. |
 
-Moved updates presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
+StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 
 See the [3D examples](Spatial.md). A rejected spatial spawn reports ID 0 because no entity was allocated.
 

@@ -63,6 +63,8 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSMove","ddd"},
                 {"RTSQueueMove","ddd"},
                 {"RTSStop",""},
+                {"RTSGather","i"},
+                {"RTSHarvest",""},
                 {"RTSRoutes",""},
                 {"RTSNavigation",""},
                 {"RTSSelection",""},

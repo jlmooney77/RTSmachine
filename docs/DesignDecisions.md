@@ -70,6 +70,10 @@ A separate role enum would duplicate the meaning of speed restrictions, product 
 
 Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Revisit the reservation identity and consumption policy when construction and production acquire per-job state.
 
+## Keep stock, cargo and balances separate
+
+During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. The public snapshot includes cargo and source IDs for this open-information prototype. Revisit visibility before introducing fog of war and define delivery explicitly before crediting storage.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

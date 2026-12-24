@@ -2,7 +2,7 @@
 
 [Phase 3](Phase3.md) · [Type assets](Entities.md) · [Console](Diagnostics.md)
 
-Phase 3.0 defines which activities an entity type supports. Movement is enforced now. Gathering, construction, production, health changes and attacks use these definitions in later milestones. The examples are provisional tuning values.
+Phase 3.0 defines which activities an entity type supports. Movement and [harvesting](Harvesting.md) are enforced now. Construction, production, health changes and attacks use these definitions in later milestones. The examples are provisional tuning values.
 
 ## Try the native catalog
 
@@ -33,6 +33,8 @@ Type keys configure spawns. Entity IDs identify the resulting objects. In this f
 | 3 | Worker with forks | Move, Gather, Build | 80 | 350 cm/s, capacity 50, gather 5 and build 2 per tick |
 | 4 | Factory with twin stacks | Produce | 600 | Product key 5 |
 | 5 | Soldier with turret | Move, Attack | 150 | 500 cm/s, 15 damage, 800 cm range, 20 ticks between attacks |
+| 6 | Metal deposit | Stationary | 100 | Resource 1, stock 125 |
+| 7 | Energy deposit | Stationary | 100 | Resource 2, stock 32 |
 
 ## Configure an entity asset
 
@@ -44,4 +46,4 @@ Use a [URTSEntityDefinition](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTS
 - A nonzero Product Key requires a stationary producer. The referenced type must exist and be mobile. Declaration order is irrelevant.
 - Damage, Range Cm and Cooldown Ticks must all be positive or all zero. Range must be finite. Negative values are rejected.
 
-At initialization the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) validates the complete catalog before publishing it. Invalid definitions fail initialization. Change the asset and restart the match. RTSType reads static data on either player. Authority uses its validated catalog and clients resolve type keys from the shared rules. Max HP and cargo capacity describe limits only. Live health, inventory, cooldown and production state belong to future simulation and snapshot work.
+At initialization the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) validates the complete catalog before publishing it. Invalid definitions fail initialization. Change the asset and restart the match. RTSType reads static data on either player. Authority uses its validated catalog and clients resolve type keys from the shared rules. Max HP and cargo capacity describe limits only. Cargo and stock are replicated. Live health, cooldown and production state belong to future simulation and snapshot work.

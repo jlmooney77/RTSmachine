@@ -16,6 +16,11 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() uint64 Discontinuity=0;
     UPROPERTY() int32 PlayerId=0;
     UPROPERTY() int32 TypeKey=0;
+    UPROPERTY() int32 DepositKey=0;
+    UPROPERTY() int32 Remaining=0;
+    UPROPERTY() int32 CargoKey=0;
+    UPROPERTY() int32 Cargo=0;
+    UPROPERTY() uint64 SourceId=0;
     UPROPERTY() FVector Position=FVector::ZeroVector;
     UPROPERTY() FQuat Orientation=FQuat::Identity;
 };

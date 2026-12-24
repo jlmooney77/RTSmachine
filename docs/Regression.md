@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extraction, depletion, rejection, balances and the [example](../Scripts/Harvest.rts). The multiplayer scenarios verify remote gathering by ID and by picking the rendered deposit. The Unreal Harvest test seeds a snapshot mid-order and checks the final transfer.
+
 ## Run the suite
 
 Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
@@ -18,7 +20,7 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
 | `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |

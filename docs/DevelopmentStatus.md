@@ -6,7 +6,9 @@
 
 **Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers.
 
-**Phase 3.1 — Resources and economy (unreleased).** The [economy](Economy.md) supports per-player balances, multi-resource costs, reservations and refunds. Gathering and delivery remain future work.
+**Phase 3.1 — Resources and economy (unreleased).** The [economy](Economy.md) supports per-player balances, multi-resource costs, reservations and refunds.
+
+**Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits. Delivery is planned for Phase 3.3.
 
 **v0.2.11 — Dedicated server and client.** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
 
@@ -23,12 +25,15 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Harvesting | Shared deposits, tick-based extraction and replicated cargo | [Harvest script](../Scripts/Harvest.rts), [scenario](../Tests/Regression/quick/harvest.sh) and multiplayer checks |
 | Interaction | Camera, mesh picking, groups, movement, static barriers and queued orders | [Viewport tests](Testing.md) with synthetic input |
 | Multiplayer | Listen server, late snapshots, interpolated client meshes and independent orders | [Two-process tests](Testing.md#multiplayer-integration) with headless and rendered clients |
 | Regression | Portable, quick and full suites with per-stage logs | [Runner](Regression.md) and local results below |
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.2 on Windows UE 5.9 (2026-12-24) passed all 14 full regression stages, including 13 Unreal cases and 22 framework tests. The portable tests also passed after adding barrier, expiry, altitude and teleport cases. The editor and packaged clients both harvested the final 32 Energy and matched the authoritative snapshot. The Development game archive passed standalone and listen-server checks with six staged scripts. Local reports are `Saved/Regression/20261224-131645-b2kpr6yu/results.json`, `Saved/Regression/20261224-131956-sq1hsjzp/results.json` and `Saved/Regression/20261224-132059-td9lorz7/results.json`. The dedicated editor test passed with two remote players (`Saved/Regression/20261224-133212-8nfhm3xf/results.json`). Separate native Server and Client archives were not rebuilt for Phase 3.2.
 
 On 2026-12-24, the Windows UE 5.9 full editor suite passed all 13 stages, including 12 Unreal tests and 22 framework tests. The [economy scenario](../Tests/Regression/quick/economy.sh) verified one reservation for two competing orders, a single refund and unchanged balances after rejection. Both listen-server configurations passed the client trade checks. The separate dedicated-editor run confirmed two remote player accounts and matching snapshots. Local reports are `Saved/Regression/20261224-124659-ha1xrh0z/results.json` and `Saved/Regression/20261224-125541-cy54h13s/results.json`. Native archives were not rebuilt for this increment.
 

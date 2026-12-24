@@ -52,6 +52,10 @@ public:
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 GatherRate = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 DepositKey = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 InitialStock = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 BuildRate = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 ProductKey = 0;
@@ -141,7 +145,7 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerCheckView(uint64 Tick,uint32 Digest);
     UFUNCTION(Server, Reliable)
-    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude);
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId);
     UFUNCTION(Client, Reliable)
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
@@ -171,6 +175,10 @@ public:
     void RTSQueueMove(double X,double Y,double Z);
     UFUNCTION(Exec)
     void RTSStop();
+    UFUNCTION(Exec)
+    void RTSGather(int32 DepositId);
+    UFUNCTION(Exec)
+    void RTSHarvest();
     UFUNCTION(Exec)
     void RTSRoutes();
     UFUNCTION(Exec)
@@ -269,7 +277,7 @@ private:
     FVector2D PickStart{},PickEnd{};
     bool bPicking=false;
     bool bShowNavigation=true;
-    void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude);
+    void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId=0);
     void ScheduleMovementCheck();
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
     void SelectionInput(bool Inside,const FVector2D& Cursor);

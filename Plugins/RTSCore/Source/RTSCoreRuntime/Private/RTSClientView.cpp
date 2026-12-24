@@ -52,7 +52,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             RTSSelect(Mine);
             if (Picked.ids().size()!=1) return;
             ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),
-                {static_cast<uint64>(3-Mine)},FVector(50,0,0),false);
+                {static_cast<uint64>(3-Mine)},FVector(50,0,0),false,0);
             RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
             SpatialMessage(FString::Printf(TEXT("Dedicated owned starter %d"),Mine));
             SmokeStage=10;
@@ -94,7 +94,8 @@ void ARTSCommander::RefreshView(float DeltaTime)
             Live.Add(Row.EntityId);
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
-            rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity};
+            rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity,
+                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId}};
             if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
                 RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
             if (!CanSelect(E)) Picked.forget(Row.EntityId);
@@ -135,6 +136,7 @@ uint32 FRTSNetSnapshot::Digest() const
     {
         uint32 H=GetTypeHash(Row.EntityId);
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
+        Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId);
         Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
         const auto& P=Row.Position;
         const auto& Q=Row.Orientation;
@@ -173,7 +175,7 @@ void ARTSCommander::CheckMultiplayer()
 {
     if (!RemoteMeshes) return;
     const auto& Entities=Remote.visible;
-    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==2)
+    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==3 && Entities.count(3))
     {
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSEconomySmoke")))
         {
@@ -197,8 +199,8 @@ void ARTSCommander::CheckMultiplayer()
         RTSRecallGroup(4);
         if (Picked.ids()!=rts::SelectionIds{2}) return;
         SpatialMessage(TEXT("Remote presentation and owned selection passed"));
-        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{1},FVector(99,0,0),false);
-        ServerOrder(NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector(99,0,0),false);
+        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{1},FVector(99,0,0),false,0);
+        ServerOrder(NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector(99,0,0),false,0);
         RTSMove(999999,0,0);
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
         {
@@ -221,10 +223,24 @@ void ARTSCommander::CheckMultiplayer()
         Entities.at(1).transform.position.x==600)
     {
         SpatialMessage(TEXT("Independent movement converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(600,450,150),Pixel,true)) return;
+            OrderAtCursor(Pixel,false);
+        }
+        else RTSGather(3);
+        SmokeStage=6;
+    }
+    else if (SmokeStage==6 && Entities.count(2) && Entities.count(3) &&
+        Entities.at(2).harvest.cargo==32 && Entities.at(2).harvest.cargoKey==2 &&
+        !Entities.at(2).harvest.source && !Entities.at(3).harvest.remaining && Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote harvest converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==1)
+    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==2)
     {
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));

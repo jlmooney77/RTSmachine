@@ -1,0 +1,10 @@
+# Fresh default match with starter #1. Leave the worker selected.
+RTSPause
+RTSSpawnAt 3 -500 450 0
+RTSSpawnAt 6 450 450 0
+RTSStep
+RTSSelect 2
+RTSGather 3
+RTSResume
+RTSWait 55
+RTSHarvest

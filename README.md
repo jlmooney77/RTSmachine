@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
+**Phase 3.2 — Resource harvesting (unreleased).** Run `RTSRun Harvest` in a fresh default match to watch a worker collect 50 Metal. See [harvesting controls and cargo](docs/Harvesting.md).
+
 **Phase 3.1 — Resources and economy (unreleased).** Inspect your balance with `RTSResources`. Try the [two-purchase example](docs/Economy.md#try-a-double-purchase) to see how reservations and refunds work.
 
 **Phase 3.0 — Capabilities and attributes (unreleased).** Try `RTSType 3`, `RTSType 4` and `RTSType 5` in the console. See [worker, factory and soldier examples](docs/Capabilities.md).

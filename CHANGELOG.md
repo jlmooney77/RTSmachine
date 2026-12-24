@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 3.2 — Resource harvesting
+
+- Add finite, shared Metal and Energy deposits, worker cargo and server-validated gather orders.
+- Support right-click harvesting, `RTSGather`, `RTSHarvest` and the [Harvest example](Scripts/Harvest.rts).
+- Replicate stock, cargo and worker targets. Cover contention, interruption, late snapshot seeding and remote harvesting in regression tests.
+- Stage the example in Development game packages and correct the economy source include order.
+
 ### Phase 3.1 — Resources and economy
 
 - Configure resource limits, starting balances and multi-resource prices on existing Data Assets.

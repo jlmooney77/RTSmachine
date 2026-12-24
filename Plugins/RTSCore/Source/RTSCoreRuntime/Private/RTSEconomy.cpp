@@ -1,3 +1,4 @@
+#include "RTSEconomy.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"

@@ -9,6 +9,11 @@ void presentChanges(const Model& model,const std::vector<Event>& events,Visitor 
     std::set<Id> changed;
     for (const auto& e:events) {
         switch(e.result) {
+            case Result::Gathering:
+            case Result::StockChanged:
+            case Result::Stopped:
+            case Result::Moving:
+            case Result::Queued:
             case Result::Created:
             case Result::Teleported:
             case Result::Moved:

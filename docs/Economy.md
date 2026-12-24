@@ -14,7 +14,7 @@ Each new player starts with 500 Metal (key 1, limit 2,000) and 250 Energy (key 2
 | Factory | 4 | 600 | 200 |
 | Soldier | 5 | 300 | 100 |
 
-These prices are provisional. The factory intentionally requires more Metal than the starting balance. Gathering and delivery are later milestones. Types 1 and 2 have no price and cannot be purchased.
+These prices are provisional. The factory intentionally requires more Metal than the starting balance. [Harvesting](Harvesting.md) fills worker cargo. Delivery is planned for Phase 3.3. Types 1, 2, 6 and 7 have no price and cannot be purchased.
 
 ## Try a double purchase
 

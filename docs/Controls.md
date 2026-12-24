@@ -40,7 +40,7 @@ Use the top number row. Hold modifiers through mouse release. A drag starts at f
 
 | Input | Effect |
 | --- | --- |
-| Right-click | Replace the selected units’ routes with a move to the clicked XY. |
+| Right-click | Right-click a deposit to [gather](Harvesting.md), or open ground to move. |
 | Shift+right-click | Append a destination. |
 | X | Stop selected units and discard their routes on the next tick. |
 
@@ -106,6 +106,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSScripts` | Host | List available command scripts. |
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
 | `RTSCancelScript` | Host | Cancel remaining script instructions. |
+| `RTSGather ID` | Host or client | Order selected workers to gather from a deposit. |
+| `RTSHarvest` | Host or client | Inspect stock, worker cargo and active sources. |
 | `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |
 | `RTSQueueMove X Y Z` | Host or client | Append a group destination in centimeters. |
 | `RTSStop` | Host or client | Cancel selected routes on the next tick. |

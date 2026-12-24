@@ -139,7 +139,7 @@ ARTSMatch::ARTSMatch()
 rts::Definition URTSEntityDefinition::ToDefinition() const
 {
     return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
-        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm}};
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock};
 }
 
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -190,7 +190,15 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         ErrorMessage=TEXT("Invalid RTS resources or costs. Check unique keys, labels, limits and positive prices.");
         return;
     }
-    Starter=Types.front().key;
+    for (const auto& Type:Types)
+    {
+        if (Type.depositKey && !ResourceNames.Contains(Type.depositKey))
+        {
+            ErrorMessage=TEXT("Unknown deposit resource key");
+            return;
+        }
+    }
+    Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
 
@@ -234,6 +242,10 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         }
         if (!Simulation.submit(Spawn))
             UE_LOG(LogRTS,Warning,TEXT("Starter queue rejected"));
+#if WITH_DEV_AUTOMATION_TESTS
+        if (!Rules && NativeJoinIndex==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSHarvestSmoke")))
+            Simulation.submit({rts::Action::SpawnAt,Player,7,0,{{600,450,100},{}}});
+#endif
     }
 }
 
@@ -324,14 +336,14 @@ void ARTSMatch::PublishEvents()
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            if (E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
                 if (Status.IsEmpty()) Status=TEXT("Accepted");
             }
             else if (!Status.StartsWith(TEXT("Rejected")))
                 Status=FString::Printf(TEXT("Rejected #%llu (result=%d)"),static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
         }
-        if (E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
+        if (E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
         if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
         {
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -342,7 +354,8 @@ void ARTSMatch::PublishEvents()
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
             TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
-            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved")};
+            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved"),
+            TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -390,6 +403,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSGather depositID | RTSHarvest | Right-click a deposit with a worker selected"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
@@ -533,6 +547,21 @@ void ARTSDebugHUD::DrawHUD()
         FVector Eye;
         FRotator Rotation;
         Local->GetPlayerViewPoint(Eye,Rotation);
+        const auto* Catalog=Match ? Match->Rules.Get() : Local->RemoteRules.Get();
+        auto ResourceLabel=[Catalog](int32 Key) -> FString
+        {
+            if (Catalog && !Catalog->Resources.IsEmpty())
+            {
+                for (const auto& Resource:Catalog->Resources)
+                    if (Resource.Key==Key) return Resource.Label.ToString();
+            }
+            else
+            {
+                if (Key==1) return TEXT("Metal");
+                if (Key==2) return TEXT("Energy");
+            }
+            return FString::Printf(TEXT("R%d"),Key);
+        };
         int32 Drawn=0;
         for (const auto& Pair:Local->LocalEntities())
         {
@@ -542,14 +571,20 @@ void ARTSDebugHUD::DrawHUD()
             if (((Position-Eye)|Rotation.Vector())<=0) continue;
             const FVector Pixel=Project(Position);
             if (Pixel.X<0 || Pixel.X>=Canvas->ClipX || Pixel.Y<0 || Pixel.Y>=Canvas->ClipY) continue;
-            const FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
+            FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
                 static_cast<unsigned long long>(Pair.first),E.owner,E.key);
+            const auto& H=E.harvest;
+            if (H.depositKey)
+                Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
+            if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
+            if (H.source) Text+=FString::Printf(TEXT("  -> #%llu"),static_cast<unsigned long long>(H.source));
             float Width=0,Height=0;
             GetTextSize(Text,Width,Height);
             const double Radius=Local->LocalMeshes() ? Local->LocalMeshes()->LabelRadius(E.key) : 168.;
-            const FVector Down=Position-Rotation.RotateVector(FVector::UpVector)*Radius;
-            const float X=Pixel.X-Width*.5f,Y=Project(Down).Y+9.f;
-            if (Y+Height>=Canvas->ClipY) continue;
+            const FVector Offset=Rotation.RotateVector(FVector::UpVector)*Radius;
+            const float X=Pixel.X-Width*.5f;
+            const float Y=H.depositKey ? Project(Position+Offset).Y-Height-9.f : Project(Position-Offset).Y+9.f;
+            if (Y<0 || Y+Height>=Canvas->ClipY) continue;
             DrawRect(FLinearColor(.006f,.013f,.03f,.92f),X-6,Y-3,Width+12,Height+6);
             DrawText(Text,E.owner==LocalId?FLinearColor(.25f,1.f,.77f):FLinearColor(1.f,.7f,.2f),X,Y);
             if (++Drawn>=128) break;
