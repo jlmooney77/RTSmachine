@@ -36,7 +36,7 @@ A full run with a build currently has eleven stages. The [display stage](Display
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 14,400 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90

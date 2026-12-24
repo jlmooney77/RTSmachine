@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+### Phase 2.9.1 — Source build and native verification
+
+- Add [source setup and build automation](docs/Dedicated.md#phase-291-source-workflow) and isolate each native archive.
+- Check distinct binary digests, cooked paks and individual client evidence. Verify the source-built UE 5.9.0 server and two client instances on Windows loopback.
+- Allow 24 hours for initial native builds and 150 seconds for the native server so clients can exit before shutdown.
+
 ### Phase 2.9 — Dedicated server and client
 
-- Declare Win64 Server and Client targets and add independent [archive commands](docs/Dedicated.md). Native build verification remains open.
+- Declare Win64 Server and Client targets and add independent [archive commands](docs/Dedicated.md).
 - Set a server default map, separate native starter positions and test authority with two remote players.
 - Add regression coverage for ownership, rejected orders, movement convergence and native executable layout.
 

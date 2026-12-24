@@ -4,7 +4,7 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.9 — Dedicated server and client (in progress).** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
+**Phase 2.9.1 — Dedicated server and client (verified locally, unreleased).** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
 
 **v0.2.10 — Standalone packaging (Phase 2.8).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
 
@@ -26,6 +26,8 @@
 
 ## Verification record
 
+On 2026-12-24 the UE 5.9.0 source release (commit `3eff67728f3af055923319b71972e86b39cc77bd`) built UnrealEditor, ShaderCompileWorker and separate Win64 Development Server and Client archives. The native build stage passed in run `20261224-033816-2x7svlh1`. Its first test failed when the server timer expired before the clients exited. After extending the native server lifetime to 150 seconds, run `20261224-081023-tv6zw1rc` passed all 22 framework tests and verified the same archived binaries without rebuilding. Two headless clients on loopback owned separate vehicles, had unauthorized orders rejected, moved independently and matched the authoritative snapshot. See dedicated/verified-binaries.json in the successful run for the inner executable hashes.
+
 On 2026-12-23 the Phase 2.9 changes based on v0.2.10 passed the quick suite and 19 framework tests. A UE 5.9 editor server admitted two remote clients with distinct owners and no local player. Both clients saw unauthorized moves rejected, completed their own moves and matched the authoritative snapshot. UnrealBuildTool independently rejected both native target types as unsupported by the installed distribution. Neither native archive was produced.
 
 On 2026-12-23 the UE 5.9 Win64 Development package passed standalone and two-process tests on the build machine. The rendered game loaded the Cube, Cylinder and tint material, ran PreciseMove and produced a 1600 × 900 capture. The remote player selected its vehicle, moved independently, matched the host snapshot and cleared the removed vehicle from its group. The suite used a headless listen host and rendered DX11 client on loopback. Shipping builds and dedicated servers remain untested.
@@ -43,6 +45,6 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 - Complete [manual acceptance](Testing.md) for physical input and independent controls in two game windows.
 - Review [display behavior](Display.md) with physical monitors, interactive resizing, DPI scaling and mouse focus.
 - Verify prerequisites and physical controls on a clean Windows PC using the entire [packaged folder](Packaging.md).
-- Build and test the separate Server and Client archives on a compatible engine. Separate deployment, visibility filtering, reconnect identity and larger moving populations remain open.
+- Test rendered clients on separate clean machines. Broader deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
 See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.

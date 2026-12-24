@@ -2,6 +2,25 @@
 
 [Packaging](Packaging.md) · [Multiplayer](Multiplayer.md) · [Regression suite](Regression.md)
 
+## Phase 2.9.1 source workflow
+
+The Win64 Development server and client were verified on one machine with UE 5.9.0. See the [verification record](DevelopmentStatus.md#verification-record). Use a trusted UE 5.9 source tree outside this repository on Windows with Visual Studio C++ build tools, a Windows SDK, Python 3.9+ and MSYS Bash. For private repository access follow [Epic's account linking instructions](https://www.unrealengine.com/ue-on-github) and accept the GitHub organization invitation. Check the refs visible to the Git account on this PC before choosing a release.
+
+```bash
+git ls-remote https://github.com/EpicGames/UnrealEngine.git 'refs/heads/5.9*' 'refs/tags/5.9*'
+```
+
+For a new directory use `bash source-build.sh D:/UE59 --clone 5.9.0-release` for the verified UE 5.9.0 tag. To use an existing checkout run the following instead.
+
+```bash
+bash source-build.sh D:/UE59 --check
+bash source-build.sh D:/UE59
+```
+
+The [Bash launcher](../source-build.sh) starts the [build driver](../Tests/Regression/source_engine.py). The check only inspects version and layout. The build runs Setup.bat, generates project files, builds UnrealEditor and ShaderCompileWorker, then starts the dedicated suite. Setup downloads dependencies and may prompt for prerequisites. See [Epic's build guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/building-unreal-engine-from-source). The driver stops at a failed command and leaves the checkout for diagnosis. Rerun without --clone to reuse it.
+
+Each source run prints a fresh .out/Native-* archive path. Use this path instead of .out/Dedicated in the manual commands below. Set RTS_DEDICATED_ARCHIVE to that absolute path to retest with --skip-build. Require PASS in results.json and dedicated/verified-binaries.json containing the SHA-256 digest of each inner executable. Native verification checks separate binaries and cooked paks, then runs the server and two clients. Hashes identify the tested binaries and do not cover the rest of the distribution.
+
 ## Test with the installed editor
 
 From the project root in Bash, close other Unreal instances and set UE_ROOT to the engine installation.
@@ -42,4 +61,6 @@ With both archives available, start the server in one Bash terminal. Run the cli
 
 Expect a server without a playable window. Check that each client can move only its own vehicle and observes the other player's movement. The default native map assigns starters in login order, beginning at (0, 0, 0) and (-480, 0, 0) cm. The 8 × 8 layout cycles after 64 logins. Authored rule sets retain their configured spawn positions. Reconnect identity, slot reclamation and collision-aware spawning remain open.
 
-The automated scenario checks distinct remote owners, rejection of another player's order, acceptance of each owner's move, arrival at opposite Y destinations and matching authoritative snapshot digests. Inspect server.txt, first.txt and second.txt under the stage directory in Saved/Regression. These tests cover local Development sessions only.
+The native server runs for 150 seconds, including client startup time. Each client runs for 35 seconds. Wait for orderly shutdown before interpreting the report. The editor server retains its 75-second lifetime.
+
+The automated scenario checks distinct remote owners, rejection of another player's order, acceptance of each owner's move, arrival at opposite Y destinations and matching authoritative snapshot digests. Inspect server.log, first.log and second.log for native runs or the corresponding .txt files for editor runs under the stage directory in Saved/Regression. These tests cover local Development sessions only.

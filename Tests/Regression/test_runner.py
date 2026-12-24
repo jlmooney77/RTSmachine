@@ -13,6 +13,7 @@ import runner
 import performance
 import packaged
 import dedicated
+import source_engine
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
@@ -39,10 +40,42 @@ class RunnerTests(unittest.TestCase):
         path.write_text(text + "\n", encoding="utf-8")
         return path
 
+    def test_source_engine_validation(self):
+        root = Path("source engine")
+        for name in ("Setup.bat", "GenerateProjectFiles.bat", "Engine/Build/BatchFiles/Build.bat",
+                     "Engine/Build/BatchFiles/RunUAT.bat"):
+            self.write(root / name, "mock")
+        version = root / "Engine/Build/Build.version"
+        self.write(version, '{"MajorVersion":5,"MinorVersion":8}')
+        with self.assertRaisesRegex(ValueError, "5.9"):
+            source_engine.check_source(root)
+        self.write(version, '{"MajorVersion":5,"MinorVersion":9}')
+        source_engine.check_source(root)
+        self.write(root / "Engine/Build/InstalledBuild.txt", "")
+        with self.assertRaisesRegex(ValueError, "Installed"):
+            source_engine.check_source(root)
+
+    def test_source_engine_stops_on_failure(self):
+        with patch.object(source_engine, "check_source"), patch.object(subprocess, "run") as launch:
+            launch.side_effect = subprocess.CalledProcessError(1, "Setup.bat")
+            with self.assertRaises(subprocess.CalledProcessError):
+                source_engine.run(Path("source"))
+            self.assertEqual(launch.call_count, 1)
+
+    def test_source_engine_pipeline(self):
+        with patch.object(source_engine, "check_source"), patch.object(subprocess, "run") as launch, \
+                patch.object(tempfile, "mkdtemp", return_value="fresh"), patch.object(Path, "mkdir"):
+            source_engine.run(Path("source with spaces"))
+        calls = [call.args[0] for call in launch.call_args_list]
+        self.assertEqual([args[3] for args in calls[:-1]],
+                         ["Setup.bat", "GenerateProjectFiles.bat", "Build.bat", "Build.bat"])
+        self.assertEqual(calls[-1][-1], "dedicated")
+        self.assertEqual(launch.call_args.kwargs["env"]["RTS_DEDICATED_ARCHIVE"], "fresh")
+
     def test_dedicated_plans(self):
         _, native, limits = runner.options(["dedicated"])
         self.assertEqual(list(native), ["framework", "dedicated-build", "dedicated"])
-        self.assertEqual(limits["dedicated-build"], 14400)
+        self.assertEqual(limits["dedicated-build"], 86400)
         self.assertEqual(list(runner.options(["dedicated-editor"])[1]),
                          ["framework", "build", "dedicated-editor"])
         self.assertNotIn("dedicated-build", runner.options(["dedicated", "--skip-build"])[1])
@@ -53,8 +86,18 @@ class RunnerTests(unittest.TestCase):
             base = folder / ("Windows" + role)
             exe = "RTSmachine" + role + ".exe"
             self.write(base / exe, "launcher")
-            self.write(base / "RTSmachine/Binaries/Win64" / exe, "binary")
-        self.assertEqual(len(dedicated.archive_commands(folder)), 2)
+            self.write(base / "RTSmachine/Binaries/Win64" / exe, role)
+            self.write(base / "RTSmachine/Content/Paks/game.pak", "cooked")
+        commands = dedicated.archive_commands(folder)
+        self.assertEqual(len(dedicated.fingerprints(commands)), 2)
+        self.write(base / "RTSmachine/Binaries/Win64" / exe, "Server")
+        with self.assertRaisesRegex(ValueError, "must differ"):
+            dedicated.fingerprints(commands)
+        pak = base / "RTSmachine/Content/Paks/game.pak"
+        pak.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "cooked"):
+            dedicated.archive_commands(folder)
+        self.write(pak, "restored")
         (folder / "WindowsClient/RTSmachineClient.exe").rename(folder / "RTSmachine.exe")
         with self.assertRaisesRegex(ValueError, "RTSmachineClient"):
             dedicated.archive_commands(folder)
@@ -65,6 +108,8 @@ class RunnerTests(unittest.TestCase):
         clients = [f"Dedicated owned starter {n}\nOrder 1: Forbidden or missing target\n"
                    "Order 2: Accepted\nDedicated moves converged\nSnapshot match" for n in (1, 2)]
         dedicated.validate(server, clients)
+        with self.assertRaises(ValueError):
+            dedicated.validate(server, [clients[0] + clients[1]])
         for invalid in (server.replace("257", "256"), server.replace("local=0", "local=1"),
                         server.replace("slot=1", "slot=0")):
             with self.assertRaises(ValueError):

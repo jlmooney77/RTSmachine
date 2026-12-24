@@ -4,7 +4,9 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
-**Phase 2.9 — Dedicated server and client (in progress).** Run `bash regression.sh dedicated-editor` to exercise two remote players. [Separate binaries](docs/Dedicated.md) require Server and Client support in the engine.
+**Phase 2.9.1 — Source build and native deployment (verified locally, unreleased).** See the [UE 5.9 source workflow](docs/Dedicated.md#phase-291-source-workflow).
+
+**Phase 2.9 — Dedicated server and client.** Run `bash regression.sh dedicated-editor` to exercise two remote players. [Separate binaries](docs/Dedicated.md) require Server and Client support in the engine.
 
 **v0.2.10 — Standalone packaging (Phase 2.8).** Run `bash regression.sh package` to build and test the [Windows game](docs/Packaging.md). Start `.out/Packages/Windows/RTSmachine.exe` and keep the whole Windows directory together.
 

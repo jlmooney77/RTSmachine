@@ -85,7 +85,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 14400}
+    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 

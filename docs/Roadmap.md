@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Current work — Phase 2.9, dedicated server and client.** [Native targets and tests](Dedicated.md) are in place. Packaging requires a compatible engine.
+**Phase 2.9.1 — Verified locally, unreleased.** [Native server and client](Dedicated.md) passed the Windows three-process loopback test.
 
 **Latest release — v0.2.10, standalone packaging.** See the [Windows game](Packaging.md).
 
@@ -43,7 +43,8 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 
 | Proposal | Current state | Next verification |
 | --- | --- | --- |
-| 2.9 Dedicated server and client | Editor topology tested, native build pending | Run the [native suite](Dedicated.md) with a Server and Client capable engine. |
+| 2.9 Dedicated server and client | Editor and native topology tested | Run the [native suite](Dedicated.md) with a Server and Client capable engine. |
+| 2.9.1 Source build and deployment | [Source workflow](Dedicated.md#phase-291-source-workflow) verified locally | Repeat on clean machines before distribution. |
 
 ## Longer-term plan
 
