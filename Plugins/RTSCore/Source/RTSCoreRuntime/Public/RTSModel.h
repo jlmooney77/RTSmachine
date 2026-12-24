@@ -22,6 +22,7 @@ struct Definition {
     Attributes attributes{};
 
     int depositKey=0, stock=0;
+    bool storage=false;
 
     bool supports(Capability ability) const {
         switch (ability) {
@@ -34,6 +35,7 @@ struct Definition {
         return false;
     }
     const char* invalidAttributes() const {
+        if (storage && (!spatial.stationary || depositKey)) return "Storage requires a stationary non-deposit type";
         if (depositKey<0 || stock<0 || (depositKey>0)!=(stock>0) || (stock && !spatial.stationary))
             return "Deposits require a stationary type, positive resource key and stock";
         const auto& a=attributes;
@@ -68,18 +70,23 @@ inline std::vector<Definition> prototypeTypes() {
     energy.key=7;
     energy.depositKey=2;
     energy.stock=32;
-    return {{1,0},{2,40},worker,factory,soldier,metal,energy};
+    Definition depot{8,0};
+    depot.spatial.stationary=true;
+    depot.storage=true;
+    return {{1,0},{2,40},worker,factory,soldier,metal,energy,depot};
 }
 struct Harvest {
     int depositKey=0, remaining=0;
     int cargoKey=0, cargo=0;
-    Id source=0;
+    Id source=0, destination=0;
+    bool storage=false;
 };
 struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; };
-enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather };
+enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
-    Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource };
+    Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
+    Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
@@ -103,7 +110,69 @@ class Model {
     void cancel(Id id) {
         routes.erase(id);
         gathering.erase(id);
-        entities.at(id).harvest.source=0;
+        auto& load=entities.at(id).harvest;
+        load.source=load.destination=0;
+    }
+
+    Route approach(const Entity& worker,const Entity& target) const {
+        const auto start=worker.transform.position;
+        const auto goal=target.transform.position;
+        if (!types.at(worker.key).spatial.allows(goal)) return {};
+        auto path=navigation.plan(start,goal);
+        if (path.empty()) return {};
+        // Stop on the final unobstructed segment, within fork reach.
+        const auto from=path.size()==1 ? start : path[path.size()-2].position;
+        const double length=pathLength(from,goal);
+        if (length<=250) path.back().position=from;
+        else {
+            const double t=250/length;
+            path.back().position={goal.x+(from.x-goal.x)*t,goal.y+(from.y-goal.y)*t,goal.z+(from.z-goal.z)*t};
+        }
+        return path;
+    }
+
+    bool dispatchDelivery(Id id,Entity& worker) {
+        double best=std::numeric_limits<double>::infinity();
+        for (const auto& pair:entities) {
+            const auto& depot=pair.second;
+            if (!depot.harvest.storage || depot.owner!=worker.owner) continue;
+            const double distance=pathLength(worker.transform.position,depot.transform.position);
+            if (distance>=best) continue;
+            auto path=approach(worker,depot);
+            if (path.empty()) continue;
+            best=distance;
+            worker.harvest.destination=pair.first;
+            routes[id]=std::move(path);
+        }
+        return worker.harvest.destination!=0;
+    }
+
+    Result unload(Id id,Entity& worker) {
+        auto& load=worker.harvest;
+        const auto depot=entities.find(load.destination);
+        if (depot==entities.end() || depot->second.owner!=worker.owner || !depot->second.harvest.storage)
+            return Result::StorageLost;
+        if (routes.count(id)) return Result::Delivering;
+        const int amount=std::min(load.cargo,ledger.space(worker.owner,load.cargoKey));
+        if (!ledger.credit(worker.owner,load.cargoKey,amount)) return Result::StorageFull;
+        load.cargo-=amount;
+        if (load.cargo) {
+            events.push_back({tick,Result::Delivered,id,worker.owner});
+            return Result::StorageFull;
+        }
+        const bool space=ledger.space(worker.owner,load.cargoKey)>0;
+        load.destination=0;
+        load.cargoKey=0;
+        const auto node=entities.find(load.source);
+        if (space && node!=entities.end() && node->second.harvest.remaining) {
+            auto path=approach(worker,node->second);
+            if (!path.empty()) {
+                routes[id]=std::move(path);
+                events.push_back({tick,Result::Delivered,id,worker.owner});
+                return Result::Returning;
+            }
+        }
+        return Result::Delivered;
     }
 
     void harvestTick() {
@@ -112,7 +181,7 @@ class Model {
             auto& load=worker.harvest;
             const auto node=entities.find(load.source);
             const auto& spec=types.at(worker.key).attributes;
-            if (node==entities.end() || routes.count(id)) continue;
+            if (load.destination || node==entities.end() || routes.count(id)) continue;
             auto& stock=node->second.harvest;
             if (stock.remaining) {
                 const int amount=std::min({spec.gatherRate,spec.cargoCapacity-load.cargo,stock.remaining});
@@ -126,8 +195,17 @@ class Model {
         // Depletion also stops earlier workers still in transit on this tick.
         for (auto it=gathering.begin();it!=gathering.end();) {
             const Id id=*it++;
-            const auto& worker=entities.at(id);
-            const auto node=entities.find(worker.harvest.source);
+            auto& worker=entities.at(id);
+            auto& load=worker.harvest;
+            if (load.destination) {
+                const auto result=unload(id,worker);
+                if (result==Result::Delivering) continue;
+                events.push_back({tick,Result::StockChanged,id,worker.owner});
+                events.push_back({tick,result,id,worker.owner});
+                if (result!=Result::Returning) cancel(id);
+                continue;
+            }
+            const auto node=entities.find(load.source);
             Result outcome=Result::SourceLost;
             if (node!=entities.end()) {
                 if (!node->second.harvest.remaining) outcome=Result::Depleted;
@@ -136,7 +214,15 @@ class Model {
             }
             events.push_back({tick,Result::StockChanged,id,worker.owner});
             events.push_back({tick,outcome,id,worker.owner});
-            cancel(id);
+            if (load.cargo && outcome!=Result::SourceLost && ledger.space(worker.owner,load.cargoKey) &&
+                dispatchDelivery(id,worker)) {
+                events.push_back({tick,Result::Delivering,id,worker.owner});
+            } else {
+                if (load.cargo && outcome!=Result::SourceLost && ledger.find(worker.owner) &&
+                    !ledger.space(worker.owner,load.cargoKey))
+                    events.push_back({tick,Result::StorageFull,id,worker.owner});
+                cancel(id);
+            }
         }
     }
 
@@ -203,12 +289,12 @@ class Model {
             if (!policy.allows(pose.position)) return report(Result::Restricted,0);
             const Id id=next++;
             const auto& type=types.at(c.key);
-            entities.emplace(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock}});
+            entities.emplace(id,Entity{c.issuer,c.key,0,catalog.at(c.key),pose,0,{type.depositKey,type.stock,0,0,0,0,type.storage}});
             return report(Result::Created,id);
         }
         if (c.key || !c.target || (c.action!=Action::Destroy &&
             c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
-            c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather))
+            c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver))
             return report(Result::Invalid,c.target);
         auto it=entities.find(c.target);
         if (it==entities.end()) return report(Result::Missing,c.target);
@@ -216,29 +302,38 @@ class Model {
         if (entity.owner!=c.issuer) return report(Result::Forbidden,c.target);
         const auto& policy=types.at(entity.key).spatial;
         if (c.action!=Action::Destroy && !types.at(entity.key).supports(Capability::Move)) return report(Result::Restricted,c.target);
-        if (c.action==Action::Gather) {
+        if (c.action==Action::Gather || c.action==Action::Deliver) {
             const auto& type=types.at(entity.key);
             if (!type.supports(Capability::Gather)) return report(Result::Restricted,c.target);
             const auto node=entities.find(c.source);
             if (node==entities.end()) return report(Result::Missing,c.target);
             const auto& stock=node->second.harvest;
             auto& load=entity.harvest;
+            if (c.action==Action::Deliver) {
+                if (!stock.storage) return report(Result::Invalid,c.target);
+                if (node->second.owner!=c.issuer) return report(Result::Forbidden,c.target);
+                if (!load.cargo) return report(Result::EmptyCargo,c.target);
+                if (!ledger.space(c.issuer,load.cargoKey)) return report(Result::StorageFull,c.target);
+                if (!policy.allows(node->second.transform.position)) return report(Result::Restricted,c.target);
+                auto path=approach(entity,node->second);
+                if (path.empty()) return report(Result::Blocked,c.target);
+                routes[c.target]=std::move(path);
+                gathering.insert(c.target);
+                load.source=0;
+                load.destination=c.source;
+                return report(Result::Delivering,c.target);
+            }
             if (!stock.depositKey) return report(Result::Invalid,c.target);
             if (!stock.remaining) return report(Result::Depleted,c.target);
             if (load.cargo>=type.attributes.cargoCapacity) return report(Result::CargoFull,c.target);
             if (load.cargo && load.cargoKey!=stock.depositKey) return report(Result::WrongResource,c.target);
             const auto goal=node->second.transform.position;
             if (!policy.allows(goal)) return report(Result::Restricted,c.target);
-            const auto start=entity.transform.position;
-            auto path=navigation.plan(start,goal);
+            auto path=approach(entity,node->second);
             if (path.empty()) return report(Result::Blocked,c.target);
-            // Stop on the final unobstructed segment, within fork reach.
-            const auto from=path.size()==1 ? start : path[path.size()-2].position;
-            const double length=pathLength(from,goal);
-            const double t=length>250 ? 250/length : 1;
-            path.back().position={goal.x+(from.x-goal.x)*t,goal.y+(from.y-goal.y)*t,goal.z+(from.z-goal.z)*t};
             routes[c.target]=std::move(path);
             gathering.insert(c.target);
+            load.destination=0;
             load.source=c.source;
             return report(Result::Gathering,c.target);
         }
@@ -263,7 +358,7 @@ class Model {
                 queue.insert(queue.end(),path.begin(),path.end());
             } else routes[c.target]=std::move(path);
             gathering.erase(c.target);
-            entity.harvest.source=0;
+            entity.harvest.source=entity.harvest.destination=0;
             return report(append ? Result::Queued : Result::Moving,c.target);
         }
         if (c.action==Action::Teleport) {

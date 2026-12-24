@@ -7,7 +7,8 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSGather <id>` | Player | Send selected workers to a [deposit](Harvesting.md). |
-| `RTSHarvest` | Local player | Show remaining stock, cargo and active source IDs. |
+| `RTSDeliver <id>` | Player | Unload once at an owned [depot](Delivery.md). |
+| `RTSHarvest` | Local player | Show stock, cargo, source and destination IDs, and depot ownership. |
 | `RTSResources` | Local player | Show the latest confirmed [resource balances](Economy.md). |
 | `RTSCost <key>` | Player | Request a quote and your reservation count. |
 | `RTSBuy <key>` | Player | Reserve one type price on the next tick. |
@@ -91,6 +92,12 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 20 Depleted | The deposit is empty. |
 | 21 SourceLost | The deposit disappeared during the order. |
 | 22 WrongResource | A partial load cannot mix resources. |
+| 23 Delivering | The worker is heading to storage. |
+| 24 Delivered | Some or all of the cargo entered the account. |
+| 25 StorageFull | The worker retains any undelivered cargo. |
+| 26 StorageLost | The depot disappeared during the trip. |
+| 27 EmptyCargo | The selected worker has nothing to deliver. |
+| 28 Returning | The worker is going back to its resource deposit. |
 
 StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 

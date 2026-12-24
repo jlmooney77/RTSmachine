@@ -39,11 +39,12 @@ void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
             double Distance=std::numeric_limits<double>::max();
             uint64 SourceId=0;
             for (const auto& Pair:LocalEntities())
-                if (Pair.second.harvest.depositKey && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
+                if ((Pair.second.harvest.depositKey || Pair.second.harvest.storage) && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
                     SourceId=Pair.first;
             if (SourceId)
             {
-                IssueOrder(rts::Action::Gather,FVector::ZeroVector,false,SourceId);
+                const bool Storage=LocalEntities().at(SourceId).harvest.storage;
+                IssueOrder(Storage ? rts::Action::Deliver : rts::Action::Gather,FVector::ZeroVector,false,SourceId);
                 return;
             }
         }
@@ -72,17 +73,27 @@ void ARTSCommander::RTSGather(int32 DepositId)
     IssueOrder(rts::Action::Gather,FVector::ZeroVector,false,static_cast<uint64>(DepositId));
 }
 
+void ARTSCommander::RTSDeliver(int32 DepotId)
+{
+    if (DepotId<=0) return SpatialMessage(TEXT("Expected a positive depot ID"));
+    IssueOrder(rts::Action::Deliver,FVector::ZeroVector,false,static_cast<uint64>(DepotId));
+}
+
 void ARTSCommander::RTSHarvest()
 {
     for (const auto& Pair:LocalEntities())
     {
         const auto& H=Pair.second.harvest;
-        if (H.depositKey)
+        if (H.storage)
+            SpatialMessage(FString::Printf(TEXT("Depot #%llu owner=P%d"),
+                static_cast<unsigned long long>(Pair.first),Pair.second.owner));
+        else if (H.depositKey)
             SpatialMessage(FString::Printf(TEXT("Deposit #%llu resource=%d remaining=%d"),
                 static_cast<unsigned long long>(Pair.first),H.depositKey,H.remaining));
         else if (H.cargo || H.source || Picked.ids().count(Pair.first))
-            SpatialMessage(FString::Printf(TEXT("Worker #%llu resource=%d cargo=%d source=%llu"),
-                static_cast<unsigned long long>(Pair.first),H.cargoKey,H.cargo,static_cast<unsigned long long>(H.source)));
+            SpatialMessage(FString::Printf(TEXT("Worker #%llu resource=%d cargo=%d source=%llu destination=%llu"),
+                static_cast<unsigned long long>(Pair.first),H.cargoKey,H.cargo,static_cast<unsigned long long>(H.source),
+                static_cast<unsigned long long>(H.destination)));
     }
 }
 
@@ -122,7 +133,7 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
     const auto Action=static_cast<rts::Action>(Kind);
-    if (!Match || !PS || (Action==rts::Action::Gather)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    if (!Match || !PS || (Action==rts::Action::Gather || Action==rts::Action::Deliver)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
     {
         ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
         return;

@@ -4,6 +4,8 @@
 
 The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extraction, depletion, rejection, balances and the [example](../Scripts/Harvest.rts). The multiplayer scenarios verify remote gathering by ID and by picking the rendered deposit. The Unreal Harvest test seeds a snapshot mid-order and checks the final transfer.
 
+The [delivery scenario](../Tests/Regression/quick/delivery.sh) checks the three Metal credits, a manual Energy transfer and the optional worker and depot starters. The Delivery automation test seeds an in-flight delivery. The two-player tests check the worker owner's balance with funds reserved and compare the final public snapshots.
+
 ## Run the suite
 
 Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
@@ -20,7 +22,7 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
 | `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
@@ -34,7 +36,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has thirteen stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has fifteen stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

@@ -35,6 +35,7 @@ Type keys configure spawns. Entity IDs identify the resulting objects. In this f
 | 5 | Soldier with turret | Move, Attack | 150 | 500 cm/s, 15 damage, 800 cm range, 20 ticks between attacks |
 | 6 | Metal deposit | Stationary | 100 | Resource 1, stock 125 |
 | 7 | Energy deposit | Stationary | 100 | Resource 2, stock 32 |
+| 8 | Storage depot | Stationary, Storage | 100 | [Accept owner deliveries](Delivery.md) |
 
 ## Configure an entity asset
 
@@ -42,6 +43,7 @@ Use a [URTSEntityDefinition](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTS
 
 - Max Health must be positive. Speed remains positive even for stationary assets, which report zero effective movement speed.
 - Set Cargo Capacity and Gather Rate together. Use positive integers for both to enable gathering, or zero for both to disable it.
+- Storage requires a stationary type with no deposit fields.
 - A positive Build Rate enables building. Gathering and building require mobility.
 - A nonzero Product Key requires a stationary producer. The referenced type must exist and be mobile. Declaration order is irrelevant.
 - Damage, Range Cm and Cooldown Ticks must all be positive or all zero. Range must be finite. Negative values are rejected.

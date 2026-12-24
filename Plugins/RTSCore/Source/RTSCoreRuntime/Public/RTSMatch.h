@@ -55,6 +55,8 @@ public:
     int32 DepositKey = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 InitialStock = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay")
+    bool bStorage = false;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     int32 BuildRate = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
@@ -179,6 +181,8 @@ public:
     void RTSGather(int32 DepositId);
     UFUNCTION(Exec)
     void RTSHarvest();
+    UFUNCTION(Exec)
+    void RTSDeliver(int32 DepotId);
     UFUNCTION(Exec)
     void RTSRoutes();
     UFUNCTION(Exec)

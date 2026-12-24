@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.2 — Resource harvesting (unreleased).** [Workers gather finite resources](Harvesting.md). Phase 3.3 will deliver cargo into the [economy](Economy.md).
+**Phase 3.3 — Storage and delivery (unreleased).** Workers [deliver cargo](Delivery.md) into the [economy](Economy.md). Phase 3.4 introduces construction.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

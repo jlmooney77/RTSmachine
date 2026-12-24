@@ -34,7 +34,7 @@ wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
-  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
 grep -F 'Stopped   #2' "$logs/host.txt"
@@ -44,4 +44,6 @@ if [[ "${RTS_RENDER:-0}" == 1 ]]; then grep -F "Remote viewport pick passed" "$c
 grep -F 'Trade 1 type 5: Reserved' "$client"
 grep -F 'Trade 2 type 5: Insufficient funds | Metal 200/2000 (300 held) | Energy 150/1000 (100 held)' "$client"
 if grep -F 'Trade 1 type 5: Reserved' "$logs/host.txt"; then exit 1; fi
+grep -F 'Cargo delivered | Metal 200/2000 (300 held) | Energy 182/1000 (100 held)' "$client"
+if grep -F 'Cargo delivered' "$logs/host.txt"; then exit 1; fi
 echo "RTS multiplayer checks passed"

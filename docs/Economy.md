@@ -14,7 +14,7 @@ Each new player starts with 500 Metal (key 1, limit 2,000) and 250 Energy (key 2
 | Factory | 4 | 600 | 200 |
 | Soldier | 5 | 300 | 100 |
 
-These prices are provisional. The factory intentionally requires more Metal than the starting balance. [Harvesting](Harvesting.md) fills worker cargo. Delivery is planned for Phase 3.3. Types 1, 2, 6 and 7 have no price and cannot be purchased.
+These prices are provisional. The factory intentionally requires more Metal than the starting balance. [Harvesting](Harvesting.md) fills worker cargo. [Delivery](Delivery.md) credits that cargo when it reaches an owned depot. Types 1, 2, 6, 7 and 8 have no price and cannot be purchased.
 
 ## Try a double purchase
 
@@ -48,6 +48,6 @@ Edit Resources on the match definition Data Asset. Each row needs a unique posit
 
 ## Authority and lifetime
 
-The [simulation ledger](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSEconomy.h) uses whole units. It checks every price component before transferring funds. Orders settle in server arrival order at the start of a fixed tick. The bounded queue accepts at most 1,024 pending requests. Each account tracks its own increasing request numbers. Unknown types and stale requests cannot debit an account. Credits fail without partial deposits when storage is full. Held resources still occupy storage so a refund always fits.
+The [simulation ledger](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSEconomy.h) uses whole units. It checks every price component before transferring funds. Orders settle in server arrival order at the start of a fixed tick. The bounded queue accepts at most 1,024 pending requests. Each account tracks its own increasing request numbers. Unknown types and stale requests cannot debit an account. A credit is atomic. Workers request only the amount that fits and keep the rest on board. Held resources still occupy storage so a refund always fits.
 
-The [controller adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSEconomy.cpp) derives identity from the server PlayerState. Clients submit a type key, operation and sequence. Only the owning controller receives balance and receipt messages. Resource balances stay outside public entity snapshots. The HUD uses the most recent server confirmation. New player IDs get independent accounts. Accounts last for the match. Reconnect identity, persistent balances, shared storage and partially completed construction refunds remain open.
+The [controller adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSEconomy.cpp) derives identity from the server PlayerState. Clients submit a type key, operation and sequence. Only the owning controller receives balance and receipt messages. Resource balances stay outside public entity snapshots. The HUD uses the most recent server confirmation. New player IDs get independent accounts. Accounts last for the match. Reconnect identity, persistent balances, allied storage and partially completed construction refunds remain open.

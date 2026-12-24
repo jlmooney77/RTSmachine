@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 3.3 — Storage and delivery
+
+- Add player-owned depots, automatic return trips and manual delivery with a right click or `RTSDeliver`.
+- Credit the worker owner's account, respect held funds and retain excess cargo when storage fills up.
+- Replicate depot roles and delivery targets. Notify the owner when cargo arrives or a depot is lost.
+- Add [Delivery](Scripts/Delivery.rts) and [Unload](Scripts/Unload.rts) examples, include them in Development game staging and extend model, Unreal and multiplayer tests.
+
 ### Phase 3.2 — Resource harvesting
 
 - Add finite, shared Metal and Energy deposits, worker cargo and server-validated gather orders.

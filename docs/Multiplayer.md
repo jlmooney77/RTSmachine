@@ -4,11 +4,11 @@
 
 ## Shared deposits
 
-Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Neither balance changes until delivery is implemented. See [harvesting](Harvesting.md).
+Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Without a depot neither balance changes. In a new match use `-RTSWorkers -RTSDepots` on the host and repeat. The remote worker now delivers automatically. Expect 282 Energy on the remote player and 250 on the host. Both windows should show an empty worker at its own [depot](Delivery.md). See [harvesting](Harvesting.md).
 
 ## Player balances
 
-Each server PlayerState ID has its own [resource account](Economy.md). The server sends the opening balance and trade updates through the owning controller. In a two-player test, run `RTSBuy 5` twice on one client, then `RTSResources` on both players. Only the buyer should have 300 Metal and 100 Energy held.
+Each server PlayerState ID has its own [resource account](Economy.md). The server sends the opening balance, deliveries and trade updates through the owning controller. In a two-player test, run `RTSBuy 5` twice on one client, then `RTSResources` on both players. Only the buyer should have 300 Metal and 100 Energy held.
 
 ## Play a two-player match
 
@@ -35,7 +35,7 @@ Wait for arrival. Each window should list the host at (600, 0, 0) and the client
 ## What each player controls
 
 - The host can pause, resume, step, create test entities and run scripts. Pausing holds both players' accepted orders until a step or resume.
-- Both players can select their own eligible entities and submit move, append, stop, gather and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
+- Both players can select their own eligible entities and submit move, append, stop, gather, delivery and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
 - Movement requests include an increasing request number, action, selected IDs, target and altitude mode. The server obtains the sender from PlayerState, verifies ownership and selection eligibility, and computes group offsets. It rejects stale requests and malformed or oversized groups before queueing.
 - A submission message confirms queue admission. The tick result confirms execution or identifies a rejected ID and [result code](Diagnostics.md). A gameplay restriction can reject one member while other members move. The server validates bounds, altitude, mobility and path availability at execution.
 - Route points and barrier overlays remain host diagnostics. Remote players see movement through the replicated transforms. All players currently see every entity.

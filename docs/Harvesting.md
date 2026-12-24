@@ -11,7 +11,7 @@ Worker #2 resource=1 cargo=50 source=0
 Deposit #3 resource=1 remaining=75
 ```
 
-Source zero means the worker has finished. The 50 Metal is still on the worker. `RTSResources` should show the original 500 Metal and 250 Energy. Delivery and return trips are planned for Phase 3.3. Start a fresh match before replaying the example because it assumes the first three IDs.
+Source and destination zero mean the worker has finished. The 50 Metal is still on the worker. `RTSResources` should show the original 500 Metal and 250 Energy. This example has no depot. Try [delivery and return trips](Delivery.md) in a separate match. Start a fresh match before replaying the example because it assumes the first three IDs.
 
 ## Give the order yourself
 
@@ -41,9 +41,9 @@ Type keys choose what to spawn. Gather orders take a live **entity ID**. The def
 
 - Each worker must belong to the issuer and have Gather capability. A deposit is shared even when another player spawned it. Only its owner can remove it.
 - The server plans a 3D path to the stationary deposit and stops up to 250 cm short on the final clear segment. The deposit must satisfy the worker's altitude rules. Extraction starts on the tick after arrival.
-- Each tick transfers the smallest of gather rate, free capacity and remaining stock. Workers competing for the last units resolve in ascending worker ID order. Full workers and workers targeting exhausted or removed deposits stop, including those still traveling.
+- Each tick transfers the smallest of gather rate, free capacity and remaining stock. Workers competing for the last units resolve in ascending worker ID order. Full workers and workers with a final partial load automatically [deliver](Delivery.md) if they have accessible storage. Without storage they stop loaded. Removing the source during extraction stops the order.
 - Stop (**X**), an accepted move, an appended move or teleport cancels extraction and preserves cargo. An appended move retains the approach waypoints. An invalid replacement leaves the current order intact. A partial load accepts only the same resource. Removing or expiring a worker destroys its cargo without a refund or account credit.
-- Every client receives remaining stock, cargo resource and quantity, and the active source ID in the [snapshot](Snapshots.md). Account balances remain private. Clients submit IDs. Authority computes paths and amounts.
+- Every client receives remaining stock, cargo resource and quantity, and active source and destination IDs in the [snapshot](Snapshots.md). Account balances remain private. Clients submit IDs. Authority computes paths and amounts.
 
 ## Configure a deposit
 

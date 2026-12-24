@@ -642,7 +642,109 @@ static void harvestTests() {
     std::puts("RTS harvesting tests passed");
 }
 
+static void deliveryTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    Model loop;
+    defs.back().spatial.stationary=false;
+    assert(!loop.configure(20,defs));
+    defs.back().spatial.stationary=true;
+    defs[5].storage=true;
+    assert(!loop.configure(20,defs));
+    defs[5].storage=false;
+    auto initialize=[&](Model& model,int cap) {
+        assert(model.configure(20,defs,{},{{90,-10,110,10}}));
+        assert(model.economy().configure({{1,500,cap}},{{3,{{1,100}}}}));
+        assert(model.economy().open(1) && model.economy().open(2));
+        model.setPaused(true);
+    };
+    auto order=[](Action action,Id worker,Id target) {
+        return Command{action,1,0,worker,{},false,1,target};
+    };
+    initialize(loop,2000);
+    loop.submit({Action::Spawn,1,3,0});
+    loop.submit({Action::Spawn,2,6,0});
+    loop.submit({Action::Spawn,2,8,0}); // Foreign.
+    loop.submit({Action::SpawnAt,1,8,0,{{100,0,0},{}}}); // Blocked.
+    loop.submit({Action::SpawnAt,1,8,0,{{-900,0,0},{}}});
+    loop.submit({Action::SpawnAt,1,8,0,{{-600,0,0},{}}});
+    loop.submit({Action::SpawnAt,1,8,0,{{0,600,0},{}}}); // Equal distance.
+    loop.submit(order(Action::Gather,1,2));
+    int deliveries=0;
+    for (int i=0;i<180;++i) {
+        loop.step();
+        const auto& h=loop.state().at(1).harvest;
+        const auto& node=loop.state().at(2).harvest;
+        const int available=loop.economy().find(1)->available.at(1);
+        assert(available+h.cargo+node.remaining==625);
+        if (i==10) assert(h.destination==6 && h.source==2 && h.cargo==50);
+        for (auto event:loop.drain()) if (event.result==Result::Delivered) ++deliveries;
+    }
+    assert(deliveries==3 && loop.economy().find(1)->available.at(1)==625);
+    assert(loop.economy().find(2)->available.at(1)==500 && !loop.route(1));
+    loop.submit(order(Action::Deliver,1,6));
+    loop.step();
+    assert(loop.drain().front().result==Result::EmptyCargo);
+
+    // Two deliveries compete for 53 free units. A reservation occupies space.
+    Model race;
+    initialize(race,553);
+    assert(race.economy().submit(1,3,1));
+    race.submit({Action::Spawn,1,3,0});
+    race.submit({Action::Spawn,1,3,0});
+    race.submit({Action::Spawn,2,6,0});
+    race.submit({Action::Spawn,1,8,0});
+    race.submit(order(Action::Gather,2,3));
+    race.submit(order(Action::Gather,1,3));
+    for (int i=0;i<12;++i) race.step();
+    const auto& second=race.state().at(2).harvest;
+    assert(race.economy().space(1,1)==0 && race.economy().find(1)->available.at(1)==453);
+    assert(!race.state().at(1).harvest.cargo && second.cargo==47 && !second.destination);
+    assert(race.economy().submit(1,3,2,true));
+    race.drain();
+    race.submit(order(Action::Deliver,2,4));
+    race.step();
+    assert(race.drain().front().result==Result::StorageFull && second.cargo==47);
+    assert(race.economy().find(1)->available.at(1)==553);
+
+    Model recovery;
+    initialize(recovery,2000);
+    recovery.submit({Action::Spawn,1,3,0});
+    recovery.submit({Action::Spawn,2,6,0});
+    recovery.submit({Action::SpawnAt,1,8,0,{{-600,0,0},{}}});
+    recovery.submit(order(Action::Gather,1,2));
+    for (int i=0;i<11;++i) recovery.step();
+    const auto& h=recovery.state().at(1).harvest;
+    assert(h.destination==3 && recovery.route(1));
+    recovery.submit({Action::Destroy,1,0,3});
+    recovery.submit({Action::Spawn,2,8,0});
+    recovery.step();
+    assert(!h.destination && !h.source && !recovery.route(1) && h.cargo==50);
+    recovery.drain();
+    recovery.submit(order(Action::Deliver,1,4));
+    recovery.submit(order(Action::Deliver,1,2));
+    recovery.submit(order(Action::Deliver,1,3));
+    recovery.submit({Action::Spawn,1,8,0});
+    recovery.step();
+    const auto errors=recovery.drain();
+    assert(errors.at(0).result==Result::Forbidden && errors.at(1).result==Result::Invalid &&
+        errors.at(2).result==Result::Missing);
+    recovery.submit(order(Action::Deliver,1,5));
+    recovery.step();
+    recovery.submit({Action::Stop,1,0,1});
+    recovery.step();
+    assert(h.cargo==50 && !h.destination && recovery.economy().find(1)->available.at(1)==500);
+    recovery.submit(order(Action::Deliver,1,5));
+    recovery.submit(order(Action::Deliver,1,5));
+    for (int i=0;i<20;++i) recovery.step();
+    assert(!h.cargo && !h.cargoKey && !h.source && !h.destination);
+    assert(recovery.economy().find(1)->available.at(1)==550);
+    assert(recovery.state().at(2).harvest.remaining==75);
+    std::puts("RTS delivery tests passed");
+}
+
 int main() {
+    deliveryTests();
     harvestTests();
     economyTests();
     capabilityTests();

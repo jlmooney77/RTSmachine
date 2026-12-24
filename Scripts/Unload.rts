@@ -1,0 +1,19 @@
+# Fresh native match. Collect one partial load before adding storage.
+RTSPause
+RTSSpawnAt 3 50 450 0
+RTSSpawnAt 7 300 450 0
+RTSStep
+RTSSelect 2
+RTSGather 3
+RTSRepeat 8
+RTSStep
+RTSEnd
+RTSHarvest
+RTSResources
+RTSSpawnAt 8 -400 450 0
+RTSStep
+RTSDeliver 4
+RTSResume
+RTSWait 18
+RTSHarvest
+RTSResources

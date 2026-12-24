@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -87,10 +87,10 @@ def main():
         time.sleep(1)
     validate_log(read("host"), ["T2   Moving"])
     client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=22",
-                    "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
+                    "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
     check("client", client, [ASSETS, "Remote viewport pick passed",
                             "Remote presentation and owned selection passed",
-                            "Independent movement converged", "Remote harvest converged", "Snapshot match",
+                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Snapshot match",
                             "Remote removal and group cleanup passed"])
     check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2"])
 

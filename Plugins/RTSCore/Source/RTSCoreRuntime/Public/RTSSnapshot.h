@@ -21,6 +21,8 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 CargoKey=0;
     UPROPERTY() int32 Cargo=0;
     UPROPERTY() uint64 SourceId=0;
+    UPROPERTY() uint64 DestinationId=0;
+    UPROPERTY() bool bStorage=false;
     UPROPERTY() FVector Position=FVector::ZeroVector;
     UPROPERTY() FQuat Orientation=FQuat::Identity;
 };

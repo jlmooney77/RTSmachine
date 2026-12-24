@@ -77,12 +77,14 @@ public:
         return it==prices.end()?nullptr:&it->second;
     }
     const Amounts& caps() const { return limits; }
+    int space(int player,int key) const {
+        const auto* wallet=find(player);
+        if (!wallet || !limits.count(key)) return 0;
+        return limits.at(key)-wallet->available.at(key)-wallet->held.at(key);
+    }
     bool credit(int player,int key,int amount) {
-        if (!find(player) || !limits.count(key) || amount<=0) return false;
-        auto& wallet=accounts.at(player);
-        auto& balance=wallet.available.at(key);
-        if (amount>limits.at(key)-balance-wallet.held.at(key)) return false;
-        balance+=amount;
+        if (amount<=0 || amount>space(player,key)) return false;
+        accounts.at(player).available.at(key)+=amount;
         return true;
     }
     bool submit(int player,int type,std::uint64_t request,bool refund=false) {

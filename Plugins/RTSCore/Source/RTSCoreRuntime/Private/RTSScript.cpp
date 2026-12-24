@@ -93,6 +93,8 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSHelp") RTSHelp();
         else if (Op.name=="RTSMove") RTSMove(A[0],A[1],A[2]);
         else if (Op.name=="RTSQueueMove") RTSQueueMove(A[0],A[1],A[2]);
+        else if (Op.name=="RTSDeliver") RTSDeliver(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSResources") RTSResources();
         else if (Op.name=="RTSGather") RTSGather(static_cast<int32>(A[0]));
         else if (Op.name=="RTSHarvest") RTSHarvest();
         else if (Op.name=="RTSStop") RTSStop();

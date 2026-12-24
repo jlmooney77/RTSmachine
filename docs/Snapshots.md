@@ -22,12 +22,12 @@ Net #1 owner=P256 key=1 XYZ=(120.000,-80.000,50.000) Q=(0.000000,0.000000,0.7071
 
 The header tick marks the last publication that changed the entity view. Each record carries its own publication tick. Idle ticks, age changes and rejected commands do not advance these counters. Use host `RTSStats` for the live simulation clock. Compare after movement settles because Unreal can combine several changes into one network update.
 
-The [harvest state](Harvesting.md) travels with each entity. A late join receives the remaining deposit stock, cargo type and amount, and current source ID. These values enter the snapshot digest. Use `RTSHarvest` to inspect them. Balance and reservation details travel separately to the owning controller.
+The [harvest state](Harvesting.md) travels with each entity. A late join receives the remaining deposit stock, cargo type and amount, source ID, [depot role and delivery destination](Delivery.md). These values enter the snapshot digest. Use `RTSHarvest` to inspect them. Balance and reservation details travel separately to the owning controller.
 
 ## Scope and limits
 
 - The view includes every player's entities. This prototype has no per-player visibility filtering. Implement filtering on the server before introducing hidden information.
-- Clients [render and select received entities](Multiplayer.md) and submit movement and gather requests. Removal still uses the existing ownership-checked server RPC.
+- Clients [render and select received entities](Multiplayer.md) and submit movement, gathering and delivery requests. Removal still uses the existing ownership-checked server RPC.
 - Routes, selection, camera state, age, asset definitions and pending commands are outside the snapshot. Entity IDs are unique within one match.
 - The current implementation targets small prototype matches. Large initial transfers, sustained packet loss, reconnect identity and bandwidth budgets require separate testing. There is no custom snapshot paging.
 

@@ -95,7 +95,7 @@ void ARTSCommander::RefreshView(float DeltaTime)
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
             rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity,
-                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId}};
+                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId,Row.DestinationId,Row.bStorage}};
             if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
                 RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
             if (!CanSelect(E)) Picked.forget(Row.EntityId);
@@ -136,7 +136,7 @@ uint32 FRTSNetSnapshot::Digest() const
     {
         uint32 H=GetTypeHash(Row.EntityId);
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
-        Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId);
+        Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
         Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
         const auto& P=Row.Position;
         const auto& Q=Row.Orientation;
@@ -175,7 +175,7 @@ void ARTSCommander::CheckMultiplayer()
 {
     if (!RemoteMeshes) return;
     const auto& Entities=Remote.visible;
-    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==3 && Entities.count(3))
+    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==4 && Entities.count(3) && Entities.count(4))
     {
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSEconomySmoke")))
         {
@@ -234,13 +234,19 @@ void ARTSCommander::CheckMultiplayer()
     }
     else if (SmokeStage==6 && Entities.count(2) && Entities.count(3) &&
         Entities.at(2).harvest.cargo==32 && Entities.at(2).harvest.cargoKey==2 &&
-        !Entities.at(2).harvest.source && !Entities.at(3).harvest.remaining && Remote.active.empty())
+        Entities.at(2).harvest.destination==4 && !Entities.at(3).harvest.remaining)
     {
         SpatialMessage(TEXT("Remote harvest converged"));
+        SmokeStage=7;
+    }
+    else if (SmokeStage==7 && Entities.count(2) && !Entities.at(2).harvest.destination &&
+        !Entities.at(2).harvest.cargo && Funds.Contains(TEXT("Energy 182/1000 (100 held)")) && Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote delivery converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==2)
+    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==3)
     {
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));

@@ -139,7 +139,7 @@ ARTSMatch::ARTSMatch()
 rts::Definition URTSEntityDefinition::ToDefinition() const
 {
     return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
-        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock};
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage};
 }
 
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -241,10 +241,24 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
             }
         }
         if (!Simulation.submit(Spawn))
+        {
             UE_LOG(LogRTS,Warning,TEXT("Starter queue rejected"));
+        }
+        else if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSDepots")))
+        {
+            auto Position=Spawn.transform.position;
+            Position.y-=400;
+            if (!Simulation.submit({rts::Action::SpawnAt,Player,8,0,{Position,{}}}))
+            {
+                UE_LOG(LogRTS,Warning,TEXT("Depot queue rejected"));
+            }
+        }
 #if WITH_DEV_AUTOMATION_TESTS
         if (!Rules && NativeJoinIndex==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSHarvestSmoke")))
+        {
             Simulation.submit({rts::Action::SpawnAt,Player,7,0,{{600,450,100},{}}});
+            Simulation.submit({rts::Action::SpawnAt,Player,8,0,{{-600,450,100},{}}});
+        }
 #endif
     }
 }
@@ -330,13 +344,17 @@ void ARTSMatch::PublishEvents()
         });
     }
     // One outcome per group. Include the first rejected ID if validation failed on the tick.
+    TSet<int32> Delivered,StorageFull,StorageLost;
     TMap<TPair<int32,uint64>,FString> Outcomes;
     for (const auto& E : Events)
     {
+        if (E.result==rts::Result::Delivered) Delivered.Add(E.player);
+        if (E.result==rts::Result::StorageFull) StorageFull.Add(E.player);
+        if (E.result==rts::Result::StorageLost) StorageLost.Add(E.player);
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            if (E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
                 if (Status.IsEmpty()) Status=TEXT("Accepted");
             }
@@ -355,7 +373,8 @@ void ARTSMatch::PublishEvents()
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
             TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
             TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved"),
-            TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource")};
+            TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource"),
+            TEXT("Delivering"),TEXT("Delivered"),TEXT("StorageFull"),TEXT("StorageLost"),TEXT("EmptyCargo"),TEXT("Returning")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -365,6 +384,21 @@ void ARTSMatch::PublishEvents()
         UE_LOG(LogRTS,Display,TEXT("tick=%llu player=%d entity=%llu result=%d"),
             static_cast<unsigned long long>(E.tick),E.player,
             static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
+    }
+    if (Delivered.Num() || StorageFull.Num() || StorageLost.Num())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* Commander=Cast<ARTSCommander>(It->Get());
+            const auto* PS=Commander ? Commander->GetPlayerState<APlayerState>() : nullptr;
+            if (!PS) continue;
+            const int32 OwnerId=PS->GetPlayerId();
+            FString Notice;
+            if (Delivered.Contains(OwnerId)) Notice=TEXT("Cargo delivered");
+            if (StorageFull.Contains(OwnerId)) Notice+=TEXT(" Storage full. Excess cargo retained.");
+            if (StorageLost.Contains(OwnerId)) Notice+=TEXT(" Depot lost. Cargo retained.");
+            if (!Notice.IsEmpty()) Commander->ClientFunds(BalanceFor(OwnerId),Notice.TrimStart());
+        }
     }
     if (Outcomes.Num())
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -403,7 +437,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
-    ClientMessage(TEXT("RTSGather depositID | RTSHarvest | Right-click a deposit with a worker selected"));
+    ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
@@ -441,6 +475,7 @@ void ARTSCommander::RTSType(int32 TypeKey)
         if (Type.supports(C::Move)) Abilities+=TEXT(" Move");
         if (Type.supports(C::Gather)) Abilities+=TEXT(" Gather");
         if (Type.supports(C::Build)) Abilities+=TEXT(" Build");
+        if (Type.storage) Abilities+=TEXT(" Storage");
         if (Type.supports(C::Produce)) Abilities+=TEXT(" Produce");
         if (Type.supports(C::Attack)) Abilities+=TEXT(" Attack");
         SpatialMessage(FString::Printf(TEXT("Type %d:%s | MaxHP=%d Speed=%.1f Cargo=%d Gather=%d Build=%d Product=%d Damage=%d Range=%.1f Cooldown=%d"),
@@ -577,7 +612,9 @@ void ARTSDebugHUD::DrawHUD()
             if (H.depositKey)
                 Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
             if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
-            if (H.source) Text+=FString::Printf(TEXT("  -> #%llu"),static_cast<unsigned long long>(H.source));
+            if (H.storage) Text+=TEXT("  Depot");
+            if (H.destination) Text+=FString::Printf(TEXT("  -> Depot #%llu"),static_cast<unsigned long long>(H.destination));
+            else if (H.source) Text+=FString::Printf(TEXT("  -> #%llu"),static_cast<unsigned long long>(H.source));
             float Width=0,Height=0;
             GetTextSize(Text,Width,Height);
             const double Radius=Local->LocalMeshes() ? Local->LocalMeshes()->LabelRadius(E.key) : 168.;

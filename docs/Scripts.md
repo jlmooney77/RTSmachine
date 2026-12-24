@@ -10,6 +10,8 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Delivery`](../Scripts/Delivery.rts) | Deliver 125 Metal in three trips and report the new balance. |
+| [`RTSRun Unload`](../Scripts/Unload.rts) | Spawn storage after gathering and deliver 32 Energy once. |
 | [`RTSRun Harvest`](../Scripts/Harvest.rts) | Gather 50 Metal, report 75 remaining and leave the simulation running. |
 | [`RTSRun TickTrace`](../Scripts/TickTrace.rts) | Sample every two simulation ticks, four times. |
 | [`RTSRun PreciseMove`](../Scripts/PreciseMove.rts) | Step through move, queue and stop. End paused at X = 50 with an idle route. |

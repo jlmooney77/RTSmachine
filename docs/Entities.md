@@ -40,7 +40,7 @@ Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two
 - **Visual Mesh** accepts an optional static mesh. Use a base-centered pivot with +X forward and +Z up. Its assigned materials are preserved. On the unlit entry map use an emissive material or supply lighting in your own map. The team chevron remains visible.
 - **Visual Scale** is uniform, defaults to 1 and accepts 0.01 through 100. It scales the visual and chevron together. It has no effect on simulation coordinates or radius searches.
 
-Restart the session after changing the catalog. With no authored mesh, key 2 uses the beacon and other custom keys use the vehicle. The built-in [worker, factory, soldier and deposits](Capabilities.md) have distinct prototype shapes. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
+Restart the session after changing the catalog. With no authored mesh, key 2 uses the beacon and other custom keys use the vehicle. The built-in [worker, factory, soldier, deposits and storage depot](Capabilities.md) have distinct prototype shapes. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
 
 ## Scope
 

@@ -72,7 +72,13 @@ Use positive integer prices keyed by resource. Check an entire price against the
 
 ## Keep stock, cargo and balances separate
 
-During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. The public snapshot includes cargo and source IDs for this open-information prototype. Revisit visibility before introducing fog of war and define delivery explicitly before crediting storage.
+During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. The public snapshot includes cargo and source IDs for this open-information prototype. Revisit visibility before introducing fog of war.
+
+## Treat depots as access points to player storage
+
+A stationary [depot](Delivery.md) accepts the owner's cargo into the existing per-player account. No depot holds an independent balance. This makes destruction safe for previously delivered goods and prevents a new depot from bypassing capacity limits. At arrival the authority computes free space after held funds, credits only what fits, then removes exactly that amount from the worker. The portable two-worker test covers a partial second delivery and a subsequent refund. Revisit this choice if localized inventories or allied delivery become gameplay requirements.
+
+Workers choose the closest reachable owned depot by 3D distance, with lower ID winning a tie. This deterministic rule can favor a longer detour around barriers. Reconsider route cost if maps with complex obstacles become common. Explicit unload orders end at storage so players can interrupt automatic return trips.
 
 ## Recording a change
 

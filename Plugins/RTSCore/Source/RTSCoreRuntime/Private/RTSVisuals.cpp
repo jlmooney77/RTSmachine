@@ -163,6 +163,17 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Add(Cube,Lamp,{107,0,120},{1.36,.16,.16});
         Add(Cube,Hull,{167,0,120},{.4,.28,.28});
     }
+    else if (!Style && Entity->harvest.storage)
+    {
+        Add(Cube,Trim,{0,0,12},{2.4,2.6,.24});
+        Add(Cube,Hull,{-22,0,66},{1.72,2.32,1.08});
+        Add(Cube,Team,{-22,0,128},{1.92,2.5,.16});
+        Add(Cube,Trim,{66,0,64},{.1,1.36,.8});
+        Add(Cube,Lamp,{73,0,100},{.1,1.3,.1});
+        for (int32 Side : {-1,1})
+            Add(Cube,Team,{92,Side*72.,28},{.55,.12,.1});
+        return;
+    }
     else if (!Style && Entity->harvest.depositKey)
     {
         Add(Cylinder,Trim,{0,0,12},{2.,2.,.24});
@@ -249,10 +260,11 @@ bool FRTSVisualTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Translated and rotated chevron"),Found);
         View->Sync(2,nullptr,7);
         View->Sync(2,nullptr,7);
-        for (int32 Key=3;Key<=7;++Key)
+        for (int32 Key=3;Key<=8;++Key)
         {
             E.key=Key;
-            E.harvest.depositKey=Key>=6 ? Key-5 : 0;
+            E.harvest.depositKey=Key==6 || Key==7 ? Key-5 : 0;
+            E.harvest.storage=Key==8;
             View->Sync(Key,&E,7);
             TestTrue(TEXT("Role has visible geometry"),View->InstanceCount()>2);
             View->Sync(Key,nullptr,7);
