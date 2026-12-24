@@ -414,7 +414,67 @@ static void multiplayerTests() {
     std::puts("RTS multiplayer tests passed");
 }
 
+static void capabilityTests() {
+    using namespace rts;
+    auto types=prototypeTypes();
+    Model model;
+    assert(!model.definition(3));
+    auto invalid=types;
+    invalid[2].attributes.gatherRate=0;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[2].spatial.stationary=true;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[3].attributes.productKey=99;
+    assert(!model.configure(20,invalid));
+    invalid[3].attributes.productKey=4;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[3].spatial.stationary=false;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[4].attributes.rangeCm=std::numeric_limits<double>::infinity();
+    assert(!model.configure(20,invalid));
+    invalid[4].attributes.rangeCm=0;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[4].attributes.cooldownTicks=-1;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[0].attributes.maxHealth=0;
+    assert(!model.configure(20,invalid));
+    assert(model.definitions().empty() && model.configure(20,types));
+    types[2].attributes.cargoCapacity=0;
+    assert(model.definition(3)->attributes.cargoCapacity==50);
+    assert(model.definition(3)->supports(Capability::Gather));
+    assert(model.definition(3)->supports(Capability::Build));
+    assert(!model.definition(3)->supports(Capability::Attack));
+    assert(model.definition(4)->supports(Capability::Produce));
+    assert(!model.definition(4)->supports(Capability::Move));
+    assert(model.definition(5)->supports(Capability::Attack));
+    assert(model.definition(5)->supports(Capability::Move));
+    assert(!model.definition(99));
+    model.setPaused(true);
+    assert(model.submit({Action::Spawn,7,4,0}));
+    assert(model.submit({Action::Spawn,7,3,0}));
+    assert(model.step());
+    model.drain();
+    for (auto action:{Action::Move,Action::AppendMove,Action::Teleport,Action::Rotate,Action::Stop}) {
+        assert(model.submit({action,7,0,1,{{100,0,0},{}}}));
+        assert(model.step());
+        assert(model.drain().at(0).result==Result::Restricted);
+    }
+    assert(!model.route(1));
+    assert(model.submit({Action::Move,7,0,2,{{100,0,0},{}}}));
+    assert(model.submit({Action::Destroy,7,0,1}));
+    assert(model.step());
+    assert(!model.state().count(1) && model.state().at(2).transform.position.x==17.5);
+    std::puts("RTS capability tests passed");
+}
+
 int main() {
+    capabilityTests();
     multiplayerTests();
     snapshotTests();
     scriptTests();

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 3.0 — Capabilities and attributes
+
+- Add validated [entity capabilities](docs/Capabilities.md), configurable gameplay attributes and three native role examples.
+- Inspect static definitions with RTSType. Preserve existing movement and stationary restrictions.
+- Add portable, Unreal and console regression checks.
+
+## v0.2.11 — Dedicated server and client
+
 ### Phase 2.9.1 — Source build and native verification
 
 - Add [source setup and build automation](docs/Dedicated.md#phase-291-source-workflow) and isolate each native archive.

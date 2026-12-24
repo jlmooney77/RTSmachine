@@ -2,9 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 2.9.1 — Verified locally, unreleased.** [Native server and client](Dedicated.md) passed the Windows three-process loopback test.
+**Phase 3.0 — Capabilities and attributes (unreleased).** [Workers, factories and soldiers](Capabilities.md) use shared type definitions. [Phase 3.1](Phase3.md) introduces resources and transactions.
 
-**Latest release — v0.2.10, standalone packaging.** See the [Windows game](Packaging.md).
+**Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 

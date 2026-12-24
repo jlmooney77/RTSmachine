@@ -1,14 +1,14 @@
-# Phase 3 proposal — Core RTS gameplay
+# Phase 3 — Core RTS gameplay
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
 
-**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. The numbered increments, rules and sample quantities below are proposals. They describe future work.
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. Increments 3.1–3.9 and their sample quantities remain proposals.
 
 ## Suggested sequence
 
 | Increment | Depends on | First playable result and test |
 | --- | --- | --- |
-| 3.0 Capabilities and attributes | Phase 2 entities and definitions | Configure worker, factory and soldier roles from shared capabilities. Reject incompatible definitions at match initialization. |
+| [3.0 Capabilities and attributes](Capabilities.md) | Phase 2 entities and definitions | Configure worker, factory and soldier roles from shared capabilities. Reject incompatible definitions at match initialization. |
 | 3.1 Resources and economy | Stable player identity and definitions | Define resources, starting balances, costs and limits. Two concurrent purchases cannot spend the same funds. |
 | 3.2 Gathering | Movement and resource definitions | Issue a gather order. A worker travels, extracts up to its carry limit and stops when a deposit is empty. |
 | 3.3 Storage and delivery | Gathering and inventories | Deliver cargo and repeat. A full or destroyed destination cannot duplicate or silently discard cargo. |
@@ -37,6 +37,6 @@ Start each player with a headquarters, three workers, 500 metal and 250 energy. 
 4. Reject a command issued for the other player's unit. Issue a valid attack and confirm range, cooldown, damage and cleanup.
 5. Destroy the headquarters. Both players must see the same winner, final state and simulation tick for the outcome.
 
-## Decisions before implementation
+## Decisions for later increments
 
 Choose resource precision and reservation timing, storage ownership, refund rules, blocked-exit behavior, 3D versus horizontal weapon range, and the simultaneous-defeat policy. Record accepted trade-offs in [design decisions](DesignDecisions.md). Missions, campaigns, advanced AI, diplomacy and fog of war remain later roadmap topics.

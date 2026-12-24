@@ -28,13 +28,19 @@ Record the commit, engine version, platform and results when using this checklis
 - [ ] Run `bash regression.sh full --timeout full-display=600`. Verify all eight sizes in `full-display.log`.
 - [ ] Inspect the captures using the [display checklist](Display.md). Repeat the physical input checks in a focused game window.
 
+## Phase 3.0 capability acceptance
+
+- [ ] Follow the [native example](Capabilities.md#try-the-native-catalog). Check the three role silhouettes, capability output and rejected factory movement.
+- [ ] On a remote client run `RTSType 3` and compare its static attributes with the host.
+- [ ] In a test rules asset give a stationary producer a missing product key. Confirm initialization fails. Add a mobile type with the referenced key and restart.
+
 ## Automated checks
 
 Run the [automated regression suite](Regression.md) with `bash regression.sh quick` or `bash regression.sh full`. Use `--list` to preview the stages and their timeouts. Add `--rebuild` to quick or full to clean and rebuild the editor target. The following commands let you isolate individual failures. The manual checks still cover physical input and visual inspection.
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all ten baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all eleven baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -199,5 +205,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than ten tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than eleven tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

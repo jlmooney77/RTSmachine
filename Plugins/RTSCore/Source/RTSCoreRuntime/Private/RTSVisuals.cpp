@@ -123,6 +123,46 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     {
         Add(Style->Mesh.Get(),INDEX_NONE,FVector::ZeroVector,FVector::OneVector);
     }
+    // Only the native catalog reserves these keys. Authored styles retain their fallback.
+    else if (!Style && Entity->key==3)
+    {
+        // Cargo bed, raised cab and twin lifting forks.
+        Add(Cube,Hull,{-12,0,35},{1.65,1.34,.62});
+        Add(Cube,Team,{-50,0,72},{.85,1.24,.18});
+        Add(Cube,Trim,{34,0,90},{.68,.95,.66});
+        Add(Cube,Lamp,{52,0,125},{.22,.85,.09});
+        for (int32 Side : {-1,1})
+        {
+            Add(Cube,Trim,{-12,Side*74.,25},{1.82,.24,.46});
+            Add(Cube,Team,{103,Side*38.,18},{.88,.16,.18});
+        }
+    }
+    else if (!Style && Entity->key==4)
+    {
+        // Raised roof, loading bay and exhaust stacks.
+        Add(Cube,Hull,{0,0,60},{3.,3.2,1.2});
+        Add(Cube,Team,{0,0,124},{3.1,3.3,.12});
+        Add(Cube,Trim,{-20,0,148},{2.6,2.92,.4});
+        Add(Cube,Team,{88,0,173},{.34,1.8,.1});
+        Add(Cube,Trim,{153,0,52},{.12,1.66,1.04});
+        for (int32 Side : {-1,1})
+        {
+            Add(Cylinder,Hull,{-82,Side*84.,201},{.62,.62,.8});
+            Add(Cylinder,Lamp,{-82,Side*84.,244},{.55,.55,.08});
+            Add(Cube,Team,{159,Side*93.,55},{.16,.16,1.1});
+        }
+        return;
+    }
+    else if (!Style && Entity->key==5)
+    {
+        Add(Cube,Hull,{0,0,42},{2.,1.62,.72});
+        for (int32 Side : {-1,1})
+            Add(Cube,Trim,{0,Side*94.,35},{2.4,.38,.62});
+        Add(Cylinder,Team,{0,0,87},{1.54,1.54,.24});
+        Add(Cylinder,Trim,{0,0,112},{1.33,1.33,.33});
+        Add(Cube,Lamp,{107,0,120},{1.36,.16,.16});
+        Add(Cube,Hull,{167,0,120},{.4,.28,.28});
+    }
     else if (Entity->key==2)
     {
         Add(Cylinder,Hull,{0,0,18},{1.9,1.9,.36});
@@ -152,7 +192,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 double ARTSVisuals::LabelRadius(int32 Key) const
 {
     const auto* Style=Styles.Find(Key);
-    if (!Style) return 168.;
+    if (!Style) return Key==4 ? 250. : 168.;
     const auto* Mesh=Style->Mesh.Get();
     return Style->Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : 168.);
 }
@@ -200,6 +240,13 @@ bool FRTSVisualTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Translated and rotated chevron"),Found);
         View->Sync(2,nullptr,7);
         View->Sync(2,nullptr,7);
+        for (int32 Key=3;Key<=5;++Key)
+        {
+            E.key=Key;
+            View->Sync(Key,&E,7);
+            TestTrue(TEXT("Role has visible geometry"),View->InstanceCount()>2);
+            View->Sync(Key,nullptr,7);
+        }
         TestEqual(TEXT("All instances removed"),View->InstanceCount(),0);
     }
     World->DestroyWorld(false);

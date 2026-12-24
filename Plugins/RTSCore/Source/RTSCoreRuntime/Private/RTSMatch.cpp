@@ -136,6 +136,12 @@ ARTSMatch::ARTSMatch()
     bStartPlayersAsSpectators=true;
 }
 
+rts::Definition URTSEntityDefinition::ToDefinition() const
+{
+    return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm}};
+}
+
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
@@ -151,11 +157,15 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
                 return;
             }
             if (!Item->bSelectable) Unselectable.Add(Item->Key);
-            Types.push_back({Item->Key,Item->LifetimeTicks,
-                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ},Item->SpeedCmPerSecond});
+            Types.push_back(Item->ToDefinition());
+            if (const char* Problem=Types.back().invalidAttributes())
+            {
+                ErrorMessage=FString::Printf(TEXT("RTS type %d: %s"),Item->Key,UTF8_TO_TCHAR(Problem));
+                return;
+            }
         }
     }
-    else Types={{1,0},{2,40}};
+    else Types=rts::prototypeTypes();
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
@@ -168,7 +178,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
 #endif
     if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,Rules ? Rules->NavigationClearance : 160.))
     {
-        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions or navigation barriers");
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions, product keys or navigation barriers");
         return;
     }
 #if WITH_DEV_AUTOMATION_TESTS
@@ -352,6 +362,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
@@ -375,6 +386,39 @@ FString ARTSMatch::Summary() const
         static_cast<double>(Simulation.time())/Simulation.rate(),Simulation.rate(),
         static_cast<unsigned long long>(Simulation.state().size()),
         static_cast<unsigned long long>(Simulation.queued()));
+}
+
+void ARTSCommander::RTSType(int32 TypeKey)
+{
+    auto Describe=[this](const rts::Definition& Type)
+    {
+        using C=rts::Capability;
+        const auto& A=Type.attributes;
+        FString Abilities;
+        if (Type.supports(C::Move)) Abilities+=TEXT(" Move");
+        if (Type.supports(C::Gather)) Abilities+=TEXT(" Gather");
+        if (Type.supports(C::Build)) Abilities+=TEXT(" Build");
+        if (Type.supports(C::Produce)) Abilities+=TEXT(" Produce");
+        if (Type.supports(C::Attack)) Abilities+=TEXT(" Attack");
+        SpatialMessage(FString::Printf(TEXT("Type %d:%s | MaxHP=%d Speed=%.1f Cargo=%d Gather=%d Build=%d Product=%d Damage=%d Range=%.1f Cooldown=%d"),
+            Type.key,Abilities.IsEmpty()?TEXT(" None"):*Abilities,A.maxHealth,Type.spatial.stationary?0.:Type.speed,
+            A.cargoCapacity,A.gatherRate,A.buildRate,A.productKey,A.damage,A.rangeCm,A.cooldownTicks));
+    };
+    if (const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
+    {
+        if (const auto* Type=Match->Simulation.definition(TypeKey)) return Describe(*Type);
+    }
+    else if (RemoteRules)
+    {
+        for (const auto& Item:RemoteRules->Types)
+            if (Item && Item->Key==TypeKey) return Describe(Item->ToDefinition());
+    }
+    else
+    {
+        for (const auto& Type:rts::prototypeTypes())
+            if (Type.key==TypeKey) return Describe(Type);
+    }
+    SpatialMessage(TEXT("Unknown RTS type key"));
 }
 
 void ARTSCommander::RTSStats()
@@ -586,6 +630,27 @@ bool FRTSSpatialTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Orientation round trip"),FQuat(R.x,R.y,R.z,R.w).Equals(Q,1e-8));
     TestTrue(TEXT("Owner protected"),Entity.transform.position.z==12 &&
         M.drain().back().result==rts::Result::Forbidden);
+    return !HasAnyErrors();
+}
+#endif
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSCapabilitiesTest,"RTS.Foundation.Capabilities",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSCapabilitiesTest::RunTest(const FString& Parameters)
+{
+    auto* Asset=NewObject<URTSEntityDefinition>();
+    Asset->Key=41;
+    Asset->GatherRate=4;
+    rts::Model Model;
+    TestFalse(TEXT("Partial gathering definition"),Model.configure(20,{Asset->ToDefinition()}));
+    Asset->CargoCapacity=30;
+    Asset->BuildRate=2;
+    Asset->MaxHealth=90;
+    TestTrue(TEXT("Worker asset accepted"),Model.configure(20,{Asset->ToDefinition()}));
+    const auto* Type=Model.definition(41);
+    TestTrue(TEXT("Shared attributes"),Type && Type->attributes.maxHealth==90 &&
+        Type->supports(rts::Capability::Gather) && Type->supports(rts::Capability::Build));
     return !HasAnyErrors();
 }
 #endif

@@ -4,7 +4,9 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.9.1 — Dedicated server and client (verified locally, unreleased).** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
+**Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers. Phase 3.1 will introduce the economy.
+
+**v0.2.11 — Dedicated server and client.** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
 
 **v0.2.10 — Standalone packaging (Phase 2.8).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
 
@@ -25,6 +27,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+On 2026-12-24, the Phase 3.0 Windows UE 5.9 full editor suite passed all twelve stages, including 22 framework tests, 11 Unreal automation tests, the [capabilities scenario](../Tests/Regression/quick/capabilities.sh), viewport checks and multiplayer. The local report is `Saved/Regression/20261224-121845-t5h5m699/results.json`. A separate 1600 × 900 capture showed the three new roles and the starter with the factory selected. Native archives were not rebuilt for this increment.
 
 On 2026-12-24 the UE 5.9.0 source release (commit `3eff67728f3af055923319b71972e86b39cc77bd`) built UnrealEditor, ShaderCompileWorker and separate Win64 Development Server and Client archives. The native build stage passed in run `20261224-033816-2x7svlh1`. Its first test failed when the server timer expired before the clients exited. After extending the native server lifetime to 150 seconds, run `20261224-081023-tv6zw1rc` passed all 22 framework tests and verified the same archived binaries without rebuilding. Two headless clients on loopback owned separate vehicles, had unauthorized orders rejected, moved independently and matched the authoritative snapshot. See dedicated/verified-binaries.json in the successful run for the inner executable hashes.
 

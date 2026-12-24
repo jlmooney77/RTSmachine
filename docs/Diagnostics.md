@@ -6,6 +6,7 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSType <key>` | Local player | Inspect [capabilities and attributes](Capabilities.md) by type key. |
 | `RTSScripts` | Host | List available command scripts. |
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
 | `RTSCancelScript` | Host | Cancel remaining script instructions. |

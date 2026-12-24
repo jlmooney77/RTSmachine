@@ -19,6 +19,23 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="1"))
+    int32 MaxHealth = 100;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 CargoCapacity = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 GatherRate = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 BuildRate = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 ProductKey = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 Damage = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 CooldownTicks = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    double RangeCm = 0;
+    rts::Definition ToDefinition() const;
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
@@ -150,6 +167,8 @@ public:
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();
+    UFUNCTION(Exec)
+    void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
     void RTSNetStats();
     UFUNCTION(Exec)

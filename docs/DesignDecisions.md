@@ -62,6 +62,10 @@ Replicate the current entity set with one Fast Array. A client joining mid-match
 
 **Revisit when** introducing visibility rules or large populations. Everyone currently receives all records. Measure initial transfer size, change rate and engine Fast Array limits before selecting a partitioning strategy.
 
+## Derive capabilities from validated type data
+
+A separate role enum would duplicate the meaning of speed restrictions, product keys and gameplay attributes. The [catalog](Capabilities.md) derives capabilities from those fields. Only the native presentation uses reserved keys for prototype meshes. The portable tests cover forward product references and invalid combinations. Reconsider this design if gameplay needs temporary capability changes or multiple products per facility.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.
