@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.0 — Capabilities and attributes (unreleased).** [Workers, factories and soldiers](Capabilities.md) use shared type definitions. [Phase 3.1](Phase3.md) introduces resources and transactions.
+**Phase 3.1 — Resources and economy (unreleased).** [Entity types](Capabilities.md) now support [costs and reservations](Economy.md). Phase 3.2 introduces gathering.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

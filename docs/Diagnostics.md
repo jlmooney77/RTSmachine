@@ -6,6 +6,10 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSResources` | Local player | Show the latest confirmed [resource balances](Economy.md). |
+| `RTSCost <key>` | Player | Request a quote and your reservation count. |
+| `RTSBuy <key>` | Player | Reserve one type price on the next tick. |
+| `RTSRefund <key>` | Player | Return one held price on the next tick. |
 | `RTSType <key>` | Local player | Inspect [capabilities and attributes](Capabilities.md) by type key. |
 | `RTSScripts` | Host | List available command scripts. |
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |

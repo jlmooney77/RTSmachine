@@ -175,6 +175,11 @@ void ARTSCommander::CheckMultiplayer()
     const auto& Entities=Remote.visible;
     if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==2)
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSEconomySmoke")))
+        {
+            RTSBuy(5);
+            RTSBuy(5);
+        }
         RTSSelect(1);
         if (!Picked.ids().empty()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))

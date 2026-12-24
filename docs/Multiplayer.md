@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Controls](Controls.md) · [Snapshots](Snapshots.md) · [Testing](Testing.md)
 
+## Player balances
+
+Each server PlayerState ID has its own [resource account](Economy.md). The server sends the opening balance and trade updates through the owning controller. In a two-player test, run `RTSBuy 5` twice on one client, then `RTSResources` on both players. Only the buyer should have 300 Metal and 100 Energy held.
+
 ## Play a two-player match
 
 1. Follow [the PIE setup](Testing.md#two-player-authority-test). Use **Play As Listen Server**, two players and separate game windows. Give each window focus before issuing commands. Close the console for mouse input.

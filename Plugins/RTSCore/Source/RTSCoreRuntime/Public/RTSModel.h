@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include "RTSNavigation.h"
+#include "RTSEconomy.h"
 #include <map>
 #include <vector>
 #include <utility>
@@ -111,8 +112,10 @@ class Model {
         }
     }
 
+    Economy ledger;
     void runTick() {
         ++tick;
+        ledger.settle();
         for (auto it=entities.begin();it!=entities.end();) {
             auto& e=it->second;
             ++e.age;
@@ -192,6 +195,7 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
                    const std::vector<Barrier>& obstacles={},double clearance=0) {
         if (ready || !limits.valid() || rate<1 || rate>120 || defs.empty()) return false;

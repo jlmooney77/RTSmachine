@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
+**Phase 3.1 — Resources and economy (unreleased).** Inspect your balance with `RTSResources`. Try the [two-purchase example](docs/Economy.md#try-a-double-purchase) to see how reservations and refunds work.
+
 **Phase 3.0 — Capabilities and attributes (unreleased).** Try `RTSType 3`, `RTSType 4` and `RTSType 5` in the console. See [worker, factory and soldier examples](docs/Capabilities.md).
 
 **v0.2.11 — Source build and native deployment.** See the [UE 5.9 source workflow](docs/Dedicated.md#phase-291-source-workflow).

@@ -12,6 +12,30 @@
 #include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSResource
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Key=1;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    FName Label=TEXT("Metal");
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Initial=500;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Limit=2000;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCost
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 ResourceKey=1;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Amount=1;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 {
@@ -19,6 +43,8 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Economy")
+    TArray<FRTSCost> Costs;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="1"))
     int32 MaxHealth = 100;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
@@ -75,6 +101,8 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    UPROPERTY(EditAnywhere, Category="RTS|Economy")
+    TArray<FRTSResource> Resources;
     UPROPERTY(EditAnywhere, Category="RTS|Movement")
     TArray<FRTSBarrier> BlockedAreas;
     UPROPERTY(EditAnywhere, Category="RTS|Movement", meta=(ClampMin="0", Units="cm"))
@@ -168,6 +196,20 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSResources();
+    UFUNCTION(Exec)
+    void RTSCost(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSBuy(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSRefund(int32 TypeKey);
+    UFUNCTION(Server, Reliable)
+    void ServerTrade(uint64 Sequence,int32 TypeKey,bool bRefund);
+    UFUNCTION(Server, Reliable)
+    void ServerQuote(int32 TypeKey);
+    UFUNCTION(Client, Reliable)
+    void ClientFunds(const FString& Balance,const FString& Notice);
+    UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
     void RTSNetStats();
@@ -203,6 +245,8 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    uint64 NextTrade=0;
+    FString Funds;
     rts::Script ScriptState;
     bool bRunningScript=false;
     void PumpScript(bool AfterTick);
@@ -275,6 +319,9 @@ private:
     friend class ARTSDebugHUD;
     UPROPERTY(Transient)
     TObjectPtr<class ARTSVisuals> Presenter;
+    bool ConfigureEconomy();
+    TMap<int32,FString> ResourceNames;
+    FString BalanceFor(int32 Player);
     void PublishEvents();
     FString Summary() const;
     TArray<FString> Recent;

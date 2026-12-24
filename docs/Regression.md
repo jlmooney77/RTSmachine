@@ -18,7 +18,7 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
 | `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
@@ -32,7 +32,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has twelve stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has thirteen stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

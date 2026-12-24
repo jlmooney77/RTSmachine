@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.1 — Resources and economy
+
+- Configure resource limits, starting balances and multi-resource prices on existing Data Assets.
+- Add a server-controlled [reservation ledger](docs/Economy.md), private balance display, quotes and full refunds.
+- Test double purchases, atomic price checks, cap enforcement and multiplayer receipt delivery.
+
 ### Phase 3.0 — Capabilities and attributes
 
 - Add validated [entity capabilities](docs/Capabilities.md), configurable gameplay attributes and three native role examples.

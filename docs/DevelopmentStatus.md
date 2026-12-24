@@ -4,7 +4,9 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers. Phase 3.1 will introduce the economy.
+**Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers.
+
+**Phase 3.1 — Resources and economy (unreleased).** The [economy](Economy.md) supports per-player balances, multi-resource costs, reservations and refunds. Gathering and delivery remain future work.
 
 **v0.2.11 — Dedicated server and client.** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
 
@@ -27,6 +29,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+On 2026-12-24, the Windows UE 5.9 full editor suite passed all 13 stages, including 12 Unreal tests and 22 framework tests. The [economy scenario](../Tests/Regression/quick/economy.sh) verified one reservation for two competing orders, a single refund and unchanged balances after rejection. Both listen-server configurations passed the client trade checks. The separate dedicated-editor run confirmed two remote player accounts and matching snapshots. Local reports are `Saved/Regression/20261224-124659-ha1xrh0z/results.json` and `Saved/Regression/20261224-125541-cy54h13s/results.json`. Native archives were not rebuilt for this increment.
 
 On 2026-12-24, the Phase 3.0 Windows UE 5.9 full editor suite passed all twelve stages, including 22 framework tests, 11 Unreal automation tests, the [capabilities scenario](../Tests/Regression/quick/capabilities.sh), viewport checks and multiplayer. The local report is `Saved/Regression/20261224-121845-t5h5m699/results.json`. A separate 1600 × 900 capture showed the three new roles and the starter with the factory selected. Native archives were not rebuilt for this increment.
 

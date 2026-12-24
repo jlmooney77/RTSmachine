@@ -29,7 +29,7 @@ if [[ "${RTS_RENDER:-0}" == 1 ]]; then
 fi
 client="$logs/client.txt"
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \
-  "${video[@]}" -seconds=22 -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
+  "${video[@]}" -seconds=22 -RTSEconomySmoke -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
@@ -41,4 +41,7 @@ grep -F 'Stopped   #2' "$logs/host.txt"
 grep -F 'Queued   #2' "$logs/host.txt"
 grep -F 'Removed   #2' "$logs/host.txt"
 if [[ "${RTS_RENDER:-0}" == 1 ]]; then grep -F "Remote viewport pick passed" "$client"; fi
+grep -F 'Trade 1 type 5: Reserved' "$client"
+grep -F 'Trade 2 type 5: Insufficient funds | Metal 200/2000 (300 held) | Energy 150/1000 (100 held)' "$client"
+if grep -F 'Trade 1 type 5: Reserved' "$logs/host.txt"; then exit 1; fi
 echo "RTS multiplayer checks passed"

@@ -473,7 +473,58 @@ static void capabilityTests() {
     std::puts("RTS capability tests passed");
 }
 
+static void economyTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    auto& bank=model.economy();
+    const std::vector<Resource> resources={{1,500,600},{2,250,300}};
+    assert(!bank.open(1));
+    assert(!bank.configure({},{}));
+    assert(!bank.configure({{1,4,3}},{}));
+    assert(!bank.configure({{1,1,10},{1,2,10}},{}));
+    assert(!bank.configure(resources,{{5,{{3,1}}}}));
+    assert(!bank.configure(resources,{{5,{{1,0}}}}));
+    assert(!bank.configure(resources,{{5,{{1,2},{1,2}}}}));
+    assert(!bank.configure(resources,{{5,{{1,601}}}}));
+    assert(!bank.configure(resources,{{5,{{1,1}}},{5,{{2,1}}}}));
+    assert(bank.configure(resources,{{5,{{1,300},{2,100}}},{4,{{1,5},{2,280}}}}));
+    assert(!bank.configure(resources,{}));
+    assert(bank.open(7) && bank.open(8) && !bank.open(7));
+    assert(!bank.submit(99,5,1) && !bank.submit(7,99,1));
+    const auto* a=bank.find(7);
+    const auto* b=bank.find(8);
+    model.setPaused(true);
+    assert(bank.submit(7,4,1));
+    assert(!bank.submit(7,4,1));
+    assert(bank.submit(7,5,2) && bank.submit(7,5,3));
+    assert(bank.submit(8,5,1,true));
+    model.advance(1.);
+    assert(a->available.at(1)==500 && bank.drain().empty());
+    assert(model.step());
+    auto results=bank.drain();
+    assert(results.size()==4 && results[0].result==TradeResult::Insufficient);
+    assert(results[1].result==TradeResult::Reserved && results[2].result==TradeResult::Insufficient);
+    assert(results[3].result==TradeResult::Missing && b->available.at(1)==500);
+    assert(a->available.at(1)==200 && a->available.at(2)==150);
+    assert(a->reservations.at(5)==1 && a->held.at(1)==300);
+    assert(!bank.credit(7,1,101) && !bank.credit(7,1,-1));
+    assert(!bank.credit(7,1,std::numeric_limits<int>::max()));
+    assert(bank.credit(7,1,100));
+    assert(bank.submit(7,5,4,true) && bank.submit(7,5,5,true));
+    assert(model.step());
+    results=bank.drain();
+    assert(results.size()==2 && results[0].result==TradeResult::Refunded &&
+        results[1].result==TradeResult::Missing);
+    assert(a->available.at(1)==600 && a->available.at(2)==250 && !a->held.at(1));
+    assert(a->reservations.at(5)==0 && !bank.submit(7,5,2));
+    assert(bank.credit(8,2,30) && bank.submit(8,4,2));
+    assert(model.step() && b->available.at(2)==0 && b->available.at(1)==495);
+    std::puts("RTS economy tests passed");
+}
+
 int main() {
+    economyTests();
     capabilityTests();
     multiplayerTests();
     snapshotTests();

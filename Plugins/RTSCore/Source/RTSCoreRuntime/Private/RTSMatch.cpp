@@ -185,6 +185,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
         Performance=MakeShared<FRTSPerformance>();
 #endif
+    if (!ConfigureEconomy())
+    {
+        ErrorMessage=TEXT("Invalid RTS resources or costs. Check unique keys, labels, limits and positive prices.");
+        return;
+    }
     Starter=Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
@@ -211,6 +216,9 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
+        Simulation.economy().open(Player);
+        if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
+            AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
         rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
         // Count logins, including pending starters before the next simulation tick.
         if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
@@ -270,6 +278,26 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    for (const auto& Receipt:Simulation.economy().drain())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* PC=Cast<ARTSCommander>(It->Get());
+            const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+            if (!PS || PS->GetPlayerId()!=Receipt.player) continue;
+            const TCHAR* Status=TEXT("No reservation");
+            switch (Receipt.result)
+            {
+            case rts::TradeResult::Reserved: Status=TEXT("Reserved"); break;
+            case rts::TradeResult::Refunded: Status=TEXT("Refunded"); break;
+            case rts::TradeResult::Insufficient: Status=TEXT("Insufficient funds"); break;
+            case rts::TradeResult::Missing: break;
+            }
+            PC->ClientFunds(BalanceFor(Receipt.player),FString::Printf(TEXT("Trade %llu type %d: %s"),
+                static_cast<unsigned long long>(Receipt.request),Receipt.type,Status));
+            break;
+        }
+    }
     const auto Events=Simulation.drain();
     if (!Events.empty())
     {
@@ -362,6 +390,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
@@ -490,6 +519,15 @@ void ARTSDebugHUD::DrawHUD()
     const auto* Local=Cast<ARTSCommander>(PC);
     if (Match && Local && Local->bShowNavigation) DrawNavigation(*Local,*Match);
     if (Local) DrawSelection(*Local);
+    if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
+    {
+        float Width=0,Height=0;
+        GetTextSize(Local->Funds,Width,Height);
+        const float Scale=FMath::Min(1.f,Canvas->ClipX*.44f/FMath::Max(1.f,Width));
+        const float X=Canvas->ClipX-25-Width*Scale;
+        DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X-10,62,Width*Scale+20,Height*Scale+14);
+        DrawText(Local->Funds,FLinearColor(.4f,1.f,.82f),X,69,nullptr,Scale);
+    }
     if (Local && Local->bShowLabels)
     {
         FVector Eye;

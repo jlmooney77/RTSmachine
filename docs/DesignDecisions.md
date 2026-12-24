@@ -66,6 +66,10 @@ Replicate the current entity set with one Fast Array. A client joining mid-match
 
 A separate role enum would duplicate the meaning of speed restrictions, product keys and gameplay attributes. The [catalog](Capabilities.md) derives capabilities from those fields. Only the native presentation uses reserved keys for prototype meshes. The portable tests cover forward product references and invalid combinations. Reconsider this design if gameplay needs temporary capability changes or multiple products per facility.
 
+## Hold whole resource units at tick settlement
+
+Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Revisit the reservation identity and consumption policy when construction and production acquire per-job state.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

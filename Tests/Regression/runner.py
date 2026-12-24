@@ -13,7 +13,7 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["automation", "capabilities", "precise-move"],
+    "quick": ["automation", "capabilities", "economy", "precise-move"],
     "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
 }
 FIXTURES = {
