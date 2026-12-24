@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.6 — Health and damage (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. Basic combat follows in Phase 3.7.
+**Phase 3.7 — Basic combat (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). Phase 3.8 covers defeat and match outcome.
 
 **Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 

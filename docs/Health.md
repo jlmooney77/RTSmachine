@@ -35,7 +35,7 @@ Expect 100/100, 65/100, 75/100 and finally a missing target. If labels are hidde
 
 ## Authority and timing
 
-Only the local Development host can issue `RTSDamage id amount` and `RTSHeal id amount`. These diagnostics can affect any owner's entities. A remote player can inspect HP but cannot apply a hit or heal. Attack targeting, range and cooldowns belong to [Phase 3.7](Phase3.md).
+Only the local Development host can issue `RTSDamage id amount` and `RTSHeal id amount`. These diagnostics can affect any owner's entities. A remote player can inspect HP and issue [attack orders](Combat.md). The server computes hit timing and damage.
 
 Use positive integer entity IDs and amounts. The server processes health changes in the same queue as ordinary commands, in submission order after expiry and before construction, production, harvesting and movement. A paused match needs a step or resume. Healing saturates at the type's maximum. Damage at or above remaining HP kills immediately. Later commands cannot revive that ID.
 

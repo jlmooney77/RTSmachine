@@ -27,6 +27,8 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 WorkDone=0;
     UPROPERTY() int32 WorkRequired=0;
     UPROPERTY() TArray<uint64> ProductionOrders;
+    UPROPERTY() uint64 AttackTarget=0;
+    UPROPERTY() uint64 NextFire=0;
     UPROPERTY() int32 Health=0;
     UPROPERTY() int32 MaxHealth=0;
     UPROPERTY() int32 Product=0;

@@ -9,7 +9,7 @@ public class RTSmachine : ModuleRules
         });
         if (target.Type == TargetType.Game && target.Configuration == UnrealTargetConfiguration.Development)
         {
-            foreach (string example in new[] { "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace" })
+            foreach (string example in new[] { "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace" })
                 RuntimeDependencies.Add("$(ProjectDir)/Scripts/" + example + ".rts", StagedFileType.NonUFS);
         }
     }

@@ -6,6 +6,12 @@
 
 Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Without a depot neither balance changes. In a new match use `-RTSWorkers -RTSDepots` on the host and repeat. The remote worker now delivers automatically. Expect 282 Energy on the remote player and 250 on the host. Both windows should show an empty worker at its own [depot](Delivery.md). See [harvesting](Harvesting.md).
 
+## Basic combat
+
+On a fresh two-player listen server, run `RTSStats` on the host to identify the remote starter. Use `RTSSpawnAt 5 -1000 500 0` on the host and select the resulting soldier. Right-click the remote starter or use `RTSAttack id` with its entity ID. Both players should see pursuit, the target label and decreasing HP. Use X to stop, then resume attacking. Verify that the soldier survives, its target clears and the enemy mesh disappears on both screens.
+
+In the automated scenario the remote player sends soldier #7 against host worker #1 after reaching the rally. The headless client uses `RTSAttack` and the rendered client uses a projected right-click. Both require replicated attack state, a damaged worker, target removal and a matching snapshot. The host verifies six shots. [Combat rules](Combat.md) describe allowed targets.
+
 ## Health and damage
 
 In a fresh two-player listen session, find the client's starter ID in the host's `RTSStats` output. On the client select that entity and save group 1. Run `RTSHealth id` in both windows using its actual ID. Attempt `RTSDamage id 1` on the client and verify HP stays unchanged. On the host apply 35 damage, then heal 10. Allow a tick and replication after each change. Expect matching HP in both windows. Deal the remaining HP on the host. Recall group 1 on the client and verify an empty selection and a missing entity.
@@ -51,7 +57,7 @@ Wait for arrival. Each window should list the host at (600, 0, 0) and the client
 ## What each player controls
 
 - The host can pause, resume, step, create test entities and run scripts. Pausing holds both players' accepted orders until a step or resume.
-- Both players can select their own eligible entities and submit move, append, stop, gather, delivery, construction, production, rally and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
+- Both players can select their own eligible entities and submit move, append, stop, gather, delivery, construction, production, rally, attack and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
 - Movement requests include an increasing request number, action, selected IDs, target and altitude mode. The server obtains the sender from PlayerState, verifies ownership and selection eligibility, and computes group offsets. It rejects stale requests and malformed or oversized groups before queueing.
 - A submission message confirms queue admission. The tick result confirms execution or identifies a rejected ID and [result code](Diagnostics.md). A gameplay restriction can reject one member while other members move. The server validates bounds, altitude, mobility and path availability at execution.
 - Route points and barrier overlays remain host diagnostics. Remote players see movement through the replicated transforms. All players currently see every entity.

@@ -10,6 +10,9 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
 | `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |
 | `RTSCancelBuild` | Player | Cancel work on the selected builder. |
+| `RTSAttack id` | Host or client | Send the selected attackers after an enemy. |
+| `RTSCombat` | Local | Inspect target IDs and next firing ticks. |
+| `RTSSpawnEnemy key X Y Z` | Development host | Spawn a passive practice opponent. |
 | `RTSHealth id` | Local | Inspect current and maximum HP. |
 | `RTSDamage id amount` | Development host | Apply positive damage on the next tick. |
 | `RTSHeal id amount` | Development host | Restore HP up to the maximum. |
@@ -131,6 +134,10 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 47 Healed | HP increased. |
 | 48 FullHealth | Target already at maximum HP. |
 | 49 Killed | Lethal damage. Removed or Cancelled follows. |
+| 50 Attacking | Attack accepted, possibly starting pursuit. |
+| 51 Fired | Weapon fired and cooldown advanced. |
+| 52 AttackEnded | Target lost or attack replaced or stopped. |
+| 53 InvalidTarget | Friendly entity or resource deposit. |
 
 TrainingProgress, Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 

@@ -1035,7 +1035,105 @@ static void healthTests() {
     assert(!bounded.damage(1,1) && !bounded.submit(build));
 }
 
+static void combatTests() {
+    using namespace rts;
+    assert(validOrder(Action::Attack,{},1,0,1));
+    assert(!validOrder(Action::Attack,{},1,1,1));
+    Model m;
+    assert(m.configure(20,prototypeTypes()));
+    m.setPaused(true);
+    auto spawn=[&](int owner,int key,Vector3 pos) {
+        assert(m.submit({Action::SpawnAt,owner,key,0,{pos,{}}}));
+    };
+    auto attack=[](int owner,Id unit,Id target) {
+        return Command{Action::Attack,owner,0,unit,{},false,1,target};
+    };
+    auto order=[&](Command c,Result result) {
+        m.drain();
+        assert(m.submit(c) && m.step());
+        const auto events=m.drain();
+        assert(std::any_of(events.begin(),events.end(),[&](Event e){return e.result==result;}));
+    };
+    spawn(1,5,{});
+    spawn(2,3,{0,0,900});
+    spawn(1,3,{});
+    spawn(2,6,{});
+    spawn(2,3,{500,0,0});
+    m.step();
+    order(attack(2,1,2),Result::Forbidden);
+    order(attack(1,3,2),Result::Restricted);
+    order(attack(1,1,3),Result::InvalidTarget);
+    order(attack(1,1,4),Result::InvalidTarget);
+    order(attack(1,1,99),Result::Missing);
+    order(attack(1,1,2),Result::Attacking);
+    assert(m.state().at(2).health==80 && m.state().at(1).transform.position.z==25);
+    for (int i=0;i<3;++i) m.step();
+    assert(m.state().at(2).health==80 && m.state().at(1).transform.position.z==100);
+    m.step();
+    const auto ready=m.time()+20;
+    assert(!m.route(1) && m.state().at(1).nextFire==ready && m.state().at(2).health==65);
+    order(attack(1,1,3),Result::InvalidTarget);
+    assert(m.state().at(1).attackTarget==2);
+    order({Action::Stop,1,0,1},Result::Stopped);
+    order(attack(1,1,5),Result::Attacking);
+    while (m.time()+1<ready) m.step();
+    assert(m.state().at(5).health==80);
+    m.step();
+    assert(m.state().at(5).health==65);
+    order({Action::Teleport,2,0,5,{{3000,0,0},{}}},Result::Teleported);
+    assert(m.route(1));
+    order({Action::Teleport,2,0,5,{{-3000,0,0},{}}},Result::Teleported);
+    assert(m.route(1) && m.route(1)->back().position.x<0);
+    order({Action::Move,1,0,1,{{500,0,0},{}}},Result::Moving);
+    assert(!m.state().at(1).attackTarget && m.route(1)->back().position.x==500);
+    order(attack(1,1,5),Result::Attacking);
+    assert(m.damage(5,65));
+    m.step();
+    assert(!m.state().at(1).attackTarget && !m.route(1));
+
+    // Lower IDs resolve first. A destroyed attacker cannot fire later in this tick.
+    Model duel;
+    assert(duel.configure(20,prototypeTypes()));
+    duel.setPaused(true);
+    duel.submit({Action::Spawn,1,5,0});
+    duel.submit({Action::Spawn,2,5,0});
+    duel.damage(1,135);
+    duel.damage(2,135);
+    duel.submit(attack(2,2,1));
+    duel.submit(attack(1,1,2));
+    duel.step();
+    assert(duel.state().size()==1 && duel.state().at(1).health==15 && !duel.state().at(1).attackTarget);
+    const auto log=duel.drain();
+    assert(std::count_if(log.begin(),log.end(),[](Event e){return e.result==Result::Fired;})==1);
+
+    // A solid building can be attacked from outside its navigation footprint.
+    Model siege;
+    assert(siege.configure(20,prototypeTypes(),{}, {},160));
+    siege.setPaused(true);
+    assert(siege.economy().configure({{1,100,100}},{{4,{{1,100}}}}) && siege.economy().open(2));
+    siege.submit({Action::SpawnAt,2,3,0,{{-341,0,0},{}}});
+    siege.submit({Action::Build,2,4,1,{}});
+    for (int i=0;i<55;++i) siege.step();
+    assert(siege.state().at(2).site.complete());
+    siege.submit({Action::SpawnAt,1,5,0,{{1500,0,0},{}}});
+    siege.submit(attack(1,3,2));
+    for (int i=0;i<32;++i) siege.step();
+    assert(siege.state().at(2).health==585 && !siege.route(3));
+
+    auto defs=prototypeTypes();
+    for (auto& d:defs) if (d.key==5) d.spatial.restrictZ=true;
+    Model restricted;
+    assert(restricted.configure(20,defs));
+    restricted.setPaused(true);
+    restricted.submit({Action::Spawn,1,5,0});
+    restricted.submit({Action::SpawnAt,2,1,0,{{0,0,801},{}}});
+    restricted.submit(attack(1,1,2));
+    restricted.step();
+    assert(restricted.drain().back().result==Result::Blocked && !restricted.state().at(1).attackTarget);
+}
+
 int main() {
+    combatTests();
     healthTests();
     productionTests();
     constructionTests();

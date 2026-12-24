@@ -24,6 +24,8 @@ The header tick marks the last publication that changed the entity view. Each re
 
 The [harvest state](Harvesting.md) travels with each entity. A late join receives the remaining deposit stock, cargo type and amount, source ID, [depot role and delivery destination](Delivery.md). These values enter the snapshot digest. Use `RTSHarvest` to inspect them. Balance and reservation details travel separately to the owning controller.
 
+[Combat](Combat.md) adds the active target ID and absolute next firing tick to initial snapshots, deltas and the digest. Both fields are public. Clients display these values and the server applies damage. Clearing an order preserves the firing tick.
+
 [Health](Health.md) uses two integers per entity for current and maximum HP. Both participate in the digest. Initial snapshots include existing wounds. Clients update HP immediately while interpolating transforms. Death removes the record.
 
 [Production records](Production.md) include product key, ordered IDs, elapsed and required ticks, blocked state and optional rally coordinates. Initial snapshots, deltas and the comparison digest include these fields. Deployment updates the factory and adds a mobile entity with a new ID. Prices and balances stay outside these records.

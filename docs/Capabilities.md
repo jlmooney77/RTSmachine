@@ -2,7 +2,7 @@
 
 [Phase 3](Phase3.md) · [Type assets](Entities.md) · [Console](Diagnostics.md)
 
-Phase 3.0 defines which activities an entity type supports. Movement, [harvesting](Harvesting.md), [construction](Construction.md) and [production](Production.md) are enforced now. [Health](Health.md) starts at the configured maximum. Attacks follow in Phase 3.7. The examples are provisional tuning values.
+Phase 3.0 defines which activities an entity type supports. Movement, [harvesting](Harvesting.md), [construction](Construction.md) and [production](Production.md) are enforced now. [Health](Health.md) starts at the configured maximum. [Attacks](Combat.md) use damage, range and cooldown from the validated type. The examples are provisional tuning values.
 
 ## Try the native catalog
 
@@ -49,4 +49,4 @@ Use a [URTSEntityDefinition](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTS
 - A nonzero Product Key requires a stationary producer. The referenced type must exist, be mobile and have a price. Production Ticks must be positive. Declaration order is irrelevant.
 - Damage, Range Cm and Cooldown Ticks must all be positive or all zero. Range must be finite. Negative values are rejected.
 
-At initialization the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) validates the complete catalog before publishing it. Invalid definitions fail initialization. Change the asset and restart the match. RTSType reads static data on either player. Authority uses its validated catalog and clients resolve type keys from the shared rules. Max HP and cargo capacity describe limits only. Cargo and stock are replicated. Queue progress and rally points also replicate. Snapshots include current and maximum HP. Attack cooldowns remain future work.
+At initialization the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) validates the complete catalog before publishing it. Invalid definitions fail initialization. Change the asset and restart the match. RTSType reads static data on either player. Authority uses its validated catalog and clients resolve type keys from the shared rules. Max HP and cargo capacity describe limits only. Cargo and stock are replicated. Queue progress and rally points also replicate. Snapshots include current and maximum HP. They also carry the current target ID and the earliest next firing tick.

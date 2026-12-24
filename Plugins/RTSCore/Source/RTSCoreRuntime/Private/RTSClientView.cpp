@@ -99,6 +99,8 @@ void ARTSCommander::RefreshView(float DeltaTime)
                 {Row.BuilderId,Row.WorkDone,Row.WorkRequired}};
             auto& Queue=E.production;
             for (uint64 Order:Row.ProductionOrders) Queue.orders.push_back(Order);
+            E.attackTarget=Row.AttackTarget;
+            E.nextFire=Row.NextFire;
             E.health=Row.Health;
             E.maxHealth=Row.MaxHealth;
             Queue.product=Row.Product;
@@ -149,6 +151,7 @@ uint32 FRTSNetSnapshot::Digest() const
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
+        Mix(Row.AttackTarget); Mix(Row.NextFire);
         Mix(Row.Health); Mix(Row.MaxHealth);
         Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
         Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
@@ -304,10 +307,29 @@ void ARTSCommander::CheckMultiplayer()
         if (Picked.ids()!=rts::SelectionIds{7}) return;
         RTSSaveGroup(5);
         SpatialMessage(TEXT("Remote production converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(600,0,80),Pixel,true)) return;
+            OrderAtCursor(Pixel,false);
+        }
+        else RTSAttack(1);
+        SmokeStage=14;
+    }
+    else if (SmokeStage==14 && Entities.count(1) && Entities.count(7) &&
+        Entities.at(7).attackTarget==1 && Entities.at(7).nextFire && Entities.at(1).health<80)
+    {
+        SpatialMessage(TEXT("Remote attack replicated"));
+        SmokeStage=15;
+    }
+    else if (SmokeStage==15 && !Entities.count(1) && Entities.count(7) &&
+        !Entities.at(7).attackTarget && Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote combat converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && !Entities.count(7) && RemoteMeshes->Count()==5)
+    else if (SmokeStage==4 && !Entities.count(2) && !Entities.count(7) && RemoteMeshes->Count()==4)
     {
         if (!Picked.ids().empty()) return;
         RTSRecallGroup(5);

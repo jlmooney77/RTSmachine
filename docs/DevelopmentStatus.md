@@ -10,6 +10,8 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Phase 3.7 — Basic combat (unreleased).** [Attack orders](Combat.md) drive pursuit, firing and disengagement on the server.
+
 **Phase 3.6 — Health and damage (unreleased).** [Health changes](Health.md) replicate to clients and lethal hits remove entities and release outstanding work.
 
 **Phase 3.5 — Unit production (unreleased).** [Factories](Production.md) train soldiers, hold orders at blocked exits and send deployed units to rally points.
@@ -33,6 +35,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
 | Health | Tick-based damage, healing and removal | [Health scenario](../Tests/Regression/quick/health.sh) and [portable tests](../Tests/model.cpp) |
 | Unit production | Per-order holds, cancellation, blocked exits and rally routes | [Production checks](../Tests/Regression/quick/production.sh) and [multiplayer tests](Multiplayer.md#unit-production) |
 | Construction | Validated sites, per-site funding, progress, cancellation and replanning | [Scenario](../Tests/Regression/quick/construction.sh) and [portable tests](../Tests/model.cpp) |
@@ -44,6 +47,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.7 on Windows UE 5.9 (2026-12-24) passed all 19 full regression stages, including 18 Unreal cases and 22 framework tests. An initial portable assertion expected route cleanup during movement. The corrected test checks range on arrival and route cleanup on the following combat tick. Both headless and rendered multiplayer checks verified replicated targeting, enemy death and snapshot agreement. The Win64 Development package passed standalone and listen-server checks. Combat and CeaseFire passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-170329-0ayqgzlz` (full rerun) and `Saved/Regression/20261224-171654-ngtlqclr` (package and example logs).
 
 Phase 3.6 on Windows UE 5.9 (2026-12-24) passed all 18 full regression stages, including 17 Unreal cases and 22 framework tests. Headless and rendered remote clients saw the wounded soldier at 105/150 HP, matched the host snapshot and cleared selection and group membership after lethal damage. The Win64 Development package passed standalone and listen-server tests. Health and FactoryLoss passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
 

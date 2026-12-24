@@ -53,14 +53,19 @@ void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
     {
         if (auto* Meshes=LocalMeshes())
         {
+            const auto* PS=GetPlayerState<APlayerState>();
+            if (!PS) return;
             double Distance=std::numeric_limits<double>::max();
             uint64 SourceId=0;
             for (const auto& Pair:LocalEntities())
-                if ((Pair.second.harvest.depositKey || Pair.second.harvest.storage) && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
+                if ((Pair.second.harvest.depositKey || Pair.second.harvest.storage || Pair.second.owner!=PS->GetPlayerId()) && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
                     SourceId=Pair.first;
             if (SourceId)
             {
-                const bool Storage=LocalEntities().at(SourceId).harvest.storage;
+                const auto& Hit=LocalEntities().at(SourceId);
+                if (!Hit.harvest.depositKey && Hit.owner!=PS->GetPlayerId())
+                    return IssueOrder(rts::Action::Attack,FVector::ZeroVector,false,SourceId);
+                const bool Storage=Hit.harvest.storage;
                 IssueOrder(Storage ? rts::Action::Deliver : rts::Action::Gather,FVector::ZeroVector,false,SourceId);
                 return;
             }
@@ -150,7 +155,7 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
     const auto Action=static_cast<rts::Action>(Kind);
-    if (!Match || !PS || (Action==rts::Action::Gather || Action==rts::Action::Deliver)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    if (!Match || !PS || (Action==rts::Action::Gather || Action==rts::Action::Deliver || Action==rts::Action::Attack)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
     {
         ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
         return;

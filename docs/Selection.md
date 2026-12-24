@@ -31,7 +31,7 @@ Close the console. Click the starter and look for a gold ring. Shift-click the o
 | F | Focus the camera at the mean XYZ of selected entities. Zoom and orbit angles are preserved. |
 | C | Clear selection and cancel any pending drag. |
 
-Use the top number row. Keep modifiers held through mouse release. A displacement of five viewport pixels or more counts as a drag. Edge scrolling stops during the drag. If the cursor leaves the viewport, the console opens, focus is lost, or middle drag begins, the current gesture is canceled. Right-click to [move selected entities](Movement.md), Shift-right-click to queue or press X to stop.
+Use the top number row. Keep modifiers held through mouse release. A displacement of five viewport pixels or more counts as a drag. Edge scrolling stops during the drag. If the cursor leaves the viewport, the console opens, focus is lost, or middle drag begins, the current gesture is canceled. Right-click an enemy to [attack](Combat.md) or open ground to [move selected entities](Movement.md), Shift-right-click to queue or press X to stop.
 
 ## Rules and limitations
 

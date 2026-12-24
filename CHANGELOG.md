@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.7 — Basic combat
+
+- Order a soldier to pursue an enemy and fire within 3D range. Preserve weapon cooldown across orders.
+- Replicate targets and firing ticks. Stop pursuit on destruction and reject friendly fire.
+- Add [Combat and CeaseFire](docs/Combat.md), host practice targets and portable, Unreal, multiplayer and packaged checks.
+
 ### Phase 3.6 — Health and damage
 
 - Track and replicate current and maximum HP. Show health in labels and the console.

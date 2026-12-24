@@ -86,6 +86,10 @@ Workers choose the closest reachable owned depot by 3D distance, with lower ID w
 
 Rebuild the visibility graph on completion and removal. Replan intersecting routes from the current position through each outstanding destination. Unreachable routes stop. The [portable tests](../Tests/model.cpp) verify route detours, queued destinations, cancellation and occupancy. Reconsider partial refunds when construction consumes materials progressively.
 
+## Resolve explicit attacks in ID order
+
+[Combat](Combat.md) measures 3D range between centers so altitude affects firing and pursuit consistently. Navigation obstacles limit movement. A separate visibility policy would be needed for cover. The server stores the earliest next firing tick on the unit so issuing another order cannot accelerate fire. Immediate damage gives lower IDs priority when both weapons could kill on the same tick. Revisit that choice if simultaneous fire becomes a game requirement.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

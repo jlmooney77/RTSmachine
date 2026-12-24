@@ -186,6 +186,12 @@ public:
     UFUNCTION(Exec)
     void RTSGather(int32 DepositId);
     UFUNCTION(Exec)
+    void RTSAttack(int32 EnemyId);
+    UFUNCTION(Exec)
+    void RTSCombat();
+    UFUNCTION(Exec)
+    void RTSSpawnEnemy(int32 TypeKey,double X,double Y,double Z);
+    UFUNCTION(Exec)
     void RTSHarvest();
     UFUNCTION(Exec)
     void RTSDeliver(int32 DepotId);

@@ -18,6 +18,16 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Basic combat
+
+Select an owned soldier and right-click an enemy. **X** stops the attack. See [combat](Combat.md) for examples and cooldown rules.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSAttack id` | Host or client | Send the selected attackers after an enemy. |
+| `RTSCombat` | Local | Inspect target IDs and next firing ticks. |
+| `RTSSpawnEnemy key X Y Z` | Development host | Spawn a passive practice opponent. |
+
 ## Health and damage
 
 [Health examples](Health.md) use entity IDs. The host can affect any owner.
@@ -66,7 +76,7 @@ Use the top number row. Hold modifiers through mouse release. A drag starts at f
 
 | Input | Effect |
 | --- | --- |
-| Right-click | Click a deposit to [gather](Harvesting.md), an owned depot to [deliver](Delivery.md), or open ground to move. |
+| Right-click | Click an enemy to [attack](Combat.md), a deposit to [gather](Harvesting.md), an owned depot to [deliver](Delivery.md), or open ground to move. |
 | Shift+right-click | Append a destination. |
 | X | Stop selected units and discard their routes on the next tick. |
 

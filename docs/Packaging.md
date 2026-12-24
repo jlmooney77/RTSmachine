@@ -16,7 +16,7 @@ bash regression.sh package
 
 The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default packaging limit is one hour. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
 
-The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and fifteen script files. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP and lethal damage cleanup.
+The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and seventeen script files. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP, remote attacks and lethal damage cleanup.
 
 Look under `Saved/Regression/<run>/` for results.json, package-build.log and package-smoke.log. The package-smoke directory contains process logs and isolated user directories. Inspect the images for visual defects. A local check cannot verify prerequisites on a clean PC.
 
@@ -51,7 +51,7 @@ export RTS_ARCHIVE='D:\Builds\RTSmachine'
 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c package.cmd
 ```
 
-From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
+From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Combat, CeaseFire, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
 
 ### Try a listen server
 

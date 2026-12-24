@@ -385,7 +385,7 @@ void ARTSMatch::PublishEvents()
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Training || E.result==rts::Result::ProductionCancelled ||
+            if (E.result==rts::Result::Attacking || E.result==rts::Result::Training || E.result==rts::Result::ProductionCancelled ||
                 E.result==rts::Result::RallySet || E.result==rts::Result::RallyCleared ||
                 E.result==rts::Result::Started || E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
@@ -412,7 +412,8 @@ void ARTSMatch::PublishEvents()
             TEXT("Occupied"),TEXT("Unaffordable"),TEXT("Busy"),TEXT("NoSite"),
             TEXT("Training"),TEXT("TrainingProgress"),TEXT("ProductionCancelled"),TEXT("Produced"),
             TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared"),
-            TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed")};
+            TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed"),
+            TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -486,6 +487,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
     ClientMessage(TEXT("RTSHealth id | Development host: RTSDamage id amount | RTSHeal id amount"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
     ClientMessage(TEXT("RTSSpawnAt key X Y Z | RTSPosition id | RTSTeleport id X Y Z | RTSRotate id Pitch Yaw Roll"));
@@ -668,6 +670,7 @@ void ARTSDebugHUD::DrawHUD()
             if (H.depositKey)
                 Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
             Text+=FString::Printf(TEXT("  HP %d/%d"),E.health,E.maxHealth);
+            if (E.attackTarget) Text+=FString::Printf(TEXT("  Attack #%llu"),static_cast<unsigned long long>(E.attackTarget));
             if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
             const auto& Queue=E.production;
             if (!Queue.orders.empty())

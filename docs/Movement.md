@@ -31,6 +31,7 @@ At the default 500 cm/s and 20 Hz, each step allows 25 cm of travel. The first p
 
 ## How destinations work
 
+- **Right-click an enemy** to [attack](Combat.md). A move or appended move replaces pursuit. Stopping also ends the attack.
 - **Right-click on a deposit** issues a [gather order](Harvesting.md). Right-click an owned depot for a [single delivery](Delivery.md). A new move or appended move cancels gathering or delivery while retaining cargo.
 - **Right-click on open ground** intersects the cursor ray with the horizontal plane at the camera's focus Z. Its XY coordinates set the group target. Each unit keeps its own altitude. When appending, the previous route endpoint supplies that altitude.
 - **Console** orders take absolute X, Y and Z in centimeters. All selected units receive the specified Z. Fixed-altitude types must receive their configured elevation. Out-of-band targets are rejected.

@@ -106,15 +106,17 @@ struct Production {
     bool blocked=false, hasRally=false;
     Vector3 rally{};
 };
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; int health=100, maxHealth=100; };
-enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally };
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; int health=100, maxHealth=100;
+    Id attackTarget=0, nextFire=0;
+};
+enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally, Attack };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
     Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
-    Damaged, Healed, FullHealth, Killed };
+    Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
@@ -143,7 +145,94 @@ class Model {
         entities.emplace(id,std::move(entity));
     }
 
+    std::set<Id> attackers;
+
+    void clearAttack(Id id) {
+        if (!attackers.erase(id)) return;
+        auto& unit=entities.at(id);
+        unit.attackTarget=0;
+        events.push_back({tick,Result::AttackEnded,id,unit.owner});
+    }
+
+    // Weapons use center-to-center XYZ distance. Obstacles constrain locomotion.
+    // Aim just inside range, trying other sides if a footprint covers that point.
+    bool approachEnemy(const Entity& unit,const Entity& enemy,Route& path) const {
+        const auto& spec=types.at(unit.key);
+        const auto a=unit.transform.position,b=enemy.transform.position;
+        const double range=spec.attributes.rangeCm;
+        if (pathLength(a,b)<=range) return true;
+        if (spec.spatial.stationary) return false;
+        const double z=spec.spatial.restrictZ ? std::clamp(b.z,spec.spatial.lowZ,spec.spatial.highZ) : b.z;
+        const double dz=std::abs(z-b.z);
+        if (dz>range) return false;
+        const double radius=std::sqrt(std::max(0.,(range-dz)*(range+dz)));
+        const double dx=a.x-b.x,dy=a.y-b.y,length=std::hypot(dx,dy);
+        auto tryPoint=[&](Vector3 point) {
+            if (!world.contains(point) || !spec.spatial.allows(point) || pathLength(point,b)>range) return false;
+            path=navigation.plan(a,point);
+            return !path.empty();
+        };
+        const double scale=(range/pathLength(a,b))*(1.-1.e-9);
+        if (tryPoint({b.x+dx*scale,b.y+dy*scale,b.z+(a.z-b.z)*scale})) return true;
+        const double d=radius*(1.-1.e-9);
+        if (length && tryPoint({b.x+dx/length*d,b.y+dy/length*d,z})) return true;
+        for (auto point:std::initializer_list<Vector3>{{b.x-d,b.y,z},{b.x+d,b.y,z},
+                {b.x,b.y-d,z},{b.x,b.y+d,z},{b.x,b.y,z}})
+            if (tryPoint(point)) return true;
+        return false;
+    }
+
+    Result attack(const Command& c,Entity& unit) {
+        if (!types.at(unit.key).supports(Capability::Attack) || unit.site.builder || unit.harvest.depositKey)
+            return Result::Restricted;
+        const auto enemy=entities.find(c.source);
+        if (enemy==entities.end()) return Result::Missing;
+        if (enemy->second.owner==unit.owner || enemy->second.harvest.depositKey) return Result::InvalidTarget;
+        Route path;
+        if (!approachEnemy(unit,enemy->second,path)) return Result::Blocked;
+        cancel(c.target);
+        unit.attackTarget=c.source;
+        attackers.insert(c.target);
+        if (!path.empty()) routes.emplace(c.target,std::move(path));
+        return Result::Attacking;
+    }
+
+    void combatTick() {
+        if (attackers.empty()) return;
+        // Damage can erase later attackers and invalidate their routes.
+        const std::vector<Id> order(attackers.begin(),attackers.end());
+        for (Id id:order) {
+            if (!attackers.count(id)) continue;
+            auto& unit=entities.at(id);
+            const auto target=entities.find(unit.attackTarget);
+            if (target==entities.end()) { cancel(id); continue; }
+            const auto a=unit.transform.position,b=target->second.transform.position;
+            const auto& weapon=types.at(unit.key).attributes;
+            if (pathLength(a,b)>weapon.rangeCm) {
+                const auto current=routes.find(id);
+                if (current!=routes.end() && pathLength(current->second.back().position,b)<=weapon.rangeCm)
+                    continue;
+                Route path;
+                if (!approachEnemy(unit,target->second,path)) {
+                    cancel(id);
+                    events.push_back({tick,Result::Blocked,id,unit.owner});
+                } else routes[id]=std::move(path);
+                continue;
+            }
+            routes.erase(id);
+            if (tick<unit.nextFire) continue;
+            if (pathLength(a,b)>0) faceTravel(unit.transform.rotation,{b.x-a.x,b.y-a.y,b.z-a.z});
+            unit.nextFire=tick+static_cast<Id>(weapon.cooldownTicks);
+            events.push_back({tick,Result::Fired,id,unit.owner});
+            apply(HealthChange{unit.attackTarget,weapon.damage,false});
+        }
+        // Clear earlier pursuers too, before movement and snapshot publication.
+        for (Id id:order)
+            if (attackers.count(id) && !entities.count(entities.at(id).attackTarget)) cancel(id);
+    }
+
     void cancel(Id id) {
+        clearAttack(id);
         routes.erase(id);
         gathering.erase(id);
         auto& load=entities.at(id).harvest;
@@ -553,6 +642,7 @@ class Model {
         buildTick();
         productionTick();
         harvestTick();
+        combatTick();
         advanceRoutes();
     }
     void apply(HealthChange change) {
@@ -613,7 +703,7 @@ class Model {
         }
         const bool production=c.action==Action::Produce || c.action==Action::CancelProduction ||
             c.action==Action::Rally || c.action==Action::ClearRally;
-        if (c.key || !c.target || (!production && c.action!=Action::Destroy &&
+        if (c.key || !c.target || (!production && c.action!=Action::Attack && c.action!=Action::Destroy &&
             c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
             c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver && c.action!=Action::CancelBuild))
             return report(Result::Invalid,c.target);
@@ -635,6 +725,11 @@ class Model {
             abandon(entity.site.builder);
             return;
         }
+        if (c.action==Action::Attack) return report(attack(c,entity),c.target);
+        if (c.action==Action::Stop && attackers.count(c.target)) {
+            cancel(c.target);
+            return report(Result::Stopped,c.target);
+        }
         const auto& policy=types.at(entity.key).spatial;
         if (c.action!=Action::Destroy && !types.at(entity.key).supports(Capability::Move)) return report(Result::Restricted,c.target);
         if (c.action==Action::Gather || c.action==Action::Deliver) {
@@ -653,6 +748,7 @@ class Model {
                 auto path=approach(entity,node->second);
                 if (path.empty()) return report(Result::Blocked,c.target);
                 routes[c.target]=std::move(path);
+                clearAttack(c.target);
                 gathering.insert(c.target);
                 load.source=0;
                 load.destination=c.source;
@@ -667,6 +763,7 @@ class Model {
             auto path=approach(entity,node->second);
             if (path.empty()) return report(Result::Blocked,c.target);
             routes[c.target]=std::move(path);
+            clearAttack(c.target);
             gathering.insert(c.target);
             load.destination=0;
             load.source=c.source;
@@ -678,7 +775,7 @@ class Model {
         }
         if (c.action==Action::Move || c.action==Action::AppendMove) {
             const auto current=routes.find(c.target);
-            const bool append=c.action==Action::AppendMove && current!=routes.end();
+            const bool append=c.action==Action::AppendMove && !entity.attackTarget && current!=routes.end();
             const Vector3 start=append ? current->second.back().position : entity.transform.position;
             auto goal=c.transform.position;
             if (c.keepAltitude) goal.z=start.z;
@@ -692,6 +789,7 @@ class Model {
                 if (queue.size()+path.size()>256) return report(Result::RouteFull,c.target);
                 queue.insert(queue.end(),path.begin(),path.end());
             } else routes[c.target]=std::move(path);
+            clearAttack(c.target);
             gathering.erase(c.target);
             entity.harvest.source=entity.harvest.destination=0;
             return report(append ? Result::Queued : Result::Moving,c.target);
