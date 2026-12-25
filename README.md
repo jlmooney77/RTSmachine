@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Load a mission
 
+Start a full base with `bash play.sh mission Frontier` or a two-player match with `bash play.sh host-mission TwinBases` and `bash play.sh join`. The [roster guide](docs/MissionRosters.md) covers camera focus, human and passive players, units, deposits and starting balances.
+
 After building with `UE_ROOT` configured, run `bash play.sh mission FieldSurvey` for one worker or `bash play.sh host-mission BorderPatrol` and `bash play.sh join` for two vehicles. See [missions](docs/Missions.md), [definition fields](docs/MissionDefinitions.md) and the [Phase 4 roadmap](docs/Phase4.md).
 
 ## Play the reference match
@@ -12,7 +14,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**Phase 4.0 — Mission definitions and runtime foundation (unreleased).** Load versioned Unreal assets and validate the map, roster and starter types on the server.
+**Phase 4.1 — Mission initialization and player configuration (unreleased).** Configure and validate entire starting bases in Unreal Data Assets.
+
+**Phase 4.0 — Mission definitions and runtime foundation (v0.4.0).** Load versioned Unreal assets and validate the map, roster and starter types on the server.
 
 **Phase 3.9 — Integration and UI (v0.3.9).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
 

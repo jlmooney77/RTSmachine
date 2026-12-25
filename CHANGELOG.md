@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.1 — Mission initialization and player configuration
+
+- Add [schema 2 rosters](docs/MissionRosters.md) with named placements, balances, stock, camera homes and human or passive seats. Keep schema 1 startup available.
+- Wait for all human players and deploy a validated first tick. Add observer controls and `RTSMissionRoster`.
+- Include TwinBases and Frontier, snapshot parity checks, multiplayer gameplay tests and packaged roster verification.
+
+## v0.4.0
+
 ### Phase 4.0 — Mission definitions and runtime foundation
 
 - Discover versioned [mission assets](docs/MissionDefinitions.md) and initialize named slots and a tick clock on the authority.

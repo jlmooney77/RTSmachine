@@ -1,7 +1,9 @@
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
+#include "RTSSnapshot.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -18,9 +20,20 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
     Result.description=TCHAR_TO_UTF8(*Description.ToString());
     Result.map=TCHAR_TO_UTF8(*Level.ToSoftObjectPath().GetLongPackageName());
     Result.schema=SchemaVersion;
+    Result.headquartersMatch=bHeadquartersMatch;
+    Result.allowObservers=bAllowObservers;
     for (const auto& Slot:PlayerSlots)
+    {
         Result.slots.push_back({TCHAR_TO_UTF8(*Slot.SlotId),TCHAR_TO_UTF8(*Slot.StarterId),
             Slot.TypeKey,{Slot.Position.X,Slot.Position.Y,Slot.Position.Z}});
+        auto& Target=Result.slots.back();
+        Target.passive=Slot.bPassive;
+        Target.camera={Slot.CameraHome.X,Slot.CameraHome.Y,Slot.CameraHome.Z};
+        for (const auto& Entry:Slot.StartingResources) Target.resources.emplace(Entry.Key,Entry.Value);
+        for (const auto& Item:Slot.AdditionalEntities)
+            Target.additions.push_back({TCHAR_TO_UTF8(*Item.EntityId),Item.TypeKey,
+                {Item.Position.X,Item.Position.Y,Item.Position.Z},Item.DepositStock});
+    }
     return Result;
 }
 
@@ -64,7 +77,7 @@ FString ARTSMatch::MissionMap() const
     return FPackageName::GetLongPackagePath(Package)+TEXT("/")+UGameplayStatics::GetCurrentLevelName(this,true);
 }
 
-bool ARTSMatch::ConfigureMission(const FString& Options,FString& ErrorMessage)
+bool ARTSMatch::ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage)
 {
     const TCHAR* Args=FCommandLine::Get();
     FString Id;
@@ -93,8 +106,15 @@ bool ARTSMatch::ConfigureMission(const FString& Options,FString& ErrorMessage)
         MatchOverride ||
         (Rules && Rules->MatchPlayers))
         ErrorMessage=TEXT("Mission conflicts with another startup mode");
-    rts::MissionDefinition Input;
     if (ErrorMessage.IsEmpty()) ErrorMessage=ReadMission(Id,Input);
+    if (Rules && Input.headquartersMatch) ErrorMessage=TEXT("Headquarters missions use the native catalog");
+    if (!ErrorMessage.IsEmpty()) UE_LOG(LogTemp,Error,TEXT("RTS mission rejected: %s"),*ErrorMessage);
+    return ErrorMessage.IsEmpty();
+}
+
+bool ARTSMatch::ConfigureMission(const rts::MissionDefinition& Input,FString& ErrorMessage)
+{
+    if (Input.id.empty()) return true;
     if (ErrorMessage.IsEmpty())
     {
         const auto Problem=Mission.initialize(Input,Simulation,TCHAR_TO_UTF8(*MissionMap()));
@@ -106,8 +126,77 @@ bool ARTSMatch::ConfigureMission(const FString& Options,FString& ErrorMessage)
         return false;
     }
     UE_LOG(LogTemp,Display,TEXT("RTS mission initialized id=%s version=%d map=%s slots=%d"),
-        *Id,Input.schema,*MissionMap(),static_cast<int32>(Input.slots.size()));
+        UTF8_TO_TCHAR(Input.id.c_str()),Input.schema,*MissionMap(),static_cast<int32>(Input.slots.size()));
     return true;
+}
+
+APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
+    const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
+{
+    if (Mission.active() && !Mission.definition().allowObservers &&
+        (!Mission.waiting() || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
+    {
+        ErrorMessage=TEXT("Mission observers disabled");
+        return nullptr;
+    }
+    return Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
+}
+
+void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
+{
+    const auto* PS=Controller->GetPlayerState<APlayerState>();
+    const auto* Slot=PS && !PS->IsOnlyASpectator() ? Mission.admit(Player,Simulation) : nullptr;
+    const auto& Definition=Mission.definition();
+    if (!Slot)
+    {
+        Controller->ClientMessage(TEXT("Observing mission"));
+        UE_LOG(LogTemp,Display,TEXT("Mission observer player=%d"),Player);
+        if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
+        return;
+    }
+    const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
+    if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);
+    else if (auto* PC=Cast<ARTSCommander>(Controller))
+    {
+        const auto& B=Simulation.bounds();
+        PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),FVector(B.upper.x,B.upper.y,B.upper.z),Home,Rules);
+    }
+    UE_LOG(LogTemp,Display,TEXT("Mission human slot=%s player=%d camera=%s"),
+        UTF8_TO_TCHAR(Slot->id.c_str()),Player,*Home.ToString());
+    if (Mission.waiting())
+    {
+        Controller->ClientMessage(TEXT("Waiting for remaining mission players"));
+        UE_LOG(LogTemp,Display,TEXT("Mission waiting for players"));
+        return;
+    }
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        auto* PC=Cast<ARTSCommander>(It->Get());
+        const auto* PlayerInfo=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+        if (PlayerInfo && Simulation.economy().find(PlayerInfo->GetPlayerId()))
+            PC->ClientFunds(BalanceFor(PlayerInfo->GetPlayerId()),TEXT("Base online"));
+    }
+    UE_LOG(LogTemp,Display,TEXT("Mission deployed entities=%d"),static_cast<int32>(Simulation.state().size()));
+    PublishEvents();
+}
+
+void ARTSCommander::RTSMissionRoster()
+{
+    auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Runtime=Match->Mission;
+    if (!Runtime.active() || Runtime.definition().schema!=2) return SpatialMessage(TEXT("No schema 2 roster"));
+    for (size_t I=0;I<Runtime.definition().slots.size();++I)
+    {
+        const auto& Slot=Runtime.definition().slots[I];
+        const int32 SeatOwner=Runtime.owner(I);
+        SpatialMessage(FString::Printf(TEXT("Mission seat=%s mode=%s player=%d %s"),UTF8_TO_TCHAR(Slot.id.c_str()),
+            Slot.passive?TEXT("passive"):TEXT("human"),SeatOwner,
+            Runtime.waiting()?TEXT("waiting"):*Match->BalanceFor(SeatOwner)));
+    }
+    for (const auto& Pair:Runtime.namedEntities())
+        SpatialMessage(FString::Printf(TEXT("Mission binding %s #%llu"),UTF8_TO_TCHAR(Pair.first.c_str()),
+            static_cast<unsigned long long>(Pair.second)));
 }
 
 void ARTSCommander::RTSMissions()
@@ -173,6 +262,46 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Slot.TypeKey=Key;
         Slot.Position=FVector(0,Count==1 ? 0 : Index ? 600 : -600,0);
     }
+    if (Key==rts::headquarters)
+    {
+        const bool Asymmetric=Id==TEXT("Frontier");
+        Asset->SchemaVersion=2;
+        Asset->bHeadquartersMatch=true;
+        Asset->bAllowObservers=!Asymmetric;
+        for (int32 I=0;I<2;++I)
+        {
+            auto& Slot=Asset->PlayerSlots[I];
+            const double Sign=I ? 1. : -1.;
+            const bool Strong=Asymmetric && I;
+            Slot.bPassive=Strong;
+            Slot.StarterId=Slot.SlotId+TEXT("HQ");
+            Slot.Position=FVector(400,Sign*2540,0);
+            Slot.CameraHome=FVector(20,Sign*1750,0);
+            Slot.StartingResources.Add(1,Strong?800:500);
+            Slot.StartingResources.Add(2,Strong?400:250);
+            auto Place=[&](const TCHAR* Name,int32 Type,double X,double Y,int32 Stock=0)
+            {
+                auto& Entry=Slot.AdditionalEntities.AddDefaulted_GetRef();
+                Entry.EntityId=Slot.SlotId+Name;
+                Entry.TypeKey=Type;
+                Entry.Position=FVector(X,Sign*Y,0);
+                Entry.DepositStock=Stock;
+            };
+            Place(TEXT("WorkerA"),3,0,1150);
+            Place(TEXT("WorkerB"),3,0,1600);
+            Place(TEXT("WorkerC"),3,0,2050);
+            Place(TEXT("Depot"),8,420,1600);
+            Place(TEXT("OreA"),6,550,920,400);
+            Place(TEXT("OreB"),6,1080,1450,400);
+            Place(TEXT("Energy"),7,1030,2140,200);
+            if (Strong)
+            {
+                Place(TEXT("Factory"),4,-600,1150);
+                Place(TEXT("WorkerD"),3,-600,1750);
+                Place(TEXT("WorkerE"),3,-600,2150);
+            }
+        }
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -204,6 +333,59 @@ bool FRTSMissionTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Asset valid"),Runtime.initialize(Data,Model,"/Engine/Maps/Entry").empty());
         TestFalse(TEXT("Double initialization rejected"),Runtime.initialize(Data,Model,Data.map).empty());
         TestFalse(TEXT("Wrong level rejected"),rts::validateMission(Data,Model,"/Game/Other").empty());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionRosterTest,"RTS.Foundation.MissionRoster",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save TwinBases"),CreateMissionExample(TEXT("TwinBases"),TEXT("Twin Bases"),
+            TEXT("Two commanders defend mirrored headquarters."),rts::headquarters,2));
+        TestTrue(TEXT("Save Frontier"),CreateMissionExample(TEXT("Frontier"),TEXT("Frontier"),
+            TEXT("Defeat the passive industrial base."),rts::headquarters,2));
+    }
+    for (const auto* Id:{TEXT("TwinBases"),TEXT("Frontier")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Roster asset found"),ReadMission(Id,Data).IsEmpty())) return false;
+        rts::Model Game;
+        Game.configure(20,rts::referenceTypes(),{},{},160);
+        Game.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        const auto Error=Runtime.initialize(Data,Game,"/Engine/Maps/Entry");
+        if (!Error.empty()) { AddError(UTF8_TO_TCHAR(Error.c_str())); return false; }
+        const bool Passive=Data.id=="Frontier";
+        TestTrue(TEXT("Human seat"),Runtime.admit(41,Game)!=nullptr);
+        if (!Passive)
+        {
+            TestTrue(TEXT("Both bases wait"),Game.state().empty() && Runtime.waiting());
+            TestTrue(TEXT("East seat"),Runtime.admit(42,Game)!=nullptr);
+        }
+        if (!TestTrue(TEXT("Deployment"),Game.state().size()==(Passive?19u:16u) && Game.outcome().started==1)) return false;
+        TestTrue(TEXT("No new account"),!Runtime.admit(43,Game) && !Game.economy().find(43));
+        TestTrue(TEXT("Stable references"),Runtime.resolve("EastHQ")==9 && Runtime.resolve("westworkerA")==2);
+        const auto* East=Game.economy().find(Runtime.owner(1));
+        TestTrue(TEXT("Starting resources"),East && East->available.at(1)==(Passive?800:500) &&
+            East->available.at(2)==(Passive?400:250));
+        if (Passive)
+        {
+            TestTrue(TEXT("Operational starting factory"),Game.state().at(17).site.complete() &&
+                Game.state().at(17).production.product==5 && Game.barriers().size()==3);
+            continue;
+        }
+        rts::Model Reference;
+        Reference.configure(20,rts::referenceTypes(),{},{{255,-2685,545,-2395},{255,2395,545,2685}},160,2,12);
+        rts::deployBases(Reference,41,42);
+        Reference.setPaused(true);
+        Reference.step();
+        FRTSNetSnapshot Expected,Actual;
+        Expected.Seed(Reference);
+        Actual.Seed(Game);
+        TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
     }
     return !HasAnyErrors();
 }

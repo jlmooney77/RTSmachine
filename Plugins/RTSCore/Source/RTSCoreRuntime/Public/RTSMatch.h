@@ -164,7 +164,7 @@ public:
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     UFUNCTION(Client, Reliable)
-    void ClientReference(int32 Side,const FString& FactoryPrice,const FString& UnitPrice);
+    void ClientReference(FVector Home,const FString& FactoryPrice,const FString& UnitPrice);
     UFUNCTION(Client, Reliable)
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
@@ -261,6 +261,8 @@ public:
     void RTSMissionInfo();
     UFUNCTION(Exec)
     void RTSMissionStatus();
+    UFUNCTION(Exec)
+    void RTSMissionRoster();
     UFUNCTION(Exec)
     void RTSMissionValidate();
     UFUNCTION(Exec)
@@ -404,6 +406,8 @@ public:
     ARTSMatch();
     virtual void InitGameState() override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
+        const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void Tick(float DeltaSeconds) override;
     void RequestRemoval(ARTSCommander* Caller, int32 Number);
@@ -428,7 +432,10 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
-    bool ConfigureMission(const FString& Options,FString& ErrorMessage);
+    bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);
+    bool ConfigureMission(const rts::MissionDefinition& Input,FString& ErrorMessage);
+    void JoinRoster(APlayerController* Controller,int32 Player);
+    void SetupCommandPanel(APlayerController* Controller,FVector Home);
     FString MissionMap() const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;

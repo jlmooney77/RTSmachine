@@ -1296,7 +1296,7 @@ static void missionTests() {
     reject([](auto& d){d.id="../Map";});
     reject([](auto& d){d.title="  ";});
     reject([](auto& d){d.map="/Game/Other";});
-    reject([](auto& d){d.schema=2;});
+    reject([](auto& d){d.schema=99;});
     reject([](auto& d){d.slots.clear();});
     reject([](auto& d){d.slots.resize(9);});
     reject([](auto& d){d.slots[1].starter="WESTSCOUT";});
@@ -1322,7 +1322,66 @@ static void missionTests() {
     std::puts("RTS mission foundation tests passed");
 }
 
+static void rosterTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{{-3000,-3000,-2800,-2800}},160));
+    assert(m.economy().configure({{1,500,2000},{2,250,1000}},{{5,{{1,300},{2,100}}}}));
+    MissionDefinition d{"Front","Front","","/Map",2,{
+        {"North","Home",12,{0,1500,0},false,{0,1100,0},{{1,0}},
+            {{"Builder",3,{0,800,0}},{"Ore",6,{500,800,0},77}}},
+        {"South","Enemy",12,{0,-1500,0},false,{0,-1100,0},{{1,800},{2,400}},
+            {{"Works",4,{0,-800,0}}}}},true};
+    MissionRuntime runtime;
+    auto reject=[&](auto mutate) {
+        auto bad=d;
+        mutate(bad);
+        assert(!runtime.initialize(bad,m,d.map).empty());
+        assert(!runtime.active() && m.canPlay(10) && !m.economy().find(10) && m.state().empty());
+    };
+    reject([](auto& x){x.slots[0].camera.z=1e12;});
+    reject([](auto& x){x.slots[1].resources[1]=2001;});
+    reject([](auto& x){x.slots[0].resources[1]=-1;});
+    reject([](auto& x){x.slots[0].resources[9]=0;});
+    reject([](auto& x){x.slots[0].additions[0].stock=9;});
+    reject([](auto& x){x.slots[0].additions[1].type=999;});
+    reject([](auto& x){x.slots[0].additions[1].id="wORks";});
+    reject([](auto& x){x.slots[1].additions[0].position={-2900,-2900,0};});
+    reject([](auto& x){x.slots[1].additions[0].position={0,900,0};});
+    reject([](auto& x){x.slots[1].type=1;});
+    reject([](auto& x){for (auto& slot:x.slots) slot.passive=true;});
+    assert(runtime.initialize(d,m,d.map).empty());
+    assert(runtime.admit(10,m) && !runtime.admit(10,m) && runtime.waiting());
+    m.advance(5);
+    m.setPaused(true);
+    assert(!m.step() && !m.time() && !m.startMatch(0) && !m.submit({Action::Spawn,10,1,0}));
+    assert(!m.economy().find(10) && m.state().empty());
+    assert(runtime.admit(20,m) && !runtime.waiting() && !runtime.admit(30,m));
+    assert(m.time()==1 && m.isPaused() && m.outcome().started==1 && m.state().size()==5);
+    assert(m.economy().find(10)->available.at(1)==0 && m.economy().find(10)->available.at(2)==250);
+    assert(m.economy().find(20)->available.at(1)==800 && !m.economy().find(30));
+    assert(runtime.resolve("ORE")==3 && m.state().at(3).harvest.remaining==77 && !runtime.resolve("unknown"));
+    assert(m.state().at(5).owner==20 && m.state().at(5).site.complete() && m.barriers().size()==4);
+    assert(validateMission(d,m,d.map).empty());
+    assert(m.submit({Action::Produce,20,0,5}) && m.step());
+    assert(m.state().at(5).production.orders.size()==1);
+    assert(m.damage(5,600) && m.step() && !m.state().count(5) && m.barriers().size()==3);
+    assert(runtime.resolve("Works")==5 && m.economy().find(20)->available.at(1)==800);
+
+    Model single;
+    assert(single.configure(20,referenceTypes(),{},{},160));
+    assert(single.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    MissionRuntime practice;
+    d.slots[0].passive=true;
+    assert(practice.initialize(d,single,d.map).empty());
+    assert(practice.admit(42,single)->id=="South" && practice.owner(1)==42);
+    assert(single.state().at(1).owner==practice.owner(0) && practice.owner(0)!=42);
+    assert(single.state().at(4).owner==42 && !practice.admit(99,single));
+    std::puts("RTS mission roster tests passed");
+}
+
 int main() {
+    rosterTests();
     missionTests();
     referenceTests();
     outcomeTests();

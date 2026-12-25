@@ -7,18 +7,23 @@
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
 
-void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
+void ARTSMatch::SetupCommandPanel(APlayerController* Controller,FVector Home)
 {
-    const bool Spectator=NativeJoinIndex>=2;
-    const int32 Side=Spectator ? 0 : NativeJoinIndex==0 ? -1 : 1;
     const auto& Bank=Simulation.economy();
     auto Price=[&](int32 Key)
     {
         const auto& Cost=*Bank.price(Key);
         return FString::Printf(TEXT("%d M   %d E"),Cost.at(1),Cost.at(2));
     };
+    if (auto* PC=Cast<ARTSCommander>(Controller)) PC->ClientReference(Home,Price(4),Price(5));
+}
+
+void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
+{
+    const bool Spectator=NativeJoinIndex>=2;
+    const int32 Side=Spectator ? 0 : NativeJoinIndex==0 ? -1 : 1;
     auto* PC=Cast<ARTSCommander>(Controller);
-    if (PC) PC->ClientReference(Side,Price(4),Price(5));
+    SetupCommandPanel(Controller,FVector(20,Side*rts::baseY,0));
     if (Spectator) return;
     Simulation.economy().open(Player);
     if (PC) PC->ClientFunds(BalanceFor(Player),TEXT("Base online"));
@@ -35,16 +40,16 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Error,TEXT("Reference deployment failed"));
 }
 
-void ARTSCommander::ClientReference_Implementation(int32 Side,const FString& FactoryPrice,const FString& UnitPrice)
+void ARTSCommander::ClientReference_Implementation(FVector Home,const FString& FactoryPrice,const FString& UnitPrice)
 {
     bReference=true;
     BuildPrice=FactoryPrice;
     TrainPrice=UnitPrice;
-    HomePoint={20,Side*rts::baseY,0};
+    HomePoint={Home.X,Home.Y,Home.Z};
     Rig.reset(HomePoint);
     Rig.distance=3400;
 #if WITH_DEV_AUTOMATION_TESTS
-    if (Side<0 && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke")))
+    if (Home.Y<0 && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke")))
         Rig.goTo({0,1400,0});
 #endif
     bShowNavigation=false;

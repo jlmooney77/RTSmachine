@@ -82,6 +82,12 @@ def main():
                                "Mission status id=FieldSurvey tick=1 slots=1/1",
                                "Mission validation passed", "K3 XYZ (0.000, 0.000, 0.000)"])
 
+    roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
+                    "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
+    check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",
+                             "Mission validation passed", "Mission binding eastfactory #17",
+                             "Metal 800/2000 (0 held)", "Focus 20.0 -1750.0 0.0"])
+
     host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
                   "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",
                   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")

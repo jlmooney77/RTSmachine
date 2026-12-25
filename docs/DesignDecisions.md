@@ -100,7 +100,11 @@ Existing scripts depend on the starter vehicle and deterministic IDs. [Reference
 
 ## Validate a mission before admitting players
 
-The server resolves one mission ID under `/Game/Missions` and copies the validated fields into the [portable runtime](MissionDefinitions.md). Data changes take effect on the next launch. A slot is consumed only after its starter command is queued. Additional logins have no account. The [rejection test](../Tests/Regression/quick/mission.sh) checks that an invalid ID cannot fall through to a sandbox start, even when Unreal continues calling the game mode. Revisit admission when reconnect identities are available.
+The server resolves one mission ID under `/Game/Missions` and copies the validated fields into the [portable runtime](MissionDefinitions.md). Data changes take effect on the next launch. Schema 1 consumes a slot after queuing a starter. Schema 2 reserves human seats before deployment. Additional logins have no account. The [rejection test](../Tests/Regression/quick/mission.sh) checks that an invalid ID cannot fall through to a sandbox start, even when Unreal continues calling the game mode. Revisit admission when reconnect identities are available.
+
+## Deploy all schema 2 seats together
+
+[Mission rosters](MissionRosters.md) use the same validated catalog and economy as live orders. The simulation holds at tick zero while players connect. The last human admission prepares a temporary copy of the empty model, opens all wallets and processes the ordered spawns. Only a complete first tick replaces the live model. The name table binds actual spawn IDs and remains separate from later spawns. The [roster regression](../Tests/Regression/full/roster.sh) uses the reference gameplay test to check the result. Revisit the seat reservation policy with lobby and reconnect support.
 
 ## Recording a change
 

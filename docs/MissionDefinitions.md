@@ -1,6 +1,8 @@
-# Mission definitions · Schema 1
+# Mission definitions · Schemas 1 and 2
 
 [Run the examples](Missions.md) · [Architecture](Architecture.md) · [Phase 4](Phase4.md)
+
+For multiple units, cameras, resource overrides and passive opponents use the [schema 2 authoring guide](MissionRosters.md). The following single-starter example uses schema 1.
 
 ## Create a mission without rebuilding C++
 
@@ -16,16 +18,16 @@
 | Field | Requirement |
 | --- | --- |
 | Mission ID | Unique across the mission directory, case insensitive. Begin with an ASCII letter. Use up to 64 letters, numbers or underscores. |
-| Schema Version | Exactly 1. Unsupported versions fail before assignment. |
+| Schema Version | Use 1 for single starters or 2 for configurable rosters. Unsupported versions fail before assignment. |
 | Display Name | Required, with nonblank text. |
 | Description | Optional text. |
 | Level | Soft world reference. Its package path must match the current world, accounting for the PIE prefix. |
-| Player Slots | One to eight ordered entries. One persistent starter per slot in this version. |
+| Player Slots | One to eight ordered entries. One persistent starter per slot, with optional additional placements in schema 2. |
 | Slot ID and Starter ID | Same syntax as the mission ID. Both share a case-insensitive namespace within the mission. |
 | Type Key | Must resolve to a persistent, non-deposit type in the active catalog. |
 | Position | Finite X, Y and Z in centimeters, within world bounds and type restrictions. |
 
-The asset contains initial data. The server copies it at startup. Each accepted slot queues a normal spawn for a simulation tick. The existing economy supplies the account balance. Full base placement, collision policies for groups and configurable resource balances belong to Phase 4.1.
+The asset contains initial data. The server copies it at startup. Schema 1 grants one starter on login with the default balance. Leave roster fields at their defaults. Schema 2 validates the entire layout and grants every side its assets in one deployment.
 
 ## Implementation
 
@@ -34,4 +36,4 @@ The asset contains initial data. The server copies it at startup. Each accepted 
 - [Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) discovers saved assets under `/Game/Missions`, resolves the requested ID, rejects ambiguous matches and exposes diagnostics.
 - [Game mode](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) initializes the runtime after the catalog and economy are configured. A failed initialization blocks starter creation and simulation updates.
 
-The two example assets are checked into source control. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.
+Four example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.

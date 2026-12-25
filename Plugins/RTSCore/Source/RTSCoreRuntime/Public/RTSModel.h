@@ -127,6 +127,8 @@ struct Outcome {
 };
 
 class Model {
+    friend class MissionRuntime;
+    bool waitingForRoster=false;
     std::map<int,int> catalog;
     Bounds world{};
     std::map<Id,Entity> entities;
@@ -394,6 +396,7 @@ class Model {
     Economy ledger;
     std::map<Id,Id> jobs; // worker -> site
     std::vector<Barrier> terrain;
+    size_t mapObstacles=0;
     double buildingClearance=0;
 
     static Barrier footprint(Vector3 point,double radius) {
@@ -730,7 +733,7 @@ class Model {
         apply(Command{Action::Destroy,e.owner,0,change.target});
     }
     bool enqueueHealth(HealthChange change) {
-        if (!ready || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
+        if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
         pending.emplace_back(change);
         return true;
     }
@@ -883,11 +886,11 @@ class Model {
 public:
     const Outcome& outcome() const { return outcomeState; }
     bool canPlay(int player) const {
-        return !outcomeState.ended && (!outcomeState.started ||
+        return !waitingForRoster && !outcomeState.ended && (!outcomeState.started ||
             (outcomeState.players.count(player) && !outcomeState.defeated.count(player)));
     }
     bool startMatch(int key) {
-        if (!ready || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
+        if (!ready || waitingForRoster || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
             return false;
         outcomeState.objective=key;
         startRequested=true;
@@ -898,6 +901,9 @@ public:
         Route path;
         return placement(player,worker,key,point,path);
     }
+    const Economy& economy() const { return ledger; }
+    double clearance() const { return buildingClearance; }
+    size_t mapObstacleCount() const { return mapObstacles; }
     Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
                    const std::vector<Barrier>& obstacles={},double clearance=0,
@@ -917,6 +923,7 @@ public:
         }
         if (!navigation.setup(limits,obstacles,clearance)) return false;
         terrain=obstacles;
+        mapObstacles=terrain.size();
         buildingClearance=clearance;
         types=std::move(checked);
         if (!validObjective(objective)) return false;
@@ -962,14 +969,14 @@ public:
     }
     const auto& definitions() const { return catalog; }
     bool step() {
-        if (!ready || outcomeState.ended || !paused) return false;
+        if (!ready || waitingForRoster || outcomeState.ended || !paused) return false;
         runTick();
         return true;
     }
     void advance(double seconds) { advance(seconds,[]{}); }
     template<class AfterTick>
     void advance(double seconds,AfterTick afterTick) {
-        if (outcomeState.ended || paused || !ready || !(seconds>0)) return;
+        if (waitingForRoster || outcomeState.ended || paused || !ready || !(seconds>0)) return;
         debt+=seconds*hz;
         for (int i=0;i<8 && !outcomeState.ended && !paused && debt>=1;++i) {
             debt-=1;

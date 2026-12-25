@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.0 — Mission definitions and runtime foundation (unreleased).** [Two mission assets](Missions.md) configure named starters on Entry. See the [Phase 4 plan](Phase4.md).
+**Phase 4.1 — Mission initialization and player configuration (unreleased).** [Roster assets](MissionRosters.md) supply complete starting positions, balances and player modes.
+
+**Phase 4.0 — Mission definitions and runtime foundation (v0.4.0).** [Two mission assets](Missions.md) configure named starters on Entry. See the [Phase 4 plan](Phase4.md).
 
 **Phase 3.9 — Integration and UI (v0.3.9).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
 
@@ -41,6 +43,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission rosters | Transactional deployment and named entities | [Frontier](../Tests/Regression/quick/roster.sh) and [TwinBases](../Tests/Regression/full/roster.sh) |
 | Mission foundation | [Schema and runtime](MissionDefinitions.md) | [Launch and reject](../Tests/Regression/quick/mission.sh) and [remote slot assignment](../Tests/Regression/full/mission.sh) |
 | Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
 | Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
@@ -56,6 +59,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.1 on Windows UE 5.9 (2026-12-24) passed all 27 full stages, including 22 Unreal cases and 22 framework tests. TwinBases matched the original opening snapshot and both rendered players agreed on the result at tick 816. All three Win64 Development packaging stages passed. Separate packaged loopback checks admitted a third TwinBases observer with 16 entities unchanged and rejected an extra Frontier connection with 19 entities unchanged. Manual editor authoring, separate machines and dedicated binaries remain unchecked for this increment.
 
 Phase 4.0 on Windows UE 5.9 (2026-12-24) passed 25 full stages, including 21 Unreal cases and 22 framework tests. The server assigned distinct West and East starters on two connections. A missing ID blocked gameplay without opening an account or spawning a vehicle. All three Win64 Development package stages passed. The packaged game discovered both cooked assets and started FieldSurvey with one worker at tick 1. Manual editor authoring, a third observer and native dedicated binaries were not exercised in this increment.
 

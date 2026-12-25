@@ -6,7 +6,9 @@ The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extr
 
 The [delivery scenario](../Tests/Regression/quick/delivery.sh) checks the three Metal credits, a manual Energy transfer and the optional worker and depot starters. The Delivery automation test seeds an in-flight delivery. The two-player tests check the worker owner's balance with funds reserved and compare the final public snapshots.
 
-[Mission checks](../Tests/Regression/quick/mission.sh) launch both assets and verify one intentional missing-ID error without a fallback starter. `RTS.Foundation.Mission` loads the saved assets. The [two-process mission test](../Tests/Regression/full/mission.sh) checks independent slots on port 17864. The [package stage](../Tests/Regression/packaged.py) checks cooked discovery and FieldSurvey startup.
+The [Frontier test](../Tests/Regression/quick/roster.sh) checks asymmetric balances, a completed factory and camera focus. `RTS.Foundation.MissionRoster` compares the TwinBases snapshot digest to the reference setup. The [rendered roster test](../Tests/Regression/full/roster.sh) runs that asset through the same two-player orders, combat and final comparison as the original fixture.
+
+[Mission checks](../Tests/Regression/quick/mission.sh) launch both schema 1 assets and verify one intentional missing-ID error without a fallback starter. `RTS.Foundation.Mission` loads the saved assets. The [two-process mission test](../Tests/Regression/full/mission.sh) checks independent slots on port 17864. The [package stage](../Tests/Regression/packaged.py) checks cooked discovery and FieldSurvey and Frontier startup.
 
 [Reference match](Reference.md) coverage includes portable layout and gameplay invariants, `RTS.Foundation.Reference` for the opening snapshot, [scripted practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) on loopback port 17863. The remote commander submits orders and uses the same confirm, production, refund and camera actions as the panel. Both canvases must draw progress and matching final results with separate balances. Physical mouse checks are in [Testing](Testing.md#phase-39-reference-game).
 
@@ -36,7 +38,7 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
 | `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
@@ -50,7 +52,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has twenty-five stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863 and 17864 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has twenty-seven stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864 and 17865 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

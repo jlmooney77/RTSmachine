@@ -6,7 +6,7 @@ The Win64 Development package runs the prototype without opening Unreal Editor. 
 
 ## Packaged missions
 
-[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks both example IDs through selection and discovery and verifies the worker and mission clock. See [mission launch options](Missions.md).
+[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks the four example IDs through selection and discovery. It launches FieldSurvey and Frontier and checks the starter, clock, factory, balance and camera. See [mission launch options](Missions.md).
 
 ## Build and test from Bash
 

@@ -155,6 +155,8 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
         return;
     }
+    rts::MissionDefinition Input;
+    if (!ReadMissionOptions(Options,Input,ErrorMessage)) return;
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -175,7 +177,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             }
         }
     }
-    else Types=bReference ? rts::referenceTypes() : rts::prototypeTypes();
+    else Types=(bReference || Input.headquartersMatch) ? rts::referenceTypes() : rts::prototypeTypes();
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
@@ -229,7 +231,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureMission(Options,ErrorMessage)) return;
+    if (!ConfigureMission(Input,ErrorMessage)) return;
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
     bSimulationReady=ErrorMessage.IsEmpty();
@@ -264,6 +266,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     {
         const int32 Player=PS->GetPlayerId();
         if (bReference) return JoinReference(NewPlayer,Player);
+        if (Mission.active() && Mission.definition().schema==2) return JoinRoster(NewPlayer,Player);
         if (Mission.active())
         {
             const auto* Slot=Mission.admit(Player,Simulation);
@@ -554,7 +557,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
-    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionValidate"));
+    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));

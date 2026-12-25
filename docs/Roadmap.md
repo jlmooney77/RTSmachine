@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 4.0 — Mission framework](Phase4.md) (unreleased).** [Load and inspect](Missions.md) either example on Entry or [create a definition](MissionDefinitions.md).
+**[Phase 4.1 — Mission initialization and player configuration](MissionRosters.md) (unreleased).** Play TwinBases or Frontier and [configure starting rosters](MissionRosters.md#create-a-variant).
+
+**[Phase 4.0 — Mission framework](Phase4.md) (v0.4.0).** [Load and inspect](Missions.md) examples on Entry or [create a definition](MissionDefinitions.md).
 
 **Phase 3.9 — Integration and UI (v0.3.9).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
 
