@@ -107,8 +107,20 @@ void ARTSCommander::CommitPick(const FVector2D& Start,const FVector2D& End,bool 
 void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 {
     if (!IsLocalController()) return;
+    if (bReference && Inside && ReferenceInput(Cursor)) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
+    if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::P)) RTSProduce();
+    if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::V))
+    {
+        PreviewAtCursor(Cursor,Shift ? 4 : 11);
+        return;
+    }
+    if (!Ctrl && WasInputKeyJustPressed(EKeys::B))
+    {
+        ConfirmPlacement();
+        return;
+    }
     if (WasInputKeyJustPressed(EKeys::X)) RTSStop();
     if (WasInputKeyJustPressed(EKeys::C))
     {
@@ -152,6 +164,9 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 
 void ARTSCommander::RTSClearSelection()
 {
+    bPlacingFactory=false;
+    PreviewRequest=0;
+    PreviewWidth=0;
     bPicking=false;
     Picked.apply({},rts::SelectionOp::Replace);
 }
@@ -239,7 +254,7 @@ void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC)
             }
         }
     }
-    if (!PC.Picked.ids().empty())
+    if (!PC.bReference && !PC.Picked.ids().empty())
     {
         const float X=FMath::Max(0.f,Canvas->ClipX-315.f);
         DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X,16,300,38);

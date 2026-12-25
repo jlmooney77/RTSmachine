@@ -1,0 +1,31 @@
+# Fresh native match. Worker #2, shared deposit #3, owned depot #4.
+RTSPause
+RTSSpawnAt 3 -200 450 0
+RTSSpawnAt 6 400 450 0
+RTSSpawnAt 8 -400 450 0
+RTSStep
+RTSSelect 2
+RTSGather 3
+RTSResume
+RTSWait 150
+RTSHarvest
+RTSResources
+# Use an already operational factory. Reserve two soldiers and cancel the second.
+RTSPause
+RTSSpawnAt 4 -700 -600 0
+RTSStep
+RTSClearSelection
+RTSSelect 5
+RTSRally 500 -600 0
+RTSProduce
+RTSProduce
+RTSStep
+RTSProduction
+RTSCancelProduction 2
+RTSStep
+RTSProduction
+RTSResume
+RTSWait 100
+RTSProduction
+RTSPosition 6
+RTSResources

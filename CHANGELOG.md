@@ -2,6 +2,70 @@
 
 ## Unreleased
 
+### Phase 3.9 — Integration and UI
+
+- Launch [practice or two-player matches](docs/Reference.md) with mirrored bases and a headquarters objective.
+- Add a clickable command panel, resource and reservation totals, placement feedback, progress bars and synchronized outcomes.
+- Stage Opening and Reference scripts. Cover the full match in portable, Unreal and rendered multiplayer tests.
+
+### Phase 3.8 — Defeat and match outcome
+
+- Start elimination or objective matches manually or automatically. Preserve sandbox play by default.
+- Evaluate all losses together, resolve draws and freeze the final tick. Replicate the result to players and observers.
+- Add [Victory and Draw](docs/Outcome.md) and regression coverage for defeat, cleanup, multiplayer agreement and post-match rejection.
+
+### Phase 3.7 — Basic combat
+
+- Order a soldier to pursue an enemy and fire within 3D range. Preserve weapon cooldown across orders.
+- Replicate targets and firing ticks. Stop pursuit on destruction and reject friendly fire.
+- Add [Combat and CeaseFire](docs/Combat.md), host practice targets and portable, Unreal, multiplayer and packaged checks.
+
+### Phase 3.6 — Health and damage
+
+- Track and replicate current and maximum HP. Show health in labels and the console.
+- Process host damage and healing in tick order. Release unfinished work and clear selection and occupied space on lethal damage.
+- Include [Health and FactoryLoss](docs/Health.md) in Development builds and test snapshots, refunds, multiplayer cleanup and healing limits.
+
+### Phase 3.5 — Unit production
+
+- Queue soldiers at owned factories and send them to a rally point.
+- Reserve prices per order, refund cancellations and factory losses, and retry blocked deployments.
+- Replicate progress, order IDs and rally state. Add [two examples](docs/Production.md), portable tests, Unreal automation and multiplayer checks.
+
+### Phase 3.4 — Construction
+
+- Preview, reserve, construct and cancel outposts and factories with one owned worker.
+- Replicate site progress, refund unfinished sites and replan routes when completed buildings become obstacles.
+- Add [construction examples](docs/Construction.md) and cover placement, refunds, progress, navigation and multiplayer spending in regression tests.
+
+### Phase 3.3 — Storage and delivery
+
+- Add player-owned depots, automatic return trips and manual delivery with a right click or `RTSDeliver`.
+- Credit the worker owner's account, respect held funds and retain excess cargo when storage fills up.
+- Replicate depot roles and delivery targets. Notify the owner when cargo arrives or a depot is lost.
+- Add [Delivery](Scripts/Delivery.rts) and [Unload](Scripts/Unload.rts) examples, include them in Development game staging and extend model, Unreal and multiplayer tests.
+
+### Phase 3.2 — Resource harvesting
+
+- Add finite, shared Metal and Energy deposits, worker cargo and server-validated gather orders.
+- Support right-click harvesting, `RTSGather`, `RTSHarvest` and the [Harvest example](Scripts/Harvest.rts).
+- Replicate stock, cargo and worker targets. Cover contention, interruption, late snapshot seeding and remote harvesting in regression tests.
+- Stage the example in Development game packages and correct the economy source include order.
+
+### Phase 3.1 — Resources and economy
+
+- Configure resource limits, starting balances and multi-resource prices on existing Data Assets.
+- Add a server-controlled [reservation ledger](docs/Economy.md), private balance display, quotes and full refunds.
+- Test double purchases, atomic price checks, cap enforcement and multiplayer receipt delivery.
+
+### Phase 3.0 — Capabilities and attributes
+
+- Add validated [entity capabilities](docs/Capabilities.md), configurable gameplay attributes and three native role examples.
+- Inspect static definitions with RTSType. Preserve existing movement and stationary restrictions.
+- Add portable, Unreal and console regression checks.
+
+## v0.2.11 — Dedicated server and client
+
 ### Phase 2.9.1 — Source build and native verification
 
 - Add [source setup and build automation](docs/Dedicated.md#phase-291-source-workflow) and isolate each native archive.

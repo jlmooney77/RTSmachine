@@ -1,0 +1,13 @@
+# Fresh sandbox. Both last units fall in the same tick.
+RTSPause
+RTSSpawnEnemy 1 500 0 0
+RTSStep
+RTSStartMatch 0
+RTSStep
+RTSDamage 1 100
+RTSDamage 2 100
+RTSStep
+RTSOutcome
+RTSResume
+RTSSpawn 1
+RTSStats

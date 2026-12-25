@@ -1,0 +1,18 @@
+# Fresh default match. Gather enough Metal for a factory and then build it.
+RTSPause
+RTSSpawnAt 3 -200 450 0
+RTSSpawnAt 6 400 450 0
+RTSSpawnAt 8 -400 450 0
+RTSStep
+RTSSelect 2
+RTSPreview 4 450 -600 0
+RTSGather 3
+RTSResume
+RTSWait 150
+RTSResources
+RTSPreview 4 450 -600 0
+RTSWait 20
+RTSBuild 4 450 -600 0
+RTSWait 120
+RTSSites
+RTSResources

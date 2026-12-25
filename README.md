@@ -2,9 +2,33 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Play the reference match
+
+Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash play.sh practice` for a passive opponent, or run `bash play.sh host` and `bash play.sh join` in separate shells for two players. See the [match walkthrough](docs/Reference.md) for packaged play, controls and examples.
+
 ## Development status
 
-**Phase 2.9.1 — Source build and native deployment (verified locally, unreleased).** See the [UE 5.9 source workflow](docs/Dedicated.md#phase-291-source-workflow).
+**Phase 3.9 — Integration and UI (unreleased).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
+
+**Phase 3.8 — Defeat and match outcome (unreleased).** Try `RTSRun Victory` or `RTSRun Draw` in separate fresh games. See [match rules and automatic start](docs/Outcome.md).
+
+**Phase 3.7 — Basic combat (unreleased).** Try `RTSRun Combat` or `RTSRun CeaseFire` in separate fresh matches. See [orders, pursuit and firing rules](docs/Combat.md).
+
+**Phase 3.6 — Health and damage (unreleased).** Try `RTSRun Health` or `RTSRun FactoryLoss` in fresh Development matches. See [health, healing and destruction](docs/Health.md).
+
+**Phase 3.5 — Unit production (unreleased).** Try `RTSRun Produce` or `RTSRun BlockedExit` in separate fresh matches. See [factory controls, refunds and rally points](docs/Production.md).
+
+**Phase 3.4 — Construction (unreleased).** Try `RTSRun Construct` in a fresh match or use [placement controls](docs/Construction.md). The Factory example gathers enough Metal before construction.
+
+**Phase 3.3 — Storage and delivery (unreleased).** Run `RTSRun Delivery` in a fresh default match to collect 125 Metal in three trips. See the [delivery guide](docs/Delivery.md) for manual unloading and multiplayer setup.
+
+**Phase 3.2 — Resource harvesting (unreleased).** Run `RTSRun Harvest` in a fresh default match to watch a worker collect 50 Metal. See [harvesting controls and cargo](docs/Harvesting.md).
+
+**Phase 3.1 — Resources and economy (unreleased).** Inspect your balance with `RTSResources`. Try the [two-purchase example](docs/Economy.md#try-a-double-purchase) to see how reservations and refunds work.
+
+**Phase 3.0 — Capabilities and attributes (unreleased).** Try `RTSType 3`, `RTSType 4` and `RTSType 5` in the console. See [worker, factory and soldier examples](docs/Capabilities.md).
+
+**v0.2.11 — Source build and native deployment.** See the [UE 5.9 source workflow](docs/Dedicated.md#phase-291-source-workflow).
 
 **Phase 2.9 — Dedicated server and client.** Run `bash regression.sh dedicated-editor` to exercise two remote players. [Separate binaries](docs/Dedicated.md) require Server and Client support in the engine.
 

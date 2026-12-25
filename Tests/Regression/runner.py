@@ -13,12 +13,20 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["automation", "precise-move"],
-    "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
+    "quick": ["automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "outcome", "precise-move", "production", "reference"],
+    "full": ["display", "movement", "multiplayer", "outcome", "reference", "rendered-client", "selection", "snapshots"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
     "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-reference": ["Scripts/Opening.rts", "Scripts/Reference.rts"],
+    "quick-outcome": ["Scripts/Victory.rts", "Scripts/Draw.rts"],
+    "quick-combat": ["Scripts/Combat.rts", "Scripts/CeaseFire.rts"],
+    "quick-construction": ["Scripts/Construct.rts", "Scripts/CancelBuild.rts", "Scripts/Factory.rts"],
+    "quick-production": ["Scripts/Produce.rts", "Scripts/BlockedExit.rts"],
+    "quick-delivery": ["Scripts/Delivery.rts", "Scripts/Unload.rts"],
+    "quick-health": ["Scripts/Health.rts", "Scripts/FactoryLoss.rts"],
+    "quick-harvest": ["Scripts/Harvest.rts"],
     "quick-precise-move": ["Scripts/PreciseMove.rts"],
     "full-snapshots": ["Tests/snapshots.sh", "Scripts/SnapshotTest.rts"],
     "full-multiplayer": ["Tests/multiplayer.sh"],

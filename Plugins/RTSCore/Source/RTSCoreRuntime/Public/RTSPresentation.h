@@ -9,6 +9,28 @@ void presentChanges(const Model& model,const std::vector<Event>& events,Visitor 
     std::set<Id> changed;
     for (const auto& e:events) {
         switch(e.result) {
+            case Result::Attacking:
+            case Result::Fired:
+            case Result::AttackEnded:
+            case Result::Damaged:
+            case Result::Healed:
+            case Result::Training:
+            case Result::TrainingProgress:
+            case Result::ExitBlocked:
+            case Result::Produced:
+            case Result::ProductionCancelled:
+            case Result::RallySet:
+            case Result::RallyCleared:
+            case Result::Started:
+            case Result::Cancelled:
+            case Result::Progress:
+            case Result::Completed:
+            case Result::Delivering:
+            case Result::Gathering:
+            case Result::StockChanged:
+            case Result::Stopped:
+            case Result::Moving:
+            case Result::Queued:
             case Result::Created:
             case Result::Teleported:
             case Result::Moved:

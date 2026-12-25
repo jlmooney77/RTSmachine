@@ -1,4 +1,6 @@
 #include "RTSMatch.h"
+#include "RTSVisuals.h"
+#include <limits>
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -20,6 +22,16 @@ FORCENOINLINE bool PlanePoint(const FVector& Origin,const FVector& Ray,double Z,
 }
 }
 
+void ARTSCommander::PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey)
+{
+    FVector Origin,Direction,Point;
+    if (DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) &&
+        PlanePoint(Origin,Direction,Rig.focus.z,Point))
+        RTSPreview(TypeKey,Point.X,Point.Y,Point.Z);
+    else
+        SpatialMessage(TEXT("No placement point on the focus plane."));
+}
+
 void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
 {
     if (Picked.ids().empty()) return;
@@ -29,6 +41,35 @@ void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
     {
         ClientMessage(TEXT("No point on the focus plane under the cursor."));
         return;
+    }
+    if (Picked.ids().size()==1)
+    {
+        const auto& Entities=LocalEntities();
+        auto Factory=Entities.find(*Picked.ids().begin());
+        if (Factory!=Entities.end() && Factory->second.production.product)
+            return RTSRally(Goal.X,Goal.Y,Goal.Z);
+    }
+    if (!Append)
+    {
+        if (auto* Meshes=LocalMeshes())
+        {
+            const auto* PS=GetPlayerState<APlayerState>();
+            if (!PS) return;
+            double Distance=std::numeric_limits<double>::max();
+            uint64 SourceId=0;
+            for (const auto& Pair:LocalEntities())
+                if ((Pair.second.harvest.depositKey || Pair.second.harvest.storage || Pair.second.owner!=PS->GetPlayerId()) && Meshes->HitParts(Pair.first,Origin,Direction,Distance))
+                    SourceId=Pair.first;
+            if (SourceId)
+            {
+                const auto& Hit=LocalEntities().at(SourceId);
+                if (!Hit.harvest.depositKey && Hit.owner!=PS->GetPlayerId())
+                    return IssueOrder(rts::Action::Attack,FVector::ZeroVector,false,SourceId);
+                const bool Storage=Hit.harvest.storage;
+                IssueOrder(Storage ? rts::Action::Deliver : rts::Action::Gather,FVector::ZeroVector,false,SourceId);
+                return;
+            }
+        }
     }
     IssueOrder(Append ? rts::Action::AppendMove : rts::Action::Move,Goal,true);
 }
@@ -48,7 +89,37 @@ void ARTSCommander::RTSStop()
     IssueOrder(rts::Action::Stop,FVector::ZeroVector,true);
 }
 
-void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude)
+void ARTSCommander::RTSGather(int32 DepositId)
+{
+    if (DepositId<=0) return SpatialMessage(TEXT("Expected a positive deposit ID"));
+    IssueOrder(rts::Action::Gather,FVector::ZeroVector,false,static_cast<uint64>(DepositId));
+}
+
+void ARTSCommander::RTSDeliver(int32 DepotId)
+{
+    if (DepotId<=0) return SpatialMessage(TEXT("Expected a positive depot ID"));
+    IssueOrder(rts::Action::Deliver,FVector::ZeroVector,false,static_cast<uint64>(DepotId));
+}
+
+void ARTSCommander::RTSHarvest()
+{
+    for (const auto& Pair:LocalEntities())
+    {
+        const auto& H=Pair.second.harvest;
+        if (H.storage)
+            SpatialMessage(FString::Printf(TEXT("Depot #%llu owner=P%d"),
+                static_cast<unsigned long long>(Pair.first),Pair.second.owner));
+        else if (H.depositKey)
+            SpatialMessage(FString::Printf(TEXT("Deposit #%llu resource=%d remaining=%d"),
+                static_cast<unsigned long long>(Pair.first),H.depositKey,H.remaining));
+        else if (H.cargo || H.source || Picked.ids().count(Pair.first))
+            SpatialMessage(FString::Printf(TEXT("Worker #%llu resource=%d cargo=%d source=%llu destination=%llu"),
+                static_cast<unsigned long long>(Pair.first),H.cargoKey,H.cargo,static_cast<unsigned long long>(H.source),
+                static_cast<unsigned long long>(H.destination)));
+    }
+}
+
+void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId)
 {
     if (!IsLocalController()) return;
     if (Picked.ids().empty())
@@ -58,7 +129,7 @@ void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude
     }
     TArray<uint64> Targets;
     for (auto Id:Picked.ids()) Targets.Add(Id);
-    ServerOrder(++NextRequest,static_cast<uint8>(Action),Targets,Goal,KeepAltitude);
+    ServerOrder(++NextRequest,static_cast<uint8>(Action),Targets,Goal,KeepAltitude,SourceId);
 }
 
 void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FString& Status)
@@ -75,22 +146,33 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 #endif
         return;
     }
+    if (bReference && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
+    {
+        FString Message=Status;
+        if (Status.Contains(TEXT("result=34"))) Message=TEXT("Insufficient available resources");
+        else if (Status.Contains(TEXT("result=33"))) Message=TEXT("Site occupied. Choose another location.");
+        else if (Status.Contains(TEXT("result=9"))) Message=TEXT("Selected unit cannot perform this action");
+        else if (Status.Contains(TEXT("result=42"))) Message=TEXT("Training queue full");
+        NotifyPlayer(Message);
+    }
     SpatialMessage(FString::Printf(TEXT("Order %llu: %s"),static_cast<unsigned long long>(Sequence),*Status));
 }
 
 void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,
-    FVector Goal,bool KeepAltitude)
+    FVector Goal,bool KeepAltitude,uint64 SourceId)
 {
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
     const auto Action=static_cast<rts::Action>(Kind);
-    if (!Match || !PS || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    if (!Match || !PS || (Action==rts::Action::Gather || Action==rts::Action::Deliver || Action==rts::Action::Attack)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
     {
         ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
         return;
     }
     LastRequest=Sequence;
     auto& Model=Match->Simulation;
+    if (!Model.canPlay(PS->GetPlayerId()))
+        return ClientOrderResult(Sequence,TEXT("Match finished or player eliminated"));
     if (Model.queued()+static_cast<size_t>(Targets.Num())>rts::Model::commandLimit)
     {
         ClientOrderResult(Sequence,TEXT("Insufficient queue capacity"));
@@ -116,7 +198,7 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
     {
         const FVector Offset=MovementPoint(State.at(Id).transform.position)-Center;
         const rts::Vector3 Target{Goal.X+Offset.X,Goal.Y+Offset.Y,Goal.Z};
-        Model.submit({Action,PS->GetPlayerId(),0,Id,{Target,{}},KeepAltitude,Sequence});
+        Model.submit({Action,PS->GetPlayerId(),0,Id,{Target,{}},KeepAltitude,Sequence,SourceId});
     }
     ClientOrderResult(Sequence,FString::Printf(TEXT("Submitted %d orders for the next tick."),Count));
 }

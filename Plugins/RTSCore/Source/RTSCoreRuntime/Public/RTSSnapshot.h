@@ -13,9 +13,37 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     // ID zero is reserved for the snapshot header, including an empty world.
     UPROPERTY() uint64 EntityId=0;
     UPROPERTY() uint64 ChangedAt=0;
+    // Populated only on the header. Player IDs are sorted by the authority.
+    UPROPERTY() uint64 StartedAt=0;
+    UPROPERTY() uint64 EndedAt=0;
+    UPROPERTY() int32 ObjectiveKey=0;
+    UPROPERTY() int32 WinnerId=-1;
+    UPROPERTY() TArray<int32> Participants;
+    UPROPERTY() TArray<int32> DefeatedPlayers;
     UPROPERTY() uint64 Discontinuity=0;
     UPROPERTY() int32 PlayerId=0;
     UPROPERTY() int32 TypeKey=0;
+    UPROPERTY() int32 DepositKey=0;
+    UPROPERTY() int32 Remaining=0;
+    UPROPERTY() int32 CargoKey=0;
+    UPROPERTY() int32 Cargo=0;
+    UPROPERTY() uint64 SourceId=0;
+    UPROPERTY() uint64 DestinationId=0;
+    UPROPERTY() bool bStorage=false;
+    UPROPERTY() uint64 BuilderId=0;
+    UPROPERTY() int32 WorkDone=0;
+    UPROPERTY() int32 WorkRequired=0;
+    UPROPERTY() TArray<uint64> ProductionOrders;
+    UPROPERTY() uint64 AttackTarget=0;
+    UPROPERTY() uint64 NextFire=0;
+    UPROPERTY() int32 Health=0;
+    UPROPERTY() int32 MaxHealth=0;
+    UPROPERTY() int32 Product=0;
+    UPROPERTY() int32 TrainingDone=0;
+    UPROPERTY() int32 TrainingRequired=0;
+    UPROPERTY() bool bExitBlocked=false;
+    UPROPERTY() bool bHasRally=false;
+    UPROPERTY() FVector RallyPoint=FVector::ZeroVector;
     UPROPERTY() FVector Position=FVector::ZeroVector;
     UPROPERTY() FQuat Orientation=FQuat::Identity;
 };
@@ -34,6 +62,8 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 
     void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
     void Seed(const rts::Model& Model);
+    void PublishOutcome(const rts::Model& Model);
+    FString OutcomeText(int32 LocalId) const;
     void Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity);
     const FRTSNetEntity* Header() const;
     FString Summary() const;

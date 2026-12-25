@@ -62,6 +62,42 @@ Replicate the current entity set with one Fast Array. A client joining mid-match
 
 **Revisit when** introducing visibility rules or large populations. Everyone currently receives all records. Measure initial transfer size, change rate and engine Fast Array limits before selecting a partitioning strategy.
 
+## Derive capabilities from validated type data
+
+A separate role enum would duplicate the meaning of speed restrictions, product keys and gameplay attributes. The [catalog](Capabilities.md) derives capabilities from those fields. Only the native presentation uses reserved keys for prototype meshes. The portable tests cover forward product references and invalid combinations. Reconsider this design if gameplay needs temporary capability changes or multiple products per facility.
+
+## Hold whole resource units at tick settlement
+
+Use positive integer prices keyed by resource. Check an entire price against the latest available balances before transferring any part to held funds. Reservations stay within capacity so an exact refund cannot overflow after a deposit. The [ledger](Economy.md) keeps counts per type and accepts requests only in increasing sequence order per player. No currency or issuer fields come from a client. The portable tests exercise two competing debits and repeated refunds. Construction and [production](Production.md) identify holds by job kind and ID so a site and an order can share the same number without sharing funds. A blocked exit retains the hold and completed work. Charging on deployment allows a full refund until a unit exists.
+
+## Keep stock, cargo and balances separate
+
+During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. The public snapshot includes cargo and source IDs for this open-information prototype. Revisit visibility before introducing fog of war.
+
+## Treat depots as access points to player storage
+
+A stationary [depot](Delivery.md) accepts the owner's cargo into the existing per-player account. No depot holds an independent balance. This makes destruction safe for previously delivered goods and prevents a new depot from bypassing capacity limits. At arrival the authority computes free space after held funds, credits only what fits, then removes exactly that amount from the worker. The portable two-worker test covers a partial second delivery and a subsequent refund. Revisit this choice if localized inventories or allied delivery become gameplay requirements.
+
+Workers choose the closest reachable owned depot by 3D distance, with lower ID winning a tie. This deterministic rule can favor a longer detour around barriers. Reconsider route cost if maps with complex obstacles become common. Explicit unload orders end at storage so players can interrupt automatic return trips.
+
+## Reserve by site and close the footprint at completion
+
+[Construction](Construction.md) has two distinct commitments. The worker reserves land and the full price when a validated order starts. A cancellation before completion returns all held funds, even after partial work. No job can be refunded through the general trade API. The site becomes a building with the same ID when work is complete and the footprint is clear. This avoids trapping moving workers and lets clients keep stable visual handles.
+
+Rebuild the visibility graph on completion and removal. Replan intersecting routes from the current position through each outstanding destination. Unreachable routes stop. The [portable tests](../Tests/model.cpp) verify route detours, queued destinations, cancellation and occupancy. Reconsider partial refunds when construction consumes materials progressively.
+
+## Resolve explicit attacks in ID order
+
+[Combat](Combat.md) measures 3D range between centers so altitude affects firing and pursuit consistently. Navigation obstacles limit movement. A separate visibility policy would be needed for cover. The server stores the earliest next firing tick on the unit so issuing another order cannot accelerate fire. Immediate damage gives lower IDs priority when both weapons could kill on the same tick. Revisit that choice if simultaneous fire becomes a game requirement.
+
+## Resolve defeat at the end of the tick
+
+[Match rules](Outcome.md) are opt-in so diagnostics and existing sandboxes remain usable. Capture eligible owners once. Evaluate all objectives from one state after movement, before removing defeated assets. This prevents cleanup order from choosing the winner. Zero survivors means a draw. The final tick stops both normal advancement and manual stepping. Clients display the server result even if they connect after the last entity disappears.
+
+## Keep the reference match opt-in
+
+Existing scripts depend on the starter vehicle and deterministic IDs. [Reference play](Reference.md) adds two bases to a fresh world only when requested. Practice uses the second roster slot for a passive owner. The [multiplayer test](../Tests/Regression/full/reference.sh) checks the same objective with two live connections. Revisit these fixed seats when implementing reconnect or lobby support.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

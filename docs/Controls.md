@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+In a [reference match](Reference.md), **Base** returns home, **Worker** cycles owned workers and **View enemy** centers the opposing headquarters. The two middle actions change with selection. Choose **Factory**, click a site and **Confirm**. Select the finished factory for **Train soldier** and **Refund last**. Click the mesh below a label to select or target it.
+
 [Project home](../README.md) · [Camera](Camera.md) · [Selection](Selection.md) · [Event codes](Diagnostics.md)
 
 Click the game viewport to give it focus. Use the tilde key to open the console. Close it before navigating or selecting. Camera and selection still work while the simulation is paused.
@@ -17,6 +19,51 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Page Up / Page Down | Tilt toward the horizon / toward overhead |
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
+
+## Match outcome
+
+[Start a match](Outcome.md) once each side has its objectives. Start a new session after the result.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSStartMatch key` | Development host | Request a match on the next tick. Use 0 for elimination or a stationary objective type key. |
+| `RTSOutcome` | Local | Read the current rule and status or the final winner and tick. |
+
+## Basic combat
+
+Select an owned soldier and right-click an enemy. **X** stops the attack. See [combat](Combat.md) for examples and cooldown rules.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSAttack id` | Host or client | Send the selected attackers after an enemy. |
+| `RTSCombat` | Local | Inspect target IDs and next firing ticks. |
+| `RTSSpawnEnemy key X Y Z` | Development host | Spawn a passive practice opponent. |
+
+## Health and damage
+
+[Health examples](Health.md) use entity IDs. The host can affect any owner.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSHealth id` | Local | Inspect current and maximum HP. |
+| `RTSDamage id amount` | Development host | Apply positive damage on the next tick. |
+| `RTSHeal id amount` | Development host | Restore HP up to the maximum. |
+
+## Unit production
+
+Select one owned operational factory. Press **P** to train one unit. Right-click to set its rally point. See [production](Production.md) for blocked exits and refunds.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSProduce` | Host or client | Queue the selected factory's product. |
+| `RTSProduction` | Local | Inspect order IDs, work, exit status and rally point. |
+| `RTSCancelProduction order` | Host or client | Cancel one order and refund its price. |
+| `RTSRally X Y Z` | Host or client | Set the destination for future deployments. |
+| `RTSClearRally` | Host or client | Leave units at the exit. |
+
+## Construction
+
+Select one owned worker. **V** previews an outpost at the cursor, **Shift+V** previews a factory, **B** confirms a green preview and **C** clears it and the selection. **X** cancels unfinished work and refunds the site. See [construction](Construction.md).
 
 ## Selection
 
@@ -40,7 +87,7 @@ Use the top number row. Hold modifiers through mouse release. A drag starts at f
 
 | Input | Effect |
 | --- | --- |
-| Right-click | Replace the selected units’ routes with a move to the clicked XY. |
+| Right-click | Click an enemy to [attack](Combat.md), a deposit to [gather](Harvesting.md), an owned depot to [deliver](Delivery.md), or open ground to move. |
 | Shift+right-click | Append a destination. |
 | X | Stop selected units and discard their routes on the next tick. |
 
@@ -106,6 +153,13 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSScripts` | Host | List available command scripts. |
 | `RTSRun <name>` | Host | Run a [script](Scripts.md) by base name. |
 | `RTSCancelScript` | Host | Cancel remaining script instructions. |
+| `RTSGather ID` | Host or client | Order selected workers to gather from a deposit. |
+| `RTSPreview key X Y Z` | Host or client | Check placement without reserving funds. |
+| `RTSBuild key X Y Z` | Host or client | Start construction. |
+| `RTSCancelBuild` | Host or client | Cancel the selected worker's job. |
+| `RTSSites` | Local | Inspect site IDs, builders and work. |
+| `RTSDeliver ID` | Host or client | Unload selected workers at an owned depot once. |
+| `RTSHarvest` | Host or client | Inspect stock, worker cargo, depots, sources and destinations. |
 | `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |
 | `RTSQueueMove X Y Z` | Host or client | Append a group destination in centimeters. |
 | `RTSStop` | Host or client | Cancel selected routes on the next tick. |

@@ -1,0 +1,25 @@
+# Fresh match. Reject friendly fire, stop, then retry during cooldown.
+RTSPause
+RTSSpawnAt 5 -300 500 0
+RTSSpawnEnemy 3 300 500 0
+RTSStep
+RTSSelect 2
+RTSAttack 1
+RTSStep
+RTSHealth 1
+RTSAttack 3
+RTSStep
+RTSHealth 3
+RTSStop
+RTSStep
+RTSCombat
+RTSAttack 3
+RTSStep
+RTSHealth 3
+RTSStop
+RTSRepeat 25
+RTSStep
+RTSEnd
+RTSHealth 3
+RTSCombat
+RTSResume

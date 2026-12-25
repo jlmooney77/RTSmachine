@@ -1,0 +1,27 @@
+# Fresh practice game. Keep the game running until victory.
+RTSSelect 2
+RTSGather 6
+RTSSelect 3
+RTSGather 7
+RTSSelect 4
+RTSGather 8
+RTSResume
+RTSWait 500
+RTSSelect 2
+RTSPreview 4 400 -2540 0
+RTSBuild 4 -600 -1150 0
+RTSWait 180
+RTSMove -1250 -1150 0
+RTSWait 120
+RTSSelect 17
+RTSRally -450 0 0
+RTSPause
+RTSProduce
+RTSProduce
+RTSStep
+RTSCancelProduction 2
+RTSStep
+RTSResume
+RTSWait 70
+RTSSelect 18
+RTSAttack 9

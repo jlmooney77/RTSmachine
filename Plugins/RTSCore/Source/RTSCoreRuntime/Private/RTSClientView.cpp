@@ -39,6 +39,8 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&
         Remote.visible.size()==2 && Remote.visible.count(1) && Remote.visible.count(2))
@@ -52,7 +54,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             RTSSelect(Mine);
             if (Picked.ids().size()!=1) return;
             ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),
-                {static_cast<uint64>(3-Mine)},FVector(50,0,0),false);
+                {static_cast<uint64>(3-Mine)},FVector(50,0,0),false,0);
             RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
             SpatialMessage(FString::Printf(TEXT("Dedicated owned starter %d"),Mine));
             SmokeStage=10;
@@ -94,7 +96,21 @@ void ARTSCommander::RefreshView(float DeltaTime)
             Live.Add(Row.EntityId);
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
-            rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity};
+            rts::Entity E{Row.PlayerId,Row.TypeKey,0,0,{{P.X,P.Y,P.Z},{Q.X,Q.Y,Q.Z,Q.W}},Row.Discontinuity,
+                {Row.DepositKey,Row.Remaining,Row.CargoKey,Row.Cargo,Row.SourceId,Row.DestinationId,Row.bStorage},
+                {Row.BuilderId,Row.WorkDone,Row.WorkRequired}};
+            auto& Queue=E.production;
+            for (uint64 Order:Row.ProductionOrders) Queue.orders.push_back(Order);
+            E.attackTarget=Row.AttackTarget;
+            E.nextFire=Row.NextFire;
+            E.health=Row.Health;
+            E.maxHealth=Row.MaxHealth;
+            Queue.product=Row.Product;
+            Queue.done=Row.TrainingDone;
+            Queue.required=Row.TrainingRequired;
+            Queue.blocked=Row.bExitBlocked;
+            Queue.hasRally=Row.bHasRally;
+            Queue.rally={Row.RallyPoint.X,Row.RallyPoint.Y,Row.RallyPoint.Z};
             if (Remote.receive(Row.EntityId,Row.ChangedAt,E) && !Remote.active.count(Row.EntityId))
                 RemoteMeshes->Sync(Row.EntityId,&E,ViewPlayer);
             if (!CanSelect(E)) Picked.forget(Row.EntityId);
@@ -135,6 +151,22 @@ uint32 FRTSNetSnapshot::Digest() const
     {
         uint32 H=GetTypeHash(Row.EntityId);
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
+        if (!Row.EntityId)
+        {
+            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            Mix(Row.Participants.Num());
+            for (int32 Player:Row.Participants) Mix(Player);
+            Mix(Row.DefeatedPlayers.Num());
+            for (int32 Player:Row.DefeatedPlayers) Mix(Player);
+        }
+        Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
+        Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
+        Mix(Row.AttackTarget); Mix(Row.NextFire);
+        Mix(Row.Health); Mix(Row.MaxHealth);
+        Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
+        Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
+        for (uint64 Order:Row.ProductionOrders) Mix(Order);
+        for (double Value:{Row.RallyPoint.X,Row.RallyPoint.Y,Row.RallyPoint.Z}) Mix(Value==0. ? 0. : Value);
         Mix(Row.PlayerId); Mix(Row.TypeKey); Mix(Row.ChangedAt); Mix(Row.Discontinuity);
         const auto& P=Row.Position;
         const auto& Q=Row.Orientation;
@@ -173,8 +205,13 @@ void ARTSCommander::CheckMultiplayer()
 {
     if (!RemoteMeshes) return;
     const auto& Entities=Remote.visible;
-    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==2)
+    if (SmokeStage==0 && Entities.count(1) && Entities.count(2) && CanSelect(Entities.at(2)) && RemoteMeshes->Count()==5 && Entities.count(5) && Entities.count(3) && Entities.count(4))
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSEconomySmoke")))
+        {
+            RTSBuy(5);
+            RTSBuy(5);
+        }
         RTSSelect(1);
         if (!Picked.ids().empty()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
@@ -192,8 +229,8 @@ void ARTSCommander::CheckMultiplayer()
         RTSRecallGroup(4);
         if (Picked.ids()!=rts::SelectionIds{2}) return;
         SpatialMessage(TEXT("Remote presentation and owned selection passed"));
-        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{1},FVector(99,0,0),false);
-        ServerOrder(NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector(99,0,0),false);
+        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{1},FVector(99,0,0),false,0);
+        ServerOrder(NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector(99,0,0),false,0);
         RTSMove(999999,0,0);
         if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
         {
@@ -216,11 +253,98 @@ void ARTSCommander::CheckMultiplayer()
         Entities.at(1).transform.position.x==600)
     {
         SpatialMessage(TEXT("Independent movement converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(600,450,150),Pixel,true)) return;
+            OrderAtCursor(Pixel,false);
+        }
+        else RTSGather(3);
+        SmokeStage=6;
+    }
+    else if (SmokeStage==6 && Entities.count(2) && Entities.count(3) &&
+        Entities.at(2).harvest.cargo==32 && Entities.at(2).harvest.cargoKey==2 &&
+        Entities.at(2).harvest.destination==4 && !Entities.at(3).harvest.remaining)
+    {
+        SpatialMessage(TEXT("Remote harvest converged"));
+        SmokeStage=7;
+    }
+    else if (SmokeStage==7 && Entities.count(2) && !Entities.at(2).harvest.destination &&
+        !Entities.at(2).harvest.cargo && Funds.Contains(TEXT("Energy 182/1000 (100 held)")) && Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote delivery converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(-300,900,0),Pixel,true)) return;
+            PreviewAtCursor(Pixel,11);
+        }
+        else RTSPreview(11,-300,900,0);
+        SmokeStage=9;
+    }
+    else if (SmokeStage==9 && PreviewWidth>0 && bPreviewValid)
+    {
+        ConfirmPlacement();
+        SmokeStage=8;
+    }
+    else if (SmokeStage==8 && Entities.count(6) && Entities.at(6).site.complete() &&
+        Funds.Contains(TEXT("Metal 100/2000 (300 held)")) && Funds.Contains(TEXT("Energy 132/1000 (100 held)")) &&
+        Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote construction converged"));
+        RTSRefund(5);
+        RTSClearSelection();
+        RTSSelect(5);
+        RTSRally(500,-600,0);
+        RTSProduce();
+        RTSClearSelection();
+        SmokeStage=12;
+    }
+    else if (SmokeStage==12 && Entities.count(5) && Entities.at(5).production.hasRally &&
+        !Entities.at(5).production.orders.empty() && Entities.at(5).production.done>0)
+    {
+        SmokeStage=13;
+    }
+    else if (SmokeStage==13 && Entities.count(7) && Entities.at(7).key==5 &&
+        Entities.at(7).owner==Entities.at(5).owner && Entities.at(5).production.orders.empty() &&
+        Entities.at(7).transform.position.x==500 && Entities.at(7).transform.position.y==-600 &&
+        Funds.Contains(TEXT("Metal 100/2000 (0 held)")) && Funds.Contains(TEXT("Energy 132/1000 (0 held)")) &&
+        Remote.active.empty())
+    {
+        if (Entities.at(7).health!=105 || Entities.at(7).maxHealth!=150) return;
+        RTSHealth(7);
+        RTSSelect(7);
+        if (Picked.ids()!=rts::SelectionIds{7}) return;
+        RTSSaveGroup(5);
+        SpatialMessage(TEXT("Remote production converged"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisualSmoke")))
+        {
+            FVector2D Pixel;
+            if (!ProjectWorldLocationToScreen(FVector(600,0,80),Pixel,true)) return;
+            OrderAtCursor(Pixel,false);
+        }
+        else RTSAttack(1);
+        SmokeStage=14;
+    }
+    else if (SmokeStage==14 && Entities.count(1) && Entities.count(7) &&
+        Entities.at(7).attackTarget==1 && Entities.at(7).nextFire && Entities.at(1).health<80)
+    {
+        SpatialMessage(TEXT("Remote attack replicated"));
+        SmokeStage=15;
+    }
+    else if (SmokeStage==15 && !Entities.count(1) && Entities.count(7) &&
+        !Entities.at(7).attackTarget && Remote.active.empty())
+    {
+        SpatialMessage(TEXT("Remote combat converged"));
         RTSNetCompare();
         SmokeStage=3;
     }
-    else if (SmokeStage==4 && !Entities.count(2) && RemoteMeshes->Count()==1)
+    else if (SmokeStage==4 && !Entities.count(2) && !Entities.count(7) && RemoteMeshes->Count()==4)
     {
+        if (!Picked.ids().empty()) return;
+        RTSRecallGroup(5);
+        if (!Picked.ids().empty()) return;
+        SpatialMessage(TEXT("Remote lethal damage cleanup passed"));
         RTSRecallGroup(4);
         if (Picked.ids().empty()) SpatialMessage(TEXT("Remote removal and group cleanup passed"));
         SmokeStage=5;

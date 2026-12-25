@@ -2,9 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 2.9.1 — Verified locally, unreleased.** [Native server and client](Dedicated.md) passed the Windows three-process loopback test.
+**Phase 3.9 — Integration and UI (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
 
-**Latest release — v0.2.10, standalone packaging.** See the [Windows game](Packaging.md).
+**Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 

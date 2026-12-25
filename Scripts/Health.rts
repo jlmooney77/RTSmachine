@@ -1,0 +1,20 @@
+# Fresh default match. Each paused step commits the preceding commands.
+RTSPause
+RTSHealth 1
+RTSDamage 1 35
+RTSStep
+RTSHealth 1
+RTSHeal 1 10
+RTSStep
+RTSHealth 1
+RTSHeal 1 1000
+RTSStep
+RTSHealth 1
+RTSHeal 1 1
+RTSStep
+RTSDamage 1 0
+RTSDamage 1 100
+RTSHeal 1 20
+RTSStep
+RTSHealth 1
+RTSResume

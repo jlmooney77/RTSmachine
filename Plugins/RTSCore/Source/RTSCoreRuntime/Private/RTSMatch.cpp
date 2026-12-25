@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSReference.h"
 #include "RTSVisuals.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "RTSPerformance.h"
@@ -6,6 +7,7 @@
 #include "RTSSnapshot.h"
 #include "RTSPresentation.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
 #include "Modules/ModuleManager.h"
@@ -136,9 +138,23 @@ ARTSMatch::ARTSMatch()
     bStartPlayersAsSpectators=true;
 }
 
+rts::Definition URTSEntityDefinition::ToDefinition() const
+{
+    return {Key,LifetimeTicks,{ToModel(SpawnPosition),bStationary,bRestrictZ,MinZ,MaxZ},
+        SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage,BuildWork,FootprintHalfWidth,ProductionTicks};
+}
+
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice"));
+    bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
+        UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
+    if (bReference && Rules)
+    {
+        ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
+        return;
+    }
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -151,11 +167,15 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
                 return;
             }
             if (!Item->bSelectable) Unselectable.Add(Item->Key);
-            Types.push_back({Item->Key,Item->LifetimeTicks,
-                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ},Item->SpeedCmPerSecond});
+            Types.push_back(Item->ToDefinition());
+            if (const char* Problem=Types.back().invalidAttributes())
+            {
+                ErrorMessage=FString::Printf(TEXT("RTS type %d: %s"),Item->Key,UTF8_TO_TCHAR(Problem));
+                return;
+            }
         }
     }
-    else Types={{1,0},{2,40}};
+    else Types=bReference ? rts::referenceTypes() : rts::prototypeTypes();
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
@@ -166,16 +186,50 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSNavigationDemo")))
         Obstacles.push_back({-250,300,250,650});
 #endif
-    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,Rules ? Rules->NavigationClearance : 160.))
+    int32 Players=Rules ? Rules->MatchPlayers : 0;
+    int32 Objective=Rules ? Rules->ObjectiveKey : 0;
+    FParse::Value(FCommandLine::Get(),TEXT("RTSMatchPlayers="),Players);
+    FParse::Value(FCommandLine::Get(),TEXT("RTSObjective="),Objective);
+    if (bReference)
     {
-        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions or navigation barriers");
+        Players=2;
+        Objective=rts::headquarters;
+        for (double Y:{-2540.,2540.}) Obstacles.push_back({255,Y-145,545,Y+145});
+    }
+    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
+        Rules ? Rules->NavigationClearance : 160.,Players,Objective))
+    {
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions, product keys, navigation barriers or match settings");
         return;
     }
 #if WITH_DEV_AUTOMATION_TESTS
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
         Performance=MakeShared<FRTSPerformance>();
 #endif
-    Starter=Types.front().key;
+    if (!ConfigureEconomy())
+    {
+        ErrorMessage=TEXT("Invalid RTS resources or costs. Check unique keys, labels, limits and positive prices.");
+        return;
+    }
+    for (const auto& Type:Types)
+    {
+        if (Type.attributes.productKey && !Simulation.economy().price(Type.attributes.productKey))
+        {
+            ErrorMessage=TEXT("Production requires a priced unit");
+            return;
+        }
+        if (Type.buildWork && !Simulation.economy().price(Type.key))
+        {
+            ErrorMessage=TEXT("Buildable types require a resource cost");
+            return;
+        }
+        if (Type.depositKey && !ResourceNames.Contains(Type.depositKey))
+        {
+            ErrorMessage=TEXT("Unknown deposit resource key");
+            return;
+        }
+    }
+    Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
 }
 
@@ -201,6 +255,15 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
+        if (bReference) return JoinReference(NewPlayer,Player);
+        if (Simulation.outcome().started)
+        {
+            NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
+            return;
+        }
+        Simulation.economy().open(Player);
+        if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
+            AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
         rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
         // Count logins, including pending starters before the next simulation tick.
         if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
@@ -215,7 +278,26 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
             }
         }
         if (!Simulation.submit(Spawn))
+        {
             UE_LOG(LogRTS,Warning,TEXT("Starter queue rejected"));
+        }
+        else if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSDepots")))
+        {
+            auto Position=Spawn.transform.position;
+            Position.y-=400;
+            if (!Simulation.submit({rts::Action::SpawnAt,Player,8,0,{Position,{}}}))
+            {
+                UE_LOG(LogRTS,Warning,TEXT("Depot queue rejected"));
+            }
+        }
+#if WITH_DEV_AUTOMATION_TESTS
+        if (!Rules && NativeJoinIndex==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSHarvestSmoke")))
+        {
+            Simulation.submit({rts::Action::SpawnAt,Player,7,0,{{600,450,100},{}}});
+            Simulation.submit({rts::Action::SpawnAt,Player,8,0,{{-600,450,100},{}}});
+            Simulation.submit({rts::Action::SpawnAt,Player,4,0,{{-900,-600,0},{}}});
+        }
+#endif
     }
 }
 
@@ -260,7 +342,39 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    for (const auto& Receipt:Simulation.economy().drain())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* PC=Cast<ARTSCommander>(It->Get());
+            const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+            if (!PS || PS->GetPlayerId()!=Receipt.player) continue;
+            const TCHAR* Status=TEXT("No reservation");
+            switch (Receipt.result)
+            {
+            case rts::TradeResult::Reserved: Status=TEXT("Reserved"); break;
+            case rts::TradeResult::Refunded: Status=TEXT("Refunded"); break;
+            case rts::TradeResult::Insufficient: Status=TEXT("Insufficient funds"); break;
+            case rts::TradeResult::Missing: break;
+            }
+            PC->ClientFunds(BalanceFor(Receipt.player),FString::Printf(TEXT("Trade %llu type %d: %s"),
+                static_cast<unsigned long long>(Receipt.request),Receipt.type,Status));
+            break;
+        }
+    }
     const auto Events=Simulation.drain();
+#if WITH_DEV_AUTOMATION_TESTS
+    // In the two-player fixture, wound the soldier in transit. After the
+    // client's snapshot comparison and worker removal, kill the selected unit.
+    if (!Rules && !Events.empty() && FParse::Param(FCommandLine::Get(),TEXT("RTSHarvestSmoke")))
+    {
+        for (const auto& Event:Events)
+        {
+            if (Event.result==rts::Result::Created && Event.id==7) Simulation.damage(7,45);
+            if (Event.result==rts::Result::Removed && Event.id==2) Simulation.damage(7,105);
+        }
+    }
+#endif
     if (!Events.empty())
     {
         if (!Presenter && GetNetMode()!=NM_DedicatedServer)
@@ -279,22 +393,51 @@ void ARTSMatch::PublishEvents()
             if (Presenter) Presenter->Sync(Id,Entity,LocalId);
         });
     }
+    // A result can change with no changed entity (for example, manual start).
+    for (const auto& E:Events)
+    {
+        if (E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
+            E.result!=rts::Result::Victory && E.result!=rts::Result::Draw) continue;
+        if (auto* State=GetGameState<ARTSSnapshotState>())
+        {
+            State->Snapshot.PublishOutcome(Simulation);
+            const auto* Host=GetWorld()->GetFirstPlayerController();
+            const auto* HostState=Host && Host->IsLocalController() ? Host->GetPlayerState<APlayerState>() : nullptr;
+            UE_LOG(LogRTS,Display,TEXT("%s"),*State->Snapshot.OutcomeText(HostState ? HostState->GetPlayerId() : -1));
+            State->ForceNetUpdate();
+        }
+        break;
+    }
     // One outcome per group. Include the first rejected ID if validation failed on the tick.
+    TSet<int32> Delivered,StorageFull,StorageLost;
+    TMap<int32,FString> JobNotice;
     TMap<TPair<int32,uint64>,FString> Outcomes;
     for (const auto& E : Events)
     {
+        if (E.result==rts::Result::Training) JobNotice.Add(E.player,TEXT("Production reserved"));
+        if (E.result==rts::Result::ProductionCancelled) JobNotice.Add(E.player,TEXT("Production refunded"));
+        if (E.result==rts::Result::ExitBlocked) JobNotice.Add(E.player,TEXT("Production blocked"));
+        if (E.result==rts::Result::Produced) JobNotice.Add(E.player,TEXT("Production completed"));
+        if (E.result==rts::Result::Started) JobNotice.Add(E.player,TEXT("Construction reserved"));
+        if (E.result==rts::Result::Completed) JobNotice.Add(E.player,TEXT("Construction completed"));
+        if (E.result==rts::Result::Cancelled) JobNotice.Add(E.player,TEXT("Construction refunded"));
+        if (E.result==rts::Result::Delivered) Delivered.Add(E.player);
+        if (E.result==rts::Result::StorageFull) StorageFull.Add(E.player);
+        if (E.result==rts::Result::StorageLost) StorageLost.Add(E.player);
         if (E.request)
         {
             auto& Status=Outcomes.FindOrAdd({E.player,E.request});
-            if (E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            if (E.result==rts::Result::Attacking || E.result==rts::Result::Training || E.result==rts::Result::ProductionCancelled ||
+                E.result==rts::Result::RallySet || E.result==rts::Result::RallyCleared ||
+                E.result==rts::Result::Started || E.result==rts::Result::Delivering || E.result==rts::Result::Gathering || E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
             {
                 if (Status.IsEmpty()) Status=TEXT("Accepted");
             }
             else if (!Status.StartsWith(TEXT("Rejected")))
                 Status=FString::Printf(TEXT("Rejected #%llu (result=%d)"),static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
         }
-        if (E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
-        if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
+        if (E.result==rts::Result::TrainingProgress || E.result==rts::Result::Progress || E.result==rts::Result::StockChanged || E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
+        if (E.result==rts::Result::Cancelled || E.result==rts::Result::Removed || E.result==rts::Result::Expired)
         {
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
                 if (auto* Commander=Cast<ARTSCommander>(It->Get()))
@@ -304,7 +447,16 @@ void ARTSMatch::PublishEvents()
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
             TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
-            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved")};
+            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved"),
+            TEXT("Gathering"),TEXT("StockChanged"),TEXT("CargoFull"),TEXT("Depleted"),TEXT("SourceLost"),TEXT("WrongResource"),
+            TEXT("Delivering"),TEXT("Delivered"),TEXT("StorageFull"),TEXT("StorageLost"),TEXT("EmptyCargo"),TEXT("Returning"),
+            TEXT("Started"),TEXT("Progress"),TEXT("Completed"),TEXT("Cancelled"),
+            TEXT("Occupied"),TEXT("Unaffordable"),TEXT("Busy"),TEXT("NoSite"),
+            TEXT("Training"),TEXT("TrainingProgress"),TEXT("ProductionCancelled"),TEXT("Produced"),
+            TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared"),
+            TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed"),
+            TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget"),
+            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -314,6 +466,21 @@ void ARTSMatch::PublishEvents()
         UE_LOG(LogRTS,Display,TEXT("tick=%llu player=%d entity=%llu result=%d"),
             static_cast<unsigned long long>(E.tick),E.player,
             static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
+    }
+    if (JobNotice.Num() || Delivered.Num() || StorageFull.Num() || StorageLost.Num())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* Commander=Cast<ARTSCommander>(It->Get());
+            const auto* PS=Commander ? Commander->GetPlayerState<APlayerState>() : nullptr;
+            if (!PS) continue;
+            const int32 OwnerId=PS->GetPlayerId();
+            FString Notice=JobNotice.FindRef(OwnerId);
+            if (Delivered.Contains(OwnerId)) Notice+=TEXT(" Cargo delivered");
+            if (StorageFull.Contains(OwnerId)) Notice+=TEXT(" Storage full. Excess cargo retained.");
+            if (StorageLost.Contains(OwnerId)) Notice+=TEXT(" Depot lost. Cargo retained.");
+            if (!Notice.IsEmpty()) Commander->ClientFunds(BalanceFor(OwnerId),Notice.TrimStart());
+        }
     }
     if (Outcomes.Num())
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -352,12 +519,21 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("Factory: P / RTSProduce | RMB / RTSRally X Y Z | RTSClearRally | RTSProduction | RTSCancelProduction order"));
+    ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
+    ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
+    ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
+    ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
+    ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
+    ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
+    ClientMessage(TEXT("RTSHealth id | Development host: RTSDamage id amount | RTSHeal id amount"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
     ClientMessage(TEXT("RTSSpawnAt key X Y Z | RTSPosition id | RTSTeleport id X Y Z | RTSRotate id Pitch Yaw Roll"));
     ClientMessage(TEXT("RTSBounds | RTSNearby X Y Z Radius | RTSNearby2D X Y Radius"));
@@ -377,11 +553,47 @@ FString ARTSMatch::Summary() const
         static_cast<unsigned long long>(Simulation.queued()));
 }
 
+void ARTSCommander::RTSType(int32 TypeKey)
+{
+    auto Describe=[this](const rts::Definition& Type)
+    {
+        using C=rts::Capability;
+        const auto& A=Type.attributes;
+        FString Abilities;
+        if (Type.supports(C::Move)) Abilities+=TEXT(" Move");
+        if (Type.supports(C::Gather)) Abilities+=TEXT(" Gather");
+        if (Type.supports(C::Build)) Abilities+=TEXT(" Build");
+        if (Type.storage) Abilities+=TEXT(" Storage");
+        if (Type.supports(C::Produce)) Abilities+=TEXT(" Produce");
+        if (Type.supports(C::Attack)) Abilities+=TEXT(" Attack");
+        if (Type.attributes.productKey) Abilities+=FString::Printf(TEXT(" TrainingTicks=%d"),Type.productionTicks);
+        if (Type.buildWork) Abilities+=FString::Printf(TEXT(" Buildable Work=%d HalfWidth=%.1f"),Type.buildWork,Type.halfWidth);
+        SpatialMessage(FString::Printf(TEXT("Type %d:%s | MaxHP=%d Speed=%.1f Cargo=%d Gather=%d Build=%d Product=%d Damage=%d Range=%.1f Cooldown=%d"),
+            Type.key,Abilities.IsEmpty()?TEXT(" None"):*Abilities,A.maxHealth,Type.spatial.stationary?0.:Type.speed,
+            A.cargoCapacity,A.gatherRate,A.buildRate,A.productKey,A.damage,A.rangeCm,A.cooldownTicks));
+    };
+    if (const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
+    {
+        if (const auto* Type=Match->Simulation.definition(TypeKey)) return Describe(*Type);
+    }
+    else if (RemoteRules)
+    {
+        for (const auto& Item:RemoteRules->Types)
+            if (Item && Item->Key==TypeKey) return Describe(Item->ToDefinition());
+    }
+    else
+    {
+        for (const auto& Type:rts::prototypeTypes())
+            if (Type.key==TypeKey) return Describe(Type);
+    }
+    SpatialMessage(TEXT("Unknown RTS type key"));
+}
+
 void ARTSCommander::RTSStats()
 {
     if (auto* M=Diagnostics())
     {
-        const FString Line=(M->Simulation.isPaused()? FString(TEXT("Paused | ")) : FString(TEXT("Running | ")))+M->Summary();
+        const FString Line=(M->Simulation.outcome().ended ? FString(TEXT("Finished | ")) : M->Simulation.isPaused()? FString(TEXT("Paused | ")) : FString(TEXT("Running | ")))+M->Summary();
         ClientMessage(Line);
         UE_LOG(LogRTS,Display,TEXT("%s"),*Line);
         for (const auto& Def : M->Simulation.definitions())
@@ -427,7 +639,7 @@ void ARTSCommander::RTSStep()
             M->PublishEvents();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
-        else ClientMessage(TEXT("Use RTSPause before RTSStep."));
+        else ClientMessage(M->Simulation.outcome().ended ? TEXT("Match finished.") : TEXT("Use RTSPause before RTSStep."));
     }
 }
 
@@ -446,11 +658,49 @@ void ARTSDebugHUD::DrawHUD()
     const auto* Local=Cast<ARTSCommander>(PC);
     if (Match && Local && Local->bShowNavigation) DrawNavigation(*Local,*Match);
     if (Local) DrawSelection(*Local);
+    if (Local && Local->PreviewWidth>0)
+    {
+        const double R=Local->PreviewWidth;
+        const FVector Corners[]={{-R,-R,0},{R,-R,0},{R,R,0},{-R,R,0}};
+        const auto Color=Local->bPreviewValid ? FLinearColor::Green : FLinearColor::Red;
+        for (int32 I=0;I<4;++I)
+        {
+            FVector2D A,B;
+            if (Local->ProjectWorldLocationToScreen(Local->PreviewPoint+Corners[I],A,true) &&
+                Local->ProjectWorldLocationToScreen(Local->PreviewPoint+Corners[(I+1)%4],B,true))
+                DrawLine(A.X,A.Y,B.X,B.Y,Color,3);
+        }
+    }
+    if (Local && Local->bReference) return DrawReference(*Local,LocalId);
+    if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
+    {
+        float Width=0,Height=0;
+        GetTextSize(Local->Funds,Width,Height);
+        const float Scale=FMath::Min(1.f,Canvas->ClipX*.44f/FMath::Max(1.f,Width));
+        const float X=Canvas->ClipX-25-Width*Scale;
+        DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X-10,62,Width*Scale+20,Height*Scale+14);
+        DrawText(Local->Funds,FLinearColor(.4f,1.f,.82f),X,69,nullptr,Scale);
+    }
     if (Local && Local->bShowLabels)
     {
         FVector Eye;
         FRotator Rotation;
         Local->GetPlayerViewPoint(Eye,Rotation);
+        const auto* Catalog=Match ? Match->Rules.Get() : Local->RemoteRules.Get();
+        auto ResourceLabel=[Catalog](int32 Key) -> FString
+        {
+            if (Catalog && !Catalog->Resources.IsEmpty())
+            {
+                for (const auto& Resource:Catalog->Resources)
+                    if (Resource.Key==Key) return Resource.Label.ToString();
+            }
+            else
+            {
+                if (Key==1) return TEXT("Metal");
+                if (Key==2) return TEXT("Energy");
+            }
+            return FString::Printf(TEXT("R%d"),Key);
+        };
         int32 Drawn=0;
         for (const auto& Pair:Local->LocalEntities())
         {
@@ -460,14 +710,30 @@ void ARTSDebugHUD::DrawHUD()
             if (((Position-Eye)|Rotation.Vector())<=0) continue;
             const FVector Pixel=Project(Position);
             if (Pixel.X<0 || Pixel.X>=Canvas->ClipX || Pixel.Y<0 || Pixel.Y>=Canvas->ClipY) continue;
-            const FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
+            FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
                 static_cast<unsigned long long>(Pair.first),E.owner,E.key);
+            const auto& H=E.harvest;
+            if (H.depositKey)
+                Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
+            Text+=FString::Printf(TEXT("  HP %d/%d"),E.health,E.maxHealth);
+            if (E.attackTarget) Text+=FString::Printf(TEXT("  Attack #%llu"),static_cast<unsigned long long>(E.attackTarget));
+            if (H.cargo) Text+=FString::Printf(TEXT("  Cargo %d %s"),H.cargo,*ResourceLabel(H.cargoKey));
+            const auto& Queue=E.production;
+            if (!Queue.orders.empty())
+                Text+=FString::Printf(TEXT("  #%llu %d/%d (%d)%s"),static_cast<unsigned long long>(Queue.orders.front()),
+                    Queue.done,Queue.required,static_cast<int32>(Queue.orders.size()),Queue.blocked ? TEXT(" BLOCKED") : TEXT(""));
+            if (E.site.builder) Text+=FString::Printf(TEXT("  Build %d/%d%s"),E.site.done,E.site.required,
+                E.site.done==E.site.required ? TEXT(" Waiting for clearance") : TEXT(""));
+            if (H.storage) Text+=TEXT("  Depot");
+            if (H.destination) Text+=FString::Printf(TEXT("  -> Depot #%llu"),static_cast<unsigned long long>(H.destination));
+            else if (H.source) Text+=FString::Printf(TEXT("  -> #%llu"),static_cast<unsigned long long>(H.source));
             float Width=0,Height=0;
             GetTextSize(Text,Width,Height);
             const double Radius=Local->LocalMeshes() ? Local->LocalMeshes()->LabelRadius(E.key) : 168.;
-            const FVector Down=Position-Rotation.RotateVector(FVector::UpVector)*Radius;
-            const float X=Pixel.X-Width*.5f,Y=Project(Down).Y+9.f;
-            if (Y+Height>=Canvas->ClipY) continue;
+            const FVector Offset=Rotation.RotateVector(FVector::UpVector)*Radius;
+            const float X=Pixel.X-Width*.5f;
+            const float Y=(H.depositKey || E.site.required) ? Project(Position+Offset).Y-Height-9.f : Project(Position-Offset).Y+9.f;
+            if (Y<0 || Y+Height>=Canvas->ClipY) continue;
             DrawRect(FLinearColor(.006f,.013f,.03f,.92f),X-6,Y-3,Width+12,Height+6);
             DrawText(Text,E.owner==LocalId?FLinearColor(.25f,1.f,.77f):FLinearColor(1.f,.7f,.2f),X,Y);
             if (++Drawn>=128) break;
@@ -483,6 +749,21 @@ void ARTSDebugHUD::DrawHUD()
             DrawRect(FLinearColor(.01f,.03f,.06f,.9f),14,NetY,500,32);
             DrawText(Net,FLinearColor::White,24,NetY+7);
         }
+    if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
+    {
+        const auto* Header=State->View().Header();
+        if (Header && Header->StartedAt)
+        {
+            const FString Banner=State->View().OutcomeText(LocalId);
+            float Width=0,Height=0;
+            GetTextSize(Banner,Width,Height);
+            const float Scale=FMath::Min(1.25f,Canvas->ClipX*.8f/FMath::Max(Width,1.f));
+            const float X=(Canvas->ClipX-Width*Scale)*.5f;
+            const float Y=Canvas->ClipY*.79f;
+            DrawRect(FLinearColor(.01f,.03f,.06f,.94f),X-12,Y-6,Width*Scale+24,Height*Scale+12);
+            DrawText(Banner,FLinearColor::White,X,Y,nullptr,Scale);
+        }
+    }
     if (!Match || !Match->bPanelVisible) return;
     const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
@@ -505,7 +786,7 @@ void ARTSDebugHUD::DrawHUD()
     DrawRect(Accent,12*S,12*S,4*S,380*S);
     Label(28,23,TEXT("RTS  /  SIMULATION"),Ink);
     Label(212,23,FString::Printf(TEXT("HOST P%d"),LocalId),Muted);
-    Label(360,23,Sim.isPaused()?TEXT("PAUSED"):TEXT("RUNNING"),Accent);
+    Label(360,23,Sim.outcome().ended ? TEXT("FINISHED") : Sim.isPaused()?TEXT("PAUSED"):TEXT("RUNNING"),Accent);
     Label(28,49,Match->Summary(),Ink);
     Label(28,79,TEXT("ENTITIES    /    ID    OWNER    TYPE    AGE IN TICKS"),Muted);
     int32 Index=0;
@@ -520,7 +801,9 @@ void ARTSDebugHUD::DrawHUD()
             static_cast<unsigned long long>(E.age)),Ink);
         ++Index;
     }
-    if (!Index) Label(28,104,TEXT("No active entities. Try RTSSpawn 1."),Muted);
+    if (!Index) Label(28,104,Sim.outcome().ended ?
+        TEXT("Match finished. Start a new session to play again.") :
+        TEXT("No active entities. Try RTSSpawn 1."),Muted);
     Label(28,202,Sim.state().size()>8 ? TEXT("RECENT EVENTS     /     RTSStats lists all entities") :
         TEXT("RECENT EVENTS     /     NEWEST FIRST"),Muted);
     for (int32 I=0;I<Match->Recent.Num();++I)
@@ -586,6 +869,27 @@ bool FRTSSpatialTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Orientation round trip"),FQuat(R.x,R.y,R.z,R.w).Equals(Q,1e-8));
     TestTrue(TEXT("Owner protected"),Entity.transform.position.z==12 &&
         M.drain().back().result==rts::Result::Forbidden);
+    return !HasAnyErrors();
+}
+#endif
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSCapabilitiesTest,"RTS.Foundation.Capabilities",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSCapabilitiesTest::RunTest(const FString& Parameters)
+{
+    auto* Asset=NewObject<URTSEntityDefinition>();
+    Asset->Key=41;
+    Asset->GatherRate=4;
+    rts::Model Model;
+    TestFalse(TEXT("Partial gathering definition"),Model.configure(20,{Asset->ToDefinition()}));
+    Asset->CargoCapacity=30;
+    Asset->BuildRate=2;
+    Asset->MaxHealth=90;
+    TestTrue(TEXT("Worker asset accepted"),Model.configure(20,{Asset->ToDefinition()}));
+    const auto* Type=Model.definition(41);
+    TestTrue(TEXT("Shared attributes"),Type && Type->attributes.maxHealth==90 &&
+        Type->supports(rts::Capability::Gather) && Type->supports(rts::Capability::Build));
     return !HasAnyErrors();
 }
 #endif

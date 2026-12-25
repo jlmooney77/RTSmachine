@@ -1,0 +1,21 @@
+# Fresh default match. Destroy an active factory and retry the hit.
+RTSPause
+RTSSpawnAt 4 -700 -600 0
+RTSStep
+RTSSelect 2
+RTSProduce
+RTSDamage 2 599
+RTSStep
+RTSHealth 2
+RTSProduction
+RTSResources
+RTSDamage 2 10
+RTSDamage 2 10
+RTSStep
+RTSHealth 2
+RTSResources
+RTSRepeat 45
+RTSStep
+RTSEnd
+RTSStats
+RTSResume

@@ -133,6 +133,7 @@ void ARTSCommander::RTSFocus(double X,double Y,double Z)
 void ARTSCommander::RTSResetCamera()
 {
     Rig.reset(HomePoint);
+    if (bReference) Rig.distance=3400;
     bDraggingView=false;
     RTSCamera();
 }
@@ -182,6 +183,7 @@ void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
         if (Y>=MinY && Y<=MaxY)
             Segment({MinX,Y,F.z},{MaxX,Y,F.z},Y0+I,FLinearColor(1.f,.36f,.16f));
     }
+    if (PC.bReference) return;
     const float CX=Canvas->ClipX*.5f,CY=Canvas->ClipY*.5f;
     DrawLine(CX-6,CY,CX+6,CY,FLinearColor::White,1.5f);
     DrawLine(CX,CY-6,CX,CY+6,FLinearColor::White,1.5f);

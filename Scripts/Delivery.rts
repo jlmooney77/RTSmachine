@@ -1,0 +1,12 @@
+# Fresh native match. Worker #2, shared deposit #3, owned depot #4.
+RTSPause
+RTSSpawnAt 3 -200 450 0
+RTSSpawnAt 6 400 450 0
+RTSSpawnAt 8 -400 450 0
+RTSStep
+RTSSelect 2
+RTSGather 3
+RTSResume
+RTSWait 150
+RTSHarvest
+RTSResources

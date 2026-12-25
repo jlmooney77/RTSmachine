@@ -4,6 +4,8 @@
 
 The server owns the simulation. Each connected client receives a read-only view of the current entities through Unreal GameState replication. A late joiner receives the current set, including entities that existed before login. The client does not replay the match.
 
+[Match outcomes](Outcome.md) use the header with ID zero. It records the start and end ticks, objective key, winner ID and sorted participant and defeated lists. End tick zero means no final result. A finished match with winner ID -1 is a draw. The digest includes these fields even in an empty world. The server publishes a roster change even when no entity changed.
+
 ## Compare two windows
 
 1. Use the [two-player PIE setup](Testing.md#two-player-authority-test) with the native game mode. Wait for both starters. Filter the editor Output Log by `LogRTS`.
@@ -22,10 +24,20 @@ Net #1 owner=P256 key=1 XYZ=(120.000,-80.000,50.000) Q=(0.000000,0.000000,0.7071
 
 The header tick marks the last publication that changed the entity view. Each record carries its own publication tick. Idle ticks, age changes and rejected commands do not advance these counters. Use host `RTSStats` for the live simulation clock. Compare after movement settles because Unreal can combine several changes into one network update.
 
+The [harvest state](Harvesting.md) travels with each entity. A late join receives the remaining deposit stock, cargo type and amount, source ID, [depot role and delivery destination](Delivery.md). These values enter the snapshot digest. Use `RTSHarvest` to inspect them. Balance and reservation details travel separately to the owning controller.
+
+[Combat](Combat.md) adds the active target ID and absolute next firing tick to initial snapshots, deltas and the digest. Both fields are public. Clients display these values and the server applies damage. Clearing an order preserves the firing tick.
+
+[Health](Health.md) uses two integers per entity for current and maximum HP. Both participate in the digest. Initial snapshots include existing wounds. Clients update HP immediately while interpolating transforms. Death removes the record.
+
+[Production records](Production.md) include product key, ordered IDs, elapsed and required ticks, blocked state and optional rally coordinates. Initial snapshots, deltas and the comparison digest include these fields. Deployment updates the factory and adds a mobile entity with a new ID. Prices and balances stay outside these records.
+
+[Construction records](Construction.md) include builder ID, work done and work required. Progress and completion update the same entity. Cancellation removes the site. Late joins receive current work. The digest covers all three fields. Balance changes and placement previews remain private.
+
 ## Scope and limits
 
 - The view includes every player's entities. This prototype has no per-player visibility filtering. Implement filtering on the server before introducing hidden information.
-- Clients [render and select received entities](Multiplayer.md) and submit movement requests. Removal still uses the existing ownership-checked server RPC.
+- Clients [render and select received entities](Multiplayer.md) and submit movement, gathering and delivery requests. Removal still uses the existing ownership-checked server RPC.
 - Routes, selection, camera state, age, asset definitions and pending commands are outside the snapshot. Entity IDs are unique within one match.
 - The current implementation targets small prototype matches. Large initial transfers, sustained packet loss, reconnect identity and bandwidth budgets require separate testing. There is no custom snapshot paging.
 

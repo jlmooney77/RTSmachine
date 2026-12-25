@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. The other examples use the ordinary sandbox.
+
 [Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)
 
 ## Run a script
@@ -10,6 +12,20 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Victory`](../Scripts/Victory.rts) | Destroy an enemy outpost and check the [final state](Outcome.md). |
+| [`RTSRun Draw`](../Scripts/Draw.rts) | Remove both last units together and confirm the clock stays frozen. |
+| [`RTSRun Combat`](../Scripts/Combat.rts) | Watch a [soldier](Combat.md) close to range, fire six times and disengage. |
+| [`RTSRun CeaseFire`](../Scripts/CeaseFire.rts) | Reject friendly fire and verify that stopping and restarting preserves cooldown. |
+| [`RTSRun Health`](../Scripts/Health.rts) | Damage and heal a vehicle, then verify [lethal damage](Health.md). |
+| [`RTSRun FactoryLoss`](../Scripts/FactoryLoss.rts) | Destroy a training factory and verify a single refund. |
+| [`RTSRun Produce`](../Scripts/Produce.rts) | Queue two soldiers, refund one and send the other to a [rally point](Production.md). |
+| [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
+| [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
+| [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
+| [`RTSRun Factory`](../Scripts/Factory.rts) | Gather and deliver enough resources to construct a factory. |
+| [`RTSRun Delivery`](../Scripts/Delivery.rts) | Deliver 125 Metal in three trips and report the new balance. |
+| [`RTSRun Unload`](../Scripts/Unload.rts) | Spawn storage after gathering and deliver 32 Energy once. |
+| [`RTSRun Harvest`](../Scripts/Harvest.rts) | Gather 50 Metal, report 75 remaining and leave the simulation running. |
 | [`RTSRun TickTrace`](../Scripts/TickTrace.rts) | Sample every two simulation ticks, four times. |
 | [`RTSRun PreciseMove`](../Scripts/PreciseMove.rts) | Step through move, queue and stop. End paused at X = 50 with an idle route. |
 | [`RTSRun Square`](../Scripts/Square.rts) | Travel a 10 m square and log position after 160 ticks. Leave simulation running. |
@@ -44,6 +60,7 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 ## Timing and recovery
 
 - Commands run in order until a wait or the end of the file. Simulation orders still apply on the next tick. Insert a wait or a paused step before reading their results.
+- A match ending during a wait stops the script. Use `RTSOutcome` to inspect the final state.
 - A paused wait stays pending until you issue `RTSStep` or `RTSResume` from the console. A later resume inside the file cannot release an earlier wait.
 - Only one script can run in a match. `RTSCancelScript` discards the remaining instructions. Earlier actions, submitted orders, routes and the pause state persist. Use `RTSStop` on selected units to stop movement.
 - The loader validates syntax before executing any line. Limits are 64 KiB per file, 512 bytes per line and 256 commands after expansion. Correct the reported line and rerun. Gameplay failures such as blocked destinations still use the ordinary [diagnostics](Diagnostics.md) and execution continues.

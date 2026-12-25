@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Camera](Camera.md) · [Console](Diagnostics.md) · [Tests](Testing.md)
 
-## See both default types
+## See the original vehicle and beacon
 
 Start a fresh standalone session on the entry map using RTSMatch. Wait for the starter at the origin. Use the in-game console one line at a time.
 
@@ -40,8 +40,12 @@ Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two
 - **Visual Mesh** accepts an optional static mesh. Use a base-centered pivot with +X forward and +Z up. Its assigned materials are preserved. On the unlit entry map use an emissive material or supply lighting in your own map. The team chevron remains visible.
 - **Visual Scale** is uniform, defaults to 1 and accepts 0.01 through 100. It scales the visual and chevron together. It has no effect on simulation coordinates or radius searches.
 
-Restart the session after changing the catalog. With no mesh, key 2 uses the beacon and other keys use the vehicle. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
+Restart the session after changing the catalog. With no authored mesh, key 2 uses the beacon and other custom keys use the vehicle. The built-in [worker, factory, soldier, deposits and storage depot](Capabilities.md) have distinct prototype shapes. The defaults use engine primitives and a development tint material. Verify material cooking or provide production assets before packaging.
+
+Entity labels include [current and maximum HP](Health.md) and the [attack target ID](Combat.md) during pursuit and firing. A lethal hit removes the mesh and clears the entity from selection and saved groups.
+
+Unfinished [construction](Construction.md) rises with work progress. World labels show work and a clearance warning when an occupied site cannot close. The factory and outpost use stable mesh instances through completion. During [production](Production.md), the factory label shows the active order ID, work, total queue size and BLOCKED when deployment must wait.
 
 ## Scope
 
-The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured static barriers. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.
+The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured barriers and completed buildings. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.

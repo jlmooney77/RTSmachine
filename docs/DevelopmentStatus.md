@@ -4,7 +4,27 @@
 
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
-**Phase 2.9.1 — Dedicated server and client (verified locally, unreleased).** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
+**Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers.
+
+**Phase 3.1 — Resources and economy (unreleased).** The [economy](Economy.md) supports per-player balances, multi-resource costs, reservations and refunds.
+
+**Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
+
+**Phase 3.9 — Integration and UI (unreleased).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
+
+**Phase 3.8 — Defeat and match outcome (unreleased).** [Match rules](Outcome.md) support elimination, designated objectives, draws and a frozen final state.
+
+**Phase 3.7 — Basic combat (unreleased).** [Attack orders](Combat.md) drive pursuit, firing and disengagement on the server.
+
+**Phase 3.6 — Health and damage (unreleased).** [Health changes](Health.md) replicate to clients and lethal hits remove entities and release outstanding work.
+
+**Phase 3.5 — Unit production (unreleased).** [Factories](Production.md) train soldiers, hold orders at blocked exits and send deployed units to rally points.
+
+**Phase 3.4 — Construction (unreleased).** [Builders](Construction.md) place outposts and factories.
+
+**Phase 3.3 — Storage and delivery (unreleased).** [Owned depots](Delivery.md) accept cargo into player accounts. Automatic return trips support repeated loads.
+
+**v0.2.11 — Dedicated server and client.** The [dedicated workflow](Dedicated.md) separates editor-process tests from native archive verification.
 
 **v0.2.10 — Standalone packaging (Phase 2.8).** Run `bash regression.sh package` to build and verify the [Windows game](Packaging.md).
 
@@ -19,12 +39,48 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
+| Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
+| Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
+| Health | Tick-based damage, healing and removal | [Health scenario](../Tests/Regression/quick/health.sh) and [portable tests](../Tests/model.cpp) |
+| Unit production | Per-order holds, cancellation, blocked exits and rally routes | [Production checks](../Tests/Regression/quick/production.sh) and [multiplayer tests](Multiplayer.md#unit-production) |
+| Construction | Validated sites, per-site funding, progress, cancellation and replanning | [Scenario](../Tests/Regression/quick/construction.sh) and [portable tests](../Tests/model.cpp) |
+| Storage | Owned depots, automatic trips, manual unloading and capacity checks | [Delivery tests](../Tests/Regression/quick/delivery.sh) and [portable model](../Tests/model.cpp) |
+| Harvesting | Shared deposits, tick-based extraction and replicated cargo | [Harvest script](../Scripts/Harvest.rts), [scenario](../Tests/Regression/quick/harvest.sh) and multiplayer checks |
 | Interaction | Camera, mesh picking, groups, movement, static barriers and queued orders | [Viewport tests](Testing.md) with synthetic input |
 | Multiplayer | Listen server, late snapshots, interpolated client meshes and independent orders | [Two-process tests](Testing.md#multiplayer-integration) with headless and rendered clients |
 | Regression | Portable, quick and full suites with per-stage logs | [Runner](Regression.md) and local results below |
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.9 on Windows UE 5.9 (2026-12-24) passed all 23 full stages, including 20 Unreal cases and 22 framework tests. Two rendered processes drew construction and training progress, showed opposite outcomes at tick 1078 and matched final snapshots. The tick varies with login timing. All three Win64 Development package stages passed. Both staged examples ran separately. Reference won at tick 1142 with 400 Metal and 150 Energy available after one refund. Physical pointer input, separate PCs and native dedicated targets remain unverified for this increment.
+
+Phase 3.8 on Windows UE 5.9 (2026-12-24) passed 21 full stages, including 19 Unreal cases and 22 framework tests. The two-process test confirmed Victory and Defeat with the same winner, final tick and snapshot digest. After a final empty-board HUD wording change, the editor rebuild, both outcome scenarios and Win64 Development package suite passed. Packaged Victory ended at tick 124 and Draw at tick 4. A separate client joining the finished draw received the empty board at tick 4. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-183043-1_iy9j6k` (full), `Saved/Regression/Outcome-check-12736` (HUD update) and `Saved/Regression/20261224-185257-zg1dmhuo` (package, examples and late join).
+
+Phase 3.7 on Windows UE 5.9 (2026-12-24) passed all 19 full regression stages, including 18 Unreal cases and 22 framework tests. An initial portable assertion expected route cleanup during movement. The corrected test checks range on arrival and route cleanup on the following combat tick. Both headless and rendered multiplayer checks verified replicated targeting, enemy death and snapshot agreement. The Win64 Development package passed standalone and listen-server checks. Combat and CeaseFire passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-170329-0ayqgzlz` (full rerun) and `Saved/Regression/20261224-171654-ngtlqclr` (package and example logs).
+
+Phase 3.6 on Windows UE 5.9 (2026-12-24) passed all 18 full regression stages, including 17 Unreal cases and 22 framework tests. Headless and rendered remote clients saw the wounded soldier at 105/150 HP, matched the host snapshot and cleared selection and group membership after lethal damage. The Win64 Development package passed standalone and listen-server tests. Health and FactoryLoss passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-152646-vgrbhpb3` (full) and `Saved/Regression/20261224-154430-f8ras1h4` (package and example logs).
+
+Phase 3.5 on Windows UE 5.9 (2026-12-24) passed 17 full regression stages, including 16 Unreal cases and 22 framework tests. Both remote clients observed queue progress, rally arrival, payment and snapshot agreement. A further portable run covered expiry and independent holds with equal IDs. The Win64 Development package passed standalone and listen-server checks. Produce and BlockedExit each deployed exactly one soldier in the packaged game. Physical key and mouse input and dedicated native executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-150212-8u2agsva` (full), `Saved/Regression/20261224-150443-1c_4fxj3` (expanded portable tests) and `Saved/Regression/20261224-151555-wrkgnjo7` (package and example logs).
+
+Phase 3.4 on Windows UE 5.9 (2026-12-24) passed all 16 full regression stages with 15 Unreal cases and 22 framework tests. Headless and rendered clients previewed and completed an outpost and matched the server snapshot. Construct, CancelBuild and Factory also ran in the packaged game. After moving labels above buildings, the rebuilt Development package passed standalone and listen-server checks and a captured outpost preview. Local reports are `Saved/Regression/20261224-142802-e_m_zr3i/results.json` and `Saved/Regression/20261224-144650-fe5c0m0f/results.json`. Example logs are under `Saved/Regression/20261224-144022-huc9az3y/examples`. Dedicated editor and separate native Server and Client tests were not repeated for this increment.
+
+Phase 3.3 on Windows UE 5.9 (2026-12-24) passed all 15 full regression stages, including 14 Unreal cases and 22 framework tests. Headless and rendered clients delivered 32 Energy with 100 held and matched the server snapshot. The Development game package passed standalone and listen-server checks. Both staged scripts ran in separate packaged sessions, finishing at 625 Metal for Delivery and 282 Energy for Unload. Local reports are `Saved/Regression/20261224-134850-zkxiibj2/results.json` and `Saved/Regression/20261224-135749-6uo7gt3_/results.json`. Example logs and captures are in the package report's examples folder. Dedicated editor and separate native Server and Client verification were not repeated for this increment.
+
+Phase 3.2 on Windows UE 5.9 (2026-12-24) passed all 14 full regression stages, including 13 Unreal cases and 22 framework tests. The portable tests also passed after adding barrier, expiry, altitude and teleport cases. The editor and packaged clients both harvested the final 32 Energy and matched the authoritative snapshot. The Development game archive passed standalone and listen-server checks with six staged scripts. Local reports are `Saved/Regression/20261224-131645-b2kpr6yu/results.json`, `Saved/Regression/20261224-131956-sq1hsjzp/results.json` and `Saved/Regression/20261224-132059-td9lorz7/results.json`. The dedicated editor test passed with two remote players (`Saved/Regression/20261224-133212-8nfhm3xf/results.json`). Separate native Server and Client archives were not rebuilt for Phase 3.2.
+
+On 2026-12-24, the Windows UE 5.9 full editor suite passed all 13 stages, including 12 Unreal tests and 22 framework tests. The [economy scenario](../Tests/Regression/quick/economy.sh) verified one reservation for two competing orders, a single refund and unchanged balances after rejection. Both listen-server configurations passed the client trade checks. The separate dedicated-editor run confirmed two remote player accounts and matching snapshots. Local reports are `Saved/Regression/20261224-124659-ha1xrh0z/results.json` and `Saved/Regression/20261224-125541-cy54h13s/results.json`. Native archives were not rebuilt for this increment.
+
+On 2026-12-24, the Phase 3.0 Windows UE 5.9 full editor suite passed all twelve stages, including 22 framework tests, 11 Unreal automation tests, the [capabilities scenario](../Tests/Regression/quick/capabilities.sh), viewport checks and multiplayer. The local report is `Saved/Regression/20261224-121845-t5h5m699/results.json`. A separate 1600 × 900 capture showed the three new roles and the starter with the factory selected. Native archives were not rebuilt for this increment.
 
 On 2026-12-24 the UE 5.9.0 source release (commit `3eff67728f3af055923319b71972e86b39cc77bd`) built UnrealEditor, ShaderCompileWorker and separate Win64 Development Server and Client archives. The native build stage passed in run `20261224-033816-2x7svlh1`. Its first test failed when the server timer expired before the clients exited. After extending the native server lifetime to 150 seconds, run `20261224-081023-tv6zw1rc` passed all 22 framework tests and verified the same archived binaries without rebuilding. Two headless clients on loopback owned separate vehicles, had unauthorized orders rejected, moved independently and matched the authoritative snapshot. See dedicated/verified-binaries.json in the successful run for the inner executable hashes.
 
@@ -47,4 +103,4 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 - Verify prerequisites and physical controls on a clean Windows PC using the entire [packaged folder](Packaging.md).
 - Test rendered clients on separate clean machines. Broader deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
-See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.
+See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay guide](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.

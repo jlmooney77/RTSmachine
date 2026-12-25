@@ -27,6 +27,13 @@ struct ClientView {
             visible.insert_or_assign(id,incoming);
             active.erase(id);
         } else {
+            it->second.harvest=incoming.harvest;
+            it->second.site=incoming.site;
+            it->second.production=incoming.production;
+            it->second.attackTarget=incoming.attackTarget;
+            it->second.nextFire=incoming.nextFire;
+            it->second.health=incoming.health;
+            it->second.maxHealth=incoming.maxHealth;
             track.start=it->second.transform;
             track.elapsed=0;
             active.insert(id);
@@ -66,7 +73,7 @@ struct ClientView {
 };
 
 inline bool validOrder(Action action,const Vector3& goal,Id sequence,Id last,size_t count) {
-    return (action==Action::Move || action==Action::AppendMove || action==Action::Stop) &&
+    return (action==Action::Move || action==Action::AppendMove || action==Action::Stop || action==Action::Gather || action==Action::Deliver || action==Action::Attack) &&
         goal.valid() && sequence>last && count>0 && count<=Model::commandLimit;
 }
 }

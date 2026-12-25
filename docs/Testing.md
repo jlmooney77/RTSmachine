@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 3.9 reference game
+
+- [ ] Launch [host and join](Reference.md) in separate windows. Check the waiting message before joining and the two starting accounts after joining.
+- [ ] Click **Worker** three times and confirm each worker is selected once. Right-click a different deposit for each. Check cargo, returns and the [balance table](Reference.md#reproduce-the-opening).
+- [ ] Select **Factory** and click on the headquarters. Check the red preview and unchanged funds. Preview open ground and confirm. Pan the second camera to the site. Compare progress on both screens.
+- [ ] Move the worker across the completed building and check its detour. Rally the factory, train twice, refund once and confirm one soldier emerges. Check that panel clicks leave the world selection intact.
+- [ ] Select the soldier and use **View enemy**. Right-click the enemy HQ mesh. Compare damage, opposing results and final tick. Run `RTSNetCompare` on the joiner.
+- [ ] Repeat the panel checks at 1280 × 720 and an ultrawide size. Verify clicks in the spaces between buttons issue no world orders. Check each window after changing focus.
+
 [Project home](../README.md) · [Diagnostics](Diagnostics.md)
 
 Record the commit, engine version, platform and results when using this checklist for a release. The manual checks below describe expected behavior.
@@ -28,13 +37,77 @@ Record the commit, engine version, platform and results when using this checklis
 - [ ] Run `bash regression.sh full --timeout full-display=600`. Verify all eight sizes in `full-display.log`.
 - [ ] Inspect the captures using the [display checklist](Display.md). Repeat the physical input checks in a focused game window.
 
+## Phase 3.8 match outcome acceptance
+
+- [ ] Run [Victory](Outcome.md) on a fresh map. Expect three surviving entities, a Victory banner and a rejected movement order.
+- [ ] Run Draw on another fresh map. Expect an empty board and a draw. Verify `RTSResume` does not advance the final tick.
+- [ ] Try `RTSStartMatch 0` with one owner. Confirm MatchNotReady and continued sandbox play.
+- [ ] Verify [two-player results](Multiplayer.md#match-outcome) in both windows. Confirm that an observer joining after the finish sees the same result.
+
+## Phase 3.7 combat acceptance
+
+- [ ] Run [Combat](Combat.md) in a fresh game. Check soldier #2 closes to 800 cm, fires six times and clears target #3. Expect `RTSCombat` to report target 0.
+- [ ] Run CeaseFire in another fresh game. Check for InvalidTarget against the friendly starter, one enemy hit and 65/80 HP after stopping.
+- [ ] Select a soldier and right-click an enemy. Press X to stop, attack again and verify that a ground move cancels pursuit.
+- [ ] Verify [two-player targeting and removal](Multiplayer.md#basic-combat) in both windows.
+
+## Phase 3.6 health acceptance
+
+- [ ] Run [Health](Health.md) in a fresh game. Verify 100 → 65 → 75 → 100 HP, FullHealth, rejection of zero damage and no resurrection.
+- [ ] Run FactoryLoss in a new game. Check one refund, no soldier after 45 ticks and one remaining entity.
+- [ ] Destroy a finished outpost with `RTSDamage 3 100` after Construct. Confirm that movement through its former footprint is possible.
+- [ ] Run the [two-player check](Multiplayer.md#health-and-damage) for authority, matching HP and group cleanup.
+
+## Phase 3.5 production acceptance
+
+- [ ] Run [Produce](Production.md) on a fresh map. Verify two orders, a refund for order 2, only soldier #6 at the rally and 325 Metal / 150 Energy with zero held.
+- [ ] Run BlockedExit on another fresh map. Check for one ExitBlocked event, one deployment after removal and 200 Metal / 150 Energy remaining.
+- [ ] On a fresh map use `RTSSpawnAt 4 -700 -600 0`, select the factory, right-click open ground and press P. Watch the soldier move there. Use `RTSProduction` to inspect the queue.
+- [ ] In another fresh match, spawn and select the same factory. Pause, set and clear the rally, press P and step once. Read the order ID with `RTSProduction` and cancel it. Step after each command to see the result. Confirm a full refund and UnknownOrder on retry.
+- [ ] Verify [two-player ownership and deployment](Multiplayer.md#unit-production).
+
+## Phase 3.4 construction acceptance
+
+- [ ] Start [Construct](Construction.md) on a fresh map. Verify the preview, progress, completed outpost and 400 Metal / 200 Energy remaining. Check that the site ID stays the same.
+- [ ] Run CancelBuild on a new map. Expect Occupied, a single refund to 500 Metal / 250 Energy and NoSite on retry.
+- [ ] Run Factory on a new map. Check the initial red preview, three Metal deliveries and completed factory #5. Expect 25 Metal and 50 Energy.
+- [ ] Try V, Shift+V, B, X and C with one worker selected. Confirm a preview leaves funds available and X refunds unfinished work.
+- [ ] After Construct finishes, select starter #1. Issue `RTSMove 900 1000 0` and inspect the detour. Remove #3 and confirm the same path is open.
+- [ ] Run the [remote construction check](Multiplayer.md#construction). Compare `RTSSites` and ownership of the debit.
+
+## Phase 3.3 delivery acceptance
+
+- [ ] Run [Delivery](Delivery.md) in a fresh native match. Expect three Metal balances of 550, 600 and 625. Verify the empty deposit, empty worker and unchanged Energy. Reserve a factory with `RTSBuy 4` and refund it.
+- [ ] Run [Unload](../Scripts/Unload.rts) in a separate fresh match. Check that 32 Energy stays on the worker until delivery. Retry `RTSDeliver 4` and expect EmptyCargo with no second credit.
+- [ ] In a fresh match run `RTSRun Harvest`. Once loaded, spawn a distant depot with `RTSSpawnAt 8 -2500 450 0`. Issue `RTSDeliver 4`, then `RTSRemove 4` before arrival. Check `RTSHarvest` for 50 retained Metal. Spawn a replacement and use `RTSDeliver 5` to reach 550 Metal.
+- [ ] Follow the [two-player test](Multiplayer.md#shared-deposits) with starter depots and verify only the worker owner's balance rises.
+
+## Phase 3.2 harvesting acceptance
+
+- [ ] In a fresh default match run [RTSRun Harvest](Harvesting.md). Verify 50 Metal carried, 75 left and no balance change.
+- [ ] Repeat with a second worker. Press X during travel. Confirm the worker stops without taking stock. Right-click the deposit to restart.
+- [ ] In a new match gather from type 7. Verify a final partial transfer leaves 32 Energy carried. Target type 6 with that worker and expect WrongResource.
+- [ ] Run the [two-player harvesting check](Multiplayer.md#shared-deposits). Verify both players see matching stock and cargo after movement settles.
+
+## Phase 3.1 economy acceptance
+
+- [ ] Repeat the [double purchase](Economy.md#try-a-double-purchase) and refund while paused. Verify balances only change on a step.
+- [ ] In two-player PIE reserve a soldier on the client. The host should retain 500 Metal and 250 Energy. A host refund of the client reservation must fail.
+- [ ] Check the HUD and `RTSCost 5` after a refund. Confirm the reserved count returns to zero.
+
+## Phase 3.0 capability acceptance
+
+- [ ] Follow the [native example](Capabilities.md#try-the-native-catalog). Check the three role silhouettes, capability output and rejected factory movement.
+- [ ] On a remote client run `RTSType 3` and compare its static attributes with the host.
+- [ ] In a test rules asset give a stationary producer a missing product key. Confirm initialization fails. Add a mobile type with the referenced key and restart.
+
 ## Automated checks
 
 Run the [automated regression suite](Regression.md) with `bash regression.sh quick` or `bash regression.sh full`. Use `--list` to preview the stages and their timeouts. Add `--rebuild` to quick or full to clean and rebuild the editor target. The following commands let you isolate individual failures. The manual checks still cover physical input and visual inspection.
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all ten baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all twenty baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -123,8 +196,8 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 ## Multiplayer integration
 
 - [ ] Run `bash Tests/multiplayer.sh` with UE_ROOT set in Git Bash or MSYS. Expect `RTS multiplayer checks passed`. Set `RTS_RENDER=1` for an offscreen DX11 client. The default uses NullRHI.
-- [ ] Check the printed folder under Saved/MultiplayerTests for direct runs or the corresponding full-multiplayer or full-rendered-client directory in the regression report. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The native map, two fresh controllers and default movement settings are required.
-- [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence and group cleanup.
+- [ ] Check the printed folder under Saved/MultiplayerTests for direct runs or the corresponding full-multiplayer or full-rendered-client directory in the regression report. The [test](../Tests/multiplayer.sh) starts a localhost listen server and a separate client with 80 ms packet lag and 5 percent packet loss configured. Change UDP port 17858 with RTS_TEST_PORT. The host fixture uses worker starters and creates an Energy deposit and a client-owned depot after the remote player joins.
+- [ ] Confirm the logs show rejection of a foreign target, a duplicate request and an out-of-bounds move, followed by accepted movement, stop, queue, convergence, `Remote harvest converged`, `Remote delivery converged`, `Remote construction converged` and group cleanup.
 - [ ] Follow [Play a two-player match](Multiplayer.md#play-a-two-player-match). Test physical clicks, Shift-right-click, X, drag selection, groups and independent camera movement. Verify both vehicles remain visible, with owner colors reversed.
 - [ ] Toggle RTSNetOverlay on the client. Move and then teleport the host vehicle. Verify smooth travel, an immediate jump on receipt and no overshoot. Run RTSNetCompare when idle. Expect Snapshot match.
 - [ ] Run RTSNetReset on the client. Confirm selections and groups clear and the correct vehicle count returns without changing server orders.
@@ -199,5 +272,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than ten tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than twenty tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

@@ -1,0 +1,111 @@
+#include "RTSMatch.h"
+#include "RTSSnapshot.h"
+#include "RTSPresentation.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
+#include "Misc/AutomationTest.h"
+
+void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
+{
+    auto& Row=Items[0];
+    const auto& State=Model.outcome();
+    Row.StartedAt=State.started;
+    Row.EndedAt=State.ended;
+    Row.ObjectiveKey=State.objective;
+    Row.WinnerId=State.winner;
+    Row.Participants.Reset();
+    Row.DefeatedPlayers.Reset();
+    for (int Player:State.players) Row.Participants.Add(Player);
+    for (int Player:State.defeated) Row.DefeatedPlayers.Add(Player);
+    Row.ChangedAt=Model.time();
+    MarkItemDirty(Row);
+}
+
+FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
+{
+    const auto* Row=Header();
+    if (!Row) return TEXT("Snapshot pending");
+    if (!Row->StartedAt) return TEXT("Match not started");
+    const bool Playing=Row->Participants.Contains(LocalId);
+    const bool Lost=Row->DefeatedPlayers.Contains(LocalId);
+    if (!Row->EndedAt)
+        return FString::Printf(TEXT("%s | objective=%d remaining=%d"),
+            Lost ? TEXT("Defeat") : Playing ? TEXT("Playing") : TEXT("Observing"),
+            Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num());
+    const TCHAR* Status=Row->WinnerId<0 ? TEXT("Draw") :
+        LocalId==Row->WinnerId ? TEXT("Victory") : Playing ? TEXT("Defeat") : TEXT("Observer");
+    const FString Winner=Row->WinnerId<0 ? TEXT("none") : FString::Printf(TEXT("P%d"),Row->WinnerId);
+    return FString::Printf(TEXT("%s | Match ended winner=%s tick=%llu objective=%d"),Status,*Winner,
+        static_cast<unsigned long long>(Row->EndedAt),Row->ObjectiveKey);
+}
+
+void ARTSCommander::RTSStartMatch(int32 ObjectiveKey)
+{
+    auto* Match=Diagnostics();
+    if (!Match) return;
+    SpatialMessage(Match->Simulation.startMatch(ObjectiveKey) ?
+        TEXT("Match start requested for next tick") :
+        TEXT("Start rejected: check objective, automatic start or existing match"));
+}
+
+void ARTSCommander::RTSOutcome()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (State && PS) SpatialMessage(State->View().OutcomeText(PS->GetPlayerId()));
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+void ARTSCommander::CheckOutcome()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Row=State ? State->View().Header() : nullptr;
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Row || !Row->StartedAt || !PS) return;
+    if (SmokeStage==0 && !Row->EndedAt && Remote.visible.count(2) && CanSelect(Remote.visible.at(2)))
+    {
+        RTSRemove(2);
+        SmokeStage=1;
+    }
+    else if (SmokeStage==1 && Row->EndedAt && !Remote.visible.count(2) && Remote.visible.count(1) &&
+        Row->WinnerId==Remote.visible.at(1).owner && Row->DefeatedPlayers.Contains(PS->GetPlayerId()))
+    {
+        RTSOutcome();
+        RTSNetCompare();
+        ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),{2},FVector::ZeroVector,false,0);
+        SmokeStage=2;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSOutcomeTest,"RTS.Foundation.Outcome",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSOutcomeTest::RunTest(const FString& Parameters)
+{
+    rts::Model Model;
+    if (!TestTrue(TEXT("Configure"),Model.configure(20,rts::prototypeTypes(),{},{},0,2))) return false;
+    Model.setPaused(true);
+    Model.submit({rts::Action::Spawn,1,1,0});
+    Model.submit({rts::Action::Spawn,2,1,0});
+    Model.step();
+    FRTSNetSnapshot View;
+    View.Seed(Model);
+    Model.drain();
+    Model.damage(2,100);
+    Model.step();
+    rts::presentChanges(Model,Model.drain(),[&](rts::Id Id,const rts::Entity* Entity)
+    {
+        View.Apply(Model.time(),Id,Entity);
+    });
+    View.PublishOutcome(Model);
+    TestTrue(TEXT("Local perspectives"),View.OutcomeText(1).StartsWith(TEXT("Victory")) &&
+        View.OutcomeText(2).StartsWith(TEXT("Defeat")) && View.OutcomeText(3).StartsWith(TEXT("Observer")));
+    FRTSNetSnapshot Late;
+    Late.Seed(Model);
+    TestTrue(TEXT("Late join receives terminal header"),Late.Header()->EndedAt==2 &&
+        Late.Header()->WinnerId==1 && Late.Header()->DefeatedPlayers.Contains(2));
+    const auto Digest=Late.Digest();
+    Late.Items[0].WinnerId=2;
+    TestTrue(TEXT("Comparison includes outcome"),Late.Digest()!=Digest);
+    return !HasAnyErrors();
+}
+#endif

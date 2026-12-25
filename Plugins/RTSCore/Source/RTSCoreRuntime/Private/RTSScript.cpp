@@ -93,6 +93,19 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSHelp") RTSHelp();
         else if (Op.name=="RTSMove") RTSMove(A[0],A[1],A[2]);
         else if (Op.name=="RTSQueueMove") RTSQueueMove(A[0],A[1],A[2]);
+        else if (Op.name=="RTSDeliver") RTSDeliver(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSResources") RTSResources();
+        else if (Op.name=="RTSPreview") RTSPreview(static_cast<int32>(A[0]),A[1],A[2],A[3]);
+        else if (Op.name=="RTSBuild") RTSBuild(static_cast<int32>(A[0]),A[1],A[2],A[3]);
+        else if (Op.name=="RTSCancelBuild") RTSCancelBuild();
+        else if (Op.name=="RTSSites") RTSSites();
+        else if (Op.name=="RTSProduce") RTSProduce();
+        else if (Op.name=="RTSProduction") RTSProduction();
+        else if (Op.name=="RTSCancelProduction") RTSCancelProduction(static_cast<int64>(A[0]));
+        else if (Op.name=="RTSRally") RTSRally(A[0],A[1],A[2]);
+        else if (Op.name=="RTSClearRally") RTSClearRally();
+        else if (Op.name=="RTSGather") RTSGather(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSHarvest") RTSHarvest();
         else if (Op.name=="RTSStop") RTSStop();
         else if (Op.name=="RTSRoutes") RTSRoutes();
         else if (Op.name=="RTSNavigation") RTSNavigation();
@@ -112,6 +125,14 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSPause") RTSPause();
         else if (Op.name=="RTSResume") RTSResume();
         else if (Op.name=="RTSStep") RTSStep();
+        else if (Op.name=="RTSStartMatch") RTSStartMatch(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSOutcome") RTSOutcome();
+        else if (Op.name=="RTSAttack") RTSAttack(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSCombat") RTSCombat();
+        else if (Op.name=="RTSSpawnEnemy") RTSSpawnEnemy(static_cast<int32>(A[0]),A[1],A[2],A[3]);
+        else if (Op.name=="RTSHealth") RTSHealth(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSDamage") RTSDamage(static_cast<int32>(A[0]),static_cast<int32>(A[1]));
+        else if (Op.name=="RTSHeal") RTSHeal(static_cast<int32>(A[0]),static_cast<int32>(A[1]));
         else if (Op.name=="RTSRemove") RTSRemove(static_cast<int32>(A[0]));
         else if (Op.name=="RTSSpawnAt") RTSSpawnAt(static_cast<int32>(A[0]),A[1],A[2],A[3]);
         else if (Op.name=="RTSTeleport") RTSTeleport(static_cast<int32>(A[0]),A[1],A[2],A[3]);
@@ -123,6 +144,12 @@ void ARTSCommander::PumpScript(bool AfterTick)
     };
     if (AfterTick) ScriptState.tick(Dispatch);
     else ScriptState.pump(Dispatch);
+    if (Match->Simulation.outcome().ended && ScriptState.active())
+    {
+        ScriptState={};
+        Match->ScriptOwner.Reset();
+        return SpatialMessage(TEXT("Script stopped at match end"));
+    }
     if (!ScriptState.active())
     {
         Match->ScriptOwner.Reset();

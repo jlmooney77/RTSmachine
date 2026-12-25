@@ -12,6 +12,30 @@
 #include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSResource
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Key=1;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    FName Label=TEXT("Metal");
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Initial=500;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Limit=2000;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCost
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 ResourceKey=1;
+    UPROPERTY(EditAnywhere, Category="Economy")
+    int32 Amount=1;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 {
@@ -19,6 +43,37 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Economy")
+    TArray<FRTSCost> Costs;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="1"))
+    int32 MaxHealth = 100;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 CargoCapacity = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 GatherRate = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 DepositKey = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 InitialStock = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay")
+    bool bStorage = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Construction", meta=(ClampMin="0"))
+    int32 BuildWork = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Construction", meta=(ClampMin="0", Units="cm"))
+    double FootprintHalfWidth = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 BuildRate = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 ProductKey = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Production", meta=(ClampMin="1"))
+    int32 ProductionTicks = 40;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 Damage = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    int32 CooldownTicks = 0;
+    UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
+    double RangeCm = 0;
+    rts::Definition ToDefinition() const;
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
@@ -58,6 +113,13 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    // Zero keeps sandbox play. Two or more enables automatic match start.
+    UPROPERTY(EditAnywhere, Category="RTS|Match", meta=(ClampMin="0"))
+    int32 MatchPlayers=0;
+    UPROPERTY(EditAnywhere, Category="RTS|Match", meta=(ClampMin="0"))
+    int32 ObjectiveKey=0;
+    UPROPERTY(EditAnywhere, Category="RTS|Economy")
+    TArray<FRTSResource> Resources;
     UPROPERTY(EditAnywhere, Category="RTS|Movement")
     TArray<FRTSBarrier> BlockedAreas;
     UPROPERTY(EditAnywhere, Category="RTS|Movement", meta=(ClampMin="0", Units="cm"))
@@ -96,10 +158,12 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerCheckView(uint64 Tick,uint32 Digest);
     UFUNCTION(Server, Reliable)
-    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude);
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId);
     UFUNCTION(Client, Reliable)
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
+    UFUNCTION(Client, Reliable)
+    void ClientReference(int32 Side,const FString& FactoryPrice,const FString& UnitPrice);
     UFUNCTION(Client, Reliable)
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
@@ -127,6 +191,42 @@ public:
     UFUNCTION(Exec)
     void RTSStop();
     UFUNCTION(Exec)
+    void RTSGather(int32 DepositId);
+    UFUNCTION(Exec)
+    void RTSAttack(int32 EnemyId);
+    UFUNCTION(Exec)
+    void RTSCombat();
+    UFUNCTION(Exec)
+    void RTSSpawnEnemy(int32 TypeKey,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSHarvest();
+    UFUNCTION(Exec)
+    void RTSDeliver(int32 DepotId);
+    UFUNCTION(Exec)
+    void RTSPreview(int32 Key,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSBuild(int32 Key,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSCancelBuild();
+    UFUNCTION(Exec)
+    void RTSSites();
+    UFUNCTION(Exec)
+    void RTSProduce();
+    UFUNCTION(Exec)
+    void RTSCancelProduction(int64 OrderId);
+    UFUNCTION(Exec)
+    void RTSProduction();
+    UFUNCTION(Exec)
+    void RTSRally(double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSClearRally();
+    UFUNCTION(Server,Reliable)
+    void ServerProduction(uint64 Sequence,uint64 Factory,uint8 Mode,uint64 OrderId,FVector Point);
+    UFUNCTION(Server,Reliable)
+    void ServerConstruction(uint64 Sequence,uint64 Worker,int32 Key,FVector Point,uint8 Mode);
+    UFUNCTION(Client,Reliable)
+    void ClientPlacement(uint64 Sequence,FVector Point,double HalfWidth,int32 ResultCode);
+    UFUNCTION(Exec)
     void RTSRoutes();
     UFUNCTION(Exec)
     void RTSNavigation();
@@ -151,6 +251,26 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSStartMatch(int32 ObjectiveKey);
+    UFUNCTION(Exec)
+    void RTSOutcome();
+    UFUNCTION(Exec)
+    void RTSResources();
+    UFUNCTION(Exec)
+    void RTSCost(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSBuy(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSRefund(int32 TypeKey);
+    UFUNCTION(Server, Reliable)
+    void ServerTrade(uint64 Sequence,int32 TypeKey,bool bRefund);
+    UFUNCTION(Server, Reliable)
+    void ServerQuote(int32 TypeKey);
+    UFUNCTION(Client, Reliable)
+    void ClientFunds(const FString& Balance,const FString& Notice);
+    UFUNCTION(Exec)
+    void RTSType(int32 TypeKey);
+    UFUNCTION(Exec)
     void RTSNetStats();
     UFUNCTION(Exec)
     void RTSNetEntities();
@@ -164,6 +284,12 @@ public:
     void RTSStep();
     UFUNCTION(Exec)
     void RTSRemove(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSHealth(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSDamage(int32 EntityNumber,int32 Amount);
+    UFUNCTION(Exec)
+    void RTSHeal(int32 EntityNumber,int32 Amount);
     UFUNCTION(Exec)
     void RTSSpawnAt(int32 TypeKey,double X,double Y,double Z);
     UFUNCTION(Exec)
@@ -184,6 +310,25 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    void RequestProduction(rts::Action Action,uint64 OrderId=0,FVector Point=FVector::ZeroVector);
+    void RequestBuild(int32 Key,FVector Point,uint8 Mode);
+    void PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey);
+    void ConfirmPlacement();
+    uint64 PreviewRequest=0,PreviewWorker=0;
+    int32 PreviewKey=0;
+    FVector PreviewPoint=FVector::ZeroVector;
+    double PreviewWidth=0;
+    bool bPreviewValid=false;
+    uint64 NextTrade=0;
+    FString Funds;
+    bool bReference=false;
+    bool bPlacingFactory=false;
+    FString BuildPrice,TrainPrice,Feedback;
+    double FeedbackUntil=0;
+    void NotifyPlayer(const FString& Message);
+    bool ReferenceInput(const FVector2D& Cursor);
+    void ReferenceAction(int32 Slot);
+    void CheckReference();
     rts::Script ScriptState;
     bool bRunningScript=false;
     void PumpScript(bool AfterTick);
@@ -202,11 +347,12 @@ private:
     void RefreshView(float DeltaTime);
     void ClearView();
     void CheckMultiplayer();
+    void CheckOutcome();
     int32 SmokeStage=0;
     FVector2D PickStart{},PickEnd{};
     bool bPicking=false;
     bool bShowNavigation=true;
-    void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude);
+    void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId=0);
     void ScheduleMovementCheck();
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
     void SelectionInput(bool Inside,const FVector2D& Cursor);
@@ -220,6 +366,7 @@ private:
     bool bEdgeScroll=false;
     bool bShowGrid=true;
     bool bShowLabels=true;
+    void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
     void SubmitSpatial(rts::Command Cmd);
     void SpatialMessage(const FString& Line);
@@ -233,6 +380,8 @@ class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 private:
+    bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
@@ -256,6 +405,9 @@ private:
     friend class ARTSDebugHUD;
     UPROPERTY(Transient)
     TObjectPtr<class ARTSVisuals> Presenter;
+    bool ConfigureEconomy();
+    TMap<int32,FString> ResourceNames;
+    FString BalanceFor(int32 Player);
     void PublishEvents();
     FString Summary() const;
     TArray<FString> Recent;
@@ -265,6 +417,9 @@ private:
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
+    bool bReference=false,bPractice=false;
+    int32 FirstOwner=-1;
+    void JoinReference(APlayerController* Controller,int32 Player);
     int32 NativeJoinIndex = 0;
     int32 Starter = 1;
 };

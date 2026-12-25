@@ -1,0 +1,18 @@
+# Fresh match. Soldier #2 closes 400 cm and fires six shots at worker #3.
+RTSPause
+RTSSpawnAt 5 -600 400 0
+RTSSpawnEnemy 3 600 400 0
+RTSStep
+RTSSelect 2
+RTSAttack 3
+RTSStep
+RTSCombat
+RTSHealth 3
+RTSResume
+RTSWait 25
+RTSHealth 3
+RTSCombat
+RTSWait 110
+RTSHealth 3
+RTSCombat
+RTSPosition 2

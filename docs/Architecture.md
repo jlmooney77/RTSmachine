@@ -1,5 +1,7 @@
 # Simulation architecture
 
+[RTSReference.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.
+
 [Project home](../README.md) · [Console reference](Diagnostics.md)
 
 ## Ownership and control flow
@@ -28,7 +30,7 @@ flowchart TD
     Mesh -->|Part bounds for picking| Select
     View -->|Screen rays and projected positions| Select
     Select -->|IDs for orders| PC
-    Model -->|Plan and advance| Routes["Fixed-tick routes and static barriers"]
+    Model -->|Plan and advance| Routes["Fixed-tick routes, terrain and building footprints"]
     Routes -->|Selected paths| HUD
     Select -->|Focus selected IDs| Camera
     Select -->|Rings and count| HUD
@@ -45,6 +47,11 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSOutcome.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSOutcome.cpp) | Match commands, snapshot header updates, local result text and outcome tests. The model evaluates losses after movement. |
+| [RTSCombat.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCombat.cpp) | Attack and inspection commands, practice spawns and snapshot test. The server model resolves attacks after harvesting and before movement. |
+| [RTSHealth.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSHealth.cpp) | Local HP inspection, host diagnostics and snapshot automation. Trusted health changes share the command queue without exposing a damage RPC. |
+| [RTSProduction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSProduction.cpp) | Factory commands, server validation, queue inspection and snapshot test. The model advances production after construction and before harvesting and movement. |
+| [RTSConstruction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSConstruction.cpp) | Builder selection, preview and site commands, server identity checks and snapshot test |
 | [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
 | [RTSMovement.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMovement.cpp) | Order submission, projection, controller diagnostics and navigation overlay |
 | [RTSPresentation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentation.h) | Event filtering and final-state lookup |

@@ -11,7 +11,7 @@ echo "Multiplayer logs in $logs"
 port=${RTS_TEST_PORT:-17858}
 common=("-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" -game -PktLag=80 -PktLoss=5 -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause)
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "/Engine/Maps/Entry?listen" "${common[@]}" \
-  -NullRHI -port="$port" -MULTIHOME=127.0.0.1 -seconds=56 "-UserDir=$logs/host" \
+  -NullRHI -RTSWorkers -RTSHarvestSmoke -port="$port" -MULTIHOME=127.0.0.1 -seconds=80 "-UserDir=$logs/host" \
   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0; i<120; i++)); do
@@ -29,16 +29,26 @@ if [[ "${RTS_RENDER:-0}" == 1 ]]; then
 fi
 client="$logs/client.txt"
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \
-  "${video[@]}" -seconds=22 -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
+  "${video[@]}" -seconds=40 -RTSEconomySmoke -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
 for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
   'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
-  'Order 6: Accepted' 'Independent movement converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Remote production converged' 'Remote attack replicated' 'Remote combat converged' 'Health #7 HP 105/150' 'Remote lethal damage cleanup passed' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
 grep -F 'Stopped   #2' "$logs/host.txt"
 grep -F 'Queued   #2' "$logs/host.txt"
+[[ $(grep -c 'Fired   #7' "$logs/host.txt") == 6 ]]
+grep -F 'Killed   #1' "$logs/host.txt"
+grep -F 'Damaged   #7' "$logs/host.txt"
+[[ $(grep -c 'Killed   #7' "$logs/host.txt") == 1 ]]
+[[ $(grep -c 'Removed   #7' "$logs/host.txt") == 1 ]]
 grep -F 'Removed   #2' "$logs/host.txt"
 if [[ "${RTS_RENDER:-0}" == 1 ]]; then grep -F "Remote viewport pick passed" "$client"; fi
+grep -F 'Trade 1 type 5: Reserved' "$client"
+grep -F 'Trade 2 type 5: Insufficient funds | Metal 200/2000 (300 held) | Energy 150/1000 (100 held)' "$client"
+if grep -F 'Trade 1 type 5: Reserved' "$logs/host.txt"; then exit 1; fi
+grep -F 'Cargo delivered | Metal 200/2000 (300 held) | Energy 182/1000 (100 held)' "$client"
+if grep -F 'Cargo delivered' "$logs/host.txt"; then exit 1; fi
 echo "RTS multiplayer checks passed"

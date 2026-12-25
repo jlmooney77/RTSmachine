@@ -1,10 +1,13 @@
 #include "RTSModel.h"
+#include "RTSReference.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
 #include <cassert>
+#include <fstream>
+#include <sstream>
 #include <cstdio>
 #include <limits>
 
@@ -414,7 +417,876 @@ static void multiplayerTests() {
     std::puts("RTS multiplayer tests passed");
 }
 
+static void capabilityTests() {
+    using namespace rts;
+    auto types=prototypeTypes();
+    Model model;
+    assert(!model.definition(3));
+    auto invalid=types;
+    invalid[2].attributes.gatherRate=0;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[2].spatial.stationary=true;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[3].attributes.productKey=99;
+    assert(!model.configure(20,invalid));
+    invalid[3].attributes.productKey=4;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[3].spatial.stationary=false;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[4].attributes.rangeCm=std::numeric_limits<double>::infinity();
+    assert(!model.configure(20,invalid));
+    invalid[4].attributes.rangeCm=0;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[4].attributes.cooldownTicks=-1;
+    assert(!model.configure(20,invalid));
+    invalid=types;
+    invalid[0].attributes.maxHealth=0;
+    assert(!model.configure(20,invalid));
+    assert(model.definitions().empty() && model.configure(20,types));
+    types[2].attributes.cargoCapacity=0;
+    assert(model.definition(3)->attributes.cargoCapacity==50);
+    assert(model.definition(3)->supports(Capability::Gather));
+    assert(model.definition(3)->supports(Capability::Build));
+    assert(!model.definition(3)->supports(Capability::Attack));
+    assert(model.definition(4)->supports(Capability::Produce));
+    assert(!model.definition(4)->supports(Capability::Move));
+    assert(model.definition(5)->supports(Capability::Attack));
+    assert(model.definition(5)->supports(Capability::Move));
+    assert(!model.definition(99));
+    model.setPaused(true);
+    assert(model.submit({Action::Spawn,7,4,0}));
+    assert(model.submit({Action::Spawn,7,3,0}));
+    assert(model.step());
+    model.drain();
+    for (auto action:{Action::Move,Action::AppendMove,Action::Teleport,Action::Rotate,Action::Stop}) {
+        assert(model.submit({action,7,0,1,{{100,0,0},{}}}));
+        assert(model.step());
+        assert(model.drain().at(0).result==Result::Restricted);
+    }
+    assert(!model.route(1));
+    assert(model.submit({Action::Move,7,0,2,{{100,0,0},{}}}));
+    assert(model.submit({Action::Destroy,7,0,1}));
+    assert(model.step());
+    assert(!model.state().count(1) && model.state().at(2).transform.position.x==17.5);
+    std::puts("RTS capability tests passed");
+}
+
+static void economyTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    auto& bank=model.economy();
+    const std::vector<Resource> resources={{1,500,600},{2,250,300}};
+    assert(!bank.open(1));
+    assert(!bank.configure({},{}));
+    assert(!bank.configure({{1,4,3}},{}));
+    assert(!bank.configure({{1,1,10},{1,2,10}},{}));
+    assert(!bank.configure(resources,{{5,{{3,1}}}}));
+    assert(!bank.configure(resources,{{5,{{1,0}}}}));
+    assert(!bank.configure(resources,{{5,{{1,2},{1,2}}}}));
+    assert(!bank.configure(resources,{{5,{{1,601}}}}));
+    assert(!bank.configure(resources,{{5,{{1,1}}},{5,{{2,1}}}}));
+    assert(bank.configure(resources,{{5,{{1,300},{2,100}}},{4,{{1,5},{2,280}}}}));
+    assert(!bank.configure(resources,{}));
+    assert(bank.open(7) && bank.open(8) && !bank.open(7));
+    assert(!bank.submit(99,5,1) && !bank.submit(7,99,1));
+    const auto* a=bank.find(7);
+    const auto* b=bank.find(8);
+    model.setPaused(true);
+    assert(bank.submit(7,4,1));
+    assert(!bank.submit(7,4,1));
+    assert(bank.submit(7,5,2) && bank.submit(7,5,3));
+    assert(bank.submit(8,5,1,true));
+    model.advance(1.);
+    assert(a->available.at(1)==500 && bank.drain().empty());
+    assert(model.step());
+    auto results=bank.drain();
+    assert(results.size()==4 && results[0].result==TradeResult::Insufficient);
+    assert(results[1].result==TradeResult::Reserved && results[2].result==TradeResult::Insufficient);
+    assert(results[3].result==TradeResult::Missing && b->available.at(1)==500);
+    assert(a->available.at(1)==200 && a->available.at(2)==150);
+    assert(a->reservations.at(5)==1 && a->held.at(1)==300);
+    assert(!bank.credit(7,1,101) && !bank.credit(7,1,-1));
+    assert(!bank.credit(7,1,std::numeric_limits<int>::max()));
+    assert(bank.credit(7,1,100));
+    assert(bank.submit(7,5,4,true) && bank.submit(7,5,5,true));
+    assert(model.step());
+    results=bank.drain();
+    assert(results.size()==2 && results[0].result==TradeResult::Refunded &&
+        results[1].result==TradeResult::Missing);
+    assert(a->available.at(1)==600 && a->available.at(2)==250 && !a->held.at(1));
+    assert(a->reservations.at(5)==0 && !bank.submit(7,5,2));
+    assert(bank.credit(8,2,30) && bank.submit(8,4,2));
+    assert(model.step() && b->available.at(2)==0 && b->available.at(1)==495);
+    std::puts("RTS economy tests passed");
+}
+
+static void harvestTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    Model m;
+    defs[5].spatial.stationary=false;
+    assert(!m.configure(20,defs));
+    defs[5].spatial.stationary=true;
+    defs[5].stock=0;
+    assert(!m.configure(20,defs));
+    defs[5].stock=125;
+    assert(m.configure(20,defs));
+    assert(m.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    assert(m.economy().open(7));
+    m.setPaused(true);
+    m.submit({Action::Spawn,7,3,0});
+    m.submit({Action::SpawnAt,8,6,0,{{320,0,0},{}}});
+    m.submit({Action::Spawn,8,7,0});
+    m.submit({Action::Spawn,7,5,0});
+    auto gather=[](int player,Id worker,Id source) {
+        return Command{Action::Gather,player,0,worker,{},false,1,source};
+    };
+    m.step();
+    m.drain();
+    m.submit(gather(8,1,2));
+    m.submit(gather(7,4,2));
+    m.submit(gather(7,1,4));
+    m.submit(gather(7,1,99));
+    m.step();
+    auto rejected=m.drain();
+    assert(rejected.size()==4 && rejected[0].result==Result::Forbidden &&
+        rejected[1].result==Result::Restricted && rejected[2].result==Result::Invalid &&
+        rejected[3].result==Result::Missing);
+    const auto& load=m.state().at(1).harvest;
+    const auto& stock=m.state().at(2).harvest;
+    m.submit(gather(7,1,2));
+    for (int i=0;i<4;++i) m.step();
+    assert(!m.route(1) && m.state().at(1).transform.position.x==70 && !load.cargo);
+    m.advance(1);
+    assert(!load.cargo && stock.remaining==125);
+    m.step();
+    assert(load.cargo==5 && load.source==2 && stock.remaining==120);
+    m.drain();
+    m.submit(gather(7,1,3));
+    m.step();
+    assert(m.drain().front().result==Result::WrongResource && load.source==2 && load.cargo==10);
+    m.submit({Action::Stop,7,0,1});
+    m.step();
+    assert(!load.source && load.cargo==10);
+    m.submit(gather(7,1,2));
+    for (int i=0;i<10;++i) m.step();
+    assert(!load.source && load.cargo==50 && stock.remaining==75);
+    assert(m.economy().find(7)->available.at(1)==500);
+    m.drain();
+    m.submit(gather(7,1,2));
+    m.step();
+    assert(m.drain().at(0).result==Result::CargoFull);
+
+    Model race;
+    defs[6].stock=7;
+    assert(race.configure(20,defs));
+    race.setPaused(true);
+    race.submit({Action::SpawnAt,7,3,0,{{1000,0,0},{}}});
+    race.submit({Action::Spawn,7,3,0});
+    race.submit({Action::Spawn,8,3,0});
+    race.submit({Action::Spawn,8,7,0});
+    race.submit(gather(8,3,4));
+    race.submit(gather(7,2,4));
+    race.submit(gather(7,1,4));
+    race.step();
+    race.step();
+    assert(race.state().at(2).harvest.cargo==5 && race.state().at(3).harvest.cargo==2);
+    assert(!race.state().at(4).harvest.remaining && !race.route(1));
+    for (const auto& pair:race.state()) assert(!pair.second.harvest.source);
+    race.submit({Action::Spawn,8,6,0});
+    race.submit(gather(7,1,5));
+    race.step();
+    assert(race.route(1));
+    race.submit({Action::Destroy,8,0,5});
+    race.step();
+    assert(!race.route(1) && !race.state().at(1).harvest.source);
+    race.submit({Action::Spawn,8,6,0});
+    race.submit(gather(7,1,6));
+    race.submit({Action::Move,7,0,1,{{900,0,0},{}}});
+    race.step();
+    assert(!race.state().at(1).harvest.source);
+    race.submit(gather(7,1,6));
+    race.submit({Action::Destroy,7,0,1});
+    race.step();
+    assert(!race.state().count(1) && !race.route(1));
+    Model terrain;
+    defs[5].lifetime=3;
+    assert(terrain.configure(20,defs,{},{{-50,100,50,200}}));
+    terrain.setPaused(true);
+    terrain.submit({Action::Spawn,7,3,0});
+    terrain.submit({Action::SpawnAt,7,6,0,{{0,600,100},{}}});
+    terrain.submit({Action::SpawnAt,7,7,0,{{0,150,0},{}}});
+    terrain.submit(gather(7,1,2));
+    terrain.step();
+    assert(terrain.route(1) && terrain.route(1)->size()>1);
+    terrain.drain();
+    terrain.submit(gather(7,1,3));
+    terrain.step();
+    assert(terrain.drain().front().result==Result::Blocked);
+    assert(terrain.state().at(1).harvest.source==2);
+    terrain.step();
+    terrain.step();
+    assert(!terrain.route(1) && !terrain.state().count(2) && !terrain.state().at(1).harvest.source);
+    terrain.submit({Action::SpawnAt,7,7,0,{{0,0,500},{}}});
+    terrain.submit(gather(7,1,4));
+    terrain.step();
+    assert(terrain.route(1) && terrain.state().at(1).transform.position.z>0);
+    terrain.submit({Action::Teleport,7,0,1,{{0,0,500},{}}});
+    terrain.step();
+    assert(!terrain.route(1) && !terrain.state().at(1).harvest.source);
+    terrain.step();
+    assert(!terrain.state().at(1).harvest.cargo && terrain.state().at(4).harvest.remaining==7);
+    std::puts("RTS harvesting tests passed");
+}
+
+static void deliveryTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    Model loop;
+    defs.back().spatial.stationary=false;
+    assert(!loop.configure(20,defs));
+    defs.back().spatial.stationary=true;
+    defs[5].storage=true;
+    assert(!loop.configure(20,defs));
+    defs[5].storage=false;
+    auto initialize=[&](Model& model,int cap) {
+        assert(model.configure(20,defs,{},{{90,-10,110,10}}));
+        assert(model.economy().configure({{1,500,cap}},{{3,{{1,100}}}}));
+        assert(model.economy().open(1) && model.economy().open(2));
+        model.setPaused(true);
+    };
+    auto order=[](Action action,Id worker,Id target) {
+        return Command{action,1,0,worker,{},false,1,target};
+    };
+    initialize(loop,2000);
+    loop.submit({Action::Spawn,1,3,0});
+    loop.submit({Action::Spawn,2,6,0});
+    loop.submit({Action::Spawn,2,8,0}); // Foreign.
+    loop.submit({Action::SpawnAt,1,8,0,{{100,0,0},{}}}); // Blocked.
+    loop.submit({Action::SpawnAt,1,8,0,{{-900,0,0},{}}});
+    loop.submit({Action::SpawnAt,1,8,0,{{-600,0,0},{}}});
+    loop.submit({Action::SpawnAt,1,8,0,{{0,600,0},{}}}); // Equal distance.
+    loop.submit(order(Action::Gather,1,2));
+    int deliveries=0;
+    for (int i=0;i<180;++i) {
+        loop.step();
+        const auto& h=loop.state().at(1).harvest;
+        const auto& node=loop.state().at(2).harvest;
+        const int available=loop.economy().find(1)->available.at(1);
+        assert(available+h.cargo+node.remaining==625);
+        if (i==10) assert(h.destination==6 && h.source==2 && h.cargo==50);
+        for (auto event:loop.drain()) if (event.result==Result::Delivered) ++deliveries;
+    }
+    assert(deliveries==3 && loop.economy().find(1)->available.at(1)==625);
+    assert(loop.economy().find(2)->available.at(1)==500 && !loop.route(1));
+    loop.submit(order(Action::Deliver,1,6));
+    loop.step();
+    assert(loop.drain().front().result==Result::EmptyCargo);
+
+    // Two deliveries compete for 53 free units. A reservation occupies space.
+    Model race;
+    initialize(race,553);
+    assert(race.economy().submit(1,3,1));
+    race.submit({Action::Spawn,1,3,0});
+    race.submit({Action::Spawn,1,3,0});
+    race.submit({Action::Spawn,2,6,0});
+    race.submit({Action::Spawn,1,8,0});
+    race.submit(order(Action::Gather,2,3));
+    race.submit(order(Action::Gather,1,3));
+    for (int i=0;i<12;++i) race.step();
+    const auto& second=race.state().at(2).harvest;
+    assert(race.economy().space(1,1)==0 && race.economy().find(1)->available.at(1)==453);
+    assert(!race.state().at(1).harvest.cargo && second.cargo==47 && !second.destination);
+    assert(race.economy().submit(1,3,2,true));
+    race.drain();
+    race.submit(order(Action::Deliver,2,4));
+    race.step();
+    assert(race.drain().front().result==Result::StorageFull && second.cargo==47);
+    assert(race.economy().find(1)->available.at(1)==553);
+
+    Model recovery;
+    initialize(recovery,2000);
+    recovery.submit({Action::Spawn,1,3,0});
+    recovery.submit({Action::Spawn,2,6,0});
+    recovery.submit({Action::SpawnAt,1,8,0,{{-600,0,0},{}}});
+    recovery.submit(order(Action::Gather,1,2));
+    for (int i=0;i<11;++i) recovery.step();
+    const auto& h=recovery.state().at(1).harvest;
+    assert(h.destination==3 && recovery.route(1));
+    recovery.submit({Action::Destroy,1,0,3});
+    recovery.submit({Action::Spawn,2,8,0});
+    recovery.step();
+    assert(!h.destination && !h.source && !recovery.route(1) && h.cargo==50);
+    recovery.drain();
+    recovery.submit(order(Action::Deliver,1,4));
+    recovery.submit(order(Action::Deliver,1,2));
+    recovery.submit(order(Action::Deliver,1,3));
+    recovery.submit({Action::Spawn,1,8,0});
+    recovery.step();
+    const auto errors=recovery.drain();
+    assert(errors.at(0).result==Result::Forbidden && errors.at(1).result==Result::Invalid &&
+        errors.at(2).result==Result::Missing);
+    recovery.submit(order(Action::Deliver,1,5));
+    recovery.step();
+    recovery.submit({Action::Stop,1,0,1});
+    recovery.step();
+    assert(h.cargo==50 && !h.destination && recovery.economy().find(1)->available.at(1)==500);
+    recovery.submit(order(Action::Deliver,1,5));
+    recovery.submit(order(Action::Deliver,1,5));
+    for (int i=0;i<20;++i) recovery.step();
+    assert(!h.cargo && !h.cargoKey && !h.source && !h.destination);
+    assert(recovery.economy().find(1)->available.at(1)==550);
+    assert(recovery.state().at(2).harvest.remaining==75);
+    std::puts("RTS delivery tests passed");
+}
+
+static void constructionTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    Model invalid;
+    defs.back().halfWidth=0;
+    assert(!invalid.configure(20,defs));
+    defs=prototypeTypes();
+    defs.back().spatial.stationary=false;
+    assert(!invalid.configure(20,defs));
+    auto initialize=[](Model& m,int lifetime=0) {
+        auto types=prototypeTypes();
+        types[2].lifetime=lifetime;
+        assert(m.configure(20,types,{},{{-60,800,60,950}},160));
+        assert(m.economy().configure({{1,500,2000},{2,250,1000}},
+            {{11,{{1,100},{2,50}}},{4,{{1,600},{2,200}}}}));
+        assert(m.economy().open(1) && m.economy().open(2));
+        m.setPaused(true);
+        m.submit({Action::SpawnAt,1,3,0,{{0,-291,0},{}}});
+        m.submit({Action::SpawnAt,1,3,0,{{0,500,0},{}}});
+        m.submit({Action::SpawnAt,1,1,0,{{-1400,0,0},{}}});
+        m.step();
+        m.drain();
+    };
+    const Command build{Action::Build,1,11,1,{},false,1};
+    Model m;
+    initialize(m);
+    const auto* wallet=m.economy().find(1);
+    assert(m.preview(1,1,11,{})==Result::Started);
+    assert(m.preview(2,1,11,{})==Result::Forbidden);
+    assert(m.preview(1,3,11,{})==Result::Restricted);
+    assert(m.preview(1,1,3,{})==Result::Invalid);
+    assert(m.preview(1,1,11,{99990,0,0})==Result::OutsideBounds);
+    assert(m.preview(1,1,11,{0,900,0})==Result::Occupied);
+    assert(m.preview(1,1,11,{-1400,0,200})==Result::Occupied);
+    assert(m.preview(1,1,4,{1000,0,0})==Result::Unaffordable);
+    assert(wallet->available.at(1)==500 && !m.route(1) && m.state().size()==3);
+    m.submit({Action::Build,2,11,1});
+    m.submit(build);
+    m.submit({Action::Build,1,11,2});
+    m.submit({Action::CancelBuild,2,0,1});
+    m.step();
+    auto events=m.drain();
+    assert(events.at(0).result==Result::Forbidden && events.at(1).result==Result::Started &&
+        events.at(2).result==Result::Occupied && events.at(3).result==Result::Forbidden);
+    assert(m.state().at(4).site.builder==1 && m.state().at(4).site.done==0);
+    assert(wallet->available.at(1)==400 && wallet->held.at(2)==50);
+    assert(m.economy().submit(1,11,1,true));
+    m.submit({Action::Move,1,0,1,{{500,0,0},{}}});
+    m.step();
+    assert(m.economy().drain().front().result==TradeResult::Missing);
+    assert(m.drain().front().result==Result::Busy && m.state().at(4).site.done==2);
+    m.submit({Action::CancelBuild,1,0,1});
+    m.submit({Action::CancelBuild,1,0,1});
+    m.step();
+    assert(!m.state().count(4) && wallet->available.at(1)==500 && !wallet->held.at(2));
+    assert(m.drain().back().result==Result::NoSite && m.barriers().size()==1);
+
+    // A moving vehicle has two queued goals when the building becomes solid.
+    m.submit(build);
+    m.submit({Action::Move,1,0,3,{{1400,0,0},{}}});
+    m.submit({Action::AppendMove,1,0,3,{{1500,500,0},{}}});
+    for (int i=0;i<31;++i) m.step();
+    assert(m.state().at(5).site.complete() && m.barriers().size()==2);
+    assert(m.route(3) && m.route(3)->size()>2 && m.route(3)->back().position.y==500);
+    assert(!wallet->held.at(1) && wallet->available.at(1)==400);
+    const Barrier exclusion{-290,-290,290,290};
+    for (int i=0;i<175;++i) {
+        m.step();
+        const auto p=m.state().at(3).transform.position;
+        assert(!exclusion.intersects(p,p));
+    }
+    assert(!m.route(3) && m.state().at(3).transform.position.y==500);
+    m.drain();
+    m.submit({Action::Teleport,1,0,3,{}});
+    m.submit({Action::Spawn,1,1,0});
+    m.step();
+    events=m.drain();
+    assert(events.at(0).result==Result::Occupied && events.at(1).result==Result::Occupied);
+    m.submit({Action::Destroy,1,0,5});
+    m.step();
+    assert(m.barriers().size()==1 && wallet->available.at(1)==400);
+    assert(m.preview(1,1,11,{})==Result::Started);
+
+    Model waiting;
+    initialize(waiting);
+    waiting.submit(build);
+    waiting.submit({Action::Teleport,1,0,3,{}});
+    for (int i=0;i<35;++i) waiting.step();
+    assert(waiting.state().at(4).site.builder && waiting.barriers().size()==1);
+    waiting.submit({Action::Teleport,1,0,3,{{1000,0,0},{}}});
+    waiting.step();
+    assert(waiting.state().at(4).site.complete());
+
+    Model expiry;
+    initialize(expiry,4);
+    expiry.submit(build);
+    for (int i=0;i<5;++i) expiry.step();
+    assert(!expiry.state().count(4) && expiry.economy().find(1)->available.at(1)==500);
+
+    Model lost;
+    initialize(lost);
+    lost.submit(build);
+    lost.submit({Action::Destroy,1,0,4});
+    lost.step();
+    assert(!lost.route(1) && lost.economy().find(1)->available.at(1)==500);
+    assert(lost.economy().credit(1,1,100));
+    lost.submit({Action::Build,1,4,1,{{1000,0,0},{}}});
+    for (int i=0;i<120;++i) lost.step();
+    assert(lost.state().at(5).site.complete() && lost.state().at(5).key==4);
+    assert(!lost.economy().find(1)->available.at(1) && lost.economy().find(1)->available.at(2)==50);
+    std::puts("RTS construction tests passed");
+}
+
+static void productionTests() {
+    using namespace rts;
+    auto defs=prototypeTypes();
+    for (auto& type:defs) if (type.key==4) {
+        type.productionTicks=0;
+        Model invalid;
+        assert(!invalid.configure(20,defs));
+        type.productionTicks=3;
+    }
+    Model m;
+    assert(m.configure(20,defs));
+    auto& bank=m.economy();
+    assert(bank.configure({{1,600,2000},{2,250,1000}},{{5,{{1,100},{2,40}}},{4,{{1,100},{2,40}}}}));
+    bank.open(1);
+    m.setPaused(true);
+    auto step=[&](Command command,Result expected) {
+        assert(m.submit(command) && m.step());
+        auto results=m.drain();
+        assert(!results.empty() && results.front().result==expected);
+    };
+    auto funds=[&](int metal,int energy,int count) {
+        auto& wallet=*bank.find(1);
+        assert(wallet.available.at(1)==metal && wallet.available.at(2)==energy);
+        assert(wallet.held.at(1)==count*100 && wallet.held.at(2)==count*40);
+    };
+    step({Action::Spawn,1,4,0},Result::Created);
+    step({Action::Produce,2,0,1},Result::Forbidden);
+    step({Action::Produce,1,5,1},Result::Invalid);
+    step({Action::Rally,1,0,1,{{800,0,0},{}}},Result::RallySet);
+    step({Action::Rally,1,0,1,{{1e20,0,0},{}}},Result::OutsideBounds);
+    step({Action::SpawnAt,1,1,0,{{380,0,0},{}}},Result::Created);
+    const auto& q=m.state().at(1).production;
+    assert(q.hasRally && q.rally.x==800);
+    const Command train{Action::Produce,1,0,1};
+    for (int i=0;i<5;++i) assert(m.submit(train));
+    m.step();
+    m.drain();
+    assert(q.orders.size()==5 && q.done==1);
+    step(train,Result::QueueFull);
+    funds(100,50,5);
+    assert(bank.submit(1,5,1,true));
+    step({Action::CancelProduction,1,0,1,{},false,0,2},Result::ProductionCancelled);
+    assert(q.done==3 && q.blocked && q.orders.front()==1);
+    funds(200,90,4);
+    step({Action::CancelProduction,1,0,1,{},false,0,2},Result::UnknownOrder);
+    step({Action::CancelProduction,2,0,1,{},false,0,1},Result::Forbidden);
+    for (int i=0;i<10;++i) m.step();
+    assert(m.drain().empty() && m.state().size()==2);
+    step({Action::CancelProduction,1,0,1,{},false,0,1},Result::ProductionCancelled);
+    assert(!q.blocked && q.done==1 && q.orders.front()==3);
+    step({Action::Destroy,1,0,2},Result::Removed);
+    m.step();
+    m.drain();
+    assert(m.state().at(3).key==5 && m.state().at(3).owner==1 && m.route(3));
+    funds(300,130,2);
+    step({Action::ClearRally,1,0,1},Result::RallyCleared);
+    assert(!q.hasRally);
+    step({Action::Destroy,1,0,1},Result::ProductionCancelled);
+    funds(500,210,0);
+    for (int i=0;i<30;++i) m.step();
+    assert(m.state().size()==1 && m.state().at(3).transform.position.x==800);
+    m.drain();
+
+    // Training is unavailable until the factory becomes a solid building.
+    step({Action::SpawnAt,1,3,0,{{-331,0,0},{}}},Result::Created);
+    step({Action::Build,1,4,4,{{0,0,0},{}}},Result::Started);
+    step({Action::Produce,1,0,5},Result::Restricted);
+    for (int i=0;i<60;++i) m.step();
+    m.drain();
+    assert(m.state().at(5).site.complete());
+    funds(400,170,0);
+    step({Action::Produce,1,0,5},Result::Training);
+    for (int i=0;i<8;++i) m.step();
+    assert(m.state().at(6).key==5 && m.state().size()==4);
+    funds(300,130,0);
+    m.drain();
+    for (int i=0;i<3;++i) assert(m.submit({Action::Produce,1,0,5}));
+    m.step();
+    m.drain();
+    step({Action::Produce,1,0,5},Result::Unaffordable);
+    funds(0,10,3);
+
+    // The same numeric ID can safely address a site and a training order.
+    Economy holds;
+    assert(holds.configure({{1,200,200}},{{4,{{1,120}}},{5,{{1,80}}}}));
+    assert(holds.open(1));
+    assert(holds.reserveJob(JobKind::Construction,1,1,4));
+    assert(holds.reserveJob(JobKind::Production,1,1,5));
+    assert(holds.settleJob(JobKind::Production,1,true));
+    assert(!holds.settleJob(JobKind::Production,1,true));
+    assert(holds.find(1)->available.at(1)==80 && holds.find(1)->held.at(1)==120);
+    assert(holds.settleJob(JobKind::Construction,1,false));
+    assert(!holds.find(1)->held.at(1));
+
+    // A time-limited producer can expire with a completed, obstructed order.
+    Definition temporary{12,5};
+    temporary.attributes.productKey=5;
+    temporary.spatial.stationary=true;
+    temporary.productionTicks=2;
+    defs.push_back(temporary);
+    Model timed;
+    assert(timed.configure(20,defs,{},{{190,-10,210,10}}));
+    assert(timed.economy().configure({{1,100,200}},{{5,{{1,80}}}}));
+    assert(timed.economy().open(1));
+    timed.setPaused(true);
+    assert(timed.submit({Action::Spawn,1,12,0}) && timed.submit(train));
+    timed.step();
+    timed.step();
+    assert(timed.state().at(1).production.blocked);
+    assert(timed.economy().find(1)->held.at(1)==80);
+    for (int i=0;i<8;++i) timed.step();
+    assert(timed.state().empty() && timed.economy().find(1)->available.at(1)==100);
+    assert(!timed.economy().find(1)->held.at(1));
+}
+
+static void healthTests() {
+    using namespace rts;
+    Model m;
+    assert(!m.damage(1,1) && m.configure(20,prototypeTypes()));
+    m.setPaused(true);
+    assert(!m.damage(0,1) && !m.damage(1,-1) && !m.heal(1,0));
+    assert(m.submit({Action::Spawn,1,3,0}) && m.damage(1,79));
+    m.advance(1.);
+    assert(m.state().empty() && m.queued()==2);
+    m.step();
+    const auto& worker=m.state().at(1);
+    assert(worker.maxHealth==80 && worker.health==1);
+    ClientView client;
+    client.receive(1,m.time(),worker);
+    assert(m.heal(1,std::numeric_limits<int>::max()) && m.heal(1,2));
+    m.step();
+    assert(worker.health==80 && m.drain().back().result==Result::FullHealth);
+    client.receive(1,m.time(),worker);
+    assert(client.visible.at(1).health==80);
+    assert(m.submit({Action::Move,1,0,1,{{500,0,0},{}}}));
+    m.step();
+    assert(m.route(1));
+    m.drain();
+    assert(m.damage(1,80) && m.heal(1,1) && m.damage(1,1));
+    m.step();
+    const auto events=m.drain();
+    assert(events.size()==4 && events[0].result==Result::Killed && events[1].result==Result::Removed);
+    assert(events[2].result==Result::Missing && events[3].result==Result::Missing);
+    assert(!m.route(1) && m.state().empty());
+
+    auto& ledger=m.economy();
+    assert(ledger.configure({{1,1000,1000}},{{4,{{1,200}}},{5,{{1,100}}}}) && ledger.open(1));
+    assert(m.submit({Action::SpawnAt,1,3,0,{{-331,0,0},{}}}));
+    const Command build{Action::Build,1,4,2,{{0,0,0},{}}};
+    assert(m.submit(build) && m.damage(3,50));
+    m.step();
+    assert(m.state().at(3).health==550 && m.state().at(3).site.builder==2);
+    assert(m.damage(3,550));
+    m.step();
+    assert(!m.state().count(3) && !m.route(2) && ledger.find(1)->available.at(1)==1000);
+    assert(m.submit(build) && m.damage(4,50));
+    for (int i=0;i<55;++i) m.step();
+    assert(m.state().at(4).site.complete() && m.state().at(4).health==550 && m.barriers().size()==1);
+    assert(m.submit({Action::Produce,1,0,4}));
+    for (int i=0;i<40;++i) m.step();
+    assert(m.state().at(5).health==150);
+    // The first soldier blocks deployment. Kill the factory with two holds.
+    assert(m.submit({Action::Produce,1,0,4}) && m.submit({Action::Produce,1,0,4}));
+    for (int i=0;i<45;++i) m.step();
+    assert(m.state().at(4).production.blocked && ledger.find(1)->held.at(1)==200);
+    assert(m.damage(4,std::numeric_limits<int>::max()) && m.damage(4,1));
+    m.step();
+    assert(m.barriers().empty() && ledger.find(1)->available.at(1)==700 && !ledger.find(1)->held.at(1));
+    assert(m.submit(build) && m.damage(2,80));
+    m.step();
+    assert(m.state().size()==1 && m.state().count(5) && ledger.find(1)->available.at(1)==700);
+    assert(!ledger.find(1)->held.at(1));
+
+    Model bounded;
+    assert(bounded.configure(20,prototypeTypes()));
+    for (size_t i=0;i<Model::commandLimit;++i) assert(bounded.heal(1,1));
+    assert(!bounded.damage(1,1) && !bounded.submit(build));
+}
+
+static void combatTests() {
+    using namespace rts;
+    assert(validOrder(Action::Attack,{},1,0,1));
+    assert(!validOrder(Action::Attack,{},1,1,1));
+    Model m;
+    assert(m.configure(20,prototypeTypes()));
+    m.setPaused(true);
+    auto spawn=[&](int owner,int key,Vector3 pos) {
+        assert(m.submit({Action::SpawnAt,owner,key,0,{pos,{}}}));
+    };
+    auto attack=[](int owner,Id unit,Id target) {
+        return Command{Action::Attack,owner,0,unit,{},false,1,target};
+    };
+    auto order=[&](Command c,Result result) {
+        m.drain();
+        assert(m.submit(c) && m.step());
+        const auto events=m.drain();
+        assert(std::any_of(events.begin(),events.end(),[&](Event e){return e.result==result;}));
+    };
+    spawn(1,5,{});
+    spawn(2,3,{0,0,900});
+    spawn(1,3,{});
+    spawn(2,6,{});
+    spawn(2,3,{500,0,0});
+    m.step();
+    order(attack(2,1,2),Result::Forbidden);
+    order(attack(1,3,2),Result::Restricted);
+    order(attack(1,1,3),Result::InvalidTarget);
+    order(attack(1,1,4),Result::InvalidTarget);
+    order(attack(1,1,99),Result::Missing);
+    order(attack(1,1,2),Result::Attacking);
+    assert(m.state().at(2).health==80 && m.state().at(1).transform.position.z==25);
+    for (int i=0;i<3;++i) m.step();
+    assert(m.state().at(2).health==80 && m.state().at(1).transform.position.z==100);
+    m.step();
+    const auto ready=m.time()+20;
+    assert(!m.route(1) && m.state().at(1).nextFire==ready && m.state().at(2).health==65);
+    order(attack(1,1,3),Result::InvalidTarget);
+    assert(m.state().at(1).attackTarget==2);
+    order({Action::Stop,1,0,1},Result::Stopped);
+    order(attack(1,1,5),Result::Attacking);
+    while (m.time()+1<ready) m.step();
+    assert(m.state().at(5).health==80);
+    m.step();
+    assert(m.state().at(5).health==65);
+    order({Action::Teleport,2,0,5,{{3000,0,0},{}}},Result::Teleported);
+    assert(m.route(1));
+    order({Action::Teleport,2,0,5,{{-3000,0,0},{}}},Result::Teleported);
+    assert(m.route(1) && m.route(1)->back().position.x<0);
+    order({Action::Move,1,0,1,{{500,0,0},{}}},Result::Moving);
+    assert(!m.state().at(1).attackTarget && m.route(1)->back().position.x==500);
+    order(attack(1,1,5),Result::Attacking);
+    assert(m.damage(5,65));
+    m.step();
+    assert(!m.state().at(1).attackTarget && !m.route(1));
+
+    // Lower IDs resolve first. A destroyed attacker cannot fire later in this tick.
+    Model duel;
+    assert(duel.configure(20,prototypeTypes()));
+    duel.setPaused(true);
+    duel.submit({Action::Spawn,1,5,0});
+    duel.submit({Action::Spawn,2,5,0});
+    duel.damage(1,135);
+    duel.damage(2,135);
+    duel.submit(attack(2,2,1));
+    duel.submit(attack(1,1,2));
+    duel.step();
+    assert(duel.state().size()==1 && duel.state().at(1).health==15 && !duel.state().at(1).attackTarget);
+    const auto log=duel.drain();
+    assert(std::count_if(log.begin(),log.end(),[](Event e){return e.result==Result::Fired;})==1);
+
+    // A solid building can be attacked from outside its navigation footprint.
+    Model siege;
+    assert(siege.configure(20,prototypeTypes(),{}, {},160));
+    siege.setPaused(true);
+    assert(siege.economy().configure({{1,100,100}},{{4,{{1,100}}}}) && siege.economy().open(2));
+    siege.submit({Action::SpawnAt,2,3,0,{{-341,0,0},{}}});
+    siege.submit({Action::Build,2,4,1,{}});
+    for (int i=0;i<55;++i) siege.step();
+    assert(siege.state().at(2).site.complete());
+    siege.submit({Action::SpawnAt,1,5,0,{{1500,0,0},{}}});
+    siege.submit(attack(1,3,2));
+    for (int i=0;i<32;++i) siege.step();
+    assert(siege.state().at(2).health==585 && !siege.route(3));
+
+    auto defs=prototypeTypes();
+    for (auto& d:defs) if (d.key==5) d.spatial.restrictZ=true;
+    Model restricted;
+    assert(restricted.configure(20,defs));
+    restricted.setPaused(true);
+    restricted.submit({Action::Spawn,1,5,0});
+    restricted.submit({Action::SpawnAt,2,1,0,{{0,0,801},{}}});
+    restricted.submit(attack(1,1,2));
+    restricted.step();
+    assert(restricted.drain().back().result==Result::Blocked && !restricted.state().at(1).attackTarget);
+}
+
+static void outcomeTests() {
+    using namespace rts;
+    for (const char* path:{"Scripts/Victory.rts","Scripts/Draw.rts","Scripts/Opening.rts","Scripts/Reference.rts"}) {
+        std::ifstream file(path);
+        assert(file);
+        std::ostringstream source;
+        source<<file.rdbuf();
+        Script script;
+        assert(compileScript(source.str(),script.code).empty());
+    }
+    const auto types=prototypeTypes();
+    Model invalid;
+    assert(!invalid.configure(20,types,{},{},0,1));
+    assert(!invalid.configure(20,types,{},{},0,2,5));
+    Model sandbox;
+    assert(sandbox.configure(20,types));
+    sandbox.setPaused(true);
+    assert(!sandbox.startMatch(-1) && !sandbox.startMatch(6) && !sandbox.startMatch(42));
+    sandbox.submit({Action::Spawn,1,1,0});
+    assert(sandbox.startMatch(0) && !sandbox.startMatch(0));
+    sandbox.step();
+    assert(!sandbox.outcome().started && sandbox.drain().back().result==Result::MatchNotReady);
+    sandbox.submit({Action::Spawn,2,1,0});
+    sandbox.step();
+    assert(!sandbox.outcome().started);
+    assert(sandbox.startMatch(0));
+    sandbox.step();
+    assert(sandbox.outcome().started==3 && !sandbox.startMatch(0));
+    assert(!sandbox.submit({Action::Spawn,3,1,0}));
+    sandbox.damage(1,100);
+    sandbox.damage(2,100);
+    sandbox.step();
+    assert(sandbox.outcome().winner==-1 && sandbox.outcome().ended==4);
+    assert(sandbox.outcome().defeated.size()==2 && sandbox.state().empty());
+    auto events=sandbox.drain();
+    assert(std::count_if(events.begin(),events.end(),[](Event e){return e.result==Result::Draw;})==1);
+    assert(!sandbox.step() && !sandbox.damage(1,5) && !sandbox.heal(1,1));
+    sandbox.setPaused(false);
+    sandbox.advance(10);
+    assert(sandbox.time()==4 && sandbox.drain().empty());
+
+    Model match;
+    assert(match.configure(20,types,{},{},0,3,11));
+    assert(match.economy().configure({{1,500,1000}},{{5,{{1,300}}}}));
+    for (int owner:{1,2,3}) match.economy().open(owner);
+    match.setPaused(true);
+    match.submit({Action::Spawn,1,11,0});
+    match.submit({Action::Spawn,2,11,0});
+    match.submit({Action::Spawn,3,3,0});
+    match.step();
+    assert(!match.outcome().started);
+    match.submit({Action::Spawn,3,11,0});
+    match.submit({Action::Spawn,1,11,0});
+    match.submit({Action::Spawn,1,4,0});
+    match.submit({Action::Spawn,1,6,0});
+    match.step();
+    assert(match.outcome().started==2 && match.outcome().players.size()==3);
+    match.submit({Action::Produce,1,0,6});
+    match.damage(1,100);
+    match.step();
+    assert(match.canPlay(1) && match.economy().find(1)->held.at(1)==300);
+    match.damage(5,100);
+    match.step();
+    assert(!match.outcome().ended && !match.canPlay(1) && match.canPlay(2));
+    assert(!match.state().count(6) && match.state().count(7));
+    assert(match.economy().find(1)->available.at(1)==500);
+    assert(!match.submit({Action::Spawn,1,11,0}));
+    match.setPaused(false);
+    match.damage(4,100);
+    int callbacks=0;
+    match.advance(1,[&]{++callbacks;});
+    assert(callbacks==1 && match.time()==5 && match.outcome().ended==5);
+    assert(match.outcome().winner==2 && !match.canPlay(2) && !match.state().count(3));
+    assert(!match.submit({Action::Destroy,2,0,2}) && !match.economy().submit(2,5,1));
+    assert(match.queued()==0 && match.state().at(2).health==100);
+
+    // A deposit alone cannot keep its owner in an elimination game.
+    Model timed;
+    assert(timed.configure(20,types,{},{},0,2));
+    timed.setPaused(true);
+    timed.submit({Action::Spawn,0,1,0});
+    timed.submit({Action::Spawn,9,2,0});
+    timed.submit({Action::Spawn,9,6,0});
+    for (int i=0;i<41;++i) assert(timed.step());
+    assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
+}
+
+static void referenceTests() {
+    using namespace rts;
+    for (auto size:{std::pair<int,int>{800,600},{1280,720},{2560,1080},{3840,2160}}) {
+        CommandLayout ui(size.first,size.second);
+        assert(ui.hit(size.first/2,ui.top+1)==0 && ui.hit(size.first/2,size.second/2)==-1);
+        for (int i=0;i<5;++i) {
+            assert(ui.hit(ui.left+(620+132*i)*ui.scale,ui.bottom+48*ui.scale)==i+1);
+            assert(ui.hit(ui.left+(682+132*i)*ui.scale,ui.bottom+48*ui.scale)==0);
+        }
+    }
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{{255,-2685,545,-2395},{255,2395,545,2685}},160,2,headquarters));
+    m.setPaused(true);
+    auto& bank=m.economy();
+    assert(bank.configure({{1,500,2000},{2,250,1000}},{{4,{{1,600},{2,200}}},{5,{{1,300},{2,100}}}}));
+    bank.open(1);
+    bank.open(2);
+    assert(!deployBases(m,1,1) && deployBases(m,1,2) && !deployBases(m,1,2));
+    auto advance=[&](int ticks) {
+        while (ticks-- && !m.outcome().ended) assert(m.step());
+    };
+    advance(1);
+    assert(m.state().size()==16 && m.canPlay(1) && m.canPlay(2));
+    for (Id i=1;i<=8;++i) {
+        const auto& a=m.state().at(i);
+        const auto& b=m.state().at(i+8);
+        assert(a.key==b.key && a.owner==1 && b.owner==2 && a.transform.position.y==-b.transform.position.y);
+    }
+    for (Id i=2;i<=4;++i) assert(m.submit({Action::Gather,1,0,i,{},false,0,i+4}));
+    advance(500);
+    auto funds=bank.find(1);
+    assert(funds->available.at(1)==1300 && funds->available.at(2)==450);
+    assert(m.preview(1,2,4,{400,-2540,0})==Result::Occupied);
+    assert(m.submit({Action::Build,1,4,2,{{-600,-1150,0},{}}}));
+    advance(180);
+    assert(m.state().at(17).site.complete());
+    assert(m.submit({Action::Move,1,0,2,{{-1250,-1150,0},{}}}));
+    advance(1);
+    assert(m.route(2) && m.route(2)->size()>1);
+    advance(119);
+    assert(!m.route(2) && m.state().at(2).transform.position.x==-1250);
+    for (int i=0;i<2;++i) assert(m.submit({Action::Produce,1,0,17}));
+    advance(1);
+    assert(m.state().at(17).production.orders.size()==2 && funds->available.at(1)==100);
+    assert(m.submit({Action::CancelProduction,1,0,17,{},false,0,2}));
+    advance(71);
+    assert(m.state().at(18).key==5 && funds->available.at(1)==400 && funds->available.at(2)==150);
+    assert(m.submit({Action::Attack,1,0,18,{},false,0,9}));
+    advance(400);
+    assert(m.outcome().winner==1 && m.outcome().ended && !m.state().count(9));
+    assert(bank.find(2)->available.at(1)==500);
+    std::puts("RTS reference match tests passed");
+}
+
 int main() {
+    referenceTests();
+    outcomeTests();
+    combatTests();
+    healthTests();
+    productionTests();
+    constructionTests();
+    deliveryTests();
+    harvestTests();
+    economyTests();
+    capabilityTests();
     multiplayerTests();
     snapshotTests();
     scriptTests();
