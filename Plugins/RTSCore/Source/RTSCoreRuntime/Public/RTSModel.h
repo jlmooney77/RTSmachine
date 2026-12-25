@@ -126,8 +126,22 @@ struct Outcome {
     std::set<int> players,defeated;
 };
 
+enum class SpatialChange { Spawn, Travel, Teleport, Remove };
+struct SpatialDelta {
+    SpatialChange cause;
+    Id entity;
+    int owner, type;
+    Vector3 from, to;
+};
+
 class Model {
     friend class MissionRuntime;
+    // Only region missions retain this tick's accepted spatial changes.
+    bool traceMotion=false;
+    std::vector<SpatialDelta> motion;
+    void recordMotion(SpatialChange cause,Id id,const Entity& unit,Vector3 to={}) {
+        if (traceMotion) motion.push_back({cause,id,unit.owner,unit.key,unit.transform.position,to});
+    }
     bool waitingForRoster=false;
     std::map<int,int> catalog;
     Bounds world{};
@@ -151,6 +165,7 @@ class Model {
 
     void insertEntity(Id id,Entity entity) {
         entity.health=entity.maxHealth=types.at(entity.key).attributes.maxHealth;
+        recordMotion(SpatialChange::Spawn,id,entity,entity.transform.position);
         entities.emplace(id,std::move(entity));
     }
 
@@ -381,10 +396,13 @@ class Model {
                     moved=true;
                     if (length>remaining) {
                         const double t=remaining/length;
-                        p={p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        const Vector3 end{p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        recordMotion(SpatialChange::Travel,id,e,end);
+                        p=end;
                         break;
                     }
                 }
+                if (length>0) recordMotion(SpatialChange::Travel,id,e,b);
                 p=b;
                 remaining-=length;
                 path.pop_front();
@@ -464,6 +482,7 @@ class Model {
         events.push_back({tick,Result::Cancelled,site,entities.at(site).owner});
         jobs.erase(worker);
         routes.erase(worker);
+        recordMotion(SpatialChange::Remove,site,entities.at(site));
         entities.erase(site);
     }
 
@@ -693,6 +712,7 @@ class Model {
 
     void runTick() {
         ++tick;
+        motion.clear();
         ledger.settle();
         for (auto it=entities.begin();it!=entities.end();) {
             auto& e=it->second;
@@ -702,6 +722,7 @@ class Model {
                 if (jobs.count(it->first)) abandon(it->first);
                 cancel(it->first);
                 releaseOrders(it->first,e);
+                recordMotion(SpatialChange::Remove,it->first,e);
                 it=entities.erase(it);
             } else ++it;
         }
@@ -870,6 +891,7 @@ class Model {
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
             if (insideBuilding(p)) return report(Result::Occupied,c.target);
             cancel(c.target);
+            recordMotion(SpatialChange::Teleport,c.target,entity,p);
             entity.transform.position=p;
             entity.discontinuity=tick;
             return report(Result::Teleported,c.target);
@@ -882,6 +904,7 @@ class Model {
         cancel(c.target);
         releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
+        recordMotion(SpatialChange::Remove,c.target,entity);
         entities.erase(it);
         if (building) rebuildNavigation();
         report(Result::Removed,c.target);

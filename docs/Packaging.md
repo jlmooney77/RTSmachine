@@ -6,7 +6,7 @@ The Win64 Development package runs the prototype without opening Unreal Editor. 
 
 ## Packaged missions
 
-[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks all eight example IDs through selection and discovery. It runs [SupplyLine](MissionObjectives.md) through the completed Recruit goal and discovers RushOrder. It adds two Supplies in WatchPost, checks [countdown expiration](MissionTimers.md) at tick 2 and discovers SignalRelay. It also launches FieldSurvey and Frontier and checks the starter, clock, factory, balance and camera. See [mission launch options](Missions.md).
+[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks all ten example IDs through selection and discovery. It checks [GateRun](MissionRegions.md) for a same-tick entry and exit, verifies Overlook occupancy and discovers HighPass. It runs [SupplyLine](MissionObjectives.md) through the completed Recruit goal and discovers RushOrder. It adds two Supplies in WatchPost, checks [countdown expiration](MissionTimers.md) at tick 2 and discovers SignalRelay. It also launches FieldSurvey and Frontier and checks the starter, clock, factory, balance and camera. See [mission launch options](Missions.md).
 
 ## Build and test from Bash
 
@@ -55,7 +55,7 @@ export RTS_ARCHIVE='D:\Builds\RTSmachine'
 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c package.cmd
 ```
 
-From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy SupplyLine, Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Combat, CeaseFire, Victory, Draw, Opening, Reference, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
+From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy GateRun, SupplyLine, Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Combat, CeaseFire, Victory, Draw, Opening, Reference, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
 
 ### Try a listen server
 

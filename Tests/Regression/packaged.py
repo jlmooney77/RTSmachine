@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -93,6 +93,13 @@ def main():
     check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    regions = launch("regions", *video, "-seconds=7", "-RTSMission=GateRun",
+                     "-ExecCmds=RTSPause,RTSMissions,RTSRun GateRun,RTSRegions")
+    check("regions", regions, [ASSETS, "Mission asset id=HighPass ", "Script complete",
+                               "Mission crossing Beam enter entity=1 tick=2 cause=travel",
+                               "Mission crossing Beam exit entity=1 tick=2 cause=travel",
+                               "Mission region Overlook occupants=1 entries=2 exits=1 #1"])
 
     goals = launch("objectives", *video, "-seconds=32", "-RTSMission=SupplyLine",
                    "-ExecCmds=RTSPause,RTSMissions,RTSRun SupplyLine")

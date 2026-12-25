@@ -1380,6 +1380,95 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionRegionTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition data{"Range","Range","","/Engine/Maps/Entry",2,
+        {{"West","Scout",1,{}},{"East","Guard",1,{0,600,0}}}};
+    data.regions={
+        {"Goal",{{25,-2,-1},{50,2,1}}},
+        {"Strip",{{10,-1,-1},{12,1,1}}},
+        {"Pad",{{-5,-5,-5},{5,5,5}}},
+        {"Sky",{{0,-1,100},{100,1,200}},"west",1},
+        {"Team",{{-100,-700,-500},{100,700,500}},"East"},
+        {"All",{{-100,-700,-500},{100,700,500}}},
+        {"Bend",{{24,4,-1},{26,6,1}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto edit) {
+        auto bad=data;
+        edit(bad);
+        assert(!runtime.initialize(bad,model,data.map).empty() && !runtime.active());
+    };
+    reject([](auto& d){ d.schema=1; });
+    reject([](auto& d){ d.regions[0].id="pAd"; });
+    reject([](auto& d){ d.regions[0].id="Bad Id"; });
+    reject([](auto& d){ d.regions[0].slot="Unknown"; });
+    reject([](auto& d){ d.regions[0].type=999; });
+    reject([](auto& d){ d.regions[0].box.upper.x=25; });
+    reject([](auto& d){ d.regions[0].box.lower.z=3; });
+    reject([](auto& d){ d.regions[0].box.lower.y=-100001; });
+    reject([](auto& d){ d.regions[0].box.upper.z=std::numeric_limits<double>::quiet_NaN(); });
+    reject([](auto& d){ d.regions.resize(65); });
+    assert(runtime.initialize(data,model,data.map).empty());
+    assert(runtime.admit(42,model) && !runtime.advanceRegions(model));
+    assert(runtime.admit(43,model) && runtime.advanceRegions(model));
+    const auto& regions=runtime.regions();
+    assert(regions.at(2).members.count(1) && regions.at(4).members==std::set<Id>{2});
+    assert(regions.at(5).members.size()==2);
+    model.setPaused(true);
+    model.advance(1);
+    assert(!runtime.advanceRegions(model) && regions.at(2).entries==1);
+    auto step=[&](){
+        assert(model.step() && runtime.advanceRegions(model));
+        model.drain();
+    };
+    auto order=[&](Action a,Vector3 p){ assert(model.submit({a,42,0,1,{p,{}}})); };
+    order(Action::Move,{25,0,0});
+    step();
+    const auto& hits=regions.events();
+    assert(hits.size()==4 && hits[0].region==2 && !hits[0].entered);
+    assert(hits[1].region==1 && hits[1].entered && hits[2].region==1 && !hits[2].entered);
+    assert(hits[3].region==0 && hits[3].entered && hits[3].tick==2);
+    assert(regions.at(1).members.empty() && regions.at(0).members.count(1));
+    step();
+    assert(hits.empty());
+    // Follow both legs of a right angle, never the chord between endpoints.
+    order(Action::Move,{25,10,0});
+    order(Action::AppendMove,{35,10,0});
+    step();
+    assert(regions.at(6).entries==1 && regions.at(6).exits==1);
+    order(Action::Teleport,{-50,0,0});
+    order(Action::Teleport,{50,0,0});
+    step();
+    assert(regions.at(1).entries==1 && regions.at(2).entries==1);
+    order(Action::Teleport,{50,0,100});
+    order(Action::Teleport,{50,0,200});
+    step();
+    assert(regions.at(3).entries==1 && regions.at(3).members.count(1));
+    assert(model.submit({Action::Teleport,43,0,1,{{0,0,0},{}}}));
+    assert(model.submit({Action::SpawnAt,42,3,0,{{50,0,150},{}}}));
+    step();
+    assert(regions.at(3).members==std::set<Id>{1} && regions.at(5).members.size()==3);
+    order(Action::Teleport,{50,0,201});
+    order(Action::Teleport,{50,0,150});
+    step();
+    assert(hits.size()==2 && !hits[0].entered && hits[1].entered && hits[1].cause==SpatialChange::Teleport);
+    assert(model.damage(1,10000));
+    step();
+    assert(regions.at(3).members.empty() && hits.size()==2 && hits[0].cause==SpatialChange::Remove);
+    step();
+    assert(hits.empty() && regions.at(3).exits==2);
+    MissionRegions tangent;
+    assert(tangent.configure({{"Cube",{{0,0,0},{1,1,1}}}},model,{}).empty());
+    tangent.advance(1,{},{{SpatialChange::Travel,1,1,1,{-1,1,0},{1,-1,0}}});
+    assert(tangent.events().empty());
+    tangent.advance(2,{},{{SpatialChange::Travel,1,1,1,{0.5,0.5,3},{0.5,0.5,-3}}});
+    assert(tangent.events().size()==2 && tangent.at(0).members.empty());
+    std::puts("RTS mission region tests passed");
+}
+
 static void missionObjectiveTests() {
     using namespace rts;
     Model model;
@@ -1512,6 +1601,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionRegionTests();
     missionObjectiveTests();
     missionStateTests();
     rosterTests();

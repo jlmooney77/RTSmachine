@@ -36,9 +36,56 @@ void ARTSCommander::RTSObjective(const FString& Id)
     if (!Found) SpatialMessage(TEXT("Mission objective unavailable"));
 }
 
+void ARTSCommander::RTSRegions() { RTSRegion(TEXT("")); }
+void ARTSCommander::RTSRegion(const FString& Id)
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Runtime=Match->Mission;
+    const auto& Specs=Runtime.definition().regions;
+    const auto Key=rts::missionKey(TCHAR_TO_UTF8(*Id));
+    bool Found=false;
+    for (size_t I=0;I<Specs.size();++I)
+    {
+        const auto& Spec=Specs[I];
+        if (!Key.empty() && rts::missionKey(Spec.id)!=Key) continue;
+        Found=true;
+        const auto& State=Runtime.regions().at(I);
+        FString Members;
+        for (const auto Entity:State.members)
+        {
+            if (Members.Len()>200) { Members+=TEXT(" ..."); break; }
+            Members+=FString::Printf(TEXT(" #%llu"),static_cast<unsigned long long>(Entity));
+        }
+        SpatialMessage(FString::Printf(TEXT("Mission region %s occupants=%d entries=%llu exits=%llu%s"),
+            UTF8_TO_TCHAR(Spec.id.c_str()),static_cast<int32>(State.members.size()),
+            static_cast<unsigned long long>(State.entries),static_cast<unsigned long long>(State.exits),*Members));
+        if (!Key.empty())
+        {
+            const auto& A=Spec.box.lower;
+            const auto& B=Spec.box.upper;
+            SpatialMessage(FString::Printf(TEXT("Bounds (%g,%g,%g) to (%g,%g,%g) slot=%s type=%d"),
+                A.x,A.y,A.z,B.x,B.y,B.z,Spec.slot.empty()?TEXT("*"):UTF8_TO_TCHAR(Spec.slot.c_str()),Spec.type));
+        }
+    }
+    if (!Found) SpatialMessage(TEXT("Mission region unavailable"));
+}
+
 void ARTSMatch::AdvanceMissionState()
 {
     if (Mission.waiting()) return;
+    if (!Mission.definition().regions.empty() && Mission.advanceRegions(Simulation))
+    {
+        const TCHAR* Causes[]={TEXT("spawn"),TEXT("travel"),TEXT("teleport"),TEXT("remove")};
+        for (const auto& Crossing:Mission.regions().events())
+        {
+            const auto& Spec=Mission.definition().regions[Crossing.region];
+            UE_LOG(LogTemp,Display,TEXT("Mission crossing %s %s entity=%llu tick=%llu cause=%s owner=%d type=%d"),
+                UTF8_TO_TCHAR(Spec.id.c_str()),Crossing.entered?TEXT("enter"):TEXT("exit"),
+                static_cast<unsigned long long>(Crossing.entity),static_cast<unsigned long long>(Crossing.tick),
+                Causes[static_cast<int>(Crossing.cause)],Crossing.owner,Crossing.type);
+        }
+    }
     if (!Mission.definition().objectives.empty())
     {
         Mission.advanceObjectives(Simulation);

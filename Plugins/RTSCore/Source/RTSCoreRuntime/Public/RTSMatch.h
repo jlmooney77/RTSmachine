@@ -264,6 +264,10 @@ public:
     UFUNCTION(Exec)
     void RTSMissionRoster();
     UFUNCTION(Exec)
+    void RTSRegions();
+    UFUNCTION(Exec)
+    void RTSRegion(const FString& Id);
+    UFUNCTION(Exec)
     void RTSObjectives();
     UFUNCTION(Exec)
     void RTSObjective(const FString& Id);

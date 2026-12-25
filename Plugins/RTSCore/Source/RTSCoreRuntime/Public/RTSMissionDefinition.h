@@ -106,6 +106,24 @@ struct RTSCORERUNTIME_API FRTSMissionObjective
     TArray<FString> Prerequisites;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionRegion
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FVector Lower=FVector(-100,-100,-100);
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FVector Upper=FVector(100,100,100);
+    // Empty matches every slot. Both filters apply when specified.
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SlotId;
+    // Zero matches every entity type.
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="0"))
+    int32 TypeKey=0;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSMissionDefinition : public UPrimaryDataAsset
 {
@@ -133,6 +151,8 @@ public:
     TArray<FRTSMissionTimer> Timers;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FRTSMissionObjective> Objectives;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionRegion> Regions;
 
     rts::MissionDefinition ToMission() const;
 };

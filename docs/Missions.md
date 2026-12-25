@@ -18,6 +18,8 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [GateRun](../Content/Missions/GateRun.uasset) | 1 human | `bash play.sh mission GateRun` starts a vehicle in StartPad. [Cross the beam](MissionRegions.md) with `RTSRun GateRun`. |
+| [HighPass](../Content/Missions/HighPass.uasset) | 1 human | `bash play.sh mission HighPass` starts a vehicle 150 cm above Valley. |
 | [SupplyLine](../Content/Missions/SupplyLine.uasset) | 1 human | `bash play.sh mission SupplyLine` starts a worker, ore and depot. Enter `RTSRun SupplyLine`. |
 | [RushOrder](../Content/Missions/RushOrder.uasset) | 1 human | `bash play.sh mission RushOrder` adds a 300-tick deadline for the first 100 Metal. |
 | [WatchPost](../Content/Missions/WatchPost.uasset) | 1 human | `bash play.sh mission WatchPost` starts one worker, a countdown and a repeating timer. |
@@ -42,6 +44,7 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSRegions` or `RTSRegion ID` | Inspect [occupants, entry and exit counts](MissionRegions.md) on the host. |
 | `RTSObjectives` or `RTSObjective ID` | Report [objective progress and failure reasons](MissionObjectives.md) on the host. |
 | `RTSVariables` or `RTSVariable ID` | Request [visible values and bindings](MissionVariables.md). |
 | `RTSTimers` or `RTSTimer ID` | Request [clock states and fire counts](MissionTimers.md). |

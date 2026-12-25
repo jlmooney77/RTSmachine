@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.3 — Mission objectives (unreleased).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+**Phase 4.4 — Regions (unreleased).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
+
+**Phase 4.3 — Mission objectives (v0.4.3).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
 
 **Phase 4.2 — Mission variables and timers (v0.4.2).** Try `bash play.sh mission WatchPost` to inspect [typed values](MissionVariables.md) and [step a countdown](MissionTimers.md). Use SignalRelay to test two-player visibility.
 
@@ -47,6 +49,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission regions | [Occupancy and crossing rules](MissionRegions.md) | [GateRun and HighPass](../Tests/Regression/quick/regions.sh) |
 | Mission objectives | [Goal chains and deadlines](MissionObjectives.md) | [SupplyLine and RushOrder](../Tests/Regression/quick/objectives.sh) |
 | Mission state | [Variables](MissionVariables.md) and [timers](MissionTimers.md) | [WatchPost](../Tests/Regression/quick/state.sh) and [SignalRelay](../Tests/Regression/full/state.sh) |
 | Mission rosters | Transactional deployment and named entities | [Frontier](../Tests/Regression/quick/roster.sh) and [TwinBases](../Tests/Regression/full/roster.sh) |
@@ -65,6 +68,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.4 on Windows UE 5.9 (2026-12-25) passed all 31 full stages, including 25 Unreal cases and 23 framework tests. GateRun recorded ten ordered events from deployment through removal. Beam entry and exit occurred on tick 2. All three Development package stages passed, including the staged GateRun script. A separate packaged HighPass check counted the vehicle and worker in Ridge and only the vehicle in WestAir. Manual editor authoring and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-072655-c8y0p13t/results.json` and `Saved/Regression/20261225-075559-za9qckz8/results.json`. The packaged HighPass log is `Saved/Regression/Mission-check-20170/high.txt`.
 
 Phase 4.3 on Windows UE 5.9 (2026-12-25) passed all 30 full stages, including 24 Unreal cases. SupplyLine reached Stockpile, Surplus, Workshop and Recruit at ticks 83, 123, 285 and 381 in both the editor game and packaged game. The first package check caught a missing script. After adding SupplyLine to Development staging and adding a dependency test, all 23 framework cases and all three package stages passed. A separate packaged RushOrder run confirmed the optional deadline at tick 241 and chain failure at tick 301. Manual asset editing and native dedicated binaries remain unverified for this increment.
 

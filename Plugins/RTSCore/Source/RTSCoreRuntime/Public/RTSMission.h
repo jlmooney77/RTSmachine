@@ -1,6 +1,7 @@
 #pragma once
 #include "RTSReference.h"
 #include "RTSMissionState.h"
+#include "RTSMissionRegions.h"
 #include <limits>
 #include <string>
 #include <algorithm>
@@ -49,6 +50,7 @@ struct MissionDefinition {
     std::vector<VariableSpec> variables{};
     std::vector<TimerSpec> timers{};
     std::vector<ObjectiveSpec> objectives{};
+    std::vector<RegionSpec> regions{};
 };
 
 // Compile dependencies once. Keep author order for display and indices for tick processing.
@@ -163,7 +165,8 @@ inline std::string prepareState(const MissionDefinition& d,MissionState& state) 
 }
 
 inline std::string validateMission(const MissionDefinition& d,const Model& model,const std::string& map,
-                                   MissionState* initial=nullptr,MissionObjectives* goals=nullptr) {
+                                   MissionState* initial=nullptr,MissionObjectives* goals=nullptr,
+                                   MissionRegions* regions=nullptr) {
     if (d.schema!=MissionDefinition::version && d.schema!=2) return "Unsupported mission schema";
     if (!missionName(d.id)) return "Invalid mission ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing mission title";
@@ -228,11 +231,20 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
         }
     }
     if (d.schema==2 && !humans) return "At least one human required";
+    MissionRegions volumes;
+    if (!d.regions.empty()) {
+        if (d.schema!=2) return "Mission regions require schema 2";
+        std::vector<std::string> seats;
+        for (const auto& slot:d.slots) seats.push_back(slot.id);
+        const auto problem=volumes.configure(d.regions,model,seats);
+        if (!problem.empty()) return problem;
+    }
     MissionObjectives graph;
     const auto issue=graph.configure(d,model);
     if (!issue.empty()) return issue;
     MissionState checked;
     const auto error=prepareState(d,initial ? *initial : checked);
+    if (error.empty() && regions) *regions=std::move(volumes);
     if (error.empty() && goals) *goals=std::move(graph);
     return error;
 }
@@ -245,12 +257,14 @@ class MissionRuntime {
     bool deployed=false;
     MissionState fields;
     MissionObjectives objectives;
+    MissionRegions volumes;
 
     // Build a fresh first tick off to the side. No balances or entities escape on failure.
     bool deploy(Model& model,const std::vector<int>& owners) {
         if (model.time() || model.queued() || !model.state().empty()) return false;
         Model draft=model;
         draft.waitingForRoster=false;
+        draft.traceMotion=!data.regions.empty();
         std::vector<MissionPlacement> placements;
         for (size_t i=0;i<data.slots.size();++i) {
             const auto& slot=data.slots[i];
@@ -284,6 +298,10 @@ class MissionRuntime {
         return true;
     }
 public:
+    const MissionRegions& regions() const { return volumes; }
+    bool advanceRegions(const Model& model) {
+        return deployed && volumes.advance(elapsed(model.time()),players,model.motion);
+    }
     const ObjectiveProgress& objective(size_t i) const { return objectives.at(i); }
     void advanceObjectives(const Model& model) {
         if (deployed) objectives.advance(elapsed(model.time()),data.objectives,players,model.events);
@@ -306,7 +324,7 @@ public:
     std::string initialize(const MissionDefinition& input,Model& model,const std::string& map) {
         if (active()) return "Mission already initialized";
         MissionState initial;
-        const auto problem=validateMission(input,model,map,&initial,&objectives);
+        const auto problem=validateMission(input,model,map,&initial,&objectives,&volumes);
         if (!problem.empty()) return problem;
         if (input.schema==2) {
             if (!model.ready || model.time() || model.queued() || model.waitingForRoster ||

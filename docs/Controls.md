@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+Use `RTSRegions` on the host for [occupancy totals](MissionRegions.md). In GateRun, `RTSRegion Beam` also shows its bounds and filters.
+
 In SupplyLine, use `RTSObjectives` for the full list or `RTSObjective Recruit` for one [objective](MissionObjectives.md) on the host.
 
 Use `RTSVariables` and `RTSTimers` for visible mission state. On the host, [change variables](MissionVariables.md) or [start, pause, resume, stop and reset timers](MissionTimers.md).

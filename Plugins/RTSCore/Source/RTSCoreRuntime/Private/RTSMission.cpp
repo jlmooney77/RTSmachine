@@ -29,6 +29,10 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
         Result.variables.push_back({Field(Item),static_cast<rts::ValueKind>(Item.Kind),TCHAR_TO_UTF8(*Item.InitialValue)});
     for (const auto& Item:Timers)
         Result.timers.push_back({Field(Item),Item.DurationTicks,Item.bRepeat,Item.bAutoStart});
+    for (const auto& Item:Regions)
+        Result.regions.push_back({TCHAR_TO_UTF8(*Item.Id),
+            {{Item.Lower.X,Item.Lower.Y,Item.Lower.Z},{Item.Upper.X,Item.Upper.Y,Item.Upper.Z}},
+            TCHAR_TO_UTF8(*Item.SlotId),Item.TypeKey});
     for (const auto& Item:Objectives)
     {
         rts::ObjectiveSpec Spec{TCHAR_TO_UTF8(*Item.Id),TCHAR_TO_UTF8(*Item.Title.ToString()),
@@ -395,6 +399,33 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Extra.bOptional=true;
         Extra.TimeLimitTicks=240;
     }
+    if (Id==TEXT("GateRun") || Id==TEXT("HighPass"))
+    {
+        Asset->SchemaVersion=2;
+        auto AddBox=[&](const TCHAR* Name,FVector Low,FVector High)
+        {
+            auto& Region=Asset->Regions.AddDefaulted_GetRef();
+            Region.Id=Name;
+            Region.Lower=Low;
+            Region.Upper=High;
+        };
+        if (Id==TEXT("GateRun"))
+        {
+            AddBox(TEXT("StartPad"),FVector(-10,-50,-10),FVector(10,50,10));
+            AddBox(TEXT("Gate"),FVector(25,-50,-10),FVector(75,50,10));
+            AddBox(TEXT("Beam"),FVector(12,-50,-10),FVector(18,50,10));
+            AddBox(TEXT("Overlook"),FVector(25,-50,100),FVector(75,50,200));
+        }
+        else
+        {
+            Asset->PlayerSlots[0].Position=FVector(0,0,150);
+            AddBox(TEXT("Valley"),FVector(-300,-300,-50),FVector(300,300,50));
+            AddBox(TEXT("Ridge"),FVector(-300,-300,100),FVector(300,300,200));
+            AddBox(TEXT("WestAir"),FVector(-500,-500,125),FVector(500,500,175));
+            Asset->Regions.Last().SlotId=TEXT("West");
+            Asset->Regions.Last().TypeKey=1;
+        }
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -479,6 +510,45 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionRegionsTest,"RTS.Foundation.MissionRegions",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionRegionsTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save GateRun"),CreateMissionExample(TEXT("GateRun"),TEXT("Gate Run"),
+            TEXT("Move through a narrow gate and teleport to the overlook."),1,1));
+        TestTrue(TEXT("Save HighPass"),CreateMissionExample(TEXT("HighPass"),TEXT("High Pass"),
+            TEXT("Explore overlapping air and ground regions."),1,1));
+    }
+    for (const auto* Name:{TEXT("GateRun"),TEXT("HighPass")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Region asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        const bool Gate=Data.id=="GateRun";
+        if (!TestEqual(TEXT("Region count"),static_cast<int32>(Data.regions.size()),Gate?4:3)) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        if (!TestTrue(TEXT("Validate regions"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        if (!TestNotNull(TEXT("Deploy"),Runtime.admit(42,Model))) return false;
+        TestTrue(TEXT("Deployment counts once"),Runtime.advanceRegions(Model) && !Runtime.advanceRegions(Model));
+        const auto& Regions=Runtime.regions();
+        TestTrue(TEXT("Initial occupancy"),Regions.events().size()==(Gate?1u:2u) &&
+            Regions.at(Gate?0:1).members.count(1)==1);
+        Model.setPaused(true);
+        Model.submit({rts::Action::Teleport,42,0,1,{{50,0,0},{}}});
+        Model.step();
+        Runtime.advanceRegions(Model);
+        TestTrue(TEXT("Destination only"),Regions.at(Gate?1:0).members.count(1)==1 &&
+            Regions.at(2).members.empty() && Regions.at(2).entries==(Gate?0u:1u));
+        Data.regions[0].box.upper=Data.regions[0].box.lower;
+        TestFalse(TEXT("Reject zero volume"),rts::validateMission(Data,Model,Data.map).empty());
     }
     return !HasAnyErrors();
 }

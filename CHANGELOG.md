@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.4 — Regions
+
+- Add [named 3D regions](docs/MissionRegions.md) with optional slot and entity type filters, occupancy and ordered entry and exit events.
+- Track narrow crossings, altitude limits, teleport destinations and removals. Inspect with `RTSRegions` and `RTSRegion ID`.
+- Include GateRun and HighPass, the GateRun command script and portable, Unreal, in-game and packaged regression checks.
+
+## v0.4.3
+
 ### Phase 4.3 — Mission objectives
 
 - Add [schema 2 objectives](docs/MissionObjectives.md) with validated dependencies, per-slot progress, optional goals and deadlines.

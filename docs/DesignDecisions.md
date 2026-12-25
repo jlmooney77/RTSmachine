@@ -114,6 +114,10 @@ The server resolves one mission ID under `/Game/Missions` and copies the validat
 
 [Mission objectives](MissionObjectives.md) read committed delivery, construction and production events before the existing publisher drains them. Balance differences would obscure spending and entity counts would include administrative spawns. Dependency order makes failure propagation independent of asset order. A newly unlocked child starts counting on the following tick so a single delivery cannot complete successive steps in a chain.
 
+## Follow actual movement segments through regions
+
+A vehicle can enter and leave a [region](MissionRegions.md) between two tick snapshots. A straight line from the first to last position can also cut across a corner the unit never visited. Missions with regions record each accepted route segment in the model, then clip it against the filtered boxes. Teleports change membership at their destination. The next simulation tick clears the movement records. Missions without regions leave recording off.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.
