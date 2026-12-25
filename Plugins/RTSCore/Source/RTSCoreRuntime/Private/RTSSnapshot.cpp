@@ -16,7 +16,7 @@ void FRTSNetSnapshot::Seed(const rts::Model& Model)
     check(Items.IsEmpty());
     auto& Marker=Items.AddDefaulted_GetRef();
     Marker.ChangedAt=Model.time();
-    MarkItemDirty(Marker);
+    PublishOutcome(Model);
     for (const auto& Pair:Model.state()) Apply(Model.time(),Pair.first,&Pair.second);
 }
 

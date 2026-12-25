@@ -10,6 +10,8 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Phase 3.8 — Defeat and match outcome (unreleased).** [Match rules](Outcome.md) support elimination, designated objectives, draws and a frozen final state.
+
 **Phase 3.7 — Basic combat (unreleased).** [Attack orders](Combat.md) drive pursuit, firing and disengagement on the server.
 
 **Phase 3.6 — Health and damage (unreleased).** [Health changes](Health.md) replicate to clients and lethal hits remove entities and release outstanding work.
@@ -35,6 +37,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
 | Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
 | Health | Tick-based damage, healing and removal | [Health scenario](../Tests/Regression/quick/health.sh) and [portable tests](../Tests/model.cpp) |
 | Unit production | Per-order holds, cancellation, blocked exits and rally routes | [Production checks](../Tests/Regression/quick/production.sh) and [multiplayer tests](Multiplayer.md#unit-production) |
@@ -47,6 +50,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.8 on Windows UE 5.9 (2026-12-24) passed 21 full stages, including 19 Unreal cases and 22 framework tests. The two-process test confirmed Victory and Defeat with the same winner, final tick and snapshot digest. After a final empty-board HUD wording change, the editor rebuild, both outcome scenarios and Win64 Development package suite passed. Packaged Victory ended at tick 124 and Draw at tick 4. A separate client joining the finished draw received the empty board at tick 4. Physical input and native dedicated executables were outside this run.
+
+Local reports are `Saved/Regression/20261224-183043-1_iy9j6k` (full), `Saved/Regression/Outcome-check-12736` (HUD update) and `Saved/Regression/20261224-185257-zg1dmhuo` (package, examples and late join).
 
 Phase 3.7 on Windows UE 5.9 (2026-12-24) passed all 19 full regression stages, including 18 Unreal cases and 22 framework tests. An initial portable assertion expected route cleanup during movement. The corrected test checks range on arrival and route cleanup on the following combat tick. Both headless and rendered multiplayer checks verified replicated targeting, enemy death and snapshot agreement. The Win64 Development package passed standalone and listen-server checks. Combat and CeaseFire passed in separate packaged runs. Physical input and native dedicated executables were outside this run.
 

@@ -55,6 +55,8 @@ void ARTSCommander::ServerConstruction_Implementation(uint64 Sequence,uint64 Wor
         return ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
     LastRequest=Sequence;
     auto& Model=Match->Simulation;
+    if (!Model.canPlay(PS->GetPlayerId()))
+        return ClientOrderResult(Sequence,TEXT("Match finished or player eliminated"));
     const auto Found=Model.state().find(Worker);
     if (Found==Model.state().end() || !CanSelect(Found->second))
         return ClientOrderResult(Sequence,TEXT("Forbidden or missing builder"));

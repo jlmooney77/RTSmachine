@@ -116,8 +116,15 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
-    Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget };
+    Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
+    MatchStarted, MatchNotReady, Defeated, Victory, Draw };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; };
+
+struct Outcome {
+    int objective=0, winner=-1;
+    Id started=0, ended=0;
+    std::set<int> players,defeated;
+};
 
 class Model {
     std::map<int,int> catalog;
@@ -623,6 +630,61 @@ class Model {
             events.push_back({tick,Result::Produced,id,factory.owner});
         }
     }
+    Outcome outcomeState;
+    int expectedPlayers=0;
+    bool startRequested=false;
+
+    bool validObjective(int key) const {
+        const auto* type=definition(key);
+        return key==0 || (type && type->spatial.stationary && !type->depositKey);
+    }
+
+    void resolveOutcome() {
+        auto& state=outcomeState;
+        if (!state.started && !startRequested && !expectedPlayers) return;
+        // Decide from one final tick state before removing any defeated assets.
+        std::set<int> owners,survivors;
+        for (const auto& pair:entities) {
+            const auto& unit=pair.second;
+            if (unit.harvest.depositKey) continue;
+            owners.insert(unit.owner);
+            if (!unit.site.builder && (!state.objective || unit.key==state.objective))
+                survivors.insert(unit.owner);
+        }
+        if (!state.started) {
+            if (owners!=survivors || survivors.size()<2 ||
+                (expectedPlayers && survivors.size()!=static_cast<size_t>(expectedPlayers))) {
+                if (startRequested) events.push_back({tick,Result::MatchNotReady,0,-1});
+                startRequested=false;
+                return;
+            }
+            state.started=tick;
+            state.players=survivors;
+            startRequested=false;
+            events.push_back({tick,Result::MatchStarted,0,-1});
+            return;
+        }
+        if (state.players.size()-state.defeated.size()==survivors.size()) return;
+        for (int player:state.players) {
+            if (survivors.count(player) || !state.defeated.insert(player).second) continue;
+            events.push_back({tick,Result::Defeated,0,player});
+            std::vector<Id> lost;
+            for (const auto& pair:entities)
+                if (pair.second.owner==player && !pair.second.harvest.depositKey) lost.push_back(pair.first);
+            for (Id id:lost)
+                if (entities.count(id)) apply(Command{Action::Destroy,player,0,id});
+        }
+        // Losing a headquarters can indirectly remove another unit's target.
+        const std::vector<Id> pursuing(attackers.begin(),attackers.end());
+        for (Id id:pursuing)
+            if (!entities.count(entities.at(id).attackTarget)) cancel(id);
+        if (survivors.size()>1) return;
+        state.ended=tick;
+        state.winner=survivors.empty() ? -1 : *survivors.begin();
+        ledger.finish();
+        events.push_back({tick,state.winner<0 ? Result::Draw : Result::Victory,0,state.winner});
+    }
+
     void runTick() {
         ++tick;
         ledger.settle();
@@ -644,6 +706,7 @@ class Model {
         harvestTick();
         combatTick();
         advanceRoutes();
+        resolveOutcome();
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -667,7 +730,7 @@ class Model {
         apply(Command{Action::Destroy,e.owner,0,change.target});
     }
     bool enqueueHealth(HealthChange change) {
-        if (!ready || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
+        if (!ready || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
         pending.emplace_back(change);
         return true;
     }
@@ -818,14 +881,28 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    const Outcome& outcome() const { return outcomeState; }
+    bool canPlay(int player) const {
+        return !outcomeState.ended && (!outcomeState.started ||
+            (outcomeState.players.count(player) && !outcomeState.defeated.count(player)));
+    }
+    bool startMatch(int key) {
+        if (!ready || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
+            return false;
+        outcomeState.objective=key;
+        startRequested=true;
+        return true;
+    }
     Result preview(int player,Id worker,int key,Vector3 point) const {
+        if (!canPlay(player)) return Result::Forbidden;
         Route path;
         return placement(player,worker,key,point,path);
     }
     Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
-                   const std::vector<Barrier>& obstacles={},double clearance=0) {
-        if (ready || !limits.valid() || rate<1 || rate>120 || defs.empty()) return false;
+                   const std::vector<Barrier>& obstacles={},double clearance=0,
+                   int players=0,int objective=0) {
+        if (players<0 || players==1 || ready || !limits.valid() || rate<1 || rate>120 || defs.empty()) return false;
         std::map<int,int> proposed;
         std::map<int,Definition> checked;
         for (const auto& d:defs) {
@@ -842,6 +919,9 @@ public:
         terrain=obstacles;
         buildingClearance=clearance;
         types=std::move(checked);
+        if (!validObjective(objective)) return false;
+        expectedPlayers=players;
+        outcomeState.objective=objective;
         world=limits;
         catalog=std::move(proposed);
         hz=rate;
@@ -868,7 +948,7 @@ public:
     bool damage(Id target,int amount) { return enqueueHealth({target,amount,false}); }
     bool heal(Id target,int amount) { return enqueueHealth({target,amount,true}); }
     bool submit(Command c) {
-        if (!ready || pending.size()>=commandLimit) return false;
+        if (!ready || !canPlay(c.issuer) || pending.size()>=commandLimit) return false;
         pending.push_back(c);
         return true;
     }
@@ -882,16 +962,16 @@ public:
     }
     const auto& definitions() const { return catalog; }
     bool step() {
-        if (!ready || !paused) return false;
+        if (!ready || outcomeState.ended || !paused) return false;
         runTick();
         return true;
     }
     void advance(double seconds) { advance(seconds,[]{}); }
     template<class AfterTick>
     void advance(double seconds,AfterTick afterTick) {
-        if (paused || !ready || !(seconds>0)) return;
+        if (outcomeState.ended || paused || !ready || !(seconds>0)) return;
         debt+=seconds*hz;
-        for (int i=0;i<8 && !paused && debt>=1;++i) {
+        for (int i=0;i<8 && !outcomeState.ended && !paused && debt>=1;++i) {
             debt-=1;
             runTick();
             afterTick();

@@ -1,0 +1,21 @@
+# Fresh sandbox. Each side must keep its outpost (type 11).
+RTSPause
+RTSSpawnAt 11 -800 500 0
+RTSSpawnAt 5 -300 500 0
+RTSSpawnEnemy 11 300 500 0
+RTSSpawnEnemy 3 800 500 0
+RTSStep
+RTSStartMatch 11
+RTSStep
+RTSOutcome
+RTSSelect 3
+RTSAttack 4
+RTSRepeat 100
+RTSStep
+RTSEnd
+RTSRepeat 21
+RTSStep
+RTSEnd
+RTSOutcome
+RTSMove 0 0 0
+RTSStats

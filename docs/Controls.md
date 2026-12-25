@@ -18,6 +18,15 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Match outcome
+
+[Start a match](Outcome.md) once each side has its objectives. Start a new session after the result.
+
+| Command | Scope | Effect |
+| --- | --- | --- |
+| `RTSStartMatch key` | Development host | Request a match on the next tick. Use 0 for elimination or a stationary objective type key. |
+| `RTSOutcome` | Local | Read the current rule and status or the final winner and tick. |
+
 ## Basic combat
 
 Select an owned soldier and right-click an enemy. **X** stops the attack. See [combat](Combat.md) for examples and cooldown rules.

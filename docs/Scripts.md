@@ -10,6 +10,8 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 
 | Console command | Expected result |
 | --- | --- |
+| [`RTSRun Victory`](../Scripts/Victory.rts) | Destroy an enemy outpost and check the [final state](Outcome.md). |
+| [`RTSRun Draw`](../Scripts/Draw.rts) | Remove both last units together and confirm the clock stays frozen. |
 | [`RTSRun Combat`](../Scripts/Combat.rts) | Watch a [soldier](Combat.md) close to range, fire six times and disengage. |
 | [`RTSRun CeaseFire`](../Scripts/CeaseFire.rts) | Reject friendly fire and verify that stopping and restarting preserves cooldown. |
 | [`RTSRun Health`](../Scripts/Health.rts) | Damage and heal a vehicle, then verify [lethal damage](Health.md). |
@@ -56,6 +58,7 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 ## Timing and recovery
 
 - Commands run in order until a wait or the end of the file. Simulation orders still apply on the next tick. Insert a wait or a paused step before reading their results.
+- A match ending during a wait stops the script. Use `RTSOutcome` to inspect the final state.
 - A paused wait stays pending until you issue `RTSStep` or `RTSResume` from the console. A later resume inside the file cannot release an earlier wait.
 - Only one script can run in a match. `RTSCancelScript` discards the remaining instructions. Earlier actions, submitted orders, routes and the pause state persist. Use `RTSStop` on selected units to stop movement.
 - The loader validates syntax before executing any line. Limits are 64 KiB per file, 512 bytes per line and 256 commands after expansion. Correct the reported line and rerun. Gameplay failures such as blocked destinations still use the ordinary [diagnostics](Diagnostics.md) and execution continues.

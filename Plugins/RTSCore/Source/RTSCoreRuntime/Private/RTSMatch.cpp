@@ -176,9 +176,14 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSNavigationDemo")))
         Obstacles.push_back({-250,300,250,650});
 #endif
-    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,Rules ? Rules->NavigationClearance : 160.))
+    int32 Players=Rules ? Rules->MatchPlayers : 0;
+    int32 Objective=Rules ? Rules->ObjectiveKey : 0;
+    FParse::Value(FCommandLine::Get(),TEXT("RTSMatchPlayers="),Players);
+    FParse::Value(FCommandLine::Get(),TEXT("RTSObjective="),Objective);
+    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
+        Rules ? Rules->NavigationClearance : 160.,Players,Objective))
     {
-        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions, product keys or navigation barriers");
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions, product keys, navigation barriers or match settings");
         return;
     }
 #if WITH_DEV_AUTOMATION_TESTS
@@ -234,6 +239,11 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
+        if (Simulation.outcome().started)
+        {
+            NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
+            return;
+        }
         Simulation.economy().open(Player);
         if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
             AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
@@ -366,6 +376,21 @@ void ARTSMatch::PublishEvents()
             if (Presenter) Presenter->Sync(Id,Entity,LocalId);
         });
     }
+    // A result can change with no changed entity (for example, manual start).
+    for (const auto& E:Events)
+    {
+        if (E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
+            E.result!=rts::Result::Victory && E.result!=rts::Result::Draw) continue;
+        if (auto* State=GetGameState<ARTSSnapshotState>())
+        {
+            State->Snapshot.PublishOutcome(Simulation);
+            const auto* Host=GetWorld()->GetFirstPlayerController();
+            const auto* HostState=Host && Host->IsLocalController() ? Host->GetPlayerState<APlayerState>() : nullptr;
+            UE_LOG(LogRTS,Display,TEXT("%s"),*State->Snapshot.OutcomeText(HostState ? HostState->GetPlayerId() : -1));
+            State->ForceNetUpdate();
+        }
+        break;
+    }
     // One outcome per group. Include the first rejected ID if validation failed on the tick.
     TSet<int32> Delivered,StorageFull,StorageLost;
     TMap<int32,FString> JobNotice;
@@ -413,7 +438,8 @@ void ARTSMatch::PublishEvents()
             TEXT("Training"),TEXT("TrainingProgress"),TEXT("ProductionCancelled"),TEXT("Produced"),
             TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared"),
             TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed"),
-            TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget")};
+            TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget"),
+            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -487,6 +513,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
     ClientMessage(TEXT("RTSHealth id | Development host: RTSDamage id amount | RTSHeal id amount"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
@@ -548,7 +575,7 @@ void ARTSCommander::RTSStats()
 {
     if (auto* M=Diagnostics())
     {
-        const FString Line=(M->Simulation.isPaused()? FString(TEXT("Paused | ")) : FString(TEXT("Running | ")))+M->Summary();
+        const FString Line=(M->Simulation.outcome().ended ? FString(TEXT("Finished | ")) : M->Simulation.isPaused()? FString(TEXT("Paused | ")) : FString(TEXT("Running | ")))+M->Summary();
         ClientMessage(Line);
         UE_LOG(LogRTS,Display,TEXT("%s"),*Line);
         for (const auto& Def : M->Simulation.definitions())
@@ -594,7 +621,7 @@ void ARTSCommander::RTSStep()
             M->PublishEvents();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
-        else ClientMessage(TEXT("Use RTSPause before RTSStep."));
+        else ClientMessage(M->Simulation.outcome().ended ? TEXT("Match finished.") : TEXT("Use RTSPause before RTSStep."));
     }
 }
 
@@ -703,6 +730,21 @@ void ARTSDebugHUD::DrawHUD()
             DrawRect(FLinearColor(.01f,.03f,.06f,.9f),14,NetY,500,32);
             DrawText(Net,FLinearColor::White,24,NetY+7);
         }
+    if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
+    {
+        const auto* Header=State->View().Header();
+        if (Header && Header->StartedAt)
+        {
+            const FString Banner=State->View().OutcomeText(LocalId);
+            float Width=0,Height=0;
+            GetTextSize(Banner,Width,Height);
+            const float Scale=FMath::Min(1.25f,Canvas->ClipX*.8f/FMath::Max(Width,1.f));
+            const float X=(Canvas->ClipX-Width*Scale)*.5f;
+            const float Y=Canvas->ClipY*.79f;
+            DrawRect(FLinearColor(.01f,.03f,.06f,.94f),X-12,Y-6,Width*Scale+24,Height*Scale+12);
+            DrawText(Banner,FLinearColor::White,X,Y,nullptr,Scale);
+        }
+    }
     if (!Match || !Match->bPanelVisible) return;
     const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
@@ -725,7 +767,7 @@ void ARTSDebugHUD::DrawHUD()
     DrawRect(Accent,12*S,12*S,4*S,380*S);
     Label(28,23,TEXT("RTS  /  SIMULATION"),Ink);
     Label(212,23,FString::Printf(TEXT("HOST P%d"),LocalId),Muted);
-    Label(360,23,Sim.isPaused()?TEXT("PAUSED"):TEXT("RUNNING"),Accent);
+    Label(360,23,Sim.outcome().ended ? TEXT("FINISHED") : Sim.isPaused()?TEXT("PAUSED"):TEXT("RUNNING"),Accent);
     Label(28,49,Match->Summary(),Ink);
     Label(28,79,TEXT("ENTITIES    /    ID    OWNER    TYPE    AGE IN TICKS"),Muted);
     int32 Index=0;
@@ -740,7 +782,9 @@ void ARTSDebugHUD::DrawHUD()
             static_cast<unsigned long long>(E.age)),Ink);
         ++Index;
     }
-    if (!Index) Label(28,104,TEXT("No active entities. Try RTSSpawn 1."),Muted);
+    if (!Index) Label(28,104,Sim.outcome().ended ?
+        TEXT("Match finished. Start a new session to play again.") :
+        TEXT("No active entities. Try RTSSpawn 1."),Muted);
     Label(28,202,Sim.state().size()>8 ? TEXT("RECENT EVENTS     /     RTSStats lists all entities") :
         TEXT("RECENT EVENTS     /     NEWEST FIRST"),Muted);
     for (int32 I=0;I<Match->Recent.Num();++I)

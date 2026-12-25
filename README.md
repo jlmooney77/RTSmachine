@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Development status
 
+**Phase 3.8 — Defeat and match outcome (unreleased).** Try `RTSRun Victory` or `RTSRun Draw` in separate fresh games. See [match rules and automatic start](docs/Outcome.md).
+
 **Phase 3.7 — Basic combat (unreleased).** Try `RTSRun Combat` or `RTSRun CeaseFire` in separate fresh matches. See [orders, pursuit and firing rules](docs/Combat.md).
 
 **Phase 3.6 — Health and damage (unreleased).** Try `RTSRun Health` or `RTSRun FactoryLoss` in fresh Development matches. See [health, healing and destruction](docs/Health.md).

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.8 — Defeat and match outcome
+
+- Start elimination or objective matches manually or automatically. Preserve sandbox play by default.
+- Evaluate all losses together, resolve draws and freeze the final tick. Replicate the result to players and observers.
+- Add [Victory and Draw](docs/Outcome.md) and regression coverage for defeat, cleanup, multiplayer agreement and post-match rejection.
+
 ### Phase 3.7 — Basic combat
 
 - Order a soldier to pursue an enemy and fire within 3D range. Preserve weapon cooldown across orders.

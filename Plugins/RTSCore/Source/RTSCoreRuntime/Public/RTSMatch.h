@@ -113,6 +113,11 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    // Zero keeps sandbox play. Two or more enables automatic match start.
+    UPROPERTY(EditAnywhere, Category="RTS|Match", meta=(ClampMin="0"))
+    int32 MatchPlayers=0;
+    UPROPERTY(EditAnywhere, Category="RTS|Match", meta=(ClampMin="0"))
+    int32 ObjectiveKey=0;
     UPROPERTY(EditAnywhere, Category="RTS|Economy")
     TArray<FRTSResource> Resources;
     UPROPERTY(EditAnywhere, Category="RTS|Movement")
@@ -244,6 +249,10 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSStartMatch(int32 ObjectiveKey);
+    UFUNCTION(Exec)
+    void RTSOutcome();
+    UFUNCTION(Exec)
     void RTSResources();
     UFUNCTION(Exec)
     void RTSCost(int32 TypeKey);
@@ -328,6 +337,7 @@ private:
     void RefreshView(float DeltaTime);
     void ClearView();
     void CheckMultiplayer();
+    void CheckOutcome();
     int32 SmokeStage=0;
     FVector2D PickStart{},PickEnd{};
     bool bPicking=false;

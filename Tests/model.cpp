@@ -5,6 +5,8 @@
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
 #include <cassert>
+#include <fstream>
+#include <sstream>
 #include <cstdio>
 #include <limits>
 
@@ -1132,7 +1134,95 @@ static void combatTests() {
     assert(restricted.drain().back().result==Result::Blocked && !restricted.state().at(1).attackTarget);
 }
 
+static void outcomeTests() {
+    using namespace rts;
+    for (const char* path:{"Scripts/Victory.rts","Scripts/Draw.rts"}) {
+        std::ifstream file(path);
+        assert(file);
+        std::ostringstream source;
+        source<<file.rdbuf();
+        Script script;
+        assert(compileScript(source.str(),script.code).empty());
+    }
+    const auto types=prototypeTypes();
+    Model invalid;
+    assert(!invalid.configure(20,types,{},{},0,1));
+    assert(!invalid.configure(20,types,{},{},0,2,5));
+    Model sandbox;
+    assert(sandbox.configure(20,types));
+    sandbox.setPaused(true);
+    assert(!sandbox.startMatch(-1) && !sandbox.startMatch(6) && !sandbox.startMatch(42));
+    sandbox.submit({Action::Spawn,1,1,0});
+    assert(sandbox.startMatch(0) && !sandbox.startMatch(0));
+    sandbox.step();
+    assert(!sandbox.outcome().started && sandbox.drain().back().result==Result::MatchNotReady);
+    sandbox.submit({Action::Spawn,2,1,0});
+    sandbox.step();
+    assert(!sandbox.outcome().started);
+    assert(sandbox.startMatch(0));
+    sandbox.step();
+    assert(sandbox.outcome().started==3 && !sandbox.startMatch(0));
+    assert(!sandbox.submit({Action::Spawn,3,1,0}));
+    sandbox.damage(1,100);
+    sandbox.damage(2,100);
+    sandbox.step();
+    assert(sandbox.outcome().winner==-1 && sandbox.outcome().ended==4);
+    assert(sandbox.outcome().defeated.size()==2 && sandbox.state().empty());
+    auto events=sandbox.drain();
+    assert(std::count_if(events.begin(),events.end(),[](Event e){return e.result==Result::Draw;})==1);
+    assert(!sandbox.step() && !sandbox.damage(1,5) && !sandbox.heal(1,1));
+    sandbox.setPaused(false);
+    sandbox.advance(10);
+    assert(sandbox.time()==4 && sandbox.drain().empty());
+
+    Model match;
+    assert(match.configure(20,types,{},{},0,3,11));
+    assert(match.economy().configure({{1,500,1000}},{{5,{{1,300}}}}));
+    for (int owner:{1,2,3}) match.economy().open(owner);
+    match.setPaused(true);
+    match.submit({Action::Spawn,1,11,0});
+    match.submit({Action::Spawn,2,11,0});
+    match.submit({Action::Spawn,3,3,0});
+    match.step();
+    assert(!match.outcome().started);
+    match.submit({Action::Spawn,3,11,0});
+    match.submit({Action::Spawn,1,11,0});
+    match.submit({Action::Spawn,1,4,0});
+    match.submit({Action::Spawn,1,6,0});
+    match.step();
+    assert(match.outcome().started==2 && match.outcome().players.size()==3);
+    match.submit({Action::Produce,1,0,6});
+    match.damage(1,100);
+    match.step();
+    assert(match.canPlay(1) && match.economy().find(1)->held.at(1)==300);
+    match.damage(5,100);
+    match.step();
+    assert(!match.outcome().ended && !match.canPlay(1) && match.canPlay(2));
+    assert(!match.state().count(6) && match.state().count(7));
+    assert(match.economy().find(1)->available.at(1)==500);
+    assert(!match.submit({Action::Spawn,1,11,0}));
+    match.setPaused(false);
+    match.damage(4,100);
+    int callbacks=0;
+    match.advance(1,[&]{++callbacks;});
+    assert(callbacks==1 && match.time()==5 && match.outcome().ended==5);
+    assert(match.outcome().winner==2 && !match.canPlay(2) && !match.state().count(3));
+    assert(!match.submit({Action::Destroy,2,0,2}) && !match.economy().submit(2,5,1));
+    assert(match.queued()==0 && match.state().at(2).health==100);
+
+    // A deposit alone cannot keep its owner in an elimination game.
+    Model timed;
+    assert(timed.configure(20,types,{},{},0,2));
+    timed.setPaused(true);
+    timed.submit({Action::Spawn,0,1,0});
+    timed.submit({Action::Spawn,9,2,0});
+    timed.submit({Action::Spawn,9,6,0});
+    for (int i=0;i<41;++i) assert(timed.step());
+    assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
+}
+
 int main() {
+    outcomeTests();
     combatTests();
     healthTests();
     productionTests();

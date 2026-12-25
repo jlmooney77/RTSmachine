@@ -10,6 +10,8 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
 | `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |
 | `RTSCancelBuild` | Player | Cancel work on the selected builder. |
+| `RTSStartMatch key` | Development host | Request a match on the next tick. Use 0 for elimination or a stationary objective type key. |
+| `RTSOutcome` | Local | Read the current rule and status or the final winner and tick. |
 | `RTSAttack id` | Host or client | Send the selected attackers after an enemy. |
 | `RTSCombat` | Local | Inspect target IDs and next firing ticks. |
 | `RTSSpawnEnemy key X Y Z` | Development host | Spawn a passive practice opponent. |
@@ -138,6 +140,11 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | 51 Fired | Weapon fired and cooldown advanced. |
 | 52 AttackEnded | Target lost or attack replaced or stopped. |
 | 53 InvalidTarget | Friendly entity or resource deposit. |
+| 54 MatchStarted | The server locked the roster. |
+| 55 MatchNotReady | Fewer than two owners qualify or some owner lacks an objective. |
+| 56 Defeated | An owner lost all qualifying objectives. |
+| 57 Victory | One owner remains. |
+| 58 Draw | No owner remains. |
 
 TrainingProgress, Progress, StockChanged and Moved update presentation without writing a log entry every tick. See [Movement](Movement.md) for a stepped example.
 

@@ -4,6 +4,8 @@
 
 The server owns the simulation. Each connected client receives a read-only view of the current entities through Unreal GameState replication. A late joiner receives the current set, including entities that existed before login. The client does not replay the match.
 
+[Match outcomes](Outcome.md) use the header with ID zero. It records the start and end ticks, objective key, winner ID and sorted participant and defeated lists. End tick zero means no final result. A finished match with winner ID -1 is a draw. The digest includes these fields even in an empty world. The server publishes a roster change even when no entity changed.
+
 ## Compare two windows
 
 1. Use the [two-player PIE setup](Testing.md#two-player-authority-test) with the native game mode. Wait for both starters. Filter the editor Output Log by `LogRTS`.

@@ -95,6 +95,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSResume",""},
                 {"RTSStep",""},
                 {"RTSRemove","i"},
+                {"RTSStartMatch","i"},{"RTSOutcome",""},
                 {"RTSAttack","i"},{"RTSCombat",""},{"RTSSpawnEnemy","iddd"},
                 {"RTSHealth","i"},{"RTSDamage","ii"},{"RTSHeal","ii"},
                 {"RTSSpawnAt","iddd"},

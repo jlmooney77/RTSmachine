@@ -6,6 +6,16 @@
 
 Launch a native listen server with `-RTSWorkers` for a worker per player. After both have joined, run `RTSSpawnAt 7 600 450 0` on the host. Use `RTSHarvest` to find the deposit ID. Select the remote player's own worker in its window and right-click the deposit. Both windows should show 32 Energy carried and zero remaining. The host still owns the deposit. Without a depot neither balance changes. In a new match use `-RTSWorkers -RTSDepots` on the host and repeat. The remote worker now delivers automatically. Expect 282 Energy on the remote player and 250 on the host. Both windows should show an empty worker at its own [depot](Delivery.md). See [harvesting](Harvesting.md).
 
+## Match outcome
+
+1. Start [two PIE windows](Testing.md#two-player-authority-test) in a fresh default match. Do not add extra units. On the host use `RTSStats` to identify each starter.
+2. On the host issue `RTSStartMatch 0`. Wait for a tick or use `RTSStep` if paused. Both windows should show Playing with two owners.
+3. In the remote window run `RTSRemove id` with **that player's own** starter ID. Advance one tick if paused.
+4. Run `RTSOutcome` in both windows. Check Victory on the host, Defeat on the remote and identical winner and tick. On the remote run `RTSNetCompare` once replication settles.
+5. Try moving the surviving unit on the host. The order must be rejected. New connections can inspect the final board without adding a starter.
+
+The [automated scenario](../Tests/Regression/full/outcome.sh) starts on the second owner, compares the result and snapshot, then tests rejection of a remote movement request. See [match rules](Outcome.md).
+
 ## Basic combat
 
 On a fresh two-player listen server, run `RTSStats` on the host to identify the remote starter. Use `RTSSpawnAt 5 -1000 500 0` on the host and select the resulting soldier. Right-click the remote starter or use `RTSAttack id` with its entity ID. Both players should see pursuit, the target label and decreasing HP. Use X to stop, then resume attacking. Verify that the soldier survives, its target clears and the enemy mesh disappears on both screens.

@@ -13,12 +13,13 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "precise-move", "production"],
-    "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
+    "quick": ["automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "outcome", "precise-move", "production"],
+    "full": ["display", "movement", "multiplayer", "outcome", "rendered-client", "selection", "snapshots"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
     "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-outcome": ["Scripts/Victory.rts", "Scripts/Draw.rts"],
     "quick-combat": ["Scripts/Combat.rts", "Scripts/CeaseFire.rts"],
     "quick-construction": ["Scripts/Construct.rts", "Scripts/CancelBuild.rts", "Scripts/Factory.rts"],
     "quick-production": ["Scripts/Produce.rts", "Scripts/BlockedExit.rts"],

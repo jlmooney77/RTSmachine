@@ -98,6 +98,8 @@ void ARTSCommander::ServerTrade_Implementation(uint64 Sequence,int32 TypeKey,boo
     const auto* PS=GetPlayerState<APlayerState>();
     if (!Match || !PS) return;
     const int32 AccountId=PS->GetPlayerId();
+    if (!Match->Simulation.canPlay(AccountId))
+        return ClientFunds(Match->BalanceFor(AccountId),TEXT("Match finished or player eliminated"));
     if (!Match->Simulation.economy().submit(AccountId,TypeKey,Sequence,bRefund))
         ClientFunds(Match->BalanceFor(AccountId),TEXT("Trade rejected: unavailable type, stale request or queue full"));
 }

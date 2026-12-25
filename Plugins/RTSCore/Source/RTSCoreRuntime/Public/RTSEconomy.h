@@ -23,6 +23,7 @@ class Economy {
     std::map<int,Amounts> prices;
     std::map<int,Wallet> accounts;
     std::map<std::pair<JobKind,std::uint64_t>,std::pair<int,int>> holds;
+    bool finished=false;
     std::vector<Order> orders;
     std::vector<Receipt> results;
 
@@ -118,8 +119,9 @@ public:
         accounts.at(player).available.at(key)+=amount;
         return true;
     }
+    void finish() { finished=true; }
     bool submit(int player,int type,std::uint64_t request,bool refund=false) {
-        if (!find(player) || !price(type) || orders.size()>=1024) return false;
+        if (finished || !find(player) || !price(type) || orders.size()>=1024) return false;
         auto& last=accounts.at(player).lastRequest;
         if (request<=last) return false;
         last=request;

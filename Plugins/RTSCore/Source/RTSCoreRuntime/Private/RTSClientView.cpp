@@ -39,6 +39,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&
         Remote.visible.size()==2 && Remote.visible.count(1) && Remote.visible.count(2))
@@ -149,6 +150,14 @@ uint32 FRTSNetSnapshot::Digest() const
     {
         uint32 H=GetTypeHash(Row.EntityId);
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
+        if (!Row.EntityId)
+        {
+            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            Mix(Row.Participants.Num());
+            for (int32 Player:Row.Participants) Mix(Player);
+            Mix(Row.DefeatedPlayers.Num());
+            for (int32 Player:Row.DefeatedPlayers) Mix(Player);
+        }
         Mix(Row.DepositKey); Mix(Row.Remaining); Mix(Row.CargoKey); Mix(Row.Cargo); Mix(Row.SourceId); Mix(Row.DestinationId); Mix(Row.bStorage);
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
         Mix(Row.AttackTarget); Mix(Row.NextFire);

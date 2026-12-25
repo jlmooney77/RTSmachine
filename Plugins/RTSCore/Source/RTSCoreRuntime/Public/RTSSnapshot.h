@@ -13,6 +13,13 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     // ID zero is reserved for the snapshot header, including an empty world.
     UPROPERTY() uint64 EntityId=0;
     UPROPERTY() uint64 ChangedAt=0;
+    // Populated only on the header. Player IDs are sorted by the authority.
+    UPROPERTY() uint64 StartedAt=0;
+    UPROPERTY() uint64 EndedAt=0;
+    UPROPERTY() int32 ObjectiveKey=0;
+    UPROPERTY() int32 WinnerId=-1;
+    UPROPERTY() TArray<int32> Participants;
+    UPROPERTY() TArray<int32> DefeatedPlayers;
     UPROPERTY() uint64 Discontinuity=0;
     UPROPERTY() int32 PlayerId=0;
     UPROPERTY() int32 TypeKey=0;
@@ -55,6 +62,8 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 
     void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
     void Seed(const rts::Model& Model);
+    void PublishOutcome(const rts::Model& Model);
+    FString OutcomeText(int32 LocalId) const;
     void Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity);
     const FRTSNetEntity* Header() const;
     FString Summary() const;

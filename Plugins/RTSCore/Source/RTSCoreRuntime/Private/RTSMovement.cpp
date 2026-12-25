@@ -162,6 +162,8 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
     }
     LastRequest=Sequence;
     auto& Model=Match->Simulation;
+    if (!Model.canPlay(PS->GetPlayerId()))
+        return ClientOrderResult(Sequence,TEXT("Match finished or player eliminated"));
     if (Model.queued()+static_cast<size_t>(Targets.Num())>rts::Model::commandLimit)
     {
         ClientOrderResult(Sequence,TEXT("Insufficient queue capacity"));

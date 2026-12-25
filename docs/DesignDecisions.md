@@ -90,6 +90,10 @@ Rebuild the visibility graph on completion and removal. Replan intersecting rout
 
 [Combat](Combat.md) measures 3D range between centers so altitude affects firing and pursuit consistently. Navigation obstacles limit movement. A separate visibility policy would be needed for cover. The server stores the earliest next firing tick on the unit so issuing another order cannot accelerate fire. Immediate damage gives lower IDs priority when both weapons could kill on the same tick. Revisit that choice if simultaneous fire becomes a game requirement.
 
+## Resolve defeat at the end of the tick
+
+[Match rules](Outcome.md) are opt-in so diagnostics and existing sandboxes remain usable. Capture eligible owners once. Evaluate all objectives from one state after movement, before removing defeated assets. This prevents cleanup order from choosing the winner. Zero survivors means a draw. The final tick stops both normal advancement and manual stepping. Clients display the server result even if they connect after the last entity disappears.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

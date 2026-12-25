@@ -125,6 +125,8 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSPause") RTSPause();
         else if (Op.name=="RTSResume") RTSResume();
         else if (Op.name=="RTSStep") RTSStep();
+        else if (Op.name=="RTSStartMatch") RTSStartMatch(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSOutcome") RTSOutcome();
         else if (Op.name=="RTSAttack") RTSAttack(static_cast<int32>(A[0]));
         else if (Op.name=="RTSCombat") RTSCombat();
         else if (Op.name=="RTSSpawnEnemy") RTSSpawnEnemy(static_cast<int32>(A[0]),A[1],A[2],A[3]);
@@ -142,6 +144,12 @@ void ARTSCommander::PumpScript(bool AfterTick)
     };
     if (AfterTick) ScriptState.tick(Dispatch);
     else ScriptState.pump(Dispatch);
+    if (Match->Simulation.outcome().ended && ScriptState.active())
+    {
+        ScriptState={};
+        Match->ScriptOwner.Reset();
+        return SpatialMessage(TEXT("Script stopped at match end"));
+    }
     if (!ScriptState.active())
     {
         Match->ScriptOwner.Reset();

@@ -45,6 +45,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 | Source | Responsibility |
 | --- | --- |
+| [RTSOutcome.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSOutcome.cpp) | Match commands, snapshot header updates, local result text and outcome tests. The model evaluates losses after movement. |
 | [RTSCombat.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCombat.cpp) | Attack and inspection commands, practice spawns and snapshot test. The server model resolves attacks after harvesting and before movement. |
 | [RTSHealth.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSHealth.cpp) | Local HP inspection, host diagnostics and snapshot automation. Trusted health changes share the command queue without exposing a damage RPC. |
 | [RTSProduction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSProduction.cpp) | Factory commands, server validation, queue inspection and snapshot test. The model advances production after construction and before harvesting and movement. |
