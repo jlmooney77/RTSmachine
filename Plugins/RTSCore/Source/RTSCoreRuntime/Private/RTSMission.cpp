@@ -1,3 +1,4 @@
+#include "RTSMission.h"
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
@@ -36,6 +37,10 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
             Group.members.push_back({Member.TypeKey,{Member.Position.X,Member.Position.Y,Member.Position.Z}});
         Result.groups.push_back(std::move(Group));
     }
+    for (const auto& Item:Outcomes)
+        Result.outcomes.push_back({TCHAR_TO_UTF8(*Item.Id),Item.Priority,static_cast<rts::OutcomeWhen>(Item.When),
+            static_cast<rts::MissionResult>(Item.Result),TCHAR_TO_UTF8(*Item.SourceId),
+            TCHAR_TO_UTF8(*Item.Value),TCHAR_TO_UTF8(*Item.WinnerSlot)});
     for (const auto& Item:Triggers)
     {
         rts::TriggerSpec Rule{TCHAR_TO_UTF8(*Item.Id),static_cast<rts::TriggerEvent>(Item.Event),
@@ -567,6 +572,54 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Add(ERTSTriggerOp::QueueMove,Group.Id).Destination=FVector(400,400,0);
         Add(ERTSTriggerOp::Notify,Recipient,TEXT("Escort dispatched. Received 100 Metal."));
     }
+    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout"))
+    {
+        Asset->SchemaVersion=2;
+        auto Outcome=[&](const TCHAR* Name,int Priority,ERTSOutcomeWhen When,const TCHAR* Source,
+            ERTSMissionResult Result,const TCHAR* Winner=TEXT(""))
+        {
+            auto& Item=Asset->Outcomes.AddDefaulted_GetRef();
+            Item.Id=Name;
+            Item.Priority=Priority;
+            Item.When=When;
+            Item.SourceId=Source;
+            Item.Result=Result;
+            Item.WinnerSlot=Winner;
+        };
+        if (Count==1)
+        {
+            auto& Gate=Asset->Regions.AddDefaulted_GetRef();
+            Gate.Id=TEXT("Checkpoint");
+            Gate.SlotId=TEXT("West");
+            Gate.TypeKey=1;
+            Gate.Lower=FVector(200,-100,-100);
+            Gate.Upper=FVector(400,100,100);
+            auto& Flag=Asset->Variables.AddDefaulted_GetRef();
+            Flag.Id=TEXT("Secured");
+            Flag.Kind=ERTSMissionKind::Boolean;
+            Flag.InitialValue=TEXT("false");
+            auto& Clock=Asset->Timers.AddDefaulted_GetRef();
+            Clock.Id=TEXT("Deadline");
+            Clock.DurationTicks=601;
+            Clock.bAutoStart=true;
+            auto& Rule=Asset->Triggers.AddDefaulted_GetRef();
+            Rule.Id=TEXT("Capture");
+            Rule.Event=ERTSTriggerEvent::Enter;
+            Rule.SourceId=Gate.Id;
+            auto& Action=Rule.Actions.AddDefaulted_GetRef();
+            Action.Operation=ERTSTriggerOp::Set;
+            Action.Target=Flag.Id;
+            Action.Value=TEXT("true");
+            Outcome(TEXT("Timeout"),0,ERTSOutcomeWhen::TimerExpired,TEXT("Deadline"),ERTSMissionResult::Defeat);
+            Outcome(TEXT("Captured"),10,ERTSOutcomeWhen::VariableEquals,TEXT("Secured"),ERTSMissionResult::Victory,TEXT("West"));
+            Asset->Outcomes.Last().Value=TEXT("true");
+        }
+        else
+        {
+            Outcome(TEXT("EastLost"),0,ERTSOutcomeWhen::EntityLost,TEXT("EastScout"),ERTSMissionResult::Victory,TEXT("West"));
+            Outcome(TEXT("WestLost"),0,ERTSOutcomeWhen::EntityLost,TEXT("WestScout"),ERTSMissionResult::Victory,TEXT("East"));
+        }
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -653,6 +706,39 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
     }
     return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionOutcomesTest,"RTS.Foundation.MissionOutcomes",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionOutcomesTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save FinalStand"),CreateMissionExample(TEXT("FinalStand"),TEXT("Final Stand"),
+            TEXT("Reach the checkpoint at (300,0,0) before time runs out."),1,1));
+        TestTrue(TEXT("Save LastScout"),CreateMissionExample(TEXT("LastScout"),TEXT("Last Scout"),
+            TEXT("Keep your scout alive. East loses simultaneous losses."),1,2));
+    }
+    for (const auto* Name:{TEXT("FinalStand"),TEXT("LastScout")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Outcome asset"),ReadMission(Name,Data).IsEmpty() && Data.outcomes.size()==2)) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        if (!TestTrue(TEXT("Validate outcomes"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        if (!TestTrue(TEXT("Admit West"),Runtime.admit(41,Model)!=nullptr)) return false;
+        if (Data.slots.size()==2)
+        {
+            TestTrue(TEXT("Wait for East"),!Model.outcome().started);
+            TestTrue(TEXT("Admit East"),Runtime.admit(42,Model)!=nullptr);
+        }
+        TestTrue(TEXT("Running"),Model.outcome().started==1 && !Runtime.resolveMissionOutcome(Model,{}));
+        Data.outcomes.back().winner="Missing";
+        TestFalse(TEXT("Reject unknown winner"),rts::validateMission(Data,Model,Data.map).empty());
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionActionsTest,"RTS.Foundation.MissionActions",

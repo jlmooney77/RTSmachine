@@ -1380,6 +1380,80 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionOutcomeTests() {
+    using namespace rts;
+    using W=OutcomeWhen;
+    using R=MissionResult;
+    Model base;
+    assert(base.configure(20,prototypeTypes(),{},{},160));
+    assert(base.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    base.setPaused(true);
+    MissionDefinition d{"Race","Race","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    d.variables={{{"Safe"},ValueKind::Boolean,"false"}};
+    d.timers={{{"Deadline"},2,false,true}};
+    d.triggers={{"Rescue",TriggerEvent::Expired,"Deadline",true,0,{},{{TriggerOp::Set,"Safe","true"}}},
+                {"Later",TriggerEvent::Start,"",true,5,{},{{TriggerOp::Set,"Safe","false"}}}};
+    d.outcomes={{"Timeout",0,W::TimerExpired,R::Defeat,"deadline"},
+                {"Saved",10,W::VariableEquals,R::Victory,"Safe","true","west"}};
+    auto reject=[&](auto edit){
+        auto bad=d;
+        edit(bad);
+        assert(!validateMission(bad,base,d.map).empty());
+    };
+    reject([](auto& b){b.outcomes[0].source="Missing";});
+    reject([](auto& b){b.outcomes[1].value="maybe";});
+    reject([](auto& b){b.outcomes[1].id="timeout";});
+    reject([](auto& b){b.outcomes[1].winner="Scout";});
+    reject([](auto& b){b.outcomes[0].winner="West";});
+    reject([](auto& b){b.outcomes[0].when=W::EntityLost;});
+    reject([](auto& b){b.outcomes[0]={"Empty",0,W::AllRequiredCompleted,R::Draw};});
+    for (int variant=0;variant<3;++variant) {
+        Model model=base;
+        auto data=d;
+        if (variant) data.outcomes[1].priority=0;
+        if (variant==2) data.outcomes[0].result=R::Draw;
+        MissionRuntime runtime;
+        assert(runtime.initialize(data,model,d.map).empty());
+        assert(!runtime.resolveMissionOutcome(model,{}) && runtime.admit(19,model));
+        auto update=[&](){
+            const auto events=runtime.state().advance(model.time());
+            runtime.advanceTriggers(model,events);
+            return runtime.resolveMissionOutcome(model,events);
+        };
+        const auto& result=model.outcome();
+        assert(!update() && result.started==1 && !model.startMatch(0));
+        assert(runtime.triggers().at(1).pending==1 && model.step() && update());
+        assert(result.ended==2 && result.rule==(variant?"Timeout":"Saved"));
+        assert(result.winner==(variant?-1:19) && result.defeated.count(19)==(variant==1));
+        assert(!runtime.triggers().at(1).pending && !runtime.state().set("Safe","false"));
+        assert(!runtime.state().control("Deadline",TimerAction::Start,2));
+        assert(!model.submit({Action::Destroy,19,0,1}) && !model.step() && !update());
+        model.setPaused(false);
+        model.advance(1);
+        assert(model.time()==2 && model.state().size()==1);
+    }
+    d.triggers.clear();
+    d.timers.clear();
+    d.outcomes={{"Loss",1,W::EntityLost,R::Victory,"scout","","East"}};
+    d.slots.push_back({"East","Other",1,{600,0,0}});
+    MissionRuntime duel;
+    Model model=base;
+    assert(duel.initialize(d,model,d.map).empty() && duel.admit(90,model) && duel.waiting());
+    assert(duel.admit(20,model) && model.submit({Action::Destroy,90,0,1}) && model.step());
+    assert(!model.outcome().ended && duel.resolveMissionOutcome(model,{}));
+    assert(model.outcome().winner==20 && model.outcome().defeated.count(90));
+    d.objectives={{"Goal","Supply","West",ObjectiveKind::Deliver,1,1,1}};
+    d.outcomes={{"Failed",0,W::AnyRequiredFailed,R::Defeat}};
+    MissionRuntime goals;
+    assert(goals.initialize(d,base,d.map).empty() && goals.admit(4,base) && goals.admit(7,base));
+    goals.advanceObjectives(base);
+    if (goals.objective(0).phase!=ObjectivePhase::Failed) {
+        assert(base.step());
+        goals.advanceObjectives(base);
+    }
+    assert(goals.resolveMissionOutcome(base,{}) && base.outcome().defeated.size()==2);
+}
+
 static void missionActionTests() {
     using namespace rts;
     using A=TriggerOp;
@@ -1786,6 +1860,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionOutcomeTests();
     missionActionTests();
     missionTriggerTests();
     missionRegionTests();

@@ -154,6 +154,7 @@ public:
         *this=std::move(draft);
         return {};
     }
+    void freeze() { frozen=true; }
     bool empty() const { return variables.empty() && timers.empty(); }
     bool literal(const std::string& id,const std::string& text,MissionValue& value) const {
         const auto it=variables.find(missionKey(id));

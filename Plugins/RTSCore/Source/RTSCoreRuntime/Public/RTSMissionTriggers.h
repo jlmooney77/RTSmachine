@@ -164,6 +164,15 @@ public:
         return {};
     }
 
+    void finish(Tick tick) {
+        frozen=true;
+        for (const auto& job:queue) {
+            --statuses[job.second].pending;
+            traces.push_back({job.second,tick,job.first,"cancelled"});
+        }
+        queue.clear();
+    }
+
     // The producer stops at the first exhausted budget. No recursive dispatch.
     template<class Producer>
     bool advance(Tick tick,bool terminal,const std::vector<TriggerSpec>& rules,MissionState& state,Producer produce,const Gameplay& gameplay={}) {
@@ -171,12 +180,7 @@ public:
         last=tick;
         traces.clear();
         if (terminal) {
-            frozen=true;
-            for (const auto& job:queue) {
-                --statuses[job.second].pending;
-                traces.push_back({job.second,tick,job.first,"cancelled"});
-            }
-            queue.clear();
+            finish(tick);
             return true;
         }
         while (!queue.empty() && queue.begin()->first<=tick) {

@@ -41,6 +41,16 @@ struct ObjectiveProgress {
     Id started=0, changed=0;
     bool blocked=false;
 };
+enum class OutcomeWhen { VariableEquals, TimerExpired, ObjectiveCompleted, ObjectiveFailed,
+                         AllRequiredCompleted, AnyRequiredFailed, EntityLost };
+enum class MissionResult { Victory, Defeat, Draw };
+struct OutcomeRule {
+    std::string id;
+    int priority;
+    OutcomeWhen when;
+    MissionResult result;
+    std::string source{},value{},winner{};
+};
 struct MissionDefinition {
     static constexpr int version=1;
     std::string id, title, description, map;
@@ -54,6 +64,7 @@ struct MissionDefinition {
     std::vector<RegionSpec> regions{};
     std::vector<TriggerSpec> triggers{};
     std::vector<MissionGroup> groups{};
+    std::vector<OutcomeRule> outcomes{};
 };
 
 // Compile dependencies once. Keep author order for display and indices for tick processing.
@@ -248,6 +259,41 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
     MissionState checked;
     const auto error=prepareState(d,checked);
     if (!error.empty()) return error;
+    if (!d.outcomes.empty() && (d.schema!=2 || d.headquartersMatch || d.outcomes.size()>64))
+        return "Expected at most 64 outcome rules in schema 2 without headquarters mode";
+    std::set<std::string> outcomeIds;
+    for (const auto& rule:d.outcomes) {
+        const auto key=missionKey(rule.source);
+        bool valid=false;
+        switch (rule.when) {
+            case OutcomeWhen::VariableEquals: {
+                MissionValue value;
+                valid=checked.literal(rule.source,rule.value,value);
+                break;
+            }
+            case OutcomeWhen::TimerExpired: valid=checked.timer(key)!=nullptr; break;
+            case OutcomeWhen::ObjectiveCompleted:
+            case OutcomeWhen::ObjectiveFailed:
+                for (const auto& goal:d.objectives) valid|=missionKey(goal.id)==key;
+                break;
+            case OutcomeWhen::AllRequiredCompleted:
+            case OutcomeWhen::AnyRequiredFailed:
+                for (const auto& goal:d.objectives) valid|=!goal.optional && key.empty();
+                break;
+            case OutcomeWhen::EntityLost:
+                for (const auto& slot:d.slots) {
+                    valid|=missionKey(slot.starter)==key;
+                    for (const auto& item:slot.additions) valid|=missionKey(item.id)==key;
+                }
+                break;
+        }
+        bool target=false;
+        if (rule.result==MissionResult::Victory) {
+            for (const auto& slot:d.slots) target|=!slot.passive && missionKey(slot.id)==missionKey(rule.winner);
+        } else target=(rule.result==MissionResult::Defeat || rule.result==MissionResult::Draw) && rule.winner.empty();
+        if (!missionName(rule.id) || !outcomeIds.insert(missionKey(rule.id)).second || !valid || !target ||
+            (rule.when!=OutcomeWhen::VariableEquals && !rule.value.empty())) return "Invalid outcome rule: "+rule.id;
+    }
     MissionActions actions;
     if (!d.groups.empty() || !d.triggers.empty()) {
         if (d.schema!=2) return "Mission actions require schema 2";
@@ -318,11 +364,78 @@ class MissionRuntime {
                 draft.terrain.push_back(Model::footprint(item.position,145));
         }
         draft.rebuildNavigation();
+        if (!data.outcomes.empty()) {
+            auto& result=draft.outcomeState;
+            result.missionControlled=true;
+            result.started=draft.time();
+            for (size_t i=0;i<owners.size();++i)
+                if (!data.slots[i].passive) result.players.insert(owners[i]);
+            draft.events.push_back({draft.time(),Result::MatchStarted,0,-1});
+        }
         model=std::move(draft);
         deployed=true;
         return true;
     }
 public:
+    // Evaluate once after trigger commits. Equal priorities preserve authored order.
+    bool resolveMissionOutcome(Model& model,const std::vector<Expiration>& expired) {
+        auto& state=model.outcomeState;
+        if (!deployed || data.outcomes.empty() || !state.missionControlled || state.ended) return false;
+        const auto tick=elapsed(model.time());
+        const OutcomeRule* best=nullptr;
+        for (const auto& rule:data.outcomes) {
+            if (best && best->priority>=rule.priority) continue;
+            const auto key=missionKey(rule.source);
+            bool hit=false;
+            switch (rule.when) {
+                case OutcomeWhen::VariableEquals: {
+                    MissionValue rhs;
+                    hit=fields.literal(key,rule.value,rhs) && valueText(*fields.variable(key))==valueText(rhs);
+                    break;
+                }
+                case OutcomeWhen::TimerExpired:
+                    for (const auto& e:expired) hit|=e.tick==tick && missionKey(e.id)==key;
+                    break;
+                case OutcomeWhen::EntityLost: hit=!model.state().count(resolve(key)); break;
+                case OutcomeWhen::ObjectiveCompleted:
+                case OutcomeWhen::ObjectiveFailed:
+                    for (size_t i=0;i<data.objectives.size();++i)
+                        if (missionKey(data.objectives[i].id)==key)
+                            hit=objective(i).phase==(rule.when==OutcomeWhen::ObjectiveCompleted ?
+                                ObjectivePhase::Completed : ObjectivePhase::Failed);
+                    break;
+                case OutcomeWhen::AllRequiredCompleted:
+                case OutcomeWhen::AnyRequiredFailed: {
+                    const bool all=rule.when==OutcomeWhen::AllRequiredCompleted;
+                    hit=all;
+                    for (size_t i=0;i<data.objectives.size();++i)
+                        if (!data.objectives[i].optional && (all ? objective(i).phase!=ObjectivePhase::Completed :
+                            objective(i).phase==ObjectivePhase::Failed)) { hit=!all; break; }
+                    break;
+                }
+            }
+            if (hit) best=&rule;
+        }
+        if (!best) return false;
+        state.rule=best->id;
+        state.ended=model.time();
+        if (best->result==MissionResult::Victory)
+            for (size_t i=0;i<data.slots.size();++i)
+                if (missionKey(data.slots[i].id)==missionKey(best->winner)) state.winner=owner(i);
+        if (best->result!=MissionResult::Draw) {
+            for (int player:state.players) if (player!=state.winner) {
+                state.defeated.insert(player);
+                model.events.push_back({state.ended,Result::Defeated,0,player});
+            }
+        }
+        if (best->result!=MissionResult::Defeat)
+            model.events.push_back({state.ended,state.winner<0 ? Result::Draw : Result::Victory,0,state.winner});
+        model.ledger.finish();
+        fields.freeze();
+        rules.finish(tick);
+        deferred.clear();
+        return true;
+    }
     const MissionTriggers& triggers() const { return rules; }
     const MissionActions& actions() const { return gameplay; }
     bool advanceTriggers(Model& model,const std::vector<Expiration>& expired) {

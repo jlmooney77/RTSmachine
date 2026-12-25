@@ -164,6 +164,7 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
             Mix(Row.Participants.Num());
             for (int32 Player:Row.Participants) Mix(Player);
             Mix(Row.DefeatedPlayers.Num());

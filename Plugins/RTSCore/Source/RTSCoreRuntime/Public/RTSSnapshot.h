@@ -18,6 +18,7 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() uint64 EndedAt=0;
     UPROPERTY() int32 ObjectiveKey=0;
     UPROPERTY() int32 WinnerId=-1;
+    UPROPERTY() FString OutcomeRule;
     UPROPERTY() TArray<int32> Participants;
     UPROPERTY() TArray<int32> DefeatedPlayers;
     UPROPERTY() uint64 Discontinuity=0;

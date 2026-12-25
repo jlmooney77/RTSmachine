@@ -6,6 +6,8 @@ The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extr
 
 The [delivery scenario](../Tests/Regression/quick/delivery.sh) checks the three Metal credits, a manual Energy transfer and the optional worker and depot starters. The Delivery automation test seeds an in-flight delivery. The two-player tests check the worker owner's balance with funds reserved and compare the final public snapshots.
 
+`RTS.Foundation.MissionOutcomes` checks both [outcome assets](MissionOutcomes.md). [quick-mission-outcomes](../Tests/Regression/quick/mission-outcomes.sh) checks capture and timeout. [full-mission-outcomes](../Tests/Regression/full/mission-outcomes.sh) checks player results, matching snapshots and order rejection on port 17868.
+
 `RTS.Foundation.MissionActions` loads three assets and rejects overlapping formations. [quick-actions](../Tests/Regression/quick/actions.sh) checks one successful wave and retry after obstruction. [full-actions](../Tests/Regression/full/actions.sh) checks East ownership and recipient-only notices on port 17867.
 
 `RTS.Foundation.MissionTriggers` loads both trigger assets and rejects invalid sources. [quick-triggers](../Tests/Regression/quick/triggers.sh) verifies two entries, one delayed payment and three ordered timer pulses. Portable tests cover overflow rollback, queue saturation, terminal cancellation and objective failure.
@@ -62,7 +64,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has thirty-four stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866 and 17867 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has thirty-six stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867 and 17868 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

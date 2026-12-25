@@ -18,6 +18,8 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [FinalStand](../Content/Missions/FinalStand.uasset) | 1 human | `bash play.sh mission FinalStand` then `RTSRun FinalStand` to [beat the deadline](MissionOutcomes.md). |
+| [LastScout](../Content/Missions/LastScout.uasset) | 2 humans | `bash play.sh host-mission LastScout` and `bash play.sh join`. Losing a scout ends the match. |
 | [ReliefColumn](../Content/Missions/ReliefColumn.uasset) | 1 human | `bash play.sh mission ReliefColumn` starts a scout. Run `RTSRun ReliefColumn` to [call the escort](MissionActions.md). |
 | [BlockedPass](../Content/Missions/BlockedPass.uasset) | 1 human | `bash play.sh mission BlockedPass` places a blocker at the second spawn point. [Clear and retry](MissionActions.md#recover-from-a-blocked-spawn). |
 | [AlliedRelief](../Content/Missions/AlliedRelief.uasset) | 2 humans | `bash play.sh host-mission AlliedRelief` and `bash play.sh join`. West calls a wave for East. |
@@ -49,6 +51,7 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSOutcome` | Inspect the replicated result and selected rule ID. |
 | `RTSGroups` | List [reinforcement groups](MissionActions.md), owners and surviving IDs on the host. |
 | `RTSTriggers` or `RTSTrigger ID` | Inspect [trigger counts, errors and delays](MissionTriggers.md) on the host. |
 | `RTSRegions` or `RTSRegion ID` | Inspect [occupants, entry and exit counts](MissionRegions.md) on the host. |

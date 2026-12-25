@@ -201,6 +201,33 @@ struct RTSCORERUNTIME_API FRTSMissionTrigger
     TArray<FRTSTriggerAction> Actions;
 };
 
+UENUM(BlueprintType)
+enum class ERTSOutcomeWhen : uint8 { VariableEquals, TimerExpired, ObjectiveCompleted, ObjectiveFailed,
+    AllRequiredCompleted, AnyRequiredFailed, EntityLost };
+
+UENUM(BlueprintType)
+enum class ERTSMissionResult : uint8 { Victory, Defeat, Draw };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSOutcomeRule
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    int32 Priority=0;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSOutcomeWhen When=ERTSOutcomeWhen::VariableEquals;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SourceId;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Value;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSMissionResult Result=ERTSMissionResult::Victory;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString WinnerSlot;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSMissionDefinition : public UPrimaryDataAsset
 {
@@ -234,6 +261,8 @@ public:
     TArray<FRTSMissionTrigger> Triggers;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FRTSMissionGroup> Groups;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSOutcomeRule> Outcomes;
 
     rts::MissionDefinition ToMission() const;
 };

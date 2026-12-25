@@ -25,7 +25,7 @@ To play manually, start a fresh session. Enter each group separately, leaving th
 
 Run `bash play.sh mission RushOrder`. Leave the worker idle. At tick 241 Surplus fails independently. At tick 301 Stockpile fails and both downstream goals fail with reason `prerequisite`. Check `RTSObjectives`. At 20 Hz these deadlines are 12 and 15 simulation seconds after deployment. Pausing stops elapsed ticks. `RTSStep` while paused advances one tick.
 
-Completion and failure are final for that launch. You can continue playing. Objectives currently report progress through host console queries and server logs. [Triggers](MissionTriggers.md) can react to Completed and Failed transitions. Automatic victory and the player-facing objective panel belong to later [Phase 4 milestones](Phase4.md).
+Completion and failure are final for that launch. You can continue playing unless a [mission outcome rule](MissionOutcomes.md) ends the match. Objectives currently report progress through host console queries and server logs. [Triggers](MissionTriggers.md) can react to Completed and Failed transitions. Use AllRequiredCompleted to award victory. The player-facing objective panel is planned for [Phase 4.8](Phase4.md).
 
 ## Author a chain
 

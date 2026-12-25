@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.7 — Mission outcomes
+
+- Resolve [mission outcomes](docs/MissionOutcomes.md) after trigger actions. Break simultaneous matches by priority and definition order.
+- Freeze play and publish the rule ID with victory, defeat or draw through the existing match snapshot.
+- Add FinalStand, LastScout, a checkpoint script and portable, Unreal, multiplayer and package coverage.
+
+## v0.4.6
+
 ### Phase 4.6 — Actions
 
 - Add [reinforcement groups, movement orders, balance changes and player notices](docs/MissionActions.md) to schema 2 trigger lists.

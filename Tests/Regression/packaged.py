@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -93,6 +93,11 @@ def main():
     check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    outcomes = launch("mission-outcomes", *video, "-seconds=8", "-RTSMission=FinalStand",
+                      "-ExecCmds=RTSPause,RTSMissions,RTSRun FinalStand")
+    check("mission-outcomes", outcomes, [ASSETS, "Mission asset id=LastScout ",
+                                         "Victory | Match ended", "rule=Captured", "Script complete"])
 
     actions = launch("actions", *video, "-seconds=12", "-RTSMission=ReliefColumn",
                      "-ExecCmds=RTSPause,RTSMissions,RTSRun ReliefColumn")

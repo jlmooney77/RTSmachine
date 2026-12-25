@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+Use `RTSOutcome` to see your result and the selected rule in [FinalStand or LastScout](MissionOutcomes.md).
+
 In ReliefColumn, enter `RTSGroups` on the host to list [reinforcements](MissionActions.md) and surviving entity IDs.
 
 In SignalGate, enter `RTSTriggers` or `RTSTrigger Bonus` on the host to inspect [trigger activity](MissionTriggers.md).

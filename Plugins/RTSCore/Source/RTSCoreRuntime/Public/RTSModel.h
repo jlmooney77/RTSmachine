@@ -4,6 +4,7 @@
 #include "RTSEconomy.h"
 #include <map>
 #include <set>
+#include <string>
 #include <vector>
 #include <variant>
 #include <utility>
@@ -124,6 +125,8 @@ struct Outcome {
     int objective=0, winner=-1;
     Id started=0, ended=0;
     std::set<int> players,defeated;
+    bool missionControlled=false;
+    std::string rule{};
 };
 
 enum class SpatialChange { Spawn, Travel, Teleport, Remove };
@@ -667,6 +670,7 @@ class Model {
 
     void resolveOutcome() {
         auto& state=outcomeState;
+        if (state.missionControlled) return;
         if (!state.started && !startRequested && !expectedPlayers) return;
         // Decide from one final tick state before removing any defeated assets.
         std::set<int> owners,survivors;

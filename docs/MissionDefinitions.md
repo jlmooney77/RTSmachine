@@ -2,7 +2,7 @@
 
 [Run the examples](Missions.md) · [Architecture](Architecture.md) · [Phase 4](Phase4.md)
 
-For multiple units, cameras, resource overrides and passive opponents use the [schema 2 authoring guide](MissionRosters.md). Schema 2 also accepts optional [Variables](MissionVariables.md) and [Timers](MissionTimers.md). Duplicate WatchPost for an editable example with both arrays. Duplicate SupplyLine to edit [Objectives](MissionObjectives.md), prerequisites and deadlines. Duplicate GateRun to edit [Regions](MissionRegions.md), altitude bounds and filters. Duplicate SignalGate or PulseChain to edit [Triggers](MissionTriggers.md). Use ReliefColumn for [Groups and gameplay actions](MissionActions.md). The following single-starter example uses schema 1.
+For multiple units, cameras, resource overrides and passive opponents use the [schema 2 authoring guide](MissionRosters.md). Schema 2 also accepts optional [Variables](MissionVariables.md) and [Timers](MissionTimers.md). Duplicate WatchPost for an editable example with both arrays. Duplicate SupplyLine to edit [Objectives](MissionObjectives.md), prerequisites and deadlines. Duplicate GateRun to edit [Regions](MissionRegions.md), altitude bounds and filters. Duplicate SignalGate or PulseChain to edit [Triggers](MissionTriggers.md). Use ReliefColumn for [Groups and gameplay actions](MissionActions.md). Duplicate FinalStand or LastScout to edit [Outcomes](MissionOutcomes.md). The following single-starter example uses schema 1.
 
 ## Create a mission without rebuilding C++
 
@@ -36,4 +36,4 @@ The asset contains initial data. The server copies it at startup. Schema 1 grant
 - [Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) discovers saved assets under `/Game/Missions`, resolves the requested ID, rejects ambiguous matches and exposes diagnostics.
 - [Game mode](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) initializes the runtime after the catalog and economy are configured. A failed initialization blocks starter creation and simulation updates.
 
-Fifteen example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.
+Seventeen example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.

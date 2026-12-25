@@ -1,3 +1,4 @@
+#include "RTSMissionState.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -146,7 +147,7 @@ void ARTSMatch::AdvanceMissionState()
             if (Mission.objective(I).changed==Mission.elapsed(Simulation.time()))
                 UE_LOG(LogTemp,Display,TEXT("%s"),*ObjectiveLine(Mission,I));
     }
-    if (Mission.state().empty() && Mission.definition().triggers.empty()) return;
+    if (Mission.state().empty() && Mission.definition().triggers.empty() && Mission.definition().outcomes.empty()) return;
     const auto Tick=Mission.elapsed(Simulation.time());
     const auto Expired=Mission.state().advance(Tick,Simulation.outcome().ended!=0);
     for (const auto& Event:Expired)
@@ -154,7 +155,9 @@ void ARTSMatch::AdvanceMissionState()
             UTF8_TO_TCHAR(Event.id.c_str()),static_cast<unsigned long long>(Event.tick),
             static_cast<unsigned long long>(Event.occurrence));
     const auto Before=Mission.regions().events().size();
-    if (Mission.advanceTriggers(Simulation,Expired))
+    const bool Advanced=Mission.advanceTriggers(Simulation,Expired);
+    const bool Finished=Mission.resolveMissionOutcome(Simulation,Expired);
+    if (Advanced)
     {
         if (Mission.regions().events().size()>Before) LogRegions(Before);
         for (const auto& Message:Mission.actions().messages())
@@ -175,6 +178,9 @@ void ARTSMatch::AdvanceMissionState()
                 UTF8_TO_TCHAR(Rule.source.c_str()));
         }
     }
+    if (Finished)
+        UE_LOG(LogTemp,Display,TEXT("Mission outcome rule=%s tick=%llu"),
+            UTF8_TO_TCHAR(Simulation.outcome().rule.c_str()),static_cast<unsigned long long>(Tick));
 }
 
 void ARTSCommander::RTSVariables() { ServerMissionQuery(false,TEXT("")); }

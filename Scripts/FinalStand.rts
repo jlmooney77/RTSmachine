@@ -1,0 +1,5 @@
+# Fresh FinalStand. Capture the checkpoint on the next tick.
+RTSPause
+RTSTeleport 1 300 0 0
+RTSStep
+RTSOutcome

@@ -1,5 +1,7 @@
 # Design decisions
 
+[Authored outcomes](MissionOutcomes.md) replace elimination for missions that opt in. This lets a final delivery or rescue win on the same tick as a loss. Priorities and array order decide conflicts without depending on event arrival order.
+
 [Architecture](Architecture.md) · [Roadmap](Roadmap.md) · [Contributing](../CONTRIBUTING.md)
 
 These decisions explain the current implementation and the circumstances that would justify a change. The [architecture guide](Architecture.md) maps the decisions to source files.
