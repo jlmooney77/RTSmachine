@@ -1380,6 +1380,71 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionObjectiveTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition d;
+    d.schema=2;
+    MissionSlot slot;
+    slot.id="West";
+    d.slots.push_back(slot);
+    d.objectives={
+        {"Train","Soldier","West",ObjectiveKind::Produce,5,1,0,false,{"Build","Ore"}},
+        {"Build","Factory","West",ObjectiveKind::Construct,4,1,0,false,{"ore"}},
+        {"Ore","Metal","west",ObjectiveKind::Deliver,1,60,2},
+        {"Bonus","Extra","West",ObjectiveKind::Deliver,1,100,1,true}};
+    MissionObjectives goals;
+    assert(goals.configure(d,model).empty());
+    const std::vector<int> players{12};
+    goals.advance(1,d.objectives,players,{});
+    assert(goals.at(2).phase==ObjectivePhase::Active && goals.at(1).phase==ObjectivePhase::Locked);
+    std::vector<Event> events{{2,Result::Delivered,1,12,0,1,50},{2,Result::Delivered,1,13,0,1,25},
+        {2,Result::Delivered,1,12,0,2,25},{2,Result::Completed,3,12,0,4,1}};
+    goals.advance(2,d.objectives,players,events);
+    goals.advance(2,d.objectives,players,events);
+    assert(goals.at(2).count==50 && goals.at(3).phase==ObjectivePhase::Failed);
+    events.push_back({3,Result::Delivered,1,12,0,1,20});
+    events.push_back({3,Result::Completed,3,12,0,4,1});
+    goals.advance(3,d.objectives,players,events);
+    assert(goals.at(2).count==60 && goals.at(2).phase==ObjectivePhase::Completed);
+    assert(goals.at(1).started==3 && goals.at(1).count==0);
+    goals.advance(4,d.objectives,players,{{4,Result::Cancelled,3,12},{4,Result::Completed,4,12,0,11,1}});
+    assert(goals.at(1).count==0);
+    goals.advance(5,d.objectives,players,{{5,Result::Completed,5,12,0,4,1}});
+    assert(goals.at(0).started==5);
+    goals.advance(6,d.objectives,players,{{6,Result::Created,6,12},{6,Result::Training,5,12}});
+    assert(goals.at(0).count==0);
+    goals.advance(7,d.objectives,players,{{7,Result::Produced,5,12,0,5,1}});
+    assert(goals.at(0).phase==ObjectivePhase::Completed);
+    auto invalid=[&](ObjectiveSpec o) {
+        auto bad=d;
+        bad.objectives[2]=o;
+        assert(!goals.configure(bad,model).empty());
+        assert(goals.at(0).phase==ObjectivePhase::Completed);
+    };
+    for (auto name:{"Train","Ore","Absent","Bonus"}) {
+        auto o=d.objectives[2];
+        o.requiresIds={name};
+        invalid(o);
+    }
+    auto o=d.objectives[2];
+    o.slot="East"; invalid(o);
+    o=d.objectives[2]; o.id="bUiLd"; invalid(o);
+    o=d.objectives[2]; o.key=9; invalid(o);
+    o=d.objectives[2]; o.target=0; invalid(o);
+    o=d.objectives[2]; o.limit=-1; invalid(o);
+    o=d.objectives[2]; o.kind=ObjectiveKind::Construct; invalid(o);
+    o.kind=ObjectiveKind::Produce; invalid(o);
+    assert(goals.configure(d,model).empty());
+    for (Id t=1;t<=4;++t) goals.advance(t,d.objectives,players,{});
+    assert(goals.at(2).phase==ObjectivePhase::Failed && goals.at(0).blocked && goals.at(0).changed==3);
+    d.schema=1;
+    assert(!goals.configure(d,model).empty());
+    std::puts("RTS mission objective tests passed");
+}
+
 static void missionStateTests() {
     using namespace rts;
     const std::vector<VariableSpec> vars{
@@ -1447,6 +1512,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionObjectiveTests();
     missionStateTests();
     rosterTests();
     missionTests();

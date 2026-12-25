@@ -2,9 +2,51 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 
+namespace
+{
+FString ObjectiveLine(const rts::MissionRuntime& Runtime,size_t I)
+{
+    const auto& Spec=Runtime.definition().objectives[I];
+    const auto& Progress=Runtime.objective(I);
+    const TCHAR* Phases[]={TEXT("locked"),TEXT("active"),TEXT("completed"),TEXT("failed")};
+    const TCHAR* Reason=Progress.blocked ? TEXT(" prerequisite") :
+        Progress.phase==rts::ObjectivePhase::Failed ? TEXT(" timeout") : TEXT("");
+    return FString::Printf(TEXT("Mission objective %s %s %d/%d %s tick=%llu%s slot=%s | %s"),
+        UTF8_TO_TCHAR(Spec.id.c_str()),Phases[static_cast<int>(Progress.phase)],Progress.count,Spec.target,
+        Spec.optional?TEXT("optional"):TEXT("required"),static_cast<unsigned long long>(Progress.changed),Reason,
+        UTF8_TO_TCHAR(Spec.slot.c_str()),UTF8_TO_TCHAR(Spec.title.c_str()));
+}
+}
+
+void ARTSCommander::RTSObjectives() { RTSObjective(TEXT("")); }
+void ARTSCommander::RTSObjective(const FString& Id)
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Runtime=Match->Mission;
+    const auto& Specs=Runtime.definition().objectives;
+    const auto Key=rts::missionKey(TCHAR_TO_UTF8(*Id));
+    bool Found=false;
+    for (size_t I=0;I<Specs.size();++I)
+        if (Key.empty() || rts::missionKey(Specs[I].id)==Key)
+        {
+            SpatialMessage(ObjectiveLine(Runtime,I));
+            Found=true;
+        }
+    if (!Found) SpatialMessage(TEXT("Mission objective unavailable"));
+}
+
 void ARTSMatch::AdvanceMissionState()
 {
-    if (Mission.state().empty() || Mission.waiting()) return;
+    if (Mission.waiting()) return;
+    if (!Mission.definition().objectives.empty())
+    {
+        Mission.advanceObjectives(Simulation);
+        for (size_t I=0;I<Mission.definition().objectives.size();++I)
+            if (Mission.objective(I).changed==Mission.elapsed(Simulation.time()))
+                UE_LOG(LogTemp,Display,TEXT("%s"),*ObjectiveLine(Mission,I));
+    }
+    if (Mission.state().empty()) return;
     const auto Tick=Mission.elapsed(Simulation.time());
     for (const auto& Event:Mission.state().advance(Tick,Simulation.outcome().ended!=0))
         UE_LOG(LogTemp,Display,TEXT("Mission expiration id=%s tick=%llu count=%llu"),

@@ -62,7 +62,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
 | [RTSMissionState.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMissionState.cpp) | Server expiration logs, local authority controls and reports to the requesting controller |
 | [RTSMission.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) | Asset lookup, player admission, camera focus, balance delivery and [roster diagnostics](MissionRosters.md) |
-| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission and simulation tick origin |
+| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission, simulation tick origin and [objective tracking](MissionObjectives.md) by slot and target before event publication |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSSnapshot.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSnapshot.h) and [RTSSnapshot.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSnapshot.cpp) | Replicated GameState, change tracking and client inspection |

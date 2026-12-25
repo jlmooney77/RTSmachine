@@ -118,7 +118,7 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
     Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
     MatchStarted, MatchNotReady, Defeated, Victory, Draw };
-struct Event { Id tick; Result result; Id id; int player; Id request=0; };
+struct Event { Id tick; Result result; Id id; int player; Id request=0; int subject=0, amount=0; };
 
 struct Outcome {
     int objective=0, winner=-1;
@@ -290,8 +290,9 @@ class Model {
         const int amount=std::min(load.cargo,ledger.space(worker.owner,load.cargoKey));
         if (!ledger.credit(worker.owner,load.cargoKey,amount)) return Result::StorageFull;
         load.cargo-=amount;
+        const int resource=load.cargoKey;
         if (load.cargo) {
-            events.push_back({tick,Result::Delivered,id,worker.owner});
+            events.push_back({tick,Result::Delivered,id,worker.owner,0,resource,amount});
             return Result::StorageFull;
         }
         const bool space=ledger.space(worker.owner,load.cargoKey)>0;
@@ -302,7 +303,7 @@ class Model {
             auto path=approach(worker,node->second);
             if (!path.empty()) {
                 routes[id]=std::move(path);
-                events.push_back({tick,Result::Delivered,id,worker.owner});
+                events.push_back({tick,Result::Delivered,id,worker.owner,0,resource,amount});
                 return Result::Returning;
             }
         }
@@ -332,10 +333,12 @@ class Model {
             auto& worker=entities.at(id);
             auto& load=worker.harvest;
             if (load.destination) {
+                const int resource=load.cargoKey, cargo=load.cargo;
                 const auto result=unload(id,worker);
                 if (result==Result::Delivering) continue;
                 events.push_back({tick,Result::StockChanged,id,worker.owner});
-                events.push_back({tick,result,id,worker.owner});
+                if (result==Result::Delivered) events.push_back({tick,result,id,worker.owner,0,resource,cargo});
+                else events.push_back({tick,result,id,worker.owner});
                 if (result!=Result::Returning) cancel(id);
                 continue;
             }
@@ -527,7 +530,7 @@ class Model {
             activate(site);
             jobs.erase(worker);
             changed=true;
-            events.push_back({tick,Result::Completed,id,site.owner});
+            events.push_back({tick,Result::Completed,id,site.owner,0,site.key,1});
         }
         if (changed) rebuildNavigation();
     }
@@ -630,7 +633,7 @@ class Model {
             q.done=0;
             if (q.orders.empty()) producing.erase(id);
             events.push_back({tick,Result::Created,unit,factory.owner});
-            events.push_back({tick,Result::Produced,id,factory.owner});
+            events.push_back({tick,Result::Produced,id,factory.owner,0,q.product,1});
         }
     }
     Outcome outcomeState;

@@ -29,6 +29,14 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
         Result.variables.push_back({Field(Item),static_cast<rts::ValueKind>(Item.Kind),TCHAR_TO_UTF8(*Item.InitialValue)});
     for (const auto& Item:Timers)
         Result.timers.push_back({Field(Item),Item.DurationTicks,Item.bRepeat,Item.bAutoStart});
+    for (const auto& Item:Objectives)
+    {
+        rts::ObjectiveSpec Spec{TCHAR_TO_UTF8(*Item.Id),TCHAR_TO_UTF8(*Item.Title.ToString()),
+            TCHAR_TO_UTF8(*Item.SlotId),static_cast<rts::ObjectiveKind>(Item.Kind),
+            Item.TargetKey,Item.TargetCount,Item.TimeLimitTicks,Item.bOptional};
+        for (const auto& Name:Item.Prerequisites) Spec.requiresIds.emplace_back(TCHAR_TO_UTF8(*Name));
+        Result.objectives.push_back(std::move(Spec));
+    }
     for (const auto& Slot:PlayerSlots)
     {
         Result.slots.push_back({TCHAR_TO_UTF8(*Slot.SlotId),TCHAR_TO_UTF8(*Slot.StarterId),
@@ -351,6 +359,42 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Timer(TEXT("InternalClock"),100,false,ERTSAudience::ServerOnly,TEXT(""));
         }
     }
+    if (Id==TEXT("SupplyLine") || Id==TEXT("RushOrder"))
+    {
+        Asset->SchemaVersion=2;
+        auto& Slot=Asset->PlayerSlots[0];
+        Slot.StarterId=TEXT("Builder");
+        Slot.Position=FVector(0,450,0);
+        Slot.StartingResources.Add(1,800);
+        Slot.StartingResources.Add(2,300);
+        auto& Ore=Slot.AdditionalEntities.AddDefaulted_GetRef();
+        Ore.EntityId=TEXT("Ore");
+        Ore.TypeKey=6;
+        Ore.Position=FVector(400,450,0);
+        auto& Depot=Slot.AdditionalEntities.AddDefaulted_GetRef();
+        Depot.EntityId=TEXT("Depot");
+        Depot.TypeKey=8;
+        Depot.Position=FVector(-400,450,0);
+        auto AddGoal=[&](const TCHAR* Name,const TCHAR* Label,ERTSObjectiveKind Kind,int Target,int Amount)
+            ->FRTSMissionObjective&
+        {
+            auto& Goal=Asset->Objectives.AddDefaulted_GetRef();
+            Goal.Id=Name;
+            Goal.Title=FText::FromString(Label);
+            Goal.SlotId=Slot.SlotId;
+            Goal.Kind=Kind;
+            Goal.TargetKey=Target;
+            Goal.TargetCount=Amount;
+            return Goal;
+        };
+        auto& Delivery=AddGoal(TEXT("Stockpile"),TEXT("Deliver 100 Metal"),ERTSObjectiveKind::Deliver,1,100);
+        if (Id==TEXT("RushOrder")) Delivery.TimeLimitTicks=300;
+        AddGoal(TEXT("Workshop"),TEXT("Build a factory"),ERTSObjectiveKind::Construct,4,1).Prerequisites.Add(TEXT("Stockpile"));
+        AddGoal(TEXT("Recruit"),TEXT("Produce a soldier"),ERTSObjectiveKind::Produce,5,1).Prerequisites.Add(TEXT("Workshop"));
+        auto& Extra=AddGoal(TEXT("Surplus"),TEXT("Deliver all 125 Metal"),ERTSObjectiveKind::Deliver,1,125);
+        Extra.bOptional=true;
+        Extra.TimeLimitTicks=240;
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -435,6 +479,41 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionObjectivesTest,"RTS.Foundation.MissionObjectives",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionObjectivesTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save SupplyLine"),CreateMissionExample(TEXT("SupplyLine"),TEXT("Supply Line"),
+            TEXT("Deliver Metal, build a factory and produce a soldier."),3,1));
+        TestTrue(TEXT("Save RushOrder"),CreateMissionExample(TEXT("RushOrder"),TEXT("Rush Order"),
+            TEXT("Deliver 100 Metal within 300 ticks to unlock construction."),3,1));
+    }
+    for (const auto* Name:{TEXT("SupplyLine"),TEXT("RushOrder")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Objective asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}}, {});
+        rts::MissionRuntime Runtime;
+        if (!TestEqual(TEXT("Objective count"),static_cast<int32>(Data.objectives.size()),4)) return false;
+        if (!TestTrue(TEXT("Graph"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        if (!TestNotNull(TEXT("Deploy"),Runtime.admit(42,Model))) return false;
+        Runtime.advanceObjectives(Model);
+        TestTrue(TEXT("Opening balance excluded"),Runtime.objective(0).phase==rts::ObjectivePhase::Active &&
+            Runtime.objective(0).count==0 && Runtime.objective(1).phase==rts::ObjectivePhase::Locked);
+        Model.setPaused(true);
+        for (int I=0;I<300;++I) { Model.step(); Runtime.advanceObjectives(Model); }
+        TestTrue(TEXT("Bonus deadline"),Runtime.objective(3).phase==rts::ObjectivePhase::Failed);
+        TestTrue(TEXT("Chain blocked only in timed variant"),Runtime.objective(2).blocked==(Data.id=="RushOrder"));
+        Data.objectives[0].requiresIds={"Recruit"};
+        TestTrue(TEXT("Reject cycle"),rts::validateMission(Data,Model,Data.map)=="Objective dependency cycle");
     }
     return !HasAnyErrors();
 }

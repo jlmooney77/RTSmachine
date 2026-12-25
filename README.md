@@ -14,7 +14,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**Phase 4.2 — Mission variables and timers (unreleased).** Try `bash play.sh mission WatchPost` to inspect [typed values](docs/MissionVariables.md) and [step a countdown](docs/MissionTimers.md). Use SignalRelay to test two-player visibility.
+**Phase 4.3 — Mission objectives (unreleased).** Run `bash play.sh mission SupplyLine` to [complete a production chain](docs/MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+
+**Phase 4.2 — Mission variables and timers (v0.4.2).** Try `bash play.sh mission WatchPost` to inspect [typed values](docs/MissionVariables.md) and [step a countdown](docs/MissionTimers.md). Use SignalRelay to test two-player visibility.
 
 **Phase 4.1 — Mission initialization and player configuration (v0.4.1).** Configure and validate entire starting bases in Unreal Data Assets.
 

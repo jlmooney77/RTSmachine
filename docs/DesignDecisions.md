@@ -110,6 +110,10 @@ The server resolves one mission ID under `/Game/Missions` and copies the validat
 
 [Timers](MissionTimers.md) count committed simulation steps so a long frame, a manual step and normal playback agree on the expiration tick. Fixed values use integer thousandths to preserve exact arithmetic. The server resolves the requesting controller's slot and filters [mission fields](MissionVariables.md) before sending a report. This keeps private runtime changes out of shared snapshots. Revisit update frequency when a persistent mission display needs live values.
 
+## Count completed work for objectives
+
+[Mission objectives](MissionObjectives.md) read committed delivery, construction and production events before the existing publisher drains them. Balance differences would obscure spending and entity counts would include administrative spawns. Dependency order makes failure propagation independent of asset order. A newly unlocked child starts counting on the following tick so a single delivery cannot complete successive steps in a chain.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -93,6 +93,13 @@ def main():
     check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    goals = launch("objectives", *video, "-seconds=32", "-RTSMission=SupplyLine",
+                   "-ExecCmds=RTSPause,RTSMissions,RTSRun SupplyLine")
+    check("objectives", goals, [ASSETS, "Mission asset id=RushOrder ", "Script complete",
+                               "Mission objective Stockpile completed 100/100",
+                               "Mission objective Workshop completed 1/1",
+                               "Mission objective Recruit completed 1/1"])
 
     host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
                   "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",

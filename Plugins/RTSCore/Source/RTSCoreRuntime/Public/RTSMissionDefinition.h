@@ -79,6 +79,33 @@ struct RTSCORERUNTIME_API FRTSMissionTimer : public FRTSStateField
     bool bAutoStart=false;
 };
 
+UENUM(BlueprintType)
+enum class ERTSObjectiveKind : uint8 { Deliver, Construct, Produce };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionObjective
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FText Title;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SlotId;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSObjectiveKind Kind=ERTSObjectiveKind::Deliver;
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="1"))
+    int32 TargetKey=1;
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="1"))
+    int32 TargetCount=1;
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="0"))
+    int32 TimeLimitTicks=0;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    bool bOptional=false;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FString> Prerequisites;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSMissionDefinition : public UPrimaryDataAsset
 {
@@ -104,6 +131,8 @@ public:
     TArray<FRTSMissionVariable> Variables;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FRTSMissionTimer> Timers;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionObjective> Objectives;
 
     rts::MissionDefinition ToMission() const;
 };

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.3 — Mission objectives
+
+- Add [schema 2 objectives](docs/MissionObjectives.md) with validated dependencies, per-slot progress, optional goals and deadlines.
+- Track delivered resources, finished structures and produced units. Inspect the chain with `RTSObjectives` or `RTSObjective ID`.
+- Include SupplyLine, RushOrder, a playable command script and portable, Unreal, in-game and packaging tests.
+
+## v0.4.2
+
 ### Phase 4.2 — Mission variables and timers
 
 - Add [six variable types](docs/MissionVariables.md), checked arithmetic and per-slot visibility to schema 2.

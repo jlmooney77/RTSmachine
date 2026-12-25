@@ -1,6 +1,6 @@
 # Phase 2.4.1 | Command scripts
 
-Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. The other examples use the ordinary sandbox.
+Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. Run [SupplyLine](../Scripts/SupplyLine.rts) in a fresh [SupplyLine or RushOrder mission](MissionObjectives.md). The other examples use the ordinary sandbox.
 
 [Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)
 
@@ -22,6 +22,7 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 | [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
 | [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
 | [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
+| [`RTSRun SupplyLine`](../Scripts/SupplyLine.rts) | Deliver Metal, build a factory and train a soldier using the mission roster. |
 | [`RTSRun Factory`](../Scripts/Factory.rts) | Gather and deliver enough resources to construct a factory. |
 | [`RTSRun Delivery`](../Scripts/Delivery.rts) | Deliver 125 Metal in three trips and report the new balance. |
 | [`RTSRun Unload`](../Scripts/Unload.rts) | Spawn storage after gathering and deliver 32 Energy once. |

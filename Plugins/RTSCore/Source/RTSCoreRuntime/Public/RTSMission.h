@@ -24,6 +24,21 @@ struct MissionSlot {
     std::vector<MissionPlacement> additions{};
 };
 
+enum class ObjectiveKind { Deliver, Construct, Produce };
+struct ObjectiveSpec {
+    std::string id, title, slot;
+    ObjectiveKind kind=ObjectiveKind::Deliver;
+    int key=1, target=1, limit=0;
+    bool optional=false;
+    std::vector<std::string> requiresIds{};
+};
+enum class ObjectivePhase { Locked, Active, Completed, Failed };
+struct ObjectiveProgress {
+    ObjectivePhase phase=ObjectivePhase::Locked;
+    int count=0;
+    Id started=0, changed=0;
+    bool blocked=false;
+};
 struct MissionDefinition {
     static constexpr int version=1;
     std::string id, title, description, map;
@@ -33,6 +48,106 @@ struct MissionDefinition {
     bool allowObservers=true;
     std::vector<VariableSpec> variables{};
     std::vector<TimerSpec> timers{};
+    std::vector<ObjectiveSpec> objectives{};
+};
+
+// Compile dependencies once. Keep author order for display and indices for tick processing.
+class MissionObjectives {
+    struct Node {
+        size_t seat=0;
+        std::vector<size_t> dependencies{};
+        ObjectiveProgress progress{};
+    };
+    std::vector<Node> nodes;
+    std::vector<size_t> order;
+    Id last=0;
+public:
+    std::string configure(const MissionDefinition& d,const Model& model) {
+        const auto& specs=d.objectives;
+        if (specs.size()>64 || (!specs.empty() && d.schema!=2)) return "Expected at most 64 objectives in schema 2";
+        MissionObjectives draft;
+        draft.nodes.resize(specs.size());
+        std::map<std::string,size_t> ids;
+        for (size_t i=0;i<specs.size();++i) {
+            const auto& o=specs[i];
+            if (!missionName(o.id) || !ids.emplace(missionKey(o.id),i).second ||
+                o.title.find_first_not_of(" \t\r\n")==std::string::npos || o.target<=0 || o.limit<0 ||
+                o.key<=0 || o.requiresIds.size()>specs.size()) return "Invalid objective: "+o.id;
+            size_t seat=0;
+            while (seat<d.slots.size() && missionKey(d.slots[seat].id)!=missionKey(o.slot)) ++seat;
+            if (seat==d.slots.size()) return "Unknown objective slot: "+o.id;
+            draft.nodes[i].seat=seat;
+            const auto* type=model.definition(o.key);
+            bool valid=false;
+            if (o.kind==ObjectiveKind::Deliver) valid=model.economy().caps().count(o.key)>0;
+            if (o.kind==ObjectiveKind::Construct) valid=type && type->buildWork>0;
+            if (o.kind==ObjectiveKind::Produce && type)
+                for (const auto& pair:model.definitions())
+                    if (model.definition(pair.first)->attributes.productKey==o.key) valid=true;
+            if (!valid) return "Invalid objective target: "+o.id;
+        }
+        for (size_t i=0;i<specs.size();++i) {
+            auto& deps=draft.nodes[i].dependencies;
+            for (const auto& name:specs[i].requiresIds) {
+                auto it=ids.find(missionKey(name));
+                if (it==ids.end() || std::find(deps.begin(),deps.end(),it->second)!=deps.end() ||
+                    (!specs[i].optional && specs[it->second].optional))
+                    return "Invalid objective prerequisite: "+specs[i].id+" -> "+name;
+                deps.push_back(it->second);
+            }
+        }
+        std::set<size_t> sorted;
+        while (sorted.size()<specs.size()) {
+            const auto before=sorted.size();
+            for (size_t i=0;i<specs.size();++i) {
+                if (sorted.count(i)) continue;
+                const auto& deps=draft.nodes[i].dependencies;
+                if (std::all_of(deps.begin(),deps.end(),[&](size_t j){return sorted.count(j);})) {
+                    sorted.insert(i);
+                    draft.order.push_back(i);
+                }
+            }
+            if (sorted.size()==before) return "Objective dependency cycle";
+        }
+        *this=std::move(draft);
+        return {};
+    }
+    const ObjectiveProgress& at(size_t index) const { return nodes.at(index).progress; }
+    void advance(Id tick,const std::vector<ObjectiveSpec>& specs,const std::vector<int>& owners,
+                 const std::vector<Event>& events) {
+        if (tick<=last || nodes.empty()) return;
+        last=tick;
+        for (auto i:order) {
+            auto& p=nodes[i].progress;
+            const auto& o=specs[i];
+            if (p.phase==ObjectivePhase::Locked) {
+                bool ready=true;
+                for (auto j:nodes[i].dependencies) {
+                    const auto phase=at(j).phase;
+                    if (phase!=ObjectivePhase::Completed) ready=false;
+                    if (phase==ObjectivePhase::Failed) p.blocked=true;
+                }
+                if (!ready && !p.blocked) continue;
+                p.changed=tick;
+                p.phase=p.blocked ? ObjectivePhase::Failed : ObjectivePhase::Active;
+                if (!p.blocked) p.started=tick;
+                continue; // Only work on subsequent ticks can satisfy a newly unlocked goal.
+            }
+            if (p.phase!=ObjectivePhase::Active) continue;
+            const auto result=o.kind==ObjectiveKind::Deliver ? Result::Delivered :
+                o.kind==ObjectiveKind::Construct ? Result::Completed : Result::Produced;
+            for (auto it=events.rbegin();it!=events.rend() && it->tick==tick;++it) {
+                if (it->result!=result || it->player!=owners[nodes[i].seat] || it->subject!=o.key || it->amount<=0) continue;
+                p.count+=std::min(o.target-p.count,it->amount);
+                p.changed=tick;
+            }
+            if (p.count==o.target) p.phase=ObjectivePhase::Completed;
+            else if (o.limit && tick-p.started>=static_cast<Id>(o.limit)) {
+                p.phase=ObjectivePhase::Failed;
+                p.changed=tick;
+            }
+        }
+    }
 };
 
 inline std::string prepareState(const MissionDefinition& d,MissionState& state) {
@@ -48,7 +163,7 @@ inline std::string prepareState(const MissionDefinition& d,MissionState& state) 
 }
 
 inline std::string validateMission(const MissionDefinition& d,const Model& model,const std::string& map,
-                                   MissionState* initial=nullptr) {
+                                   MissionState* initial=nullptr,MissionObjectives* goals=nullptr) {
     if (d.schema!=MissionDefinition::version && d.schema!=2) return "Unsupported mission schema";
     if (!missionName(d.id)) return "Invalid mission ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing mission title";
@@ -113,8 +228,13 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
         }
     }
     if (d.schema==2 && !humans) return "At least one human required";
+    MissionObjectives graph;
+    const auto issue=graph.configure(d,model);
+    if (!issue.empty()) return issue;
     MissionState checked;
-    return prepareState(d,initial ? *initial : checked);
+    const auto error=prepareState(d,initial ? *initial : checked);
+    if (error.empty() && goals) *goals=std::move(graph);
+    return error;
 }
 
 class MissionRuntime {
@@ -124,6 +244,7 @@ class MissionRuntime {
     std::map<std::string,Id> bindings;
     bool deployed=false;
     MissionState fields;
+    MissionObjectives objectives;
 
     // Build a fresh first tick off to the side. No balances or entities escape on failure.
     bool deploy(Model& model,const std::vector<int>& owners) {
@@ -163,6 +284,10 @@ class MissionRuntime {
         return true;
     }
 public:
+    const ObjectiveProgress& objective(size_t i) const { return objectives.at(i); }
+    void advanceObjectives(const Model& model) {
+        if (deployed) objectives.advance(elapsed(model.time()),data.objectives,players,model.events);
+    }
     bool active() const { return !data.id.empty(); }
     const MissionDefinition& definition() const { return data; }
     MissionState& state() { return fields; }
@@ -181,7 +306,7 @@ public:
     std::string initialize(const MissionDefinition& input,Model& model,const std::string& map) {
         if (active()) return "Mission already initialized";
         MissionState initial;
-        const auto problem=validateMission(input,model,map,&initial);
+        const auto problem=validateMission(input,model,map,&initial,&objectives);
         if (!problem.empty()) return problem;
         if (input.schema==2) {
             if (!model.ready || model.time() || model.queued() || model.waitingForRoster ||

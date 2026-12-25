@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.2 — Mission variables and timers (unreleased).** Try `bash play.sh mission WatchPost` to inspect [typed values](MissionVariables.md) and [step a countdown](MissionTimers.md). Use SignalRelay to test two-player visibility.
+**Phase 4.3 — Mission objectives (unreleased).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+
+**Phase 4.2 — Mission variables and timers (v0.4.2).** Try `bash play.sh mission WatchPost` to inspect [typed values](MissionVariables.md) and [step a countdown](MissionTimers.md). Use SignalRelay to test two-player visibility.
 
 **Phase 4.1 — Mission initialization and player configuration (v0.4.1).** [Roster assets](MissionRosters.md) supply complete starting positions, balances and player modes.
 
@@ -45,6 +47,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission objectives | [Goal chains and deadlines](MissionObjectives.md) | [SupplyLine and RushOrder](../Tests/Regression/quick/objectives.sh) |
 | Mission state | [Variables](MissionVariables.md) and [timers](MissionTimers.md) | [WatchPost](../Tests/Regression/quick/state.sh) and [SignalRelay](../Tests/Regression/full/state.sh) |
 | Mission rosters | Transactional deployment and named entities | [Frontier](../Tests/Regression/quick/roster.sh) and [TwinBases](../Tests/Regression/full/roster.sh) |
 | Mission foundation | [Schema and runtime](MissionDefinitions.md) | [Launch and reject](../Tests/Regression/quick/mission.sh) and [remote slot assignment](../Tests/Regression/full/mission.sh) |
@@ -62,6 +65,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.3 on Windows UE 5.9 (2026-12-25) passed all 30 full stages, including 24 Unreal cases. SupplyLine reached Stockpile, Surplus, Workshop and Recruit at ticks 83, 123, 285 and 381 in both the editor game and packaged game. The first package check caught a missing script. After adding SupplyLine to Development staging and adding a dependency test, all 23 framework cases and all three package stages passed. A separate packaged RushOrder run confirmed the optional deadline at tick 241 and chain failure at tick 301. Manual asset editing and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-063912-0rygl2g3/results.json` and `Saved/Regression/20261225-071223-3j8ydc3e/results.json`. The packaged timeout log is `Saved/Regression/Mission-check-18941/timed.txt`.
 
 Phase 4.2 on Windows UE 5.9 (2026-12-25) passed all 29 full stages, including 23 Unreal cases and 22 framework tests. WatchPost expired once at tick 4 and repeated Pulse at ticks 6 and 8 under manual stepping. SignalRelay returned East's fields, withheld West and server fields and kept Supplies at 10 after a remote write attempt. All three Win64 Development package stages passed, including a cooked WatchPost countdown at tick 2. A separate packaged SignalRelay host and client repeated the visibility checks on loopback. Manual asset editing, separate machines and native dedicated binaries remain unchecked for this increment.
 

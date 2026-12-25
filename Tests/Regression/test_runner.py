@@ -119,6 +119,14 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dedicated.validate(server, [clients[0], invalid])
 
+    def test_development_script_dependencies(self):
+        root = CHECKER.parents[2]
+        rules = (root / "Source/RTSmachine/RTSmachine.Build.cs").read_text(encoding="utf-8")
+        for name in packaged.EXAMPLES:
+            with self.subTest(script=name):
+                self.assertIn(f'"{name}"', rules)
+                self.assertTrue((root / "Scripts" / (name + ".rts")).is_file())
+
     def test_package_plan(self):
         _, stages, limits = runner.options(["package"])
         self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
@@ -294,19 +302,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionRoster MissionState Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionObjectives MissionRoster MissionState Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 23))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 24))
+        self.assertTrue(passes(lines, 24))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 25))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 22))
-        self.assertFalse(passes(lines, 24))
-        self.assertFalse(passes(lines + lines[:1], 24))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 23))
+        self.assertFalse(passes(lines[1:], 23))
+        self.assertFalse(passes(lines, 25))
+        self.assertFalse(passes(lines + lines[:1], 25))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 24))
 
 
 if __name__ == "__main__":

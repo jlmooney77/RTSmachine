@@ -1,5 +1,7 @@
 # Console and HUD
 
+The host can inspect [mission objectives](MissionObjectives.md) with `RTSObjectives` or `RTSObjective ID`. Search server logs for `Mission objective` to follow progress, deadlines and blocked dependencies.
+
 Run `RTSVariable Supplies` or `RTSTimer Countdown` in WatchPost. The [variable guide](MissionVariables.md) explains filtered reports and the [timer guide](MissionTimers.md) covers server expiration logs. Refresh with another query.
 
 In a [schema 2 game](MissionRosters.md), `RTSMissionRoster` lists seats and owner IDs, then name-to-ID bindings after deployment. At tick zero check for a missing human connection.

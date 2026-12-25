@@ -2,7 +2,7 @@
 
 [Phase 4 roadmap](Phase4.md) · [Create a definition](MissionDefinitions.md) · [Testing](Testing.md)
 
-Choose [schema 2 rosters](MissionRosters.md) for complete bases or schema 1 for single starters. The new headquarters examples use the Phase 3 command panel and victory rule. WatchPost and SignalRelay demonstrate tick events in the console. Scripted objectives remain future work.
+Choose [schema 2 rosters](MissionRosters.md) for complete bases or schema 1 for single starters. The new headquarters examples use the Phase 3 command panel and victory rule. WatchPost and SignalRelay demonstrate tick events in the console. Follow the [objective walkthrough](MissionObjectives.md) for delivery, construction and production.
 
 ## Try a mission
 
@@ -18,6 +18,8 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [SupplyLine](../Content/Missions/SupplyLine.uasset) | 1 human | `bash play.sh mission SupplyLine` starts a worker, ore and depot. Enter `RTSRun SupplyLine`. |
+| [RushOrder](../Content/Missions/RushOrder.uasset) | 1 human | `bash play.sh mission RushOrder` adds a 300-tick deadline for the first 100 Metal. |
 | [WatchPost](../Content/Missions/WatchPost.uasset) | 1 human | `bash play.sh mission WatchPost` starts one worker, a countdown and a repeating timer. |
 | [SignalRelay](../Content/Missions/SignalRelay.uasset) | 2 humans | `bash play.sh host-mission SignalRelay` waits for `bash play.sh join`. Check per-player fields after both vehicles deploy. |
 | [Frontier](../Content/Missions/Frontier.uasset) | 1 human, 1 passive | `bash play.sh mission Frontier` starts an asymmetric 19-entity match. |
@@ -40,6 +42,7 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSObjectives` or `RTSObjective ID` | Report [objective progress and failure reasons](MissionObjectives.md) on the host. |
 | `RTSVariables` or `RTSVariable ID` | Request [visible values and bindings](MissionVariables.md). |
 | `RTSTimers` or `RTSTimer ID` | Request [clock states and fire counts](MissionTimers.md). |
 | `RTSMissionRoster` | Inspect schema 2 seats, starting IDs and current balances on the host. |
