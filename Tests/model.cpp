@@ -1,4 +1,7 @@
 #include "RTSModel.h"
+#include "RTSClientView.h"
+#include "RTSScript.h"
+#include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
 #include <cassert>
@@ -160,7 +163,263 @@ static void spatialTests() {
     std::puts("RTS spatial tests passed");
 }
 
+static void selectionTests() {
+    using namespace rts;
+    Selection s;
+    assert(!s.save(10) && !s.recall(10));
+    s.apply({0,1,2},SelectionOp::Replace);
+    s.apply({2,3},SelectionOp::Add);
+    assert((s.ids()==SelectionIds{1,2,3}));
+    assert(s.save(0));
+    s.apply({2,4},SelectionOp::Toggle);
+    assert((s.ids()==SelectionIds{1,3,4}));
+    s.save(9);
+    s.forget(1);
+    s.forget(3);
+    assert(s.recall(0) && s.ids()==SelectionIds{2});
+    assert(s.recall(9,true) && (s.ids()==SelectionIds{2,4}));
+    s.apply({},SelectionOp::Replace);
+    assert(s.ids().empty() && s.save(0) && s.recall(0) && s.ids().empty());
+    const SelectionRect a{10,20,13,24},b{50,100,20,10},c{10,20,11,21};
+    assert(a.drag() && b.drag() && !c.drag());
+    assert(b.contains(20,100) && !b.contains(51,15));
+    const Bounds box{{-1,-1,-1},{1,1,1}};
+    double t=100;
+    assert(!rayBox({2,0,5},{0,0,-1},box,t));
+    assert(!rayBox({0,0,5},{0,0,1},box,t));
+    assert(rayBox({0,0,5},{0,0,-.5},box,t) && t==8);
+    assert(rayBox({0,0,5},{0,0,-1},box,t) && t==4);
+    assert(!rayBox({0,0,5},{0,0,-1},box,t));
+    assert(rayBox({0,0,0},{1,0,0},box,t) && t==0);
+    std::puts("RTS selection tests passed");
+}
+
+static void movementTests() {
+    using namespace rts;
+    Model m;
+    assert(!m.configure(20,{{1,0,{},0}}));
+    assert(!m.configure(20,{{1,0}}, {},{{0,0,0,1}}));
+    assert(!m.configure(20,{{1,0}}, {},std::vector<Barrier>(33,{1,1,2,2})));
+    assert(m.configure(20,{{1,0},{2,0,{{},true}},{3,0,{{},false,true,0,0}},{4,2}}));
+    m.setPaused(true);
+    for(int key=1;key<=4;++key) assert(m.submit({Action::Spawn,7,key,0}));
+    assert(m.step());
+    m.drain();
+    auto order=[&](Action a,Id id,Vector3 p,int owner=7,bool hold=false) {
+        assert(m.submit({a,owner,0,id,{p,{}},hold}));
+    };
+    auto tick=[&](Result first) {
+        assert(m.step());
+        const auto events=m.drain();
+        assert(!events.empty() && events.front().result==first);
+    };
+    order(Action::Move,1,{300,400,0});
+    order(Action::AppendMove,1,{300,400,100});
+    order(Action::Move,2,{100,0,0});
+    order(Action::Move,3,{0,0,1});
+    order(Action::Move,4,{100,0,0});
+    m.advance(30);
+    assert(!m.route(1));
+    assert(m.step());
+    auto batch=m.drain();
+    assert(batch[0].result==Result::Moving && batch[1].result==Result::Queued);
+    assert(batch[2].result==Result::Restricted && batch[3].result==Result::Restricted);
+    assert(m.route(4) && m.route(1)->size()==2);
+    const auto& pose=m.state().at(1).transform;
+    assert(pose.position.x==15 && pose.position.y==20);
+    assert(std::abs(2*pose.rotation.w*pose.rotation.z-.8)<1e-8);
+    std::vector<Id> refreshed;
+    presentChanges(m,batch,[&](Id id,const Entity*){refreshed.push_back(id);});
+    assert((refreshed==std::vector<Id>{1,4}));
+    order(Action::Stop,1,{},8);
+    assert(m.step());
+    batch=m.drain();
+    assert(batch.front().result==Result::Expired && batch[1].result==Result::Forbidden && !m.route(4));
+    order(Action::Move,1,{100001,0,0});
+    tick(Result::OutsideBounds);
+    assert(m.route(1)->size()==2);
+    order(Action::Move,1,{std::numeric_limits<double>::infinity(),0,0});
+    tick(Result::Invalid);
+    order(Action::Stop,1,{});
+    tick(Result::Stopped);
+    assert(!m.route(1) && pose.position.x==60);
+    order(Action::Move,1,{60,80,10});
+    order(Action::AppendMove,1,{75,80,0},7,true);
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.z==10 && pose.position.x==75);
+    order(Action::Move,1,{75,80,100});
+    tick(Result::Moving);
+    assert(pose.position.z==35 && pose.rotation.y<0);
+    order(Action::Move,1,{100,80,35});
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.x==100);
+    order(Action::Move,1,{1000,0,0});
+    order(Action::Teleport,1,{1,2,3});
+    tick(Result::Moving);
+    assert(!m.route(1) && pose.position.x==1);
+    order(Action::Move,1,{1000,0,0});
+    order(Action::Destroy,1,{});
+    tick(Result::Moving);
+    assert(!m.route(1));
+    order(Action::Move,1,{});
+    tick(Result::Missing);
+    for (int i=0;i<257;++i) order(Action::AppendMove,3,{5000,0,0});
+    assert(m.step());
+    batch=m.drain();
+    assert(batch.at(256).result==Result::RouteFull && m.route(3)->size()==256);
+
+    Model blocked;
+    const Barrier wall{100,-100,200,100};
+    assert(blocked.configure(10,{{1,0,{},1000}}, {},{wall}));
+    blocked.submit({Action::Spawn,9,1,0});
+    blocked.submit({Action::Move,9,0,1,{{350,0,250},{}}});
+    blocked.advance(.1);
+    assert(blocked.route(1) && blocked.route(1)->size()>=3);
+    blocked.drain();
+    blocked.submit({Action::Move,9,0,1,{{150,0,50},{}}});
+    for (int i=0;i<10;++i) {
+        blocked.advance(.1);
+        auto e=blocked.drain();
+        if (i==0) assert(e.front().result==Result::Blocked && blocked.route(1));
+        assert(!wall.intersects(blocked.state().at(1).transform.position,blocked.state().at(1).transform.position));
+    }
+    const auto end=blocked.state().at(1).transform.position;
+    assert(end.x==350 && end.z==250 && !blocked.route(1));
+    Navigation nav;
+    assert(nav.setup({{-500,-100,-5},{500,100,5}},{wall}));
+    assert(nav.plan({},{300,0,0}).empty());
+    assert(nav.setup({}, {wall,{250,-10,275,175}}));
+    auto path=nav.plan({},{400,0,10});
+    assert(path.size()>1);
+    Vector3 last{};
+    for(auto point:path) {
+        assert(nav.clear(last,point.position));
+        last=point.position;
+    }
+    assert(!nav.setup({}, {wall},-1));
+    assert(nav.setup({}, {wall},50));
+    assert(nav.plan({},{60,0,0}).empty());
+    auto padded=nav.plan({},{400,0,0});
+    assert(padded.size()==3 && std::abs(padded.front().position.y)>150);
+    Model fast;
+    assert(fast.configure(20,{{1,0,{},20000}}, {},{wall}));
+    fast.submit({Action::Spawn,1,1,0});
+    fast.submit({Action::Move,1,0,1,{{350,0,0},{}}});
+    fast.advance(.05);
+    assert(!fast.route(1) && fast.state().at(1).transform.position.x==350);
+    std::puts("RTS movement tests passed");
+}
+
+static void scriptTests() {
+    using namespace rts;
+    assert(scriptName("Move_2-a") && !scriptName("../x") && !scriptName("a.rts"));
+    Script s;
+    assert(!compileScript("",s.code).empty());
+    for (const char* bad:{"RTSRun Other", "Quit", "RTSWait 0", "RTSSelect 1.2",
+            "RTSSelect 2147483648", "RTSMove nan 0 1", "RTSMove 0 0", "RTSStats | Quit",
+            "RTSRepeat 2", "RTSEnd", "RTSRepeat 2\nRTSRepeat 3", "RTSEcho",
+            "RTSRepeat 100\nRTSStats\nRTSStats\nRTSStats\nRTSEnd"}) {
+        assert(!compileScript(std::string("RTSPause\n")+bad,s.code).empty());
+        assert(s.code.empty());
+    }
+    assert(compileScript("# test\r\nRTSRepeat 2\nRTSMove -1.5 0 1\nRTSWait 2\nRTSEnd\nRTSEcho all done",s.code).empty());
+    int moves=0;
+    bool done=false;
+    auto dispatch=[&](const ScriptLine& op){
+        if (op.name=="RTSMove") { assert(op.args[0]==-1.5); ++moves; }
+        else done=op.message=="all done";
+    };
+    s.pump(dispatch);
+    Model clockModel;
+    assert(clockModel.configure(20,{{1,0}}));
+    auto tick=[&]{ s.tick(dispatch); if (done) clockModel.setPaused(true); };
+    clockModel.advance(.05,tick);
+    assert(moves==1 && !done);
+    clockModel.advance(.3,tick);
+    assert(moves==2 && done && !s.active() && clockModel.time()==4);
+    std::puts("RTS script tests passed");
+}
+
+static void snapshotTests() {
+    using namespace rts;
+    Model server;
+    assert(server.configure(20,{{1,0},{2,2}}));
+    server.setPaused(true);
+    server.submit({Action::Spawn,7,1,0});
+    server.submit({Action::Spawn,8,2,0});
+    assert(server.step());
+    server.drain();
+    // A late subscriber starts from current state without replaying creation.
+    auto replica=server.state();
+    auto publish=[&] {
+        int writes=0;
+        presentChanges(server,server.drain(),[&](Id id,const Entity* value){
+            ++writes;
+            if (value) replica.insert_or_assign(id,*value);
+            else replica.erase(id);
+        });
+        return writes;
+    };
+    server.submit({Action::Destroy,8,0,1});
+    assert(server.step() && publish()==0 && replica.size()==2);
+    server.submit({Action::Move,7,0,1,{{0,0,100},{}}});
+    assert(server.step() && publish()==2 && replica.size()==1);
+    assert(replica.at(1).owner==7 && replica.at(1).transform.position.z==25);
+    assert(server.step() && server.step() && publish()==1);
+    assert(replica.at(1).transform.position.z==75);
+    server.submit({Action::Destroy,7,0,1});
+    assert(server.step() && publish()==1 && replica.empty());
+    std::puts("RTS snapshot tests passed");
+}
+
+static void multiplayerTests() {
+    using namespace rts;
+    ClientView view;
+    Entity e{7,1,0,0};
+    assert(view.receive(10,5,e));
+    e.transform={{100,200,300},{0,0,0,-1}};
+    assert(view.receive(10,6,e) && !view.receive(10,5,e));
+    auto noop=[](auto,const auto&){};
+    view.advance(.05,noop);
+    const auto& pose=view.visible.at(10).transform;
+    assert(pose.position.y==100 && pose.rotation.w==1);
+    e.transform.position.z=600;
+    view.receive(10,9,e);
+    view.advance(.5,noop);
+    assert(pose.position.z==600 && view.active.empty());
+    e.discontinuity=10;
+    e.transform.position.z=-600;
+    view.receive(10,11,e);
+    assert(pose.position.z==-600 && view.active.empty());
+    view.forget(10);
+    assert(view.visible.empty() && view.tracks.empty());
+    assert(validOrder(Action::Move,{},2,1,1));
+    assert(!validOrder(Action::Stop,{},2,2,1));
+    assert(!validOrder(Action::Spawn,{},3,2,1));
+    assert(!validOrder(Action::Move,{},3,2,1025));
+    assert(!validOrder(Action::Move,{0,0,std::numeric_limits<double>::infinity()},3,2,1));
+    Model server;
+    assert(server.configure(20,{{1,0}}));
+    server.submit({Action::Spawn,7,1,0});
+    server.submit({Action::Spawn,8,1,0});
+    server.advance(.05);
+    server.drain();
+    server.submit({Action::Move,7,0,1,{{100,0,0},{}},false,1});
+    server.submit({Action::Move,8,0,2,{{0,100,0},{}},false,1});
+    server.submit({Action::Stop,8,0,1,{},false,2});
+    server.advance(.05);
+    const auto events=server.drain();
+    assert(events.at(2).request==2 && events.at(2).result==Result::Forbidden);
+    assert(server.state().at(1).transform.position.x==25 && server.state().at(2).transform.position.y==25);
+    std::puts("RTS multiplayer tests passed");
+}
+
 int main() {
+    multiplayerTests();
+    snapshotTests();
+    scriptTests();
+    movementTests();
+    selectionTests();
     presentationTests();
     cameraTests();
     spatialTests();

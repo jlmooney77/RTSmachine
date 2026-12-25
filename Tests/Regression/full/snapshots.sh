@@ -1,0 +1,1 @@
+bash Tests/snapshots.sh

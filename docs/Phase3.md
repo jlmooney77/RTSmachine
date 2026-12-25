@@ -1,0 +1,42 @@
+# Phase 3 proposal — Core RTS gameplay
+
+[Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
+
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. The numbered increments, rules and sample quantities below are proposals. They describe future work.
+
+## Suggested sequence
+
+| Increment | Depends on | First playable result and test |
+| --- | --- | --- |
+| 3.0 Capabilities and attributes | Phase 2 entities and definitions | Configure worker, factory and soldier roles from shared capabilities. Reject incompatible definitions at match initialization. |
+| 3.1 Resources and economy | Stable player identity and definitions | Define resources, starting balances, costs and limits. Two concurrent purchases cannot spend the same funds. |
+| 3.2 Gathering | Movement and resource definitions | Issue a gather order. A worker travels, extracts up to its carry limit and stops when a deposit is empty. |
+| 3.3 Storage and delivery | Gathering and inventories | Deliver cargo and repeat. A full or destroyed destination cannot duplicate or silently discard cargo. |
+| 3.4 Construction | Validated orders, balances and navigation | Preview placement, reserve cost and build. Reject overlaps, test cancellation refunds and replan routes affected by completed buildings. |
+| 3.5 Production | Facilities, transactions and spawn validation | Queue units, cancel an order and handle a blocked exit without charging twice. Send completed units to a rally point. |
+| 3.6 Health and damage | Attributes and lifecycle cleanup | Apply bounded damage and healing. Destruction clears orders, selection and occupied space exactly once. |
+| 3.7 Basic combat | Movement, targeting and health | Approach an eligible enemy and attack on a tick-based cooldown. Reject invalid targets and end the order when the target dies. |
+| 3.8 Defeat and match outcome | Ownership and destruction events | Evaluate a configurable defeat rule. Resolve simultaneous eliminations consistently and reject new gameplay orders after the match ends. |
+| 3.9 Integration and UI | All preceding increments | Complete the reference match with two players and the player-facing interface. Verify resources, progress bars and final results on both clients. |
+
+## Implementation boundaries
+
+- **Definitions.** Use Unreal Data Assets for resource types, capability sets, costs and rates. Validate keys and references before starting. Keep current balances, cargo, cooldowns and health in match state.
+- **Simulation.** Extend the portable fixed-tick model. Derive the issuer on the server, check ownership and capability, then validate targets and costs. Give reservations a single completion or cancellation path. Reconcile resources after expiry, destruction or interrupted orders.
+- **Networking.** Extend [snapshots](Snapshots.md) for public state and explicitly decide who may receive inventories, queues and targets. A late joiner should receive current progress without replaying historical spending or attacks.
+- **Presentation.** Keep placement previews and selection local. Show server-confirmed costs, queue progress, health and rejection feedback. Use the [viewport matrix](Display.md) to test the interface.
+- **Tests.** Add portable cases for invariants, Unreal tests for adapters and repeatable multiplayer scenarios for authority and convergence. Include a rejection case in each increment.
+
+## Reference match
+
+Start each player with a headquarters, three workers, 500 metal and 250 energy. Place resource deposits within reach of both bases. Use one production facility and one combat vehicle type. For this fixture, destruction of the opposing headquarters wins.
+
+1. Gather and deliver enough resources for a factory. Compare balances before and after delivery.
+2. Reject an overlapping site, construct at a valid location and route a worker around the completed footprint.
+3. Queue two vehicles and cancel one. Verify the agreed refund policy and exactly one completed unit.
+4. Reject a command issued for the other player's unit. Issue a valid attack and confirm range, cooldown, damage and cleanup.
+5. Destroy the headquarters. Both players must see the same winner, final state and simulation tick for the outcome.
+
+## Decisions before implementation
+
+Choose resource precision and reservation timing, storage ownership, refund rules, blocked-exit behavior, 3D versus horizontal weapon range, and the simultaneous-defeat policy. Record accepted trade-offs in [design decisions](DesignDecisions.md). Missions, campaigns, advanced AI, diplomacy and fog of war remain later roadmap topics.

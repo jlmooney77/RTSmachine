@@ -1,0 +1,99 @@
+"""Exercise the archived Win64 Development launcher without an editor installation."""
+import os
+from pathlib import Path
+import struct
+import subprocess
+import time
+
+EXAMPLES = ("MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
+FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
+            "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
+
+
+def validate_archive(folder):
+    project = folder / "RTSmachine"
+    files = [folder / "RTSmachine.exe", project / "Binaries/Win64/RTSmachine.exe"]
+    files.extend(project / "Scripts" / (name + ".rts") for name in EXAMPLES)
+    for path in files:
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"Missing or empty package file: {path}")
+    if not any(p.stat().st_size for p in (project / "Content/Paks").glob("*.pak")):
+        raise ValueError("Missing cooked game pak")
+    return files[0]
+
+
+def validate_capture(folder):
+    for path in folder.glob("Saved/Screenshots/Windows/*.png"):
+        with path.open("rb") as stream:
+            header = stream.read(24)
+        if (header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and
+                len(header) == 24 and struct.unpack(">II", header[16:]) == (1600, 900)):
+            return
+    raise ValueError(f"Missing 1600 x 900 PNG under {folder}")
+
+
+def validate_log(text, markers):
+    for line in text.splitlines():
+        if any(token in line for token in FAILURES):
+            raise ValueError(line)
+    for marker in markers:
+        if marker not in text:
+            raise ValueError(f"Missing game evidence: {marker}")
+
+
+def main():
+    folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / "Windows"
+    launcher = validate_archive(folder)
+    logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
+    port = int(os.environ.get("RTS_TEST_PORT", "17860"))
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid RTS_TEST_PORT")
+    print(f"Testing {launcher}", flush=True)
+
+    def read(role):
+        path = logs / (role + ".log")
+        return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+
+    def launch(role, *args):
+        return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
+                                 "-NoP4", "-NoPause", "-RTSPackageSmoke",
+                                 f"-UserDir={logs / role}", f"-abslog={logs / (role + '.log')}"],
+                                cwd=folder)
+
+    def check(role, process, markers):
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        validate_log(read(role), markers)
+        if role != "host":
+            validate_capture(logs / role)
+        print(f"{role} passed", flush=True)
+
+    video = ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
+             "-dx11", "-RTSVisualSmoke"]
+    game = launch("standalone", *video, "-seconds=7",
+                  "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
+    check("standalone", game, [ASSETS, "XYZ (25.000, 0.000, 0.000)",
+                               "XYZ (50.000, 0.000, 0.000)", "#1 idle", "Script complete"])
+
+    host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
+                  "-MULTIHOME=127.0.0.1", "-seconds=55",
+                  "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
+    for _ in range(120):
+        if "T2   Moving" in read("host"):
+            break
+        if host.poll() is not None:
+            break
+        time.sleep(1)
+    validate_log(read("host"), ["T2   Moving"])
+    client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=22",
+                    "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
+    check("client", client, [ASSETS, "Remote viewport pick passed",
+                            "Remote presentation and owned selection passed",
+                            "Independent movement converged", "Snapshot match",
+                            "Remote removal and group cleanup passed"])
+    check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2"])
+
+
+if __name__ == "__main__":
+    main()

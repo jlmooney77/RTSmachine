@@ -1,0 +1,141 @@
+#include "RTSSnapshot.h"
+#include "RTSMatch.h"
+#include "Net/UnrealNetwork.h"
+#include "Engine/World.h"
+#include "Misc/AutomationTest.h"
+
+void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ARTSSnapshotState,Snapshot);
+}
+
+void FRTSNetSnapshot::Seed(const rts::Model& Model)
+{
+    check(Items.IsEmpty());
+    auto& Marker=Items.AddDefaulted_GetRef();
+    Marker.ChangedAt=Model.time();
+    MarkItemDirty(Marker);
+    for (const auto& Pair:Model.state()) Apply(Model.time(),Pair.first,&Pair.second);
+}
+
+void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
+{
+    check(Id!=0 && !Items.IsEmpty());
+    const int32* Existing=Slots.Find(Id);
+    if (!Entity)
+    {
+        if (!Existing) return;
+        const int32 Index=*Existing;
+        Slots.Remove(Id);
+        Items.RemoveAtSwap(Index,1,EAllowShrinking::No);
+        if (Items.IsValidIndex(Index)) Slots.FindChecked(Items[Index].EntityId)=Index;
+        MarkArrayDirty();
+    }
+    else
+    {
+        const int32 Index=Existing ? *Existing : Items.AddDefaulted();
+        if (!Existing) Slots.Add(Id,Index);
+        auto& Record=Items[Index];
+        const auto& P=Entity->transform.position;
+        const auto& Q=Entity->transform.rotation;
+        Record.EntityId=Id;
+        Record.PlayerId=Entity->owner;
+        Record.Discontinuity=Entity->discontinuity;
+        Record.TypeKey=Entity->key;
+        Record.Position=FVector(P.x,P.y,P.z);
+        Record.Orientation=FQuat(Q.x,Q.y,Q.z,Q.w);
+        Record.ChangedAt=Tick;
+        MarkItemDirty(Record);
+    }
+    if (Items[0].ChangedAt!=Tick)
+    {
+        Items[0].ChangedAt=Tick;
+        MarkItemDirty(Items[0]);
+    }
+}
+
+const FRTSNetEntity* FRTSNetSnapshot::Header() const
+{
+    return Items.FindByPredicate([](const FRTSNetEntity& Row){ return Row.EntityId==0; });
+}
+
+FString FRTSNetSnapshot::Summary() const
+{
+    const auto* Marker=Header();
+    if (!Marker) return TEXT("Snapshot pending");
+    return FString::Printf(TEXT("Snapshot tick=%llu entities=%d"),
+        static_cast<unsigned long long>(Marker->ChangedAt),Items.Num()-1);
+}
+
+static FString SnapshotRow(const FRTSNetEntity& Row)
+{
+    return FString::Printf(TEXT("Net #%llu owner=P%d key=%d XYZ=(%.3f,%.3f,%.3f) Q=(%.6f,%.6f,%.6f,%.6f) tick=%llu"),
+        static_cast<unsigned long long>(Row.EntityId),Row.PlayerId,Row.TypeKey,
+        Row.Position.X,Row.Position.Y,Row.Position.Z,Row.Orientation.X,Row.Orientation.Y,
+        Row.Orientation.Z,Row.Orientation.W,static_cast<unsigned long long>(Row.ChangedAt));
+}
+
+void FRTSNetSnapshot::PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters)
+{
+    ++Received;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSSnapshotSmoke")))
+    {
+        UE_LOG(LogTemp,Display,TEXT("Received %s"),*Summary());
+        for (const auto& Row:Items)
+            if (Row.EntityId) UE_LOG(LogTemp,Display,TEXT("%s"),*SnapshotRow(Row));
+    }
+#endif
+}
+
+void ARTSCommander::RTSNetStats()
+{
+#if !UE_BUILD_SHIPPING
+    if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
+        SpatialMessage(State->View().Summary());
+    else SpatialMessage(TEXT("Snapshot pending"));
+#endif
+}
+
+void ARTSCommander::RTSNetEntities()
+{
+#if !UE_BUILD_SHIPPING
+    RTSNetStats();
+    if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
+        for (const auto& Row:State->View().Items)
+            if (Row.EntityId) SpatialMessage(SnapshotRow(Row));
+#endif
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSSnapshotTest,"RTS.Foundation.Snapshots",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSSnapshotTest::RunTest(const FString& Parameters)
+{
+    FRTSNetSnapshot View;
+    TestNull(TEXT("Not received yet"),View.Header());
+    rts::Model Model;
+    Model.configure(20,{{1,0}});
+    Model.submit({rts::Action::Spawn,11,1,0});
+    Model.submit({rts::Action::SpawnAt,12,1,0,{{-12,22,33},{}}});
+    Model.advance(.05);
+    View.Seed(Model);
+    TestTrue(TEXT("Late seed includes two owners"),View.Items.Num()==3 &&
+        View.Items[1].PlayerId==11 && View.Items[2].PlayerId==12 &&
+        View.Items[2].Position==FVector(-12,22,33));
+    if (View.Items.Num()!=3) return false;
+    const int32 WireId=View.Items[2].ReplicationID;
+    View.Apply(2,1,nullptr);
+    View.Apply(2,1,nullptr);
+    auto Changed=Model.state().at(2);
+    Changed.transform.rotation={0,0,1,0};
+    View.Apply(3,2,&Changed);
+    TestTrue(TEXT("Swap preserves wire identity and updates pose"),View.Items.Num()==2 &&
+        View.Items[1].EntityId==2 && View.Items[1].ReplicationID==WireId &&
+        View.Items[1].Orientation.Z==1 && View.Items[1].ChangedAt==3);
+    View.Apply(4,2,nullptr);
+    TestTrue(TEXT("Committed empty view"),View.Items.Num()==1 && View.Header() && View.Header()->ChangedAt==4);
+    return true;
+}
+#endif

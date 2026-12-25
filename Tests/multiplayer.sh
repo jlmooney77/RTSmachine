@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Verify independent orders, presentation and convergence with real UE connections on Windows.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${UE_ROOT:?Set UE_ROOT to your UE 5.9 directory}"
+editor="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+project=$(cygpath -am RTSmachine.uproject)
+logs=$(cygpath -am "${RTS_CASE_DIR:-Saved/MultiplayerTests/run-$$}")
+mkdir -p "$logs"
+echo "Multiplayer logs in $logs"
+port=${RTS_TEST_PORT:-17858}
+common=("-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" -game -PktLag=80 -PktLoss=5 -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause)
+MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "/Engine/Maps/Entry?listen" "${common[@]}" \
+  -NullRHI -port="$port" -MULTIHOME=127.0.0.1 -seconds=56 "-UserDir=$logs/host" \
+  "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume" > "$logs/host.txt" 2>&1 &
+host=$!
+for ((i=0; i<120; i++)); do
+  if grep -q 'LogRTS: Display: T2   Moving' "$logs/host.txt"; then break; fi
+  kill -0 "$host" || break
+  sleep 1
+done
+grep -q 'LogRTS: Display: T2   Moving' "$logs/host.txt" || {
+  echo "Host did not publish the fixture. Check host.txt." >&2
+  exit 1
+}
+video=(-NullRHI)
+if [[ "${RTS_RENDER:-0}" == 1 ]]; then
+  video=(-RenderOffscreen -windowed -ResX=1600 -ResY=900 -dx11 -RTSVisualSmoke)
+fi
+client="$logs/client.txt"
+MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \
+  "${video[@]}" -seconds=22 -RTSMultiplayerSmoke -RTSSnapshotSmoke "-UserDir=$logs/client" > "$client" 2>&1
+wait "$host"
+if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs/host.txt" "$client"; then exit 1; fi
+for expected in 'Remote presentation and owned selection passed' 'Forbidden or missing target' \
+  'Invalid or stale request' 'Rejected #2 (result=8)' 'Order 4: Accepted' 'Order 5: Accepted' \
+  'Order 6: Accepted' 'Independent movement converged' 'Snapshot match' 'Remote removal and group cleanup passed'; do
+  grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
+done
+grep -F 'Stopped   #2' "$logs/host.txt"
+grep -F 'Queued   #2' "$logs/host.txt"
+grep -F 'Removed   #2' "$logs/host.txt"
+if [[ "${RTS_RENDER:-0}" == 1 ]]; then grep -F "Remote viewport pick passed" "$client"; fi
+echo "RTS multiplayer checks passed"

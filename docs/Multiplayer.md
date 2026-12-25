@@ -1,0 +1,54 @@
+# Phase 2.6 | Playable multiplayer prototype
+
+[Project home](../README.md) · [Controls](Controls.md) · [Snapshots](Snapshots.md) · [Testing](Testing.md)
+
+## Play a two-player match
+
+1. Follow [the PIE setup](Testing.md#two-player-authority-test). Use **Play As Listen Server**, two players and separate game windows. Give each window focus before issuing commands. Close the console for mouse input.
+2. Wait until both starters appear. On a default listen server, the host starts at the origin and the remote starter at (−480, 0, 0) cm. Custom rules retain the configured spawn point. Mint labels mark your own entities. Amber labels mark the other player's entities. The same vehicle should have different ownership colors in the two windows. If vehicles overlap, select your own and send it to open ground.
+3. In the host window, click the mint vehicle and right-click open ground. Switch windows while it moves. On the client select the other vehicle and issue a different order. Both players should see both movements. Only the local selection has a gold ring.
+4. Shift-right-click to append, X to stop, Ctrl+1 to save a group, 1 to recall it and F to focus. Moving a camera or changing selection never changes the other player's camera or selection.
+5. For a repeatable console check, identify IDs with `RTSNetEntities`. Assuming the host owns 1 and the client owns 2, run the following in their respective game consoles.
+
+**Host**
+
+```text
+RTSSelect 1 | RTSMove 600 0 0
+```
+
+**Client**
+
+```text
+RTSSelect 2 | RTSMove 0 300 0 | RTSQueueMove 0 450 100
+```
+
+Wait for arrival. Each window should list the host at (600, 0, 0) and the client at (0, 450, 100) cm on the default unobstructed map. Use `RTSNetCompare` from the client once the units stop.
+
+## What each player controls
+
+- The host can pause, resume, step, create test entities and run scripts. Pausing holds both players' accepted orders until a step or resume.
+- Both players can select their own eligible entities and submit move, append, stop and removal requests. Clicking an opponent cannot take control of it. An invalid console selection leaves your previous selection intact.
+- Movement requests include an increasing request number, action, selected IDs, target and altitude mode. The server obtains the sender from PlayerState, verifies ownership and selection eligibility, and computes group offsets. It rejects stale requests and malformed or oversized groups before queueing.
+- A submission message confirms queue admission. The tick result confirms execution or identifies a rejected ID and [result code](Diagnostics.md). A gameplay restriction can reject one member while other members move. The server validates bounds, altitude, mobility and path availability at execution.
+- Route points and barrier overlays remain host diagnostics. Remote players see movement through the replicated transforms. All players currently see every entity.
+
+## Diagnose a client
+
+| Command | What to check |
+| --- | --- |
+| `RTSNetStats` | Publication tick and entity count. Idle simulations may have an older publication tick. |
+| `RTSNetEntities` | Latest authoritative records received at this window. |
+| `RTSVisuals` | Local entity and mesh-instance counts. |
+| `RTSNetOverlay` | Local publication tick, entity count, received batches and active interpolation count. The server publishes locally and receives no batches. |
+| `RTSNetCompare` | Compare an order-independent fingerprint with the server at the same publication tick. Different ticks during travel are expected. Retry when idle. The server limits checks to one every half second per controller. |
+| `RTSNetReset` | Clear the client's selection and groups and recreate meshes from the latest local snapshot. Server orders continue. This does not fetch missing data. |
+
+The comparison checks replicated values. It uses the three transmitted quaternion components rounded to seven decimal places after sign adjustment. Unreal reconstructs W locally. It does not compare pixels or intermediate displayed positions. For a persistent mismatch, compare the individual records after traffic settles and retain both process logs.
+
+## Movement and reconciliation
+
+Initial poses appear immediately. A new movement sample starts a 100 ms blend from the currently displayed transform. The presentation uses linear XYZ interpolation and normalized quaternion interpolation along the shorter arc. It stops at the latest server pose without extrapolating. A teleport changes a persistent discontinuity marker, so it still snaps if a subsequent movement update was combined with it.
+
+Each received batch reconciles the complete ID set. Missing entities disappear from the scene, selection and groups. Hit testing follows the displayed mesh. A movement order is resolved from the server position even while the displayed vehicle is still catching up.
+
+This is a prototype for one local player per world. There is no prediction, fog of war, reconnect identity recovery or large-match bandwidth guarantee.

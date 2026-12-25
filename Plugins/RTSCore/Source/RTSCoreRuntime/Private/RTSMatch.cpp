@@ -1,5 +1,9 @@
 #include "RTSMatch.h"
 #include "RTSVisuals.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "RTSPerformance.h"
+#endif
+#include "RTSSnapshot.h"
 #include "RTSPresentation.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
@@ -123,6 +127,7 @@ ARTSMatch::ARTSMatch()
 {
     PrimaryActorTick.bCanEverTick=true;
     PrimaryActorTick.bStartWithTickEnabled=true;
+    GameStateClass=ARTSSnapshotState::StaticClass();
     PlayerControllerClass=ARTSCommander::StaticClass();
 #if !UE_BUILD_SHIPPING
     HUDClass=ARTSDebugHUD::StaticClass();
@@ -145,20 +150,43 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
                 ErrorMessage=TEXT("VisualScale must be between 0.01 and 100");
                 return;
             }
+            if (!Item->bSelectable) Unselectable.Add(Item->Key);
             Types.push_back({Item->Key,Item->LifetimeTicks,
-                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ}});
+                {ToModel(Item->SpawnPosition),Item->bStationary,Item->bRestrictZ,Item->MinZ,Item->MaxZ},Item->SpeedCmPerSecond});
         }
     }
     else Types={{1,0},{2,40}};
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
-    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits))
+    std::vector<rts::Barrier> Obstacles;
+    if (Rules)
+        for (const auto& Area:Rules->BlockedAreas)
+            Obstacles.push_back({Area.Lower.X,Area.Lower.Y,Area.Upper.X,Area.Upper.Y});
+#if WITH_DEV_AUTOMATION_TESTS
+    if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSNavigationDemo")))
+        Obstacles.push_back({-250,300,250,650});
+#endif
+    if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,Rules ? Rules->NavigationClearance : 160.))
     {
-        ErrorMessage=TEXT("Invalid RTS definitions, bounds or default spawn positions");
+        ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions or navigation barriers");
         return;
     }
+#if WITH_DEV_AUTOMATION_TESTS
+    if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
+        Performance=MakeShared<FRTSPerformance>();
+#endif
     Starter=Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
+}
+
+void ARTSMatch::InitGameState()
+{
+    Super::InitGameState();
+    if (GetNetMode()==NM_DedicatedServer)
+    {
+        UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
+    }
+    if (auto* State=GetGameState<ARTSSnapshotState>()) State->Snapshot.Seed(Simulation);
 }
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
@@ -168,12 +196,25 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     {
         const auto& B=Simulation.bounds();
         PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),
-            FVector(B.upper.x,B.upper.y,B.upper.z),CameraHome);
+            FVector(B.upper.x,B.upper.y,B.upper.z),CameraHome,Rules);
     }
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
-        if (!Simulation.submit({rts::Action::Spawn,Player,Starter,0}))
+        rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
+        // Count logins, including pending starters before the next simulation tick.
+        if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
+        {
+            const int32 Slot=NativeJoinIndex++;
+            Spawn.action=rts::Action::SpawnAt;
+            Spawn.transform.position={-480.*(Slot%8),480.*((Slot/8)%8),0.};
+            if (GetNetMode()==NM_DedicatedServer)
+            {
+                UE_LOG(LogRTS,Display,TEXT("Dedicated join player=%d slot=%d local=%d"),
+                    Player,Slot,NewPlayer->IsLocalController()?1:0);
+            }
+        }
+        if (!Simulation.submit(Spawn))
             UE_LOG(LogRTS,Warning,TEXT("Starter queue rejected"));
     }
 }
@@ -199,38 +240,71 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    Simulation.advance(DeltaSeconds);
+#if WITH_DEV_AUTOMATION_TESTS
+    const uint64 Before=Simulation.time();
+    const double Start=Performance ? FPlatformTime::Seconds() : 0.;
+#endif
+    Simulation.advance(DeltaSeconds,[this]{
+        if (auto* OwnerPC=ScriptOwner.Get())
+        {
+            PublishEvents();
+            OwnerPC->PumpScript(true);
+        }
+    });
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Performance)
+        Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
+#endif
     PublishEvents();
 }
 
 void ARTSMatch::PublishEvents()
 {
     const auto Events=Simulation.drain();
-    if (!Events.empty() && GetNetMode()!=NM_DedicatedServer)
+    if (!Events.empty())
     {
-        if (!Presenter)
+        if (!Presenter && GetNetMode()!=NM_DedicatedServer)
         {
             Presenter=GetWorld()->SpawnActor<ARTSVisuals>();
             if (Presenter && Rules)
                 for (const auto& Type:Rules->Types) Presenter->Configure(*Type);
         }
-        if (Presenter)
+        auto* State=GetGameState<ARTSSnapshotState>();
+        const auto* PC=GetWorld()->GetFirstPlayerController();
+        const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
+        const int32 LocalId=PS ? PS->GetPlayerId() : -1;
+        rts::presentChanges(Simulation,Events,[this,State,LocalId](rts::Id Id,const rts::Entity* Entity)
         {
-            const auto* PC=GetWorld()->GetFirstPlayerController();
-            const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
-            const int32 LocalId=PS ? PS->GetPlayerId() : -1;
-            rts::presentChanges(Simulation,Events,[this,LocalId](rts::Id Id,const rts::Entity* Entity)
-            {
-                Presenter->Sync(Id,Entity,LocalId);
-            });
-        }
+            if (State) State->Snapshot.Apply(Simulation.time(),Id,Entity);
+            if (Presenter) Presenter->Sync(Id,Entity,LocalId);
+        });
     }
+    // One outcome per group. Include the first rejected ID if validation failed on the tick.
+    TMap<TPair<int32,uint64>,FString> Outcomes;
     for (const auto& E : Events)
     {
+        if (E.request)
+        {
+            auto& Status=Outcomes.FindOrAdd({E.player,E.request});
+            if (E.result==rts::Result::Moving || E.result==rts::Result::Queued || E.result==rts::Result::Stopped)
+            {
+                if (Status.IsEmpty()) Status=TEXT("Accepted");
+            }
+            else if (!Status.StartsWith(TEXT("Rejected")))
+                Status=FString::Printf(TEXT("Rejected #%llu (result=%d)"),static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
+        }
+        if (E.result==rts::Result::Moved) continue; // Snapshot and presentation only, avoid per-tick log spam.
+        if (E.result==rts::Result::Removed || E.result==rts::Result::Expired)
+        {
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+                if (auto* Commander=Cast<ARTSCommander>(It->Get()))
+                    if (Commander->IsLocalController()) Commander->Picked.forget(E.id);
+        }
 #if !UE_BUILD_SHIPPING
         static const TCHAR* const Labels[]={TEXT("Created"),TEXT("Removed"),TEXT("Expired"),
             TEXT("Invalid"),TEXT("Missing"),TEXT("Forbidden"),TEXT("Teleported"),
-            TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted")};
+            TEXT("Rotated"),TEXT("OutsideBounds"),TEXT("Restricted"),TEXT("Moving"),
+            TEXT("Queued"),TEXT("Stopped"),TEXT("Arrived"),TEXT("Blocked"),TEXT("RouteFull"),TEXT("Moved")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -241,6 +315,13 @@ void ARTSMatch::PublishEvents()
             static_cast<unsigned long long>(E.tick),E.player,
             static_cast<unsigned long long>(E.id),static_cast<int32>(E.result));
     }
+    if (Outcomes.Num())
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if (auto* Commander=Cast<ARTSCommander>(It->Get()))
+                if (auto* PS=Commander->GetPlayerState<APlayerState>())
+                    for (const auto& Pair:Outcomes)
+                        if (Pair.Key.Key==PS->GetPlayerId())
+                            Commander->ClientOrderResult(Pair.Key.Value,Pair.Value);
 }
 
 ARTSMatch* ARTSCommander::Diagnostics()
@@ -261,9 +342,9 @@ void ARTSCommander::RTSLabels()
 
 void ARTSCommander::RTSVisuals()
 {
-    if (auto* Match=Diagnostics())
+    if (IsLocalController())
     {
-        const auto* View=Match->Presenter.Get();
+        const auto* View=LocalMeshes();
         SpatialMessage(FString::Printf(TEXT("Presented %d entities, %d mesh instances"),
             View ? View->Count() : 0,View ? View->InstanceCount() : 0));
     }
@@ -271,6 +352,10 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
+    ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
+    ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
+    ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSRemove <id>  |  Host: RTSSpawn <key>, RTSPause, RTSStep, RTSResume, RTSStats, RTSHUD"));
@@ -337,7 +422,11 @@ void ARTSCommander::RTSStep()
 {
     if (auto* M=Diagnostics())
     {
-        if (M->Simulation.step()) M->PublishEvents();
+        if (M->Simulation.step())
+        {
+            M->PublishEvents();
+            if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
+        }
         else ClientMessage(TEXT("Use RTSPause before RTSStep."));
     }
 }
@@ -350,19 +439,20 @@ void ARTSDebugHUD::DrawHUD()
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
             if (Local->bShowGrid) DrawCameraGrid(*Local);
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Canvas || !Match) return;
-    const auto& Sim=Match->Simulation;
+    if (!Canvas) return;
     const auto* PC=GetOwningPlayerController();
     const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
     const int32 LocalId=PS ? PS->GetPlayerId() : -1;
     const auto* Local=Cast<ARTSCommander>(PC);
+    if (Match && Local && Local->bShowNavigation) DrawNavigation(*Local,*Match);
+    if (Local) DrawSelection(*Local);
     if (Local && Local->bShowLabels)
     {
         FVector Eye;
         FRotator Rotation;
         Local->GetPlayerViewPoint(Eye,Rotation);
         int32 Drawn=0;
-        for (const auto& Pair:Sim.state())
+        for (const auto& Pair:Local->LocalEntities())
         {
             const auto& E=Pair.second;
             const auto& P=E.transform.position;
@@ -374,7 +464,7 @@ void ARTSDebugHUD::DrawHUD()
                 static_cast<unsigned long long>(Pair.first),E.owner,E.key);
             float Width=0,Height=0;
             GetTextSize(Text,Width,Height);
-            const double Radius=Match->Presenter ? Match->Presenter->LabelRadius(E.key) : 168.;
+            const double Radius=Local->LocalMeshes() ? Local->LocalMeshes()->LabelRadius(E.key) : 168.;
             const FVector Down=Position-Rotation.RotateVector(FVector::UpVector)*Radius;
             const float X=Pixel.X-Width*.5f,Y=Project(Down).Y+9.f;
             if (Y+Height>=Canvas->ClipY) continue;
@@ -383,9 +473,29 @@ void ARTSDebugHUD::DrawHUD()
             if (++Drawn>=128) break;
         }
     }
-    if (!Match->bPanelVisible) return;
+    const float NetY=Canvas->ClipY-(Local && Local->bShowGrid ? 82.f : 45.f);
+    if (Local && Local->bNetOverlay)
+        if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
+        {
+            const FString Net=FString::Printf(TEXT("%s  |  received %llu  |  smoothing %d"),
+                *State->View().Summary(),static_cast<unsigned long long>(State->View().Received),
+                static_cast<int32>(Local->Remote.active.size()));
+            DrawRect(FLinearColor(.01f,.03f,.06f,.9f),14,NetY,500,32);
+            DrawText(Net,FLinearColor::White,24,NetY+7);
+        }
+    if (!Match || !Match->bPanelVisible) return;
+    const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Local && Local->Picked.ids().size()==2 && Local->bShowGrid && Local->bNetOverlay &&
+        FParse::Param(FCommandLine::Get(),TEXT("RTSDisplaySmoke")))
+    {
+        const bool Fits=468*S<Canvas->ClipX-315 && 392*S<NetY && NetY+32<Canvas->ClipY-40;
+        if (Fits) { UE_LOG(LogTemp,Display,TEXT("RTS HUD bounds passed %dx%d"),Canvas->SizeX,Canvas->SizeY); }
+        else { UE_LOG(LogTemp,Error,TEXT("RTS HUD overlap")); }
+    }
+#endif
     const FLinearColor Ink(.93f,.96f,1.f), Muted(.55f,.69f,.8f), Mint(.18f,.95f,.70f), Gold(1.f,.68f,.19f);
     const auto Accent=Sim.isPaused()?Gold:Mint;
     auto Label=[&](float X,float Y,const FString& Text,FLinearColor Color) {

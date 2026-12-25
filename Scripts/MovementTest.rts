@@ -1,0 +1,8 @@
+# Test square movement
+RTSPause
+RTSSelect 1
+RTSMove 1000 0 0
+RTSQueueMove 1000 1000 0
+RTSQueueMove 0 1000 0
+RTSQueueMove 0 0 0
+RTSResume

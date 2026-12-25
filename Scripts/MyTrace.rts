@@ -1,0 +1,7 @@
+# Read the position twice, one second apart at 20 Hz
+RTSResume
+RTSRepeat 2
+    RTSWait 20
+    RTSPosition 1
+RTSEnd
+RTSEcho Samples complete

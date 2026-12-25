@@ -5,6 +5,9 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSClientView.h"
+#include "RTSScript.h"
+#include "RTSSelection.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
@@ -16,6 +19,8 @@ class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Key = 1;
+    UPROPERTY(EditAnywhere, Category="RTS|Selection")
+    bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
     TObjectPtr<UStaticMesh> VisualMesh;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation", meta=(ClampMin="0.01", ClampMax="100"))
@@ -26,12 +31,24 @@ public:
     FVector SpawnPosition = FVector::ZeroVector;
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
     bool bStationary = false;
+    UPROPERTY(EditAnywhere, Category="RTS|Movement", meta=(ClampMin="0.01", Units="cm/s"))
+    double SpeedCmPerSecond=500;
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
     bool bRestrictZ = false;
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
     double MinZ = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
     double MaxZ = 0;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSBarrier
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, Category="Navigation")
+    FVector2D Lower=FVector2D(-100,-100);
+    UPROPERTY(EditAnywhere, Category="Navigation")
+    FVector2D Upper=FVector2D(100,100);
 };
 
 UCLASS(BlueprintType)
@@ -41,6 +58,10 @@ class RTSCORERUNTIME_API URTSmachineDefinition : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, Category="RTS")
     int32 Hertz = 20;
+    UPROPERTY(EditAnywhere, Category="RTS|Movement")
+    TArray<FRTSBarrier> BlockedAreas;
+    UPROPERTY(EditAnywhere, Category="RTS|Movement", meta=(ClampMin="0", Units="cm"))
+    double NavigationClearance=160;
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
     FVector WorldMin = FVector(-100000,-100000,-100000);
     UPROPERTY(EditAnywhere, Category="RTS|Spatial")
@@ -64,9 +85,23 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
 public:
     ARTSCommander();
     virtual void BeginPlay() override;
+    virtual void PlayerTick(float DeltaTime) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    UFUNCTION(Exec)
+    void RTSNetCompare();
+    UFUNCTION(Exec)
+    void RTSNetOverlay();
+    UFUNCTION(Exec)
+    void RTSNetReset();
+    UFUNCTION(Server, Reliable)
+    void ServerCheckView(uint64 Tick,uint32 Digest);
+    UFUNCTION(Server, Reliable)
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude);
+    UFUNCTION(Client, Reliable)
+    void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     UFUNCTION(Client, Reliable)
-    void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start);
+    void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
     void RTSCamera();
     UFUNCTION(Exec)
@@ -80,6 +115,34 @@ public:
     UFUNCTION(Exec)
     void RTSHelp();
     UFUNCTION(Exec)
+    void RTSRun(const FString& Name);
+    UFUNCTION(Exec)
+    void RTSScripts();
+    UFUNCTION(Exec)
+    void RTSCancelScript();
+    UFUNCTION(Exec)
+    void RTSMove(double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSQueueMove(double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSStop();
+    UFUNCTION(Exec)
+    void RTSRoutes();
+    UFUNCTION(Exec)
+    void RTSNavigation();
+    UFUNCTION(Exec)
+    void RTSSelection();
+    UFUNCTION(Exec)
+    void RTSSelect(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSClearSelection();
+    UFUNCTION(Exec)
+    void RTSSaveGroup(int32 Slot);
+    UFUNCTION(Exec)
+    void RTSRecallGroup(int32 Slot);
+    UFUNCTION(Exec)
+    void RTSFocusSelection();
+    UFUNCTION(Exec)
     void RTSLabels();
     UFUNCTION(Exec)
     void RTSVisuals();
@@ -87,6 +150,10 @@ public:
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();
+    UFUNCTION(Exec)
+    void RTSNetStats();
+    UFUNCTION(Exec)
+    void RTSNetEntities();
     UFUNCTION(Exec)
     void RTSSpawn(int32 TypeKey);
     UFUNCTION(Exec)
@@ -116,6 +183,36 @@ public:
 private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
+    friend class ARTSMatch;
+    rts::Script ScriptState;
+    bool bRunningScript=false;
+    void PumpScript(bool AfterTick);
+    rts::Selection Picked;
+    rts::ClientView Remote;
+    UPROPERTY(Transient)
+    TObjectPtr<class ARTSVisuals> RemoteMeshes;
+    UPROPERTY(Transient)
+    TObjectPtr<URTSmachineDefinition> RemoteRules;
+    uint64 LastDelivery=0,NextRequest=0,LastRequest=0;
+    double NextCheck=0;
+    int32 ViewPlayer=-1;
+    bool bNetOverlay=false;
+    const std::map<rts::Id,rts::Entity>& LocalEntities() const;
+    class ARTSVisuals* LocalMeshes() const;
+    void RefreshView(float DeltaTime);
+    void ClearView();
+    void CheckMultiplayer();
+    int32 SmokeStage=0;
+    FVector2D PickStart{},PickEnd{};
+    bool bPicking=false;
+    bool bShowNavigation=true;
+    void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude);
+    void ScheduleMovementCheck();
+    void OrderAtCursor(const FVector2D& Cursor,bool Append);
+    void SelectionInput(bool Inside,const FVector2D& Cursor);
+    void CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType);
+    bool CanSelect(const rts::Entity& E) const;
+    void ScheduleSelectionCheck();
     rts::CameraRig Rig;
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
@@ -136,6 +233,8 @@ class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 private:
+    void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
+    void DrawSelection(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
 
@@ -145,6 +244,7 @@ class RTSCORERUNTIME_API ARTSMatch : public AGameModeBase
     GENERATED_BODY()
 public:
     ARTSMatch();
+    virtual void InitGameState() override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void Tick(float DeltaSeconds) override;
@@ -160,7 +260,11 @@ private:
     FString Summary() const;
     TArray<FString> Recent;
     bool bPanelVisible = true;
+    TSet<int32> Unselectable;
+    TWeakObjectPtr<ARTSCommander> ScriptOwner;
+    TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
+    int32 NativeJoinIndex = 0;
     int32 Starter = 1;
 };

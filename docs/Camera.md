@@ -1,6 +1,6 @@
 # Phase 2.1 | Camera and input
 
-[Project home](../README.md) · [Console reference](Diagnostics.md) · [Acceptance tests](Testing.md)
+[Project home](../README.md) · [Console reference](Diagnostics.md) · [Acceptance tests](Testing.md) · [Display and viewport testing](Display.md)
 
 ## First flight
 
@@ -19,7 +19,7 @@ Hold W, release it, then hold E for about one second. W now pans along the new v
 | Page Up / Page Down | Tilt toward the horizon / toward overhead |
 | Home | Reset focus, range, pitch and yaw |
 
-Left and right clicks are reserved for later selection and orders. The camera uses native key state with the project's current input configuration. No custom input assets are required.
+Left-click and left-drag [select units](Selection.md). Right-click issues [movement orders](Movement.md) using the current focus plane. The camera uses native key state with the project's current input configuration. No custom input assets are required.
 
 ## Local console commands
 

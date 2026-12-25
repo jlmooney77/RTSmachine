@@ -1,0 +1,61 @@
+# Development roadmap
+
+[Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
+
+**Phase 2.9.1 — Verified locally, unreleased.** [Native server and client](Dedicated.md) passed the Windows three-process loopback test.
+
+**Latest release — v0.2.10, standalone packaging.** See the [Windows game](Packaging.md).
+
+**v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
+
+The numbered milestones below divide the Phase 2 multiplayer prototype into smaller increments. Tags identify releases. An implemented milestone can be tested before it is tagged. The proposed checks for future work describe how to recognize completion.
+
+## Foundation and playable multiplayer
+
+| Phase | Status | Dependency | Deliverable and observable result |
+| --- | --- | --- | --- |
+| 1.0 Foundation | Implemented | UE C++ project | The server creates a starter, checks ownership and processes removal on a fixed tick. |
+| 1.5 Diagnostics | Tagged `v0.1.5` | Lifecycle events | Pause, enqueue a spawn and step once. The HUD reports the new entity and an empty queue. |
+| 2.0 Spatial model | Tagged `v0.2.0` | Stable IDs and commands | [3D and horizontal queries](Spatial.md) return different hits for vertically separated entities. |
+| 2.1 Camera | Included in `v0.2.3` | Spatial bounds | [Pan, zoom and orbit](Camera.md) work while the simulation is paused. |
+| 2.2 Presentation | Included in `v0.2.3` | Transforms and camera | [Instanced meshes](Entities.md) follow committed transforms and disappear on expiry. |
+| 2.3 Selection | Tagged `v0.2.3` | Local view and mesh bounds | [Click, drag and recall groups](Selection.md). Removed IDs disappear from every group. |
+| 2.4 Movement and navigation | Tagged `v0.2.4` | Owned selection and spatial limits | A right-click order moves eligible entities over time. Test destinations, queue order, blocked routes and denied commands. |
+| 2.4.1 Command scripts | Included in `v0.2.4` | Fixed clock and host diagnostics | [Run repeatable commands](Scripts.md) with tick waits and bounded loops. |
+| 2.5.0 Authoritative snapshots | Included in `v0.2.6` | Stable IDs and committed events | Late clients inspect current records, changes and deletions. |
+| 2.5.1 Movement synchronization | Included in `v0.2.6` | Replicated poses | Interpolate movement between updates. |
+| 2.5.2 Client presentation | Included in `v0.2.6` | Client pose history | Render units and enable local selection by ownership. |
+| 2.5.3 Network diagnostics | Included in `v0.2.6` | Synchronized views | Check convergence under latency and loss. |
+| 2.6 Multiplayer integration | Included in `v0.2.6` | Movement and synchronized views | Two players independently command their own units on the same map. Verify ownership and state convergence under latency. |
+| 2.7.0 Regression infrastructure | Included in `v0.2.6` | Portable and Unreal automation | Discover cases and run quick or full checks. |
+| 2.7.1 Regression hardening | Tagged `v0.2.7` | Regression runner | Verify a fresh build, detect missing cases and retain failure evidence in [structured reports](Regression.md#read-the-report). |
+| 2.7.2 Display validation | Tagged `v0.2.8` | Rendered regression runner | Check [eight viewport sizes](Display.md) and review captures. |
+| 2.7.3 Performance baseline | Tagged `v0.2.9` | Rendered listen server and loopback client | Collect [performance samples](Performance.md) at 2, 64 and 256 vehicles. |
+| 2.8 Standalone packaging | Tagged `v0.2.10` | Win64 Development Game | [Build and launch](Packaging.md) the game and connect a remote player using two copies of the archive executable. |
+
+### Multiplayer follow-up
+
+Test visibility filtering, reconnect ownership and large matches before production use. Routes remain server-side. See [multiplayer limits](Multiplayer.md).
+
+## Proposed engineering work
+
+The runner and packaging helper are part of `v0.2.6`. The milestone numbers below describe a possible sequence before Phase 3. They do not designate approved releases or prerequisites for gameplay development.
+
+| Proposal | Current state | Next verification |
+| --- | --- | --- |
+| 2.9 Dedicated server and client | Editor and native topology tested | Run the [native suite](Dedicated.md) with a Server and Client capable engine. |
+| 2.9.1 Source build and deployment | [Source workflow](Dedicated.md#phase-291-source-workflow) verified locally | Repeat on clean machines before distribution. |
+
+## Longer-term plan
+
+| Phase | Builds on | Intended outcome |
+| --- | --- | --- |
+| [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
+| 4 Mission framework | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
+| 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
+| 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
+| 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
+
+Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
+
+When a milestone changes status, update the [README summary](../README.md), this table and the [changelog](../CHANGELOG.md) together. Keep acceptance results separate from planned checks.

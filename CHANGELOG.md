@@ -1,12 +1,102 @@
 # Change history
 
-## Unreleased — Phase 2.2 visible entities
+## Unreleased
+
+### Phase 2.9.1 — Source build and native verification
+
+- Add [source setup and build automation](docs/Dedicated.md#phase-291-source-workflow) and isolate each native archive.
+- Check distinct binary digests, cooked paks and individual client evidence. Verify the source-built UE 5.9.0 server and two client instances on Windows loopback.
+- Allow 24 hours for initial native builds and 150 seconds for the native server so clients can exit before shutdown.
+
+### Phase 2.9 — Dedicated server and client
+
+- Declare Win64 Server and Client targets and add independent [archive commands](docs/Dedicated.md).
+- Set a server default map, separate native starter positions and test authority with two remote players.
+- Add regression coverage for ownership, rejected orders, movement convergence and native executable layout.
+
+## v0.2.10 — Standalone packaging
+
+### Phase 2.8 — Standalone packaging
+
+- Cook the entry map and engine assets for the Win64 Development game and stage five example scripts.
+- Add a [package suite](docs/Packaging.md) for archive integrity, standalone movement, rendered asset loading and two-process multiplayer.
+- Block stale archive tests after a packaging failure and retain per-process diagnostics.
+
+## v0.2.9 — Performance baseline
+
+### Phase 2.7.3 — Performance baseline
+
+- Add an opt-in [listen-server benchmark](docs/Performance.md) with a headless client and three population levels.
+- Record simulation timing, rendered frame intervals, resident memory and outbound connection data in JSON.
+- Test report validation, client population evidence and benchmark isolation from standard suites.
+
+## v0.2.8 — Display validation
+
+### Phase 2.7.2 — Display validation
+
+- Add [eight rendered cases](docs/Display.md) to the full regression suite. Check actual resolution, camera projection, selection and HUD bounds.
+- Move the network overlay above the camera caption while the grid is visible.
+
+## v0.2.7 — Regression framework hardening
+
+### Phase 2.7.1 — Regression framework hardening
+
+- Add a [framework self-test suite](Tests/Regression/test_runner.py), required-stage checks and configurable timeouts with process-tree cleanup.
+- Support a fresh Win64 Development Editor build with `bash regression.sh full --rebuild`.
+- Write per-stage logs, isolated multiplayer artifacts, a TSV summary and machine-readable JSON under Saved/Regression.
+- Keep the Bash entry point. The runner now uses Python 3.9+ and its standard library. Direct `bash check.sh` remains independent of Python.
+
+## v0.2.6 — Playable multiplayer prototype
+
+Two players can select and command their own vehicles in a listen-server match. This version combines Phases 2.5.0–2.6 with regression tooling and a Windows packaging helper. See the [verification record](docs/DevelopmentStatus.md#verification-record) for test coverage and outstanding checks.
+
+### Regression, packaging and documentation
+
+- Add the [regression runner](regression.sh) with automatic test discovery, staged reports and headless and rendered multiplayer checks.
+- Add [package.cmd](package.cmd) for Win64 Development packaging. Argument handling was checked with a mock tool. A cooked game still needs validation.
+- Document [development status](docs/DevelopmentStatus.md), [release steps](docs/ReleaseProcess.md), [viewport targets](docs/Display.md) and the [Phase 3 proposal](docs/Phase3.md).
+
+### Phases 2.5.1 through 2.6 — Playable multiplayer
+
+- Smooth received poses, snap teleports and reconcile removed IDs with meshes, selections and groups.
+- Render client vehicles with owner colors and support local picking, camera focus and control groups.
+- Add snapshot comparison, overlay and presentation reset commands.
+- Validate remote movement, queue and stop requests on the server and return admission and execution results.
+- Add standalone, Unreal and [two-process multiplayer checks](docs/Testing.md#multiplayer-integration).
+
+### Phase 2.5.0 authoritative entity snapshots
+
+- Replicate the current entity set to late joiners and publish changed transforms, creation, removal and expiry through GameState.
+- Add [snapshot diagnostics](docs/Snapshots.md), standalone and Unreal tests, and a two-process loopback check.
+
+## v0.2.4 — Movement, navigation and command scripts
+
+### Phase 2.4.1 command scripts
+
+- Added host script listing, execution and cancellation with preflight validation, tick waits, bounded repeats and messages.
+- Added [examples](docs/Scripts.md), parser tests and Unreal tick scheduling coverage.
+
+### Phase 2.4 movement and navigation
+
+- Added right-click movement, queued destinations, stop orders and selected-route visualization.
+- Added fixed-tick 3D travel, per-type speed, static XY navigation barriers and adjustable clearance.
+- Added portable, Unreal and viewport checks. See [movement](docs/Movement.md).
+
+## v0.2.3 — Selection, presentation and camera
+
+### Phase 2.3 entity selection
+
+- Added click and box selection, Shift modifiers, same-type selection, ten groups and camera centering.
+- Added per-type selection eligibility, ownership filtering and cleanup on removal or expiry.
+- Added gold rings, a selection count, six console commands and regression tests. See [selection](docs/Selection.md).
+
+### Phase 2.2 visible entities
 
 - Added instanced vehicles and beacons, owner colors, heading chevrons, optional custom meshes and visual scale.
 - Added RTSLabels and RTSVisuals. Default rendering is local to standalone and listen-server hosts.
 - Added portable presentation tests, RTS.Foundation.Visuals and an opt-in screenshot check. See [visible entities](docs/Entities.md).
 
-## Unreleased — Phase 2.1 camera and input
+### Phase 2.1 camera and input
 
 - Added per-player pan, orbit, tilt, zoom, drag, optional edge scrolling and reset.
 - Added a projected development grid, camera readout and five local console commands.

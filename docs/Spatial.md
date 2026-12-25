@@ -26,7 +26,9 @@ RTSBounds
 RTSResume
 ```
 
-Expect XYZ (1, 2, -9) cm and pitch 10°, yaw 90°, roll 15°. The host HUD still uses fixed slots. Read absolute transforms in the log. This phase introduces no world actors, camera, terrain or replicated transforms.
+Expect XYZ (1, 2, -9) cm and pitch 10°, yaw 90°, roll 15°. Read absolute transforms in LogRTS. The [world meshes](Entities.md) are much larger than the few centimeters separating these two origins, so they may look like one vehicle. The queries use positions regardless of visual overlap.
+
+To inspect them separately, enter `RTSTeleport 2 500 300 100` after resuming. Wait one tick, then use `RTSFocus 500 300 100` and orbit with Q/E. [Camera focus](Camera.md) changes the view only. The [selection guide](Selection.md) explains how clicks choose among overlapping mesh bounds. Terrain and remote transform replication remain planned.
 
 ## Coordinates and orientation
 
@@ -43,13 +45,13 @@ Use the [custom game mode setup](Architecture.md). Existing definitions default 
 | RTSEntityDefinition | bStationary | Lock position and orientation after spawn. Removal and lifetime expiry still work. |
 | RTSEntityDefinition | bRestrictZ, MinZ, MaxZ | Enable an inclusive altitude band. Equal values define a horizontal plane. |
 
-For a water surface, enable Restrict Z and set both limits and spawn Z to 0. For a submarine, try limits -5000 to -100 and spawn Z -500. For aircraft, try 500 to 3000 and spawn Z 1000. Leave Restrict Z off for free space. A stationary structure can use any valid initial position. These are geometric constraints. Dynamic terrain, water heights, collision and navigation require later systems.
+For a water surface, enable Restrict Z and set both limits and spawn Z to 0. For a submarine, try limits -5000 to -100 and spawn Z -500. For aircraft, try 500 to 3000 and spawn Z 1000. Leave Restrict Z off for free space. A stationary structure can use any valid initial position. These are geometric constraints. [Navigation](Movement.md) respects altitude limits and routes around static exclusion columns. Dynamic terrain, water heights and collisions remain future work.
 
 World and enabled type limits apply together. Every configured spawn must satisfy both at match initialization. Invalid setup fails initialization. Invalid runtime changes leave the previous state intact. No automatic clamping takes place.
 
 ## Execution and query contracts
 
-- Host-only development commands obtain the issuer from PlayerState. No new client RPCs were added. The host can inspect every entity. Only owners may change their own entities.
+- Host-only development commands obtain the issuer from PlayerState. The [movement RPC](Multiplayer.md) applies server-side ownership and destination checks. The host can inspect every entity. Only owners may change their own entities.
 - SpawnAt, Teleport and Rotate use the existing FIFO. Success at submission means queued. Expiration runs first. Commands submitted while paused wait for a step or resume. Reading before a step returns the last committed transform.
 - Invalid spawns consume no ID. The model rejects nonfinite positions, near-zero or nonfinite quaternion norms and out-of-bounds positions. Stationary entities reject both transform changes.
 - Queries read committed state in ascending ID order, with a linear scan and storage proportional to matches. The center may lie outside the world. Radius must be finite and nonnegative. Zero selects exact matches. XY ignores elevation. The console logs one line per hit, so prefer small radii in large matches.

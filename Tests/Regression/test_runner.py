@@ -1,0 +1,313 @@
+"""Framework regressions run in temporary projects and never launch the real editor."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import runner
+import performance
+import packaged
+import dedicated
+import source_engine
+
+CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="RTS runner ")
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(tmp.name)
+        self.write("Tests/model.cpp", "")
+        self.write("check.sh", "echo portable")
+        self.write("Tests/Regression/ue.sh", "")
+        self.write("RTSmachine.uproject", "")
+        self.write("Mock engine/Engine/Binaries/Win64/UnrealEditor-Cmd.exe", "")
+        env = patch.dict(os.environ, CXX=sys.executable, UE_ROOT=str(Path("Mock engine").resolve()))
+        env.start()
+        self.addCleanup(env.stop)
+
+    @staticmethod
+    def write(name, text):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+        return path
+
+    def test_source_engine_validation(self):
+        root = Path("source engine")
+        for name in ("Setup.bat", "GenerateProjectFiles.bat", "Engine/Build/BatchFiles/Build.bat",
+                     "Engine/Build/BatchFiles/RunUAT.bat"):
+            self.write(root / name, "mock")
+        version = root / "Engine/Build/Build.version"
+        self.write(version, '{"MajorVersion":5,"MinorVersion":8}')
+        with self.assertRaisesRegex(ValueError, "5.9"):
+            source_engine.check_source(root)
+        self.write(version, '{"MajorVersion":5,"MinorVersion":9}')
+        source_engine.check_source(root)
+        self.write(root / "Engine/Build/InstalledBuild.txt", "")
+        with self.assertRaisesRegex(ValueError, "Installed"):
+            source_engine.check_source(root)
+
+    def test_source_engine_stops_on_failure(self):
+        with patch.object(source_engine, "check_source"), patch.object(subprocess, "run") as launch:
+            launch.side_effect = subprocess.CalledProcessError(1, "Setup.bat")
+            with self.assertRaises(subprocess.CalledProcessError):
+                source_engine.run(Path("source"))
+            self.assertEqual(launch.call_count, 1)
+
+    def test_source_engine_pipeline(self):
+        with patch.object(source_engine, "check_source"), patch.object(subprocess, "run") as launch, \
+                patch.object(tempfile, "mkdtemp", return_value="fresh"), patch.object(Path, "mkdir"):
+            source_engine.run(Path("source with spaces"))
+        calls = [call.args[0] for call in launch.call_args_list]
+        self.assertEqual([args[3] for args in calls[:-1]],
+                         ["Setup.bat", "GenerateProjectFiles.bat", "Build.bat", "Build.bat"])
+        self.assertEqual(calls[-1][-1], "dedicated")
+        self.assertEqual(launch.call_args.kwargs["env"]["RTS_DEDICATED_ARCHIVE"], "fresh")
+
+    def test_dedicated_plans(self):
+        _, native, limits = runner.options(["dedicated"])
+        self.assertEqual(list(native), ["framework", "dedicated-build", "dedicated"])
+        self.assertEqual(limits["dedicated-build"], 86400)
+        self.assertEqual(list(runner.options(["dedicated-editor"])[1]),
+                         ["framework", "build", "dedicated-editor"])
+        self.assertNotIn("dedicated-build", runner.options(["dedicated", "--skip-build"])[1])
+
+    def test_dedicated_requires_separate_binaries(self):
+        folder = Path("Native builds")
+        for role in ("Server", "Client"):
+            base = folder / ("Windows" + role)
+            exe = "RTSmachine" + role + ".exe"
+            self.write(base / exe, "launcher")
+            self.write(base / "RTSmachine/Binaries/Win64" / exe, role)
+            self.write(base / "RTSmachine/Content/Paks/game.pak", "cooked")
+        commands = dedicated.archive_commands(folder)
+        self.assertEqual(len(dedicated.fingerprints(commands)), 2)
+        self.write(base / "RTSmachine/Binaries/Win64" / exe, "Server")
+        with self.assertRaisesRegex(ValueError, "must differ"):
+            dedicated.fingerprints(commands)
+        pak = base / "RTSmachine/Content/Paks/game.pak"
+        pak.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "cooked"):
+            dedicated.archive_commands(folder)
+        self.write(pak, "restored")
+        (folder / "WindowsClient/RTSmachineClient.exe").rename(folder / "RTSmachine.exe")
+        with self.assertRaisesRegex(ValueError, "RTSmachineClient"):
+            dedicated.archive_commands(folder)
+
+    def test_dedicated_authority(self):
+        server = ("Dedicated authority ready\nDedicated join player=256 slot=0 local=0\n"
+                  "Dedicated join player=257 slot=1 local=0\nArrived   #1\nArrived   #2")
+        clients = [f"Dedicated owned starter {n}\nOrder 1: Forbidden or missing target\n"
+                   "Order 2: Accepted\nDedicated moves converged\nSnapshot match" for n in (1, 2)]
+        dedicated.validate(server, clients)
+        with self.assertRaises(ValueError):
+            dedicated.validate(server, [clients[0] + clients[1]])
+        for invalid in (server.replace("257", "256"), server.replace("local=0", "local=1"),
+                        server.replace("slot=1", "slot=0")):
+            with self.assertRaises(ValueError):
+                dedicated.validate(invalid, clients)
+        for invalid in (clients[0], clients[1].replace("Snapshot match", "Snapshot mismatch"),
+                        clients[1].replace("Forbidden", "Accepted")):
+            with self.assertRaises(ValueError):
+                dedicated.validate(server, [clients[0], invalid])
+
+    def test_package_plan(self):
+        _, stages, limits = runner.options(["package"])
+        self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
+        self.assertEqual(limits["package-build"], 3600)
+        self.assertNotIn("package-build", runner.options(["package", "--skip-build"])[1])
+        self.assertNotIn("package-smoke", runner.options(["full"])[1])
+
+    def test_package_build_failure_blocks_archive_reuse(self):
+        with patch.object(runner, "plan", return_value={
+                "package-build": Path("missing.cmd"), "package-smoke": Path("packaged.py")}):
+            self.assertEqual(runner.main(["package"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual([r["result"] for r in report["stages"]], ["ERROR", "SKIP"])
+
+    def test_package_layout(self):
+        folder = Path("Archive with spaces/Windows")
+        launcher = self.write(folder / "RTSmachine.exe", "launcher")
+        project = folder / "RTSmachine"
+        self.write(project / "Binaries/Win64/RTSmachine.exe", "game")
+        for name in packaged.EXAMPLES:
+            self.write(project / "Scripts" / (name + ".rts"), "RTSStats")
+        with self.assertRaisesRegex(ValueError, "pak"):
+            packaged.validate_archive(folder)
+        self.write(project / "Content/Paks/game.pak", "cooked")
+        self.assertEqual(packaged.validate_archive(folder), launcher)
+        (project / "Scripts/PreciseMove.rts").write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "PreciseMove"):
+            packaged.validate_archive(folder)
+
+    def test_package_capture(self):
+        folder = Path("game")
+        path = self.write(folder / "Saved/Screenshots/Windows/shot.png", "invalid")
+        with self.assertRaises(ValueError):
+            packaged.validate_capture(folder)
+        prefix = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+        path.write_bytes(prefix + bytes.fromhex("00000500000002d0"))
+        with self.assertRaises(ValueError):
+            packaged.validate_capture(folder)
+        path.write_bytes(prefix + bytes.fromhex("0000064000000384"))
+        packaged.validate_capture(folder)
+
+    def test_package_evidence(self):
+        markers = [packaged.ASSETS, "Snapshot match"]
+        good = "\n".join(markers)
+        packaged.validate_log(good, markers)
+        for bad in (markers[0], markers[1], good + "\nBroadcastNetworkFailure",
+                    good + "\nLogTemp: Error: failed", good + "\nRTS preview mesh or tint unavailable"):
+            with self.assertRaises(ValueError):
+                packaged.validate_log(bad, markers)
+
+    def test_performance_plan(self):
+        _, stages, _ = runner.options(["performance"])
+        self.assertEqual(list(stages), ["portable", "framework", "build", "performance"])
+        self.assertNotIn("performance", runner.options(["full"])[1])
+        self.assertNotIn("build", runner.options(["performance", "--skip-build"])[1])
+
+    def test_performance_samples(self):
+        counts = (2, 64, 256)
+        host = "taken with size: 1600 x 900\n" + "".join(
+            f"RTS_PERF count={n} seconds=5 ticks=100 tick_us=3.5 frames=300 "
+            "p95_ms=19 resident_bytes=1048576 out_bytes=500 ramp_bytes=25\n"
+            for n in counts)
+        client = "".join(f"Received Snapshot tick=12 entities={n}\n" for n in counts)
+        sample = performance.summarize(host, client)["samples"][1]
+        self.assertEqual((sample["fps"], sample["resident_mib"], sample["out_bytes_per_second"]),
+                         (60, 1, 100))
+        for broken in ("", host + host, host.replace("1600", "800"),
+                       host.replace("tick_us=3.5", "tick_us=nan"),
+                       host.replace("seconds=5", "seconds=4"),
+                       host.replace("ramp_bytes=25", "ramp_bytes=0")):
+            with self.assertRaises(ValueError):
+                performance.summarize(broken, client)
+        with self.assertRaises(ValueError):
+            performance.summarize(host, client.replace("entities=64", "entities=6"))
+
+    def test_display_evidence(self):
+        stage = Path(__file__).resolve().parent / "full/display.sh"
+        self.write("Tests/Regression/ue.sh", """
+run_editor() {
+  local width height arg
+  for arg in "$@"; do
+    case "$arg" in
+      -ResX=*) width=${arg#*=} ;;
+      -ResY=*) height=${arg#*=} ;;
+    esac
+  done
+  {
+    echo "RTS actual viewport ${width}x${height}"
+    if [[ $MOCK != missing ]]; then echo "RTS HUD bounds passed ${width}x${height}"; fi
+    echo "RTS selection viewport checks passed"
+  } > "$RTS_CASE_DIR/output.txt"
+  if [[ $MOCK == resized ]]; then echo "RTS actual viewport 1x1" > "$RTS_CASE_DIR/output.txt"; fi
+}
+""")
+        for mode in ("ok", "resized", "missing"):
+            with self.subTest(mode=mode):
+                result = subprocess.run(
+                    [os.environ["RTS_BASH"], "-euo", "pipefail", stage.as_posix()],
+                    env=dict(os.environ, RTS_CASE_DIR=mode, MOCK=mode),
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, mode == "ok", result.stderr)
+                if mode == "ok":
+                    self.assertEqual(len(list(Path(mode).glob("*/output.txt"))), 8)
+                else:
+                    self.assertIn("Missing RTS", result.stderr)
+
+    def test_discovery_and_timeout_precedence(self):
+        self.write("Tests/Regression/quick/new case.sh", "exit 0")
+        self.write("Tests/Regression/full/other.sh", "exit 0")
+        _, stages, limits = runner.options(["quick", "--timeout", "25", "--timeout", "build=90"])
+        self.assertIn("quick-new case", stages)
+        self.assertNotIn("full-other", stages)
+        self.assertEqual((limits["build"], limits["portable"]), (90, 25))
+        self.assertIn("full-other", runner.options(["full"])[1])
+
+    def test_invalid_configuration(self):
+        for args in (["--timeout", "0"], ["--timeout", "unknown=5"],
+                     ["--rebuild", "--skip-build"], ["portable", "--rebuild"]):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                runner.options(args)
+            self.assertEqual(error.exception.code, 2)
+
+    def test_success_and_unique_reports(self):
+        for _ in range(2):
+            self.assertEqual(runner.main(["portable"]), 0)
+        reports = list(Path("Saved").rglob("results.json"))
+        self.assertEqual(len(reports), 2)
+        for path in reports:
+            report = json.loads(path.read_text())
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["stages"][0]["exit_code"], 0)
+
+    def test_missing_dependency_retains_report(self):
+        Path("Tests/model.cpp").unlink()
+        self.assertEqual(runner.main(["portable"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["stages"][0]["result"], "ERROR")
+        self.assertIn("Tests/model.cpp", report["stages"][0]["reason"])
+
+    def test_failed_build_blocks_stale_binaries(self):
+        with patch.object(runner, "plan", return_value={"build": None, "quick-next": Path("next.sh")}):
+            self.assertEqual(runner.main(["quick", "--rebuild"]), 1)
+        report = json.loads(next(Path("Saved").rglob("results.json")).read_text())
+        self.assertEqual([r["result"] for r in report["stages"]], ["ERROR", "SKIP"])
+        self.assertIn("Rebuild.bat", report["stages"][0]["reason"])
+
+    def test_failed_stage_preserves_artifacts_and_continues(self):
+        first = self.write("first.sh", 'echo trace > "$RTS_CASE_DIR/proof"; echo why; exit 7')
+        second = self.write("second.sh", "echo continued")
+        def bash_stage(name, path, args, env):
+            return [env["RTS_BASH"], "-euo", "pipefail", str(path)]
+
+        with patch.object(runner, "prepare", bash_stage), \
+                patch.object(runner, "plan", return_value={"first": first, "second": second}):
+            self.assertEqual(runner.main(["quick", "--skip-build"]), 1)
+        path = next(Path("Saved").rglob("results.json"))
+        rows = json.loads(path.read_text())["stages"]
+        self.assertEqual([r["result"] for r in rows], ["FAIL", "PASS"])
+        self.assertEqual(rows[0]["exit_code"], 7)
+        self.assertIn("why", (path.parent / "first.log").read_text())
+        self.assertTrue((path.parent / "first/proof").exists())
+        self.assertIn("PASS", (path.parent / "results.tsv").read_text())
+
+    def test_timeout_contains_descendants(self):
+        self.write("check.sh", 'echo started; (sleep 2; echo leaked > orphan) & wait')
+        self.assertEqual(runner.main(["portable", "--timeout", "1"]), 1)
+        path = next(Path("Saved").rglob("results.json"))
+        row = json.loads(path.read_text())["stages"][0]
+        self.assertEqual(row["result"], "TIMEOUT")
+        self.assertIn("started", (path.parent / row["log"]).read_text())
+        time.sleep(1.5)
+        self.assertFalse(Path("orphan").exists())
+
+    def test_automation_results(self):
+        names = "Camera ClientView Diagnostics Lifecycle Movement Scripts Selection Snapshots Spatial Visuals".split()
+        lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
+        def passes(records, count):
+            text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
+            return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
+                                  capture_output=True).returncode == 0
+        self.assertTrue(passes(lines, 10))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 11))
+        self.assertFalse(passes([], 0))
+        self.assertFalse(passes(lines[1:], 9))
+        self.assertFalse(passes(lines, 11))
+        self.assertFalse(passes(lines + lines[:1], 11))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 10))
+
+
+if __name__ == "__main__":
+    unittest.main(buffer=True)

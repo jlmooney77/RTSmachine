@@ -7,5 +7,10 @@ public class RTSmachine : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[] {
             "Core", "CoreUObject", "Engine", "RTSCoreRuntime"
         });
+        if (target.Type == TargetType.Game && target.Configuration == UnrealTargetConfiguration.Development)
+        {
+            foreach (string example in new[] { "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace" })
+                RuntimeDependencies.Add("$(ProjectDir)/Scripts/" + example + ".rts", StagedFileType.NonUFS);
+        }
     }
 }

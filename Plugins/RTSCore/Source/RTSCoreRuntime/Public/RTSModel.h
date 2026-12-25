@@ -1,18 +1,19 @@
 #pragma once
 #include <cstdint>
-#include "RTSSpatial.h"
+#include "RTSNavigation.h"
 #include <map>
 #include <vector>
 #include <utility>
 
 namespace rts {
 using Id = std::uint64_t;
-struct Definition { int key, lifetime; SpatialRules spatial{}; }; // zero lifetime persists
-struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; };
-enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate };
-struct Command { Action action; int issuer; int key; Id target; Transform transform{}; };
-enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted };
-struct Event { Id tick; Result result; Id id; int player; };
+struct Definition { int key, lifetime; SpatialRules spatial{}; double speed=500; }; // zero lifetime persists
+struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; };
+enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop };
+struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; };
+enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
+    Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved };
+struct Event { Id tick; Result result; Id id; int player; Id request=0; };
 
 class Model {
     std::map<int,int> catalog;
@@ -26,6 +27,43 @@ class Model {
     int hz=20;
     bool ready=false, paused=false;
 
+    Navigation navigation;
+    std::map<int,double> speeds;
+    std::map<Id,Route> routes;
+
+    void advanceRoutes() {
+        for (auto it=routes.begin();it!=routes.end();) {
+            const Id id=it->first;
+            auto& e=entities.at(id);
+            auto& p=e.transform.position;
+            auto& path=it->second;
+            double remaining=speeds.at(e.key)/hz;
+            bool moved=false;
+            while (!path.empty() && remaining>0) {
+                const auto goal=path.front();
+                const auto b=goal.position;
+                const double length=pathLength(p,b);
+                if (length>0) {
+                    const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
+                    faceTravel(e.transform.rotation,delta);
+                    moved=true;
+                    if (length>remaining) {
+                        const double t=remaining/length;
+                        p={p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        break;
+                    }
+                }
+                p=b;
+                remaining-=length;
+                path.pop_front();
+                if (goal.destination) events.push_back({tick,Result::Arrived,id,e.owner});
+            }
+            if (moved) events.push_back({tick,Result::Moved,id,e.owner});
+            if (path.empty()) it=routes.erase(it);
+            else ++it;
+        }
+    }
+
     void runTick() {
         ++tick;
         for (auto it=entities.begin();it!=entities.end();) {
@@ -33,14 +71,16 @@ class Model {
             ++e.age;
             if (e.lifetime && e.age>=static_cast<Id>(e.lifetime)) {
                 events.push_back({tick,Result::Expired,it->first,e.owner});
+                routes.erase(it->first);
                 it=entities.erase(it);
             } else ++it;
         }
         for (auto c:pending) apply(c);
         pending.clear();
+        advanceRoutes();
     }
     void apply(Command c) {
-        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer}); };
+        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer,c.request}); };
         if (c.issuer<0) return report(Result::Invalid,c.target);
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
@@ -54,7 +94,8 @@ class Model {
             return report(Result::Created,id);
         }
         if (c.key || !c.target || (c.action!=Action::Destroy &&
-            c.action!=Action::Teleport && c.action!=Action::Rotate))
+            c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
+            c.action!=Action::AppendMove && c.action!=Action::Stop))
             return report(Result::Invalid,c.target);
         auto it=entities.find(c.target);
         if (it==entities.end()) return report(Result::Missing,c.target);
@@ -62,12 +103,36 @@ class Model {
         if (entity.owner!=c.issuer) return report(Result::Forbidden,c.target);
         const auto& policy=rules.at(entity.key);
         if (c.action!=Action::Destroy && policy.stationary) return report(Result::Restricted,c.target);
+        if (c.action==Action::Stop) {
+            routes.erase(c.target);
+            return report(Result::Stopped,c.target);
+        }
+        if (c.action==Action::Move || c.action==Action::AppendMove) {
+            const auto current=routes.find(c.target);
+            const bool append=c.action==Action::AppendMove && current!=routes.end();
+            const Vector3 start=append ? current->second.back().position : entity.transform.position;
+            auto goal=c.transform.position;
+            if (c.keepAltitude) goal.z=start.z;
+            if (!goal.valid()) return report(Result::Invalid,c.target);
+            if (!world.contains(goal)) return report(Result::OutsideBounds,c.target);
+            if (!policy.allows(goal)) return report(Result::Restricted,c.target);
+            auto path=navigation.plan(start,goal);
+            if (path.empty()) return report(Result::Blocked,c.target);
+            if (append) {
+                auto& queue=current->second;
+                if (queue.size()+path.size()>256) return report(Result::RouteFull,c.target);
+                queue.insert(queue.end(),path.begin(),path.end());
+            } else routes[c.target]=std::move(path);
+            return report(append ? Result::Queued : Result::Moving,c.target);
+        }
         if (c.action==Action::Teleport) {
             const auto p=c.transform.position;
             if (!p.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(p)) return report(Result::OutsideBounds,c.target);
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
+            routes.erase(c.target);
             entity.transform.position=p;
+            entity.discontinuity=tick;
             return report(Result::Teleported,c.target);
         }
         if (c.action==Action::Rotate) {
@@ -75,21 +140,30 @@ class Model {
             entity.transform.rotation=c.transform.rotation;
             return report(Result::Rotated,c.target);
         }
+        routes.erase(c.target);
         entities.erase(it);
         report(Result::Removed,c.target);
     }
 public:
-    bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={}) {
+    bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
+                   const std::vector<Barrier>& obstacles={},double clearance=0) {
         if (ready || !limits.valid() || rate<1 || rate>120 || defs.empty()) return false;
         std::map<int,int> proposed;
         for (auto d:defs)
-            if (!d.spatial.valid(limits) || d.key<=0 || d.lifetime<0 || !proposed.emplace(d.key,d.lifetime).second)
+            if (!std::isfinite(d.speed) || d.speed<=0 || !d.spatial.valid(limits) || d.key<=0 || d.lifetime<0 || !proposed.emplace(d.key,d.lifetime).second)
                 return false;
+        if (!navigation.setup(limits,obstacles,clearance)) return false;
+        for (const auto& d:defs) speeds.emplace(d.key,d.speed);
         world=limits;
         for (const auto& d:defs) rules.emplace(d.key,d.spatial);
         catalog=std::move(proposed);
         hz=rate;
         ready=true; return true;
+    }
+    const auto& barriers() const { return navigation.barriers(); }
+    const Route* route(Id id) const {
+        const auto it=routes.find(id);
+        return it==routes.end() ? nullptr : &it->second;
     }
     const Bounds& bounds() const { return world; }
     std::vector<Id> nearby(Vector3 center,double radius,DistanceMode mode=DistanceMode::XYZ) const {
@@ -103,8 +177,9 @@ public:
         }
         return hits;
     }
+    static constexpr size_t commandLimit=1024;
     bool submit(Command c) {
-        if (!ready || pending.size()>=1024) return false;
+        if (!ready || pending.size()>=commandLimit) return false;
         pending.push_back(c);
         return true;
     }
@@ -118,12 +193,15 @@ public:
         runTick();
         return true;
     }
-    void advance(double seconds) {
+    void advance(double seconds) { advance(seconds,[]{}); }
+    template<class AfterTick>
+    void advance(double seconds,AfterTick afterTick) {
         if (paused || !ready || !(seconds>0)) return;
         debt+=seconds*hz;
-        for (int i=0;i<8 && debt>=1;++i) {
+        for (int i=0;i<8 && !paused && debt>=1;++i) {
             debt-=1;
             runTick();
+            afterTick();
         }
     }
     auto drain() { return std::exchange(events,std::vector<Event>{}); }

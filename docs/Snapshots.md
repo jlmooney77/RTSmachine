@@ -1,0 +1,32 @@
+# Phase 2.5.0 | Authoritative entity snapshots
+
+[Project home](../README.md) · [Controls](Controls.md) · [Testing](Testing.md)
+
+The server owns the simulation. Each connected client receives a read-only view of the current entities through Unreal GameState replication. A late joiner receives the current set, including entities that existed before login. The client does not replay the match.
+
+## Compare two windows
+
+1. Use the [two-player PIE setup](Testing.md#two-player-authority-test) with the native game mode. Wait for both starters. Filter the editor Output Log by `LogRTS`.
+2. Run `RTSNetStats` in each game console. `Snapshot pending` means the GameState or initial header has not arrived yet. Retry after connection. A ready view with `entities=0` is a valid empty world.
+3. Run `RTSNetEntities` in each window. Compare IDs, player IDs, type keys, XYZ in centimeters and quaternion components in X, Y, Z, W order. Array order can differ. The server reads its publication state and the remote player reads locally received data. Neither command requests a fresh copy.
+4. Choose the host's ID using the mint row on the host HUD. Assuming it is 1, run `RTSPause | RTSTeleport 1 120 -80 50 | RTSRotate 1 0 90 0 | RTSStep` on the host. Substitute the correct ID if necessary. After network delivery, both listings should show the new XYZ and matching orientation.
+5. On the host, run `RTSSpawn 2 | RTSStep`. Confirm the new beacon on the client. Enter `RTSResume` on the host. At the default 20 Hz the beacon expires after about two seconds. Confirm its ID disappears.
+6. Try `RTSRemove 1` from the remote client using the host's ID. Expect Forbidden and no change. Repeat from the host and verify the ID disappears on both sides.
+
+## Reading the listing
+
+```text
+Snapshot tick=42 entities=2
+Net #1 owner=P256 key=1 XYZ=(120.000,-80.000,50.000) Q=(0.000000,0.000000,0.707107,0.707107) tick=42
+```
+
+The header tick marks the last publication that changed the entity view. Each record carries its own publication tick. Idle ticks, age changes and rejected commands do not advance these counters. Use host `RTSStats` for the live simulation clock. Compare after movement settles because Unreal can combine several changes into one network update.
+
+## Scope and limits
+
+- The view includes every player's entities. This prototype has no per-player visibility filtering. Implement filtering on the server before introducing hidden information.
+- Clients [render and select received entities](Multiplayer.md) and submit movement requests. Removal still uses the existing ownership-checked server RPC.
+- Routes, selection, camera state, age, asset definitions and pending commands are outside the snapshot. Entity IDs are unique within one match.
+- The current implementation targets small prototype matches. Large initial transfers, sustained packet loss, reconnect identity and bandwidth budgets require separate testing. There is no custom snapshot paging.
+
+See the [loopback test](Testing.md#network-snapshot-test) for a reproducible late join, movement, expiry and removal check.

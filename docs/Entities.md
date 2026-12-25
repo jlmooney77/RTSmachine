@@ -44,4 +44,4 @@ Restart the session after changing the catalog. With no mesh, key 2 uses the bea
 
 ## Scope
 
-This is an authoritative-world preview for standalone and listen-server hosts. Remote clients have no entity snapshot feed yet. Dedicated servers skip the presenter. No selection, collision, navigation, team diplomacy, fog of war or automatic overlap resolution is implemented.
+The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured static barriers. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.

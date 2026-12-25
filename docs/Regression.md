@@ -1,0 +1,97 @@
+# Automated regression suite
+
+[Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
+
+## Run the suite
+
+Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
+
+```bash
+export UE_ROOT="$HOME/Epic Games/UE_5.9"
+bash regression.sh full --list
+bash regression.sh selftest
+bash regression.sh quick
+bash regression.sh full --rebuild
+```
+
+| Mode | Coverage | Requirements |
+| --- | --- | --- |
+| `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
+| `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
+| `quick` (default) | Portable, framework, editor build, Unreal automation and the PreciseMove scenario | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
+| `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
+| `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
+| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
+| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, and late joining | Quick prerequisites, DX11 desktop and local networking |
+
+For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
+
+- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat for an incremental Win64 Development Editor build.
+- **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
+- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
+- **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
+
+A full run with a build currently has eleven stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857 and 17858 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+
+## Control timeouts
+
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+
+```bash
+bash regression.sh portable --timeout 90
+bash regression.sh full --timeout 420 --timeout build=2400 --timeout full-snapshots=180
+```
+
+The outer limit covers the complete stage, including startup and shutdown. Individual scenarios can still have shorter internal limits. A larger timeout does not extend their fixture windows.
+
+The [process supervisor](../Tests/Regression/processes.py) places each stage in a private Windows Job Object or POSIX process group. A launch gate keeps the stage from starting tests until containment is ready. Cleanup targets that stage's descendants, including background game processes. It does not search for or close other editor windows.
+
+## Read the report
+
+Each run prints a unique directory under `Saved/Regression`. Preserve the entire directory when investigating a failure. The runner does not purge prior runs. These files are ignored by Git.
+
+| File | Contents |
+| --- | --- |
+| `context.txt` | Suite, build mode, engine path, and Git revision and working tree when Git is available |
+| `results.json` | Planned stages, overall status, completed stage records and final failure count |
+| `results.tsv` | Spreadsheet summary of status, seconds, stage label and log filename |
+| `<stage>.log` | Combined stdout and stderr, including failure notes |
+| `<stage>/` | Stage-specific artifacts, including Unreal logs, captured output, host/client traces and screenshots when produced |
+
+JSON is replaced atomically after each completed stage. A stage record includes `stage`, `result`, `seconds`, `timeout_seconds`, `exit_code`, `reason`, `log` and `artifacts`. Paths are relative to the run directory. An absent process exit code is represented by null. Archive the run directory even when a CI step fails. Only an overall PASS is a successful finished run.
+
+| Result | Meaning and response |
+| --- | --- |
+| PASS | All checks in this stage passed. |
+| FAIL | The child returned nonzero. Inspect the log tail and the stage directory. |
+| ERROR | A required tool, fixture or file was missing, or the stage could not start. Check the reported dependency and PATH. |
+| TIMEOUT | The stage exceeded its limit. Check the last output and artifacts before raising the timeout. |
+| SKIP | The editor or package build did not pass. Fix the build before running dependent tests. |
+
+The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments or a missing Python prerequisite, and 130 for a handled keyboard interrupt. Startup errors can occur before a report directory is created. Independent checks continue after failures. A failed build blocks the remaining editor or packaged game stages so stale binaries cannot produce misleading results.
+
+## Test the framework
+
+Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence, performance samples, packaged files and screenshot dimensions. They create temporary projects and use controlled failures without launching Unreal.
+
+## Add coverage
+
+1. **Simulation rules.** Add assertions to [Tests/model.cpp](../Tests/model.cpp), invoke the new test function from main and run `bash regression.sh portable`.
+2. **Unreal integration.** Register an automation test in the runtime module under `WITH_DEV_AUTOMATION_TESTS` with a unique name beginning with `RTS.`, for example `RTS.Economy.Reservation`. The runner automatically discovers it. The manual editor equivalent is `Automation RunTests ^RTS.`. The [result checker](../Tests/Regression/automation.awk) requires every discovered test to finish successfully. Add permanent test names to its baseline when you want removal or renaming to break the suite.
+3. **Gameplay scenarios.** Save a deterministic fixture under Scripts. Copy [precise-move.sh](../Tests/Regression/quick/precise-move.sh) and change the fixture and expected observations. Its five checks cover movement, queue order, stopping, idle state and script completion. For scenarios with RTSWait, allow time for simulation ticks and omit immediate Quit.
+4. **Other integration checks.** Put a new Bash file in `Tests/Regression/quick/` or `Tests/Regression/full/`. No registration or executable bit is required. Each file runs from the project root under Bash with `-euo pipefail`. Use `RTS_CASE_DIR` for stage artifacts. Return a nonzero status if the expected behavior is absent. Confirm discovery with `bash regression.sh full --list`.
+
+### Example extension
+
+Save the following as `Tests/Regression/quick/starter.sh` to check the default map's first committed snapshot. The [editor helper](../Tests/Regression/ue.sh) supplies the project, local user directory and log capture.
+
+```bash
+source Tests/Regression/ue.sh
+run_editor -game -NullRHI -seconds=12 \
+  "-ExecCmds=RTSPause,RTSStep,RTSNetEntities,Quit"
+grep -F 'Snapshot tick=1 entities=1' "$RTS_CASE_DIR/output.txt"
+grep -F 'Net #1 owner=' "$RTS_CASE_DIR/output.txt"
+```
+
+Use exact log assertions for stable outcomes and avoid depending on player numbers or elapsed wall-clock time. Check a new case once with an intentionally incorrect expected value to verify that it can fail.

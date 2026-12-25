@@ -1,0 +1,10 @@
+# Start with the starter vehicle at the origin on an open map.
+RTSSelect 1
+RTSMove 1000 0 0
+RTSQueueMove 1000 1000 0
+RTSQueueMove 0 1000 0
+RTSQueueMove 0 0 0
+RTSResume
+RTSWait 160
+RTSPosition 1
+RTSEcho Square check finished

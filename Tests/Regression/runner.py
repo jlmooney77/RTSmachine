@@ -1,0 +1,235 @@
+"""Regression orchestration. Paths are relative to the repository root."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from processes import execute
+
+BASE = Path("Tests/Regression")
+REQUIRED = {
+    "quick": ["automation", "precise-move"],
+    "full": ["display", "movement", "multiplayer", "rendered-client", "selection", "snapshots"],
+}
+FIXTURES = {
+    "performance": ["Tests/Regression/performance.py"],
+    "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-precise-move": ["Scripts/PreciseMove.rts"],
+    "full-snapshots": ["Tests/snapshots.sh", "Scripts/SnapshotTest.rts"],
+    "full-multiplayer": ["Tests/multiplayer.sh"],
+    "full-rendered-client": ["Tests/multiplayer.sh"],
+}
+
+
+def plan(args):
+    if args.suite == "selftest":
+        return {"framework": None}
+    if args.suite in ("dedicated", "dedicated-editor"):
+        stages = {"framework": None}
+        if not args.skip_build:
+            if args.suite == "dedicated":
+                stages["dedicated-build"] = Path("dedicated.cmd")
+            else:
+                stages["build"] = None
+        stages[args.suite] = BASE / "dedicated.py"
+        return stages
+    if args.suite == "package":
+        stages = {"framework": None}
+        if not args.skip_build:
+            stages["package-build"] = Path("package.cmd")
+        stages["package-smoke"] = BASE / "packaged.py"
+        return stages
+    stages = {"portable": None}
+    if args.suite != "portable":
+        stages["framework"] = None
+        if not args.skip_build:
+            stages["build"] = None
+        if args.suite == "performance":
+            stages["performance"] = BASE / "performance.sh"
+            return stages
+        for group in (["quick", "full"] if args.suite == "full" else ["quick"]):
+            folder = BASE / group
+            paths = set(folder.glob("*.sh"))
+            paths.update(folder / (name + ".sh") for name in REQUIRED[group])
+            for path in sorted(paths):
+                stages[group + "-" + path.stem] = path
+    return stages
+
+
+def options(argv):
+    parser = argparse.ArgumentParser(prog="bash regression.sh")
+    parser.add_argument("suite", nargs="?", default="quick",
+                        choices=["portable", "selftest", "quick", "full", "performance", "package",
+                                 "dedicated", "dedicated-editor"])
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--skip-build", action="store_true")
+    group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--timeout", action="append", default=[], metavar="[STAGE=]SECONDS")
+    args = parser.parse_args(argv)
+    stages = plan(args)
+    if args.rebuild and "build" not in stages:
+        parser.error("--rebuild requires an editor build suite")
+    default = None
+    overrides = {}
+    for value in args.timeout:
+        name, sep, seconds = value.rpartition("=")
+        if (sep and name not in stages) or not seconds.isdecimal() or not 1 <= int(seconds) <= 86400:
+            parser.error("use an existing stage and 1..86400 seconds, e.g. --timeout build=1800")
+        if sep:
+            overrides[name] = int(seconds)
+        else:
+            default = int(seconds)
+    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400}
+    limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
+    return args, stages, limits
+
+
+def prepare(name, path, args, env):
+    bash = env["RTS_BASH"]
+    files = list(FIXTURES.get(name, []))
+    tools = []
+    if name == "portable":
+        tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
+        files += ["check.sh", "Tests/model.cpp"]
+        command = [bash, "check.sh"]
+    elif name in ("package-build", "dedicated-build"):
+        files.append(path)
+        tools = ["cmd.exe"]
+        env["MSYS2_ARG_CONV_EXCL"] = "*"
+        command = ["cmd.exe", "/d", "/c", str(path)]
+    elif name in ("dedicated", "dedicated-editor"):
+        files += [path, BASE / "packaged.py"]
+        if name == "dedicated-editor" and not env.get("UE_ROOT"):
+            raise ValueError("Set UE_ROOT to the editor installation")
+        command = [sys.executable, "-B", str(path), name]
+    elif name == "package-smoke":
+        files.append(path)
+        command = [sys.executable, "-B", str(path)]
+    elif name == "framework":
+        files += [BASE / "test_runner.py"]
+        tools = ["awk"]
+        command = [sys.executable, "-B", str(BASE / "test_runner.py"), "-v"]
+    else:
+        if not env.get("UE_ROOT"):
+            raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
+        engine = Path(env["UE_ROOT"]) / "Engine"
+        project = Path("RTSmachine.uproject").resolve()
+        files.append(project)
+        env["RTS_PROJECT"] = project.as_posix()
+        if name == "build":
+            batch = engine / "Build/BatchFiles"
+            build = batch / ("Rebuild.bat" if args.rebuild else "Build.bat")
+            files += [BASE / "build.cmd", batch / "Build.bat", build]
+            tools = ["cmd.exe"]
+            env.update(RTS_BUILD_BATCH=str(build), MSYS2_ARG_CONV_EXCL="*")
+            command = ["cmd.exe", "/d", "/c", r"Tests\Regression\build.cmd"]
+        else:
+            editor = engine / "Binaries/Win64/UnrealEditor-Cmd.exe"
+            env["RTS_EDITOR"] = editor.as_posix()
+            files += [path, BASE / "ue.sh", editor]
+            tools = ["cygpath", "grep", "tee", "awk"]
+            if name == "performance":
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
+                tools += ["sleep", "mkdir"]
+            if name.startswith("full-"):
+                tools += ["sleep", "sed", "tail", "tr", "mkdir"]
+            command = [bash, "-euo", "pipefail", path.as_posix()]
+    missing = [str(f) for f in files if not Path(f).is_file()]
+    missing += [tool + " on PATH" for tool in tools if not shutil.which(tool)]
+    if missing:
+        raise ValueError("Missing dependency: " + ", ".join(sorted(set(missing))))
+    return command
+
+
+def record(out, report):
+    tmp = out / "results.json.tmp"
+    tmp.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(out / "results.json")
+    with (out / "results.tsv").open("w", encoding="utf-8") as stream:
+        stream.write("result\tseconds\tstage\tlog\n")
+        for row in report["stages"]:
+            stream.write("{result}\t{seconds}\t{stage}\t{log}\n".format(**row))
+
+
+def run(out, name, path, args, limit, blocked):
+    case = out / name
+    case.mkdir()
+    logfile = out / (name + ".log")
+    env = dict(os.environ, RTS_CASE_DIR=case.resolve().as_posix())
+    start = time.monotonic()
+    code = None
+    print(f"Running {name} (limit {limit}s)", flush=True)
+    with logfile.open("wb") as log:
+        try:
+            if blocked:
+                result, reason = "SKIP", blocked
+            else:
+                command = prepare(name, path, args, env)
+                code = execute(command, env, log, limit)
+                result, reason = ("PASS", "") if not code else ("FAIL", f"exit {code}")
+        except subprocess.TimeoutExpired:
+            result, reason = "TIMEOUT", f"Exceeded {limit}s. Stage processes stopped."
+        except (ValueError, OSError) as error:
+            result, reason = "ERROR", str(error)
+        if reason:
+            log.write(("\n" + reason + "\n").encode())
+    elapsed = round(time.monotonic() - start, 2)
+    print(f"{result} {name} ({elapsed}s) {reason}", flush=True)
+    if result not in ("PASS", "SKIP"):
+        with logfile.open("rb") as log:
+            log.seek(max(0, logfile.stat().st_size - 16384))
+            print("\n".join(log.read().decode(errors="replace").splitlines()[-15:]), file=sys.stderr)
+        print(f"Inspect {logfile} and {case}", file=sys.stderr)
+    return dict(stage=name, result=result, seconds=elapsed, timeout_seconds=limit,
+                exit_code=code, reason=reason, log=logfile.name, artifacts=name)
+
+
+def main(argv=None):
+    args, stages, limits = options(argv)
+    if args.list:
+        for name, path in stages.items():
+            print(name, limits[name], "seconds", path or "")
+        return 0
+    base = Path("Saved/Regression")
+    base.mkdir(parents=True, exist_ok=True)
+    out = Path(tempfile.mkdtemp(dir=base, prefix=time.strftime("%Y%m%d-%H%M%S-")))
+    print(f"Regression results: {out}", flush=True)
+    mode = "rebuild" if args.rebuild else "incremental" if "build" in stages else "none"
+    if "dedicated-build" in stages:
+        mode = "dedicated"
+    if "package-build" in stages:
+        mode = "package"
+    report = dict(suite=args.suite, build=mode, status="RUNNING", planned=list(stages), stages=[])
+    with (out / "context.txt").open("w", encoding="utf-8") as stream:
+        print(f"Suite {args.suite}\nBuild {mode}\nUE_ROOT={os.getenv('UE_ROOT', '')}", file=stream, flush=True)
+        if shutil.which("git"):
+            for cmd in (["rev-parse", "HEAD"], ["status", "--short"]):
+                subprocess.run(["git", *cmd], stdout=stream, stderr=stream)
+    record(out, report)
+    blocked = ""
+    try:
+        for name, path in stages.items():
+            row = run(out, name, path, args, limits[name], blocked)
+            report["stages"].append(row)
+            if name in ("build", "package-build", "dedicated-build") and row["result"] != "PASS":
+                blocked = f"{name} did not pass. Skipping tests against stale binaries."
+            record(out, report)
+    except KeyboardInterrupt:
+        report["status"] = "INTERRUPTED"
+        record(out, report)
+        return 130
+    failed = sum(row["result"] not in ("PASS", "SKIP") for row in report["stages"])
+    report.update(status="FAIL" if failed else "PASS", failures=failed)
+    record(out, report)
+    print(f"Failures: {failed}. Report: {out / 'results.json'}")
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

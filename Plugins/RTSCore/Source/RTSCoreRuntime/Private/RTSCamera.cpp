@@ -23,10 +23,13 @@ void ARTSCommander::BeginPlay()
     Mode.SetHideCursorDuringCapture(false);
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
+    ScheduleSelectionCheck();
+    ScheduleMovementCheck();
 }
 
-void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start)
+void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start,URTSmachineDefinition* Definition)
 {
+    if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
         HomePoint=Rig.focus;
@@ -57,10 +60,12 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         (Client->ViewportConsole && Client->ViewportConsole->ConsoleActive()))
     {
         bDraggingView=false;
+        bPicking=false;
         return;
     }
     if (WasInputKeyJustPressed(EKeys::Home))
     {
+        bPicking=false;
         RTSResetCamera();
         return;
     }
@@ -80,6 +85,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     FVector2D Cursor;
     const bool Inside=GetMousePosition(Cursor.X,Cursor.Y) && Cursor.X>=0 && Cursor.Y>=0 &&
         Cursor.X<Width && Cursor.Y<Height;
+    SelectionInput(Inside,Cursor);
     if (Inside && IsInputKeyDown(EKeys::MiddleMouseButton))
     {
         if (bDraggingView)
@@ -93,7 +99,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     else
     {
         bDraggingView=false;
-        if (Inside && bEdgeScroll)
+        if (Inside && bEdgeScroll && !bPicking)
         {
             if (!Input.right) Input.right=rts::CameraRig::edge(Cursor.X,Width);
             if (!Input.forward) Input.forward=-rts::CameraRig::edge(Cursor.Y,Height);

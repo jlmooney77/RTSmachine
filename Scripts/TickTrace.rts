@@ -1,0 +1,10 @@
+# Sample every two ticks, then pause.
+RTSSelect 1
+RTSMove 200 0 0
+RTSResume
+RTSRepeat 4
+RTSWait 2
+RTSPosition 1
+RTSEnd
+RTSPause
+RTSEcho Trace finished

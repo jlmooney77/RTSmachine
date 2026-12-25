@@ -1,0 +1,17 @@
+# Automated loopback test on the native map. Start before the remote player.
+RTSPause
+RTSStep
+RTSTeleport 1 120 -80 50
+RTSRotate 1 0 90 0
+RTSStep
+RTSNetEntities
+RTSEcho Snapshot ready for join
+RTSResume
+RTSWait 500
+RTSSelect 1
+RTSMove 220 -80 50
+RTSSpawn 2
+RTSWait 70
+RTSRemove 1
+RTSWait 10
+RTSNetEntities

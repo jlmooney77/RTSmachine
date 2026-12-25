@@ -11,6 +11,7 @@ void presentChanges(const Model& model,const std::vector<Event>& events,Visitor 
         switch(e.result) {
             case Result::Created:
             case Result::Teleported:
+            case Result::Moved:
             case Result::Rotated:
             case Result::Removed:
             case Result::Expired:
