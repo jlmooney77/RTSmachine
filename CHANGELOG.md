@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.8 — UI and networking
+
+- Add the [mission panel](docs/MissionView.md), progress, countdowns and active world markers.
+- Filter replicated views for each player and late spectator. Add local inspection and paging.
+- Include Waypoints, SplitOrders and portable, editor, network and standalone checks.
+
+## v0.4.7
+
 ### Phase 4.7 — Mission outcomes
 
 - Resolve [mission outcomes](docs/MissionOutcomes.md) after trigger actions. Break simultaneous matches by priority and definition order.

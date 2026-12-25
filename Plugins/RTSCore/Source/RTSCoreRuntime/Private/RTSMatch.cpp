@@ -366,6 +366,11 @@ void ARTSMatch::Tick(float DeltaSeconds)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
 #endif
     PublishEvents();
+    if (Mission.active() && Mission.definition().schema==2 && (ViewDelay-=DeltaSeconds)<=0)
+    {
+        ViewDelay=.25f;
+        RefreshMissionViews();
+    }
 }
 
 void ARTSMatch::PublishEvents()
@@ -561,6 +566,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
+    ClientMessage(TEXT("RTSMissionView | RTSMissionPanel (next page / hide / show)"));
     ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID | RTSGroups"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
@@ -713,6 +719,7 @@ void ARTSDebugHUD::DrawHUD()
         DrawRect(FLinearColor(.015f,.04f,.07f,.9f),Left-12,Top-6,W*NoticeScale+24,H*NoticeScale+12);
         DrawText(Local->MissionNotice,FLinearColor(.6f,1.f,.85f),Left,Top,nullptr,NoticeScale);
     }
+    if (Local) DrawMission(*Local);
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {

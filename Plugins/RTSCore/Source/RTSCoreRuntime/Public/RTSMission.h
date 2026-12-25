@@ -33,6 +33,9 @@ struct ObjectiveSpec {
     int key=1, target=1, limit=0;
     bool optional=false;
     std::vector<std::string> requiresIds{};
+    Audience visibility=Audience::Public;
+    bool marked=false;
+    Vector3 marker{};
 };
 enum class ObjectivePhase { Locked, Active, Completed, Failed };
 struct ObjectiveProgress {
@@ -92,6 +95,10 @@ public:
             size_t seat=0;
             while (seat<d.slots.size() && missionKey(d.slots[seat].id)!=missionKey(o.slot)) ++seat;
             if (seat==d.slots.size()) return "Unknown objective slot: "+o.id;
+            if (o.visibility!=Audience::Public && o.visibility!=Audience::Owner && o.visibility!=Audience::Server)
+                return "Invalid objective visibility: "+o.id;
+            if (o.marked && (!o.marker.valid() || !model.bounds().contains(o.marker)))
+                return "Invalid objective marker: "+o.id;
             draft.nodes[i].seat=seat;
             const auto* type=model.definition(o.key);
             bool valid=false;
@@ -480,6 +487,23 @@ public:
     const MissionDefinition& definition() const { return data; }
     MissionState& state() { return fields; }
     const MissionState& state() const { return fields; }
+    // Project current state only. Never dispatch events or grant rewards on reads.
+    template<class GoalVisitor,class FieldVisitor>
+    void visitView(int player,GoalVisitor goal,FieldVisitor field) const {
+        if (!deployed) return;
+        std::string seat;
+        for (size_t i=0;i<data.slots.size();++i)
+            if (!data.slots[i].passive && player>=0 && owner(i)==player) seat=data.slots[i].id;
+        for (size_t i=0;i<data.objectives.size();++i) {
+            const auto& spec=data.objectives[i];
+            if (spec.visibility!=Audience::Public &&
+                !(spec.visibility==Audience::Owner && missionKey(spec.slot)==missionKey(seat))) continue;
+            const auto& progress=objective(i);
+            goal(spec,progress,spec.marked && progress.phase==ObjectivePhase::Active);
+        }
+        fields.visit(true,"",seat,false,field);
+        fields.visit(false,"",seat,false,field);
+    }
     size_t occupied() const {
         return players.size()-std::count(players.begin(),players.end(),-1);
     }

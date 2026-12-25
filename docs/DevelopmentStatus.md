@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.7 — Mission outcomes (unreleased).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
+**Phase 4.8 — UI and networking (unreleased).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
+
+**Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
 
 **Phase 4.6 — Actions (v0.4.6).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](MissionActions.md).
 
@@ -55,6 +57,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission UI | [Filtered views](MissionView.md) | [Marker transitions](../Tests/Regression/quick/mission-view.sh) and [late spectator](../Tests/Regression/full/mission-view.sh) |
 | Mission outcomes | [Rules and results](MissionOutcomes.md) | [Deadline race](../Tests/Regression/quick/mission-outcomes.sh) and [two-player agreement](../Tests/Regression/full/mission-outcomes.sh) |
 | Mission actions | [Groups and orders](MissionActions.md) | [Dispatch and retry](../Tests/Regression/quick/actions.sh) and [allied reinforcements](../Tests/Regression/full/actions.sh) |
 | Mission triggers | [Conditions, actions and delays](MissionTriggers.md) | [SignalGate and PulseChain](../Tests/Regression/quick/triggers.sh) |
@@ -77,6 +80,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.8 on Windows UE 5.9 (2026-12-25) passed all 38 full stages, including 29 Unreal cases and 23 framework tests, plus all three Windows Development package stages. The 1600 × 900 standalone screenshot showed Waypoints paused with four rows and a Stockpile marker over the ore. Both editor and packaged loopback checks verified public and private SplitOrders rows, an explicit late spectator and a single OpeningGrant. Physical keyboard paging, manual asset editing, separate PCs and native dedicated binaries remain unchecked.
 
 Phase 4.7 on Windows UE 5.9 (2026-12-25) passed all 36 full stages, including 28 Unreal cases and 23 framework tests, after correcting the native simultaneous-elimination draw banner. All three Development package stages passed. The standalone FinalStand screenshot showed Captured victory at tick 2 with the scout still visible. In a separate packaged LastScout loopback run, both players agreed on EastLost and the snapshot, and the server rejected a subsequent order. A 100-second host lifetime allowed the client to exit cleanly after a 48-second host run disconnected it during shutdown. Manual asset editing, separate PCs and native dedicated binaries remain unchecked for this increment.
 

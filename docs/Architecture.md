@@ -1,5 +1,7 @@
 # Simulation architecture
 
+The server projects [mission UI state](MissionView.md) by seat using `MissionRuntime::visitView`. `ARTSMatch::RefreshMissionViews` updates the owning commander. The HUD reads only that projection.
+
 The [mission runtime](MissionOutcomes.md) evaluates outcome rules on the server after trigger commits. It writes the selected rule ID into the match header and includes it in the snapshot digest. Private operands stay on the authority.
 
 [RTSReference.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.

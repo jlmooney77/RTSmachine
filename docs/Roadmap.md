@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 4.7 — Mission outcomes (unreleased).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
+**Phase 4.8 — UI and networking (unreleased).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
+
+**Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
 
 **Phase 4.6 — Actions (v0.4.6).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](MissionActions.md).
 

@@ -18,6 +18,8 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [Waypoints](../Content/Missions/Waypoints.uasset) | 1 human | `bash play.sh mission Waypoints` then `RTSRun SupplyLine` to [follow the markers](MissionView.md). |
+| [SplitOrders](../Content/Missions/SplitOrders.uasset) | 2 humans | `bash play.sh host-mission SplitOrders` then `bash play.sh join` to compare private and shared goals. |
 | [FinalStand](../Content/Missions/FinalStand.uasset) | 1 human | `bash play.sh mission FinalStand` then `RTSRun FinalStand` to [beat the deadline](MissionOutcomes.md). |
 | [LastScout](../Content/Missions/LastScout.uasset) | 2 humans | `bash play.sh host-mission LastScout` and `bash play.sh join`. Losing a scout ends the match. |
 | [ReliefColumn](../Content/Missions/ReliefColumn.uasset) | 1 human | `bash play.sh mission ReliefColumn` starts a scout. Run `RTSRun ReliefColumn` to [call the escort](MissionActions.md). |
@@ -51,6 +53,8 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSMissionView` | Inspect your filtered goals, timers and variables. |
+| `RTSMissionPanel` | Cycle pages and hide or reopen the panel. |
 | `RTSOutcome` | Inspect the replicated result and selected rule ID. |
 | `RTSGroups` | List [reinforcement groups](MissionActions.md), owners and surviving IDs on the host. |
 | `RTSTriggers` or `RTSTrigger ID` | Inspect [trigger counts, errors and delays](MissionTriggers.md) on the host. |

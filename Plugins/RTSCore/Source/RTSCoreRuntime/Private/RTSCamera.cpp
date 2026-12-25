@@ -63,6 +63,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         bPicking=false;
         return;
     }
+    if (!MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))
     {
         bPicking=false;

@@ -49,4 +49,4 @@ For an objective-driven variant of SupplyLine, add `AnyRequiredFailed` → Defea
 3. The first tick with any match commits exactly one result. Pending delayed actions are cancelled. The economy, mission fields, simulation and end tick freeze. Remaining units stay visible. Further gameplay orders and manual steps cannot change the result.
 4. With no rules, existing sandbox and headquarters behavior continues. With rules, loss of all units only ends play if an authored condition matches. Include a failure path to avoid an unwinnable running mission.
 
-See [automated coverage](Regression.md) and [manual acceptance](Testing.md). Objective panels and filtered mission snapshots are planned for [Phase 4.8](Phase4.md).
+See [automated coverage](Regression.md) and [manual acceptance](Testing.md). The [mission panel](MissionView.md) reports FINISHED when play ends.

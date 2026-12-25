@@ -63,6 +63,9 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
         rts::ObjectiveSpec Spec{TCHAR_TO_UTF8(*Item.Id),TCHAR_TO_UTF8(*Item.Title.ToString()),
             TCHAR_TO_UTF8(*Item.SlotId),static_cast<rts::ObjectiveKind>(Item.Kind),
             Item.TargetKey,Item.TargetCount,Item.TimeLimitTicks,Item.bOptional};
+        Spec.visibility=static_cast<rts::Audience>(Item.Visibility);
+        Spec.marked=Item.bShowMarker;
+        Spec.marker={Item.MarkerPosition.X,Item.MarkerPosition.Y,Item.MarkerPosition.Z};
         for (const auto& Name:Item.Prerequisites) Spec.requiresIds.emplace_back(TCHAR_TO_UTF8(*Name));
         Result.objectives.push_back(std::move(Spec));
     }
@@ -169,6 +172,8 @@ bool ARTSMatch::ConfigureMission(const rts::MissionDefinition& Input,FString& Er
         UE_LOG(LogTemp,Error,TEXT("RTS mission rejected: %s"),*ErrorMessage);
         return false;
     }
+    // SpectatorOnly connections otherwise use the engine's generic controller.
+    if (Input.schema==2) ReplaySpectatorPlayerControllerClass=ARTSCommander::StaticClass();
     UE_LOG(LogTemp,Display,TEXT("RTS mission initialized id=%s version=%d map=%s slots=%d"),
         UTF8_TO_TCHAR(Input.id.c_str()),Input.schema,*MissionMap(),static_cast<int32>(Input.slots.size()));
     return true;
@@ -347,7 +352,7 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             }
         }
     }
-    if (Id==TEXT("WatchPost") || Id==TEXT("SignalRelay"))
+    if (Id==TEXT("WatchPost") || Id==TEXT("SignalRelay") || Id==TEXT("SplitOrders"))
     {
         Asset->SchemaVersion=2;
         auto Variable=[&](const TCHAR* Name,ERTSMissionKind Kind,const TCHAR* Initial,
@@ -388,7 +393,7 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Timer(TEXT("InternalClock"),100,false,ERTSAudience::ServerOnly,TEXT(""));
         }
     }
-    if (Id==TEXT("SupplyLine") || Id==TEXT("RushOrder"))
+    if (Id==TEXT("SupplyLine") || Id==TEXT("RushOrder") || Id==TEXT("Waypoints"))
     {
         Asset->SchemaVersion=2;
         auto& Slot=Asset->PlayerSlots[0];
@@ -423,6 +428,13 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         auto& Extra=AddGoal(TEXT("Surplus"),TEXT("Deliver all 125 Metal"),ERTSObjectiveKind::Deliver,1,125);
         Extra.bOptional=true;
         Extra.TimeLimitTicks=240;
+        if (Id==TEXT("Waypoints"))
+        {
+            Asset->Objectives[0].bShowMarker=true;
+            Asset->Objectives[0].MarkerPosition=FVector(400,450,0);
+            Asset->Objectives[1].bShowMarker=true;
+            Asset->Objectives[1].MarkerPosition=FVector(450,-600,0);
+        }
     }
     if (Id==TEXT("GateRun") || Id==TEXT("HighPass"))
     {
@@ -620,6 +632,38 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Outcome(TEXT("WestLost"),0,ERTSOutcomeWhen::EntityLost,TEXT("WestScout"),ERTSMissionResult::Victory,TEXT("East"));
         }
     }
+    if (Id==TEXT("SplitOrders"))
+    {
+        for (auto& Seat:Asset->PlayerSlots)
+        {
+            Seat.StartingResources.Add(1,800);
+            Seat.StartingResources.Add(2,300);
+        }
+        auto Goal=[&](const TCHAR* Name,const TCHAR* Title,const TCHAR* Seat,ERTSAudience Audience,int Y)
+        {
+            auto& Item=Asset->Objectives.AddDefaulted_GetRef();
+            Item.Id=Name;
+            Item.Title=FText::FromString(Title);
+            Item.Kind=ERTSObjectiveKind::Construct;
+            Item.TargetKey=4;
+            Item.SlotId=Seat;
+            Item.Visibility=Audience;
+            Item.bShowMarker=true;
+            Item.MarkerPosition=FVector(500,Y,0);
+        };
+        Goal(TEXT("Shared"),TEXT("West builds a factory"),TEXT("West"),ERTSAudience::Everyone,-600);
+        Goal(TEXT("WestPlan"),TEXT("West expansion"),TEXT("West"),ERTSAudience::SlotOwner,-1200);
+        Goal(TEXT("EastPlan"),TEXT("East factory"),TEXT("East"),ERTSAudience::SlotOwner,600);
+        Goal(TEXT("Audit"),TEXT("Check construction"),TEXT("East"),ERTSAudience::ServerOnly,1200);
+        Asset->Objectives[1].TargetCount=2;
+        auto& Start=Asset->Triggers.AddDefaulted_GetRef();
+        Start.Id=TEXT("OpeningGrant");
+        Start.Event=ERTSTriggerEvent::Start;
+        auto& Grant=Start.Actions.AddDefaulted_GetRef();
+        Grant.Operation=ERTSTriggerOp::Add;
+        Grant.Target=TEXT("Supplies");
+        Grant.Value=TEXT("5");
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -704,6 +748,38 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionViewTest,"RTS.Foundation.MissionView",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionViewTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save Waypoints"),CreateMissionExample(TEXT("Waypoints"),TEXT("Waypoints"),
+            TEXT("Use the markers to deliver Metal and build a factory."),3,1));
+        TestTrue(TEXT("Save SplitOrders"),CreateMissionExample(TEXT("SplitOrders"),TEXT("Split Orders"),
+            TEXT("Inspect shared and private construction objectives."),3,2));
+    }
+    for (const auto* Name:{TEXT("Waypoints"),TEXT("SplitOrders")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Mission view asset"),ReadMission(Name,Data).IsEmpty() && Data.objectives.size()==4)) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        const auto Error=Runtime.initialize(Data,Model,Data.map);
+        if (!TestTrue(FString(TEXT("Validate view "))+UTF8_TO_TCHAR(Error.c_str()),Error.empty())) return false;
+        for (size_t I=0;I<Data.slots.size();++I)
+            if (!TestTrue(TEXT("Admit viewer"),Runtime.admit(41+I,Model)!=nullptr)) return false;
+        Runtime.advanceObjectives(Model);
+        int32 Markers=0;
+        Runtime.visitView(41,[&](const auto&,const auto&,bool Visible){if (Visible) ++Markers;},
+            [](const rts::StateField&,const rts::MissionValue*,const rts::Countdown*){});
+        TestEqual(TEXT("Only active permitted markers"),Markers,Data.slots.size()==1 ? 1 : 2);
     }
     return !HasAnyErrors();
 }

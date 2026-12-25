@@ -104,6 +104,12 @@ struct RTSCORERUNTIME_API FRTSMissionObjective
     bool bOptional=false;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FString> Prerequisites;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSAudience Visibility=ERTSAudience::Everyone;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    bool bShowMarker=false;
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(EditCondition="bShowMarker"))
+    FVector MarkerPosition=FVector::ZeroVector;
 };
 
 USTRUCT(BlueprintType)

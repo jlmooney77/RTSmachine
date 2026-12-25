@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+Run `RTSRun SupplyLine` in a fresh [Waypoints mission](MissionView.md) to exercise the marker transitions.
+
 Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. Run [SupplyLine](../Scripts/SupplyLine.rts) in a fresh [SupplyLine or RushOrder mission](MissionObjectives.md). Run [GateRun](../Scripts/GateRun.rts) in a fresh [GateRun mission](MissionRegions.md). Use [SignalGate](../Scripts/SignalGate.rts) in a fresh [SignalGate mission](MissionTriggers.md). For [mission actions](MissionActions.md), use the script matching the mission ID on the host. The other examples use the ordinary sandbox.
 
 [Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)

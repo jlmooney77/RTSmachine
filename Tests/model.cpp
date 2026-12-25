@@ -1380,6 +1380,56 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionViewTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    model.setPaused(true);
+    MissionDefinition d{"View","View","","/Engine/Maps/Entry",2,
+        {{"West","W",1,{}},{"East","E",1,{600,0,0}}}};
+    d.objectives={{"Shared","Supply","West",ObjectiveKind::Deliver,1,1,1},
+        {"Orders","Orders","East",ObjectiveKind::Deliver,1,1,0,false,{},Audience::Owner,true,{400,0,0}},
+        {"Secret","Hidden","West",ObjectiveKind::Deliver,1,1,0,false,{},Audience::Server},
+        {"Later","Next","West",ObjectiveKind::Deliver,1,1,0,false,{"Shared"}}};
+    d.objectives[0].marked=d.objectives[3].marked=true;
+    d.variables={{{"Balance"},ValueKind::Integer,"10"},{{"WestOnly",Audience::Owner,"West"},ValueKind::Integer,"2"},
+        {{"SecretValue",Audience::Server},ValueKind::Integer,"1"}};
+    d.timers={{{"EastOnly",Audience::Owner,"East"},20,false,true}};
+    d.triggers={{"Grant",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Add,"Balance","5"}}}};
+    auto bad=d;
+    bad.objectives[0].marker.z=100001;
+    assert(!validateMission(bad,model,d.map).empty());
+    bad=d;
+    bad.objectives[1].visibility=static_cast<Audience>(42);
+    assert(!validateMission(bad,model,d.map).empty());
+    MissionRuntime runtime;
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(17,model));
+    auto view=[&](int player){
+        std::string s;
+        runtime.visitView(player,[&](const auto& goal,const auto&,bool marked){
+            s+=goal.id+(marked?"* ":" ");
+        },[&](const StateField& field,const MissionValue* value,const Countdown* clock){
+            s+=field.id+"="+(clock?std::to_string(clock->remaining):valueText(*value))+" ";
+        });
+        return s;
+    };
+    assert(view(17).empty() && runtime.admit(29,model));
+    auto update=[&](){
+        runtime.advanceObjectives(model);
+        runtime.advanceTriggers(model,runtime.state().advance(model.time()));
+    };
+    update();
+    assert(view(17)=="Shared* Later Balance=15 WestOnly=2 ");
+    assert(view(29)=="Shared* Orders* Later EastOnly=19 Balance=15 ");
+    assert(view(-1)=="Shared* Later Balance=15 ");
+    assert(model.step());
+    update();
+    assert(view(99)=="Shared Later Balance=15 " && view(99)==view(-1));
+    assert(view(29)=="Shared Orders* Later EastOnly=18 Balance=15 ");
+    assert(runtime.triggers().at(0).fired==1 && model.time()==2);
+}
+
 static void missionOutcomeTests() {
     using namespace rts;
     using W=OutcomeWhen;
@@ -1860,6 +1910,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionViewTests();
     missionOutcomeTests();
     missionActionTests();
     missionTriggerTests();

@@ -1,6 +1,9 @@
 #include "RTSMissionState.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
+#include "Engine/Canvas.h"
+#include "Net/UnrealNetwork.h"
+#include "Misc/CommandLine.h"
 #include "GameFramework/PlayerState.h"
 
 namespace
@@ -260,3 +263,134 @@ void ARTSCommander::RTSStopTimer(const FString& Id) { ChangeTimer(Id,rts::TimerA
 void ARTSCommander::RTSPauseTimer(const FString& Id) { ChangeTimer(Id,rts::TimerAction::Pause); }
 void ARTSCommander::RTSResumeTimer(const FString& Id) { ChangeTimer(Id,rts::TimerAction::Resume); }
 void ARTSCommander::RTSResetTimer(const FString& Id) { ChangeTimer(Id,rts::TimerAction::Reset); }
+
+namespace
+{
+constexpr int32 MissionRowsPerPage=5;
+
+FRTSMissionView MakeView(const rts::MissionRuntime& Runtime,int32 Player,uint64 Tick,bool Finished,bool Paused)
+{
+    FRTSMissionView View;
+    View.MissionId=UTF8_TO_TCHAR(Runtime.definition().id.c_str());
+    View.Status=Runtime.waiting() ? TEXT("WAITING") : Finished ? TEXT("FINISHED") : Paused ? TEXT("PAUSED") : TEXT("LIVE");
+    Runtime.visitView(Player,[&](const rts::ObjectiveSpec& Spec,const rts::ObjectiveProgress& Progress,bool Marked)
+    {
+        const TCHAR* Names[]={TEXT("Locked"),TEXT("Active"),TEXT("Completed"),TEXT("Failed")};
+        auto& Row=View.Rows.AddDefaulted_GetRef();
+        Row.Id=UTF8_TO_TCHAR(Spec.id.c_str());
+        Row.Label=FString(UTF8_TO_TCHAR(Spec.title.c_str())).Left(80);
+        Row.Phase=static_cast<int32>(Progress.phase);
+        Row.Detail=FString::Printf(TEXT("%s  %d/%d%s"),Progress.blocked ? TEXT("Blocked") : Names[Row.Phase],
+            Progress.count,Spec.target,Spec.optional ? TEXT("  Optional") : TEXT(""));
+        if (Spec.limit && Progress.phase==rts::ObjectivePhase::Active)
+            Row.Detail+=FString::Printf(TEXT("  %llu ticks"),static_cast<unsigned long long>(Progress.started+Spec.limit-Tick));
+        Row.bMarker=Marked;
+        if (Marked) Row.Position=FVector(Spec.marker.x,Spec.marker.y,Spec.marker.z);
+    },[&](const rts::StateField& Field,const rts::MissionValue* Value,const rts::Countdown* Clock)
+    {
+        const FString Id=UTF8_TO_TCHAR(Field.id.c_str());
+        if (Value)
+        {
+            const auto Text=rts::valueText(*Value);
+            View.Variables.Add(Id+TEXT("=")+UTF8_TO_TCHAR(Text.c_str()));
+            return;
+        }
+        const TCHAR* Phases[]={TEXT("Stopped"),TEXT("Running"),TEXT("Paused"),TEXT("Expired")};
+        auto& Row=View.Rows.AddDefaulted_GetRef();
+        Row.Id=Id;
+        Row.Label=Id;
+        Row.Detail=FString::Printf(TEXT("%s  %d ticks"),Phases[static_cast<int32>(Clock->phase)],Clock->remaining);
+    });
+    return View;
+}
+}
+
+void ARTSCommander::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(ARTSCommander,MissionView,COND_OwnerOnly);
+}
+
+void ARTSMatch::RefreshMissionViews()
+{
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        auto* PC=Cast<ARTSCommander>(It->Get());
+        const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+        if (!PS) continue;
+        auto Next=MakeView(Mission,PS->GetPlayerId(),Mission.elapsed(Simulation.time()),Simulation.outcome().ended!=0,Simulation.isPaused());
+        if (FRTSMissionView::StaticStruct()->CompareScriptStruct(&PC->MissionView,&Next,0)) continue;
+        PC->MissionView=MoveTemp(Next);
+        if (PC->IsLocalController()) PC->OnRep_MissionView();
+        PC->ForceNetUpdate();
+    }
+}
+
+void ARTSCommander::OnRep_MissionView()
+{
+    if (MissionPage*MissionRowsPerPage>=MissionView.Rows.Num()) MissionPage=0;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSMissionViewSmoke"))) RTSMissionView();
+#endif
+}
+
+void ARTSCommander::RTSMissionView()
+{
+    SpatialMessage(FString::Printf(TEXT("Mission view %s %s rows=%d"),*MissionView.MissionId,*MissionView.Status,MissionView.Rows.Num()));
+    for (const auto& Row:MissionView.Rows)
+        SpatialMessage(FString::Printf(TEXT("View row %s %s marker=%d"),*Row.Id,*Row.Detail,Row.bMarker?1:0));
+    for (const auto& Value:MissionView.Variables) SpatialMessage(TEXT("View field ")+Value);
+}
+
+void ARTSCommander::RTSMissionPanel()
+{
+    const int32 Pages=FMath::DivideAndRoundUp(MissionView.Rows.Num(),MissionRowsPerPage);
+    MissionPage=MissionPage+1<Pages ? MissionPage+1 : -1;
+}
+
+void ARTSDebugHUD::DrawMission(const ARTSCommander& PC)
+{
+    const auto& View=PC.MissionView;
+    const int32 First=PC.MissionPage*MissionRowsPerPage;
+    if (First<0 || View.MissionId.IsEmpty() || (View.Rows.IsEmpty() && View.Status!=TEXT("WAITING"))) return;
+    const int32 Count=FMath::Clamp(View.Rows.Num()-First,0,MissionRowsPerPage);
+    const float W=FMath::Min(Canvas->ClipX*.31f,370.f);
+    const float S=FMath::Min(1.f,Canvas->ClipY/800.f);
+    const float X=Canvas->ClipX-W-16,Y=104;
+    const FLinearColor Ink(.012f,.027f,.048f,.94f),Mint(.38f,1.f,.81f),Gold(1.f,.77f,.29f);
+    auto Label=[&](const FString& Text,float Top,FLinearColor Color,float Scale)
+    {
+        float Width=0,Height=0;
+        GetTextSize(Text,Width,Height);
+        DrawText(Text,Color,X+14,Top,nullptr,FMath::Min(S*Scale,(W-30)/FMath::Max(Width,1.f)));
+    };
+    DrawRect(Ink,X,Y,W,(40+Count*46)*S);
+    DrawRect(Mint,X,Y,W,2);
+    FString Heading=View.MissionId+TEXT("   /   ")+View.Status;
+    if (View.Rows.Num()>MissionRowsPerPage)
+        Heading+=FString::Printf(TEXT("   %d/%d"),PC.MissionPage+1,FMath::DivideAndRoundUp(View.Rows.Num(),MissionRowsPerPage));
+    Heading+=TEXT("   [O]");
+    Label(Heading,Y+9*S,Mint,1.2f);
+    for (int32 I=0;I<Count;++I)
+    {
+        const auto& Row=View.Rows[First+I];
+        const float Top=Y+(37+46*I)*S;
+        const FLinearColor Color=Row.Phase==1 ? Gold : Row.Phase==2 ? Mint :
+            Row.Phase==3 ? FLinearColor(1,.39f,.35f) : FLinearColor(.61f,.72f,.84f);
+        DrawRect(Color,X+6,Top+2,2,32*S);
+        Label(Row.Label,Top,FLinearColor::White,1.15f);
+        Label(Row.Detail,Top+18*S,Color,1.f);
+        FVector2D P;
+        if (!Row.bMarker || !PC.ProjectWorldLocationToScreen(Row.Position,P,true) ||
+            P.X<14 || P.Y<52 || P.X>Canvas->ClipX-14 || P.Y>Canvas->ClipY-14 ||
+            (P.X>X-14 && P.Y>Y-14 && P.Y<Y+(40+Count*46)*S+52)) continue;
+        DrawLine(P.X-10,P.Y-20,P.X,P.Y-8,Gold,3);
+        DrawLine(P.X,P.Y-8,P.X+10,P.Y-20,Gold,3);
+        float Width=0,Height=0;
+        GetTextSize(Row.Id,Width,Height);
+        const float Scale=FMath::Min(1.f,160.f/FMath::Max(1.f,Width));
+        const float Left=FMath::Clamp(float(P.X)-Width*Scale*.5f,5.f,Canvas->ClipX-Width*Scale-5);
+        DrawRect(Ink,Left-4,P.Y-45,Width*Scale+8,20);
+        DrawText(Row.Id,Gold,Left,P.Y-43,nullptr,Scale);
+    }
+}

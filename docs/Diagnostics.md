@@ -1,5 +1,7 @@
 # Console and HUD
 
+`RTSMissionView` prints the [local player snapshot](MissionView.md). Use `-RTSMissionViewSmoke` in automated Development launches to log each changed view.
+
 Search server logs for `Mission outcome rule=`. Compare tick and rule with `RTSOutcome` on each player in the [two-player check](MissionOutcomes.md#check-both-players).
 
 Use `RTSGroups` and `RTSTrigger Dispatch` in the [action examples](MissionActions.md). Check the server log for `spawn-blocked` and the recipient log for `Mission notice`.

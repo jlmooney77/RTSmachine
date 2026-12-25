@@ -1,5 +1,7 @@
 # Mission variables
 
+`RTSMissionView` lists [locally visible variables](MissionView.md), including on the listen host. Administrative queries retain authority access.
+
 [Launch a mission](Missions.md) · [Starting rosters](MissionRosters.md) · [Timers](MissionTimers.md)
 
 ## Try WatchPost

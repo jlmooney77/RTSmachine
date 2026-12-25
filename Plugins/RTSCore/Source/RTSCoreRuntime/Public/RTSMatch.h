@@ -13,6 +13,28 @@
 #include "Camera/PlayerCameraManager.h"
 #include "RTSMatch.generated.h"
 
+USTRUCT()
+struct FRTSMissionLine
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Id;
+    UPROPERTY() FString Label;
+    UPROPERTY() FString Detail;
+    UPROPERTY() bool bMarker=false;
+    UPROPERTY() FVector Position=FVector::ZeroVector;
+    UPROPERTY() int32 Phase=-1;
+};
+
+USTRUCT()
+struct FRTSMissionView
+{
+    GENERATED_BODY()
+    UPROPERTY() FString MissionId;
+    UPROPERTY() FString Status;
+    UPROPERTY() TArray<FRTSMissionLine> Rows;
+    UPROPERTY() TArray<FString> Variables;
+};
+
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSResource
 {
@@ -147,6 +169,11 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
     GENERATED_BODY()
 public:
     ARTSCommander();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UFUNCTION(Exec)
+    void RTSMissionView();
+    UFUNCTION(Exec)
+    void RTSMissionPanel();
     virtual void BeginPlay() override;
     virtual void PlayerTick(float DeltaTime) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -376,6 +403,11 @@ private:
     bool bPreviewValid=false;
     uint64 NextTrade=0;
     FString Funds;
+    UPROPERTY(ReplicatedUsing=OnRep_MissionView)
+    FRTSMissionView MissionView;
+    UFUNCTION()
+    void OnRep_MissionView();
+    int32 MissionPage=0;
     FString MissionNotice;
     double MissionNoticeUntil=0;
     bool bReference=false;
@@ -438,6 +470,7 @@ public:
     virtual void DrawHUD() override;
 private:
     bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
@@ -479,6 +512,8 @@ private:
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
     void AdvanceMissionState();
+    float ViewDelay=0;
+    void RefreshMissionViews();
     bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);
     bool ConfigureMission(const rts::MissionDefinition& Input,FString& ErrorMessage);
     void JoinRoster(APlayerController* Controller,int32 Player);

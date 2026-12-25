@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.
+
 Use `RTSOutcome` to see your result and the selected rule in [FinalStand or LastScout](MissionOutcomes.md).
 
 In ReliefColumn, enter `RTSGroups` on the host to list [reinforcements](MissionActions.md) and surviving entity IDs.

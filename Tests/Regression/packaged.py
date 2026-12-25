@@ -94,6 +94,13 @@ def main():
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
 
+    view = launch("mission-view", *video, "-seconds=9", "-RTSMission=Waypoints",
+                  "-RTSMissionViewSmoke", "-ExecCmds=RTSPause,RTSMissions")
+    check("mission-view", view, [ASSETS, "Mission asset id=SplitOrders ",
+                                 "Mission view Waypoints PAUSED rows=4",
+                                 "View row Stockpile Active  0/100 marker=1",
+                                 "View row Workshop Locked  0/1 marker=0"])
+
     outcomes = launch("mission-outcomes", *video, "-seconds=8", "-RTSMission=FinalStand",
                       "-ExecCmds=RTSPause,RTSMissions,RTSRun FinalStand")
     check("mission-outcomes", outcomes, [ASSETS, "Mission asset id=LastScout ",

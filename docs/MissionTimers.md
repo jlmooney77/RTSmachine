@@ -1,5 +1,7 @@
 # Mission timers
 
+The [mission panel](MissionView.md) lists permitted countdowns after objectives. Press **O** to see subsequent pages.
+
 [Variables and visibility](MissionVariables.md) · [Launch a mission](Missions.md) · [Regression suite](Regression.md)
 
 ## Step through a countdown
