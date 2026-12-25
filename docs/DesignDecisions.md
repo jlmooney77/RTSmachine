@@ -94,6 +94,10 @@ Rebuild the visibility graph on completion and removal. Replan intersecting rout
 
 [Match rules](Outcome.md) are opt-in so diagnostics and existing sandboxes remain usable. Capture eligible owners once. Evaluate all objectives from one state after movement, before removing defeated assets. This prevents cleanup order from choosing the winner. Zero survivors means a draw. The final tick stops both normal advancement and manual stepping. Clients display the server result even if they connect after the last entity disappears.
 
+## Keep the reference match opt-in
+
+Existing scripts depend on the starter vehicle and deterministic IDs. [Reference play](Reference.md) adds two bases to a fresh world only when requested. Practice uses the second roster slot for a passive owner. The [multiplayer test](../Tests/Regression/full/reference.sh) checks the same objective with two live connections. Revisit these fixed seats when implementing reconnect or lobby support.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

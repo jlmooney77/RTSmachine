@@ -163,6 +163,8 @@ public:
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     UFUNCTION(Client, Reliable)
+    void ClientReference(int32 Side,const FString& FactoryPrice,const FString& UnitPrice);
+    UFUNCTION(Client, Reliable)
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
     void RTSCamera();
@@ -319,6 +321,14 @@ private:
     bool bPreviewValid=false;
     uint64 NextTrade=0;
     FString Funds;
+    bool bReference=false;
+    bool bPlacingFactory=false;
+    FString BuildPrice,TrainPrice,Feedback;
+    double FeedbackUntil=0;
+    void NotifyPlayer(const FString& Message);
+    bool ReferenceInput(const FVector2D& Cursor);
+    void ReferenceAction(int32 Slot);
+    void CheckReference();
     rts::Script ScriptState;
     bool bRunningScript=false;
     void PumpScript(bool AfterTick);
@@ -370,6 +380,8 @@ class RTSCORERUNTIME_API ARTSDebugHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 private:
+    bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
@@ -405,6 +417,9 @@ private:
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
     FVector CameraHome=FVector::ZeroVector;
+    bool bReference=false,bPractice=false;
+    int32 FirstOwner=-1;
+    void JoinReference(APlayerController* Controller,int32 Player);
     int32 NativeJoinIndex = 0;
     int32 Starter = 1;
 };

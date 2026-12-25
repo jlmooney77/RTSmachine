@@ -1,5 +1,7 @@
 # Simulation architecture
 
+[RTSReference.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.
+
 [Project home](../README.md) · [Console reference](Diagnostics.md)
 
 ## Ownership and control flow

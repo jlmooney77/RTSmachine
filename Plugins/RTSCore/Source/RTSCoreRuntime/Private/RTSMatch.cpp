@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSReference.h"
 #include "RTSVisuals.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "RTSPerformance.h"
@@ -6,6 +7,7 @@
 #include "RTSSnapshot.h"
 #include "RTSPresentation.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
 #include "Modules/ModuleManager.h"
@@ -145,6 +147,14 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice"));
+    bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
+        UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
+    if (bReference && Rules)
+    {
+        ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
+        return;
+    }
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -165,7 +175,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             }
         }
     }
-    else Types=rts::prototypeTypes();
+    else Types=bReference ? rts::referenceTypes() : rts::prototypeTypes();
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
@@ -180,6 +190,12 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     int32 Objective=Rules ? Rules->ObjectiveKey : 0;
     FParse::Value(FCommandLine::Get(),TEXT("RTSMatchPlayers="),Players);
     FParse::Value(FCommandLine::Get(),TEXT("RTSObjective="),Objective);
+    if (bReference)
+    {
+        Players=2;
+        Objective=rts::headquarters;
+        for (double Y:{-2540.,2540.}) Obstacles.push_back({255,Y-145,545,Y+145});
+    }
     if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
         Rules ? Rules->NavigationClearance : 160.,Players,Objective))
     {
@@ -239,6 +255,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
+        if (bReference) return JoinReference(NewPlayer,Player);
         if (Simulation.outcome().started)
         {
             NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
@@ -513,6 +530,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
     ClientMessage(TEXT("RTSHealth id | Development host: RTSDamage id amount | RTSHeal id amount"));
@@ -653,6 +671,7 @@ void ARTSDebugHUD::DrawHUD()
                 DrawLine(A.X,A.Y,B.X,B.Y,Color,3);
         }
     }
+    if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {
         float Width=0,Height=0;

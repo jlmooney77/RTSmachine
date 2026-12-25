@@ -39,6 +39,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&

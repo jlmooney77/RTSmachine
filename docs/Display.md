@@ -1,5 +1,7 @@
 # Display and viewport testing
 
+The [reference panel](Reference.md) centers a 1280 × 720 logical layout using the smaller viewport scale. Button drawing and hit testing share the same coordinates. Portable tests check 4:3, 16:9 and ultrawide hit regions. The rendered match runs at 1600 × 900. The separate display matrix below covers the sandbox.
+
 [Camera controls](Camera.md) · [Multiplayer](Multiplayer.md) · [Acceptance tests](Testing.md)
 
 **16:9 is the current test reference.** The [camera adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) sets a 75° field of view. It does not explicitly lock the viewport to an aspect ratio. Movement and multiplayer use 1600 × 900. The [display stage](../Tests/Regression/full/display.sh) covers every size below.

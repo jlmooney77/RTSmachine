@@ -1,0 +1,8 @@
+# Fresh practice game. Take control after the initial gathering orders.
+RTSSelect 2
+RTSGather 6
+RTSSelect 3
+RTSGather 7
+RTSSelect 4
+RTSGather 8
+RTSResume

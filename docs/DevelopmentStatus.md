@@ -10,6 +10,8 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Phase 3.9 — Integration and UI (unreleased).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
+
 **Phase 3.8 — Defeat and match outcome (unreleased).** [Match rules](Outcome.md) support elimination, designated objectives, draws and a frozen final state.
 
 **Phase 3.7 — Basic combat (unreleased).** [Attack orders](Combat.md) drive pursuit, firing and disengagement on the server.
@@ -37,6 +39,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
 | Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
 | Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
 | Health | Tick-based damage, healing and removal | [Health scenario](../Tests/Regression/quick/health.sh) and [portable tests](../Tests/model.cpp) |
@@ -50,6 +53,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 3.9 on Windows UE 5.9 (2026-12-24) passed all 23 full stages, including 20 Unreal cases and 22 framework tests. Two rendered processes drew construction and training progress, showed opposite outcomes at tick 1078 and matched final snapshots. The tick varies with login timing. All three Win64 Development package stages passed. Both staged examples ran separately. Reference won at tick 1142 with 400 Metal and 150 Energy available after one refund. Physical pointer input, separate PCs and native dedicated targets remain unverified for this increment.
 
 Phase 3.8 on Windows UE 5.9 (2026-12-24) passed 21 full stages, including 19 Unreal cases and 22 framework tests. The two-process test confirmed Victory and Defeat with the same winner, final tick and snapshot digest. After a final empty-board HUD wording change, the editor rebuild, both outcome scenarios and Win64 Development package suite passed. Packaged Victory ended at tick 124 and Draw at tick 4. A separate client joining the finished draw received the empty board at tick 4. Physical input and native dedicated executables were outside this run.
 
@@ -98,4 +103,4 @@ Local reports are in `Saved/Regression/20261222-193812-y9t_2bhm/results.json` an
 - Verify prerequisites and physical controls on a clean Windows PC using the entire [packaged folder](Packaging.md).
 - Test rendered clients on separate clean machines. Broader deployment, visibility filtering, reconnect identity and larger moving populations remain open.
 
-See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay proposal](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.
+See [proposed engineering work](Roadmap.md#proposed-engineering-work) and the [Phase 3 gameplay guide](Phase3.md). Update this record with the tested revision, configuration and outstanding checks when release status changes.

@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSReference.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -1136,7 +1137,7 @@ static void combatTests() {
 
 static void outcomeTests() {
     using namespace rts;
-    for (const char* path:{"Scripts/Victory.rts","Scripts/Draw.rts"}) {
+    for (const char* path:{"Scripts/Victory.rts","Scripts/Draw.rts","Scripts/Opening.rts","Scripts/Reference.rts"}) {
         std::ifstream file(path);
         assert(file);
         std::ostringstream source;
@@ -1221,7 +1222,62 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void referenceTests() {
+    using namespace rts;
+    for (auto size:{std::pair<int,int>{800,600},{1280,720},{2560,1080},{3840,2160}}) {
+        CommandLayout ui(size.first,size.second);
+        assert(ui.hit(size.first/2,ui.top+1)==0 && ui.hit(size.first/2,size.second/2)==-1);
+        for (int i=0;i<5;++i) {
+            assert(ui.hit(ui.left+(620+132*i)*ui.scale,ui.bottom+48*ui.scale)==i+1);
+            assert(ui.hit(ui.left+(682+132*i)*ui.scale,ui.bottom+48*ui.scale)==0);
+        }
+    }
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{{255,-2685,545,-2395},{255,2395,545,2685}},160,2,headquarters));
+    m.setPaused(true);
+    auto& bank=m.economy();
+    assert(bank.configure({{1,500,2000},{2,250,1000}},{{4,{{1,600},{2,200}}},{5,{{1,300},{2,100}}}}));
+    bank.open(1);
+    bank.open(2);
+    assert(!deployBases(m,1,1) && deployBases(m,1,2) && !deployBases(m,1,2));
+    auto advance=[&](int ticks) {
+        while (ticks-- && !m.outcome().ended) assert(m.step());
+    };
+    advance(1);
+    assert(m.state().size()==16 && m.canPlay(1) && m.canPlay(2));
+    for (Id i=1;i<=8;++i) {
+        const auto& a=m.state().at(i);
+        const auto& b=m.state().at(i+8);
+        assert(a.key==b.key && a.owner==1 && b.owner==2 && a.transform.position.y==-b.transform.position.y);
+    }
+    for (Id i=2;i<=4;++i) assert(m.submit({Action::Gather,1,0,i,{},false,0,i+4}));
+    advance(500);
+    auto funds=bank.find(1);
+    assert(funds->available.at(1)==1300 && funds->available.at(2)==450);
+    assert(m.preview(1,2,4,{400,-2540,0})==Result::Occupied);
+    assert(m.submit({Action::Build,1,4,2,{{-600,-1150,0},{}}}));
+    advance(180);
+    assert(m.state().at(17).site.complete());
+    assert(m.submit({Action::Move,1,0,2,{{-1250,-1150,0},{}}}));
+    advance(1);
+    assert(m.route(2) && m.route(2)->size()>1);
+    advance(119);
+    assert(!m.route(2) && m.state().at(2).transform.position.x==-1250);
+    for (int i=0;i<2;++i) assert(m.submit({Action::Produce,1,0,17}));
+    advance(1);
+    assert(m.state().at(17).production.orders.size()==2 && funds->available.at(1)==100);
+    assert(m.submit({Action::CancelProduction,1,0,17,{},false,0,2}));
+    advance(71);
+    assert(m.state().at(18).key==5 && funds->available.at(1)==400 && funds->available.at(2)==150);
+    assert(m.submit({Action::Attack,1,0,18,{},false,0,9}));
+    advance(400);
+    assert(m.outcome().winner==1 && m.outcome().ended && !m.state().count(9));
+    assert(bank.find(2)->available.at(1)==500);
+    std::puts("RTS reference match tests passed");
+}
+
 int main() {
+    referenceTests();
     outcomeTests();
     combatTests();
     healthTests();

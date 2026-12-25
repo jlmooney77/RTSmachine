@@ -79,6 +79,9 @@ void ARTSCommander::ClientPlacement_Implementation(uint64 Sequence,FVector Point
     PreviewWidth=HalfWidth;
     PreviewPoint=Point;
     bPreviewValid=ResultCode==static_cast<int32>(rts::Result::Started);
+    if (bReference) NotifyPlayer(bPreviewValid ? TEXT("Site clear. Confirm to reserve the cost.") :
+        ResultCode==static_cast<int32>(rts::Result::Unaffordable) ? TEXT("Gather more resources before building") :
+        TEXT("Site unavailable. Choose clear ground."));
     SpatialMessage(FString::Printf(TEXT("Placement %s (result=%d)"),bPreviewValid ? TEXT("valid") : TEXT("rejected"),ResultCode));
 }
 

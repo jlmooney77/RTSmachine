@@ -164,8 +164,17 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Add(Cube,Lamp,{107,0,120},{1.36,.16,.16});
         Add(Cube,Hull,{167,0,120},{.4,.28,.28});
     }
-    else if (!Style && Entity->key==11)
+    else if (!Style && (Entity->key==11 || Entity->key==12))
     {
+        if (Entity->key==12)
+        {
+            for (double Side:{-1.,1.})
+            {
+                Add(Cube,Hull,{0,Side*116,75},{2.2,.65,1.5});
+                Add(Cube,Team,{0,Side*116,155},{2.2,.65,.14});
+                Add(Cube,Lamp,{75,Side*116,175},{.25,.3,.3});
+            }
+        }
         Add(Cube,Trim,{0,0,16},{2.35,2.35,.32});
         Add(Cylinder,Hull,{0,0,100},{1.32,1.32,1.5});
         Add(Cylinder,Team,{0,0,177},{1.78,1.78,.18});
@@ -222,7 +231,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 double ARTSVisuals::LabelRadius(int32 Key) const
 {
     const auto* Style=Styles.Find(Key);
-    if (!Style) return Key==4 || Key==11 ? 320. : 168.;
+    if (!Style) return Key==4 || Key==11 || Key==12 ? 320. : 168.;
     const auto* Mesh=Style->Mesh.Get();
     return Style->Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : 168.);
 }

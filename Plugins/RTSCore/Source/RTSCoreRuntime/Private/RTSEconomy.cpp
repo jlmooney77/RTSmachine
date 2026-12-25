@@ -60,6 +60,7 @@ FString ARTSMatch::BalanceFor(int32 AccountId)
 void ARTSCommander::ClientFunds_Implementation(const FString& Balance,const FString& Notice)
 {
     Funds=Balance;
+    if (bReference) NotifyPlayer(Notice);
     SpatialMessage(Notice+TEXT(" | ")+Balance);
 }
 

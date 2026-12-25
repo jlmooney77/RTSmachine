@@ -1,5 +1,7 @@
 # Phase 3.8 — Defeat and match outcome
 
+The [reference match](Reference.md) starts automatically with two sides and the headquarters objective (type 12). The sandbox examples below use the original catalog.
+
 [Controls](Controls.md) · [Combat](Combat.md) · [Multiplayer](Multiplayer.md) · [Acceptance tests](Testing.md)
 
 ## See a result

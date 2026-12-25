@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 3.9 — Integration and UI
+
+- Launch [practice or two-player matches](docs/Reference.md) with mirrored bases and a headquarters objective.
+- Add a clickable command panel, resource and reservation totals, placement feedback, progress bars and synchronized outcomes.
+- Stage Opening and Reference scripts. Cover the full match in portable, Unreal and rendered multiplayer tests.
+
 ### Phase 3.8 — Defeat and match outcome
 
 - Start elimination or objective matches manually or automatically. Preserve sandbox play by default.

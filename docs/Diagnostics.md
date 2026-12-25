@@ -1,5 +1,7 @@
 # Console and HUD
 
+[Reference games](Reference.md) replace the diagnostic canvas with the command panel. `RTSLabels` toggles ordinary labels. Active progress and selected units remain visible. Use `RTSOutcome`, `RTSResources` and `RTSNetCompare` for detailed checks.
+
 [Project home](../README.md) · [Testing](Testing.md)
 
 Start Play in Editor (PIE) and focus the game window. Use the in-game console for player commands. The host is the local player in standalone mode or on a listen server. The diagnostics controls require a non-shipping build.

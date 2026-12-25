@@ -146,6 +146,15 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 #endif
         return;
     }
+    if (bReference && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
+    {
+        FString Message=Status;
+        if (Status.Contains(TEXT("result=34"))) Message=TEXT("Insufficient available resources");
+        else if (Status.Contains(TEXT("result=33"))) Message=TEXT("Site occupied. Choose another location.");
+        else if (Status.Contains(TEXT("result=9"))) Message=TEXT("Selected unit cannot perform this action");
+        else if (Status.Contains(TEXT("result=42"))) Message=TEXT("Training queue full");
+        NotifyPlayer(Message);
+    }
     SpatialMessage(FString::Printf(TEXT("Order %llu: %s"),static_cast<unsigned long long>(Sequence),*Status));
 }
 

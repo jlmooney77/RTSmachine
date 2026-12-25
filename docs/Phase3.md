@@ -2,9 +2,9 @@
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md) · [Regression guide](Regression.md)
 
-**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. [Phase 3.4](Construction.md) adds construction and route replanning. [Phase 3.5](Production.md) adds unit training and deployment. [Phase 3.6](Health.md) adds health, healing and lethal damage. [Phase 3.7](Combat.md) adds pursuit and weapon fire. [Phase 3.8](Outcome.md) adds defeat rules and final results. Phase 3.9 and the reference match setup remain planned.
+**Goal:** Two players can play a match from gathering the first resources to a server-declared outcome. [Phase 3.0](Capabilities.md) implements the capability catalog. [Phase 3.1](Economy.md) adds resource balances and reservations. [Phase 3.2](Harvesting.md) adds finite deposits and worker cargo. [Phase 3.3](Delivery.md) adds owned depots and return trips. [Phase 3.4](Construction.md) adds construction and route replanning. [Phase 3.5](Production.md) adds unit training and deployment. [Phase 3.6](Health.md) adds health, healing and lethal damage. [Phase 3.7](Combat.md) adds pursuit and weapon fire. [Phase 3.8](Outcome.md) adds defeat rules and final results. [Phase 3.9](Reference.md) connects the systems in a playable practice or two-player match.
 
-## Suggested sequence
+## Implementation sequence
 
 | Increment | Depends on | First playable result and test |
 | --- | --- | --- |
@@ -17,7 +17,7 @@
 | [3.6 Health and damage](Health.md) | Attributes and lifecycle cleanup | Apply bounded damage and healing. Destruction clears orders, selection and occupied space exactly once. |
 | [3.7 Basic combat](Combat.md) | Movement, targeting and health | Approach an eligible enemy and attack on a tick-based cooldown. Reject invalid targets and end the order when the target dies. |
 | [3.8 Defeat and match outcome](Outcome.md) | Ownership and destruction events | Evaluate a configurable defeat rule. Resolve simultaneous eliminations consistently and reject new gameplay orders after the match ends. |
-| 3.9 Integration and UI | All preceding increments | Complete the reference match with two players and the player-facing interface. Verify resources, progress bars and final results on both clients. |
+| [3.9 Integration and UI](Reference.md) | All preceding increments | Complete the reference match with two players and the player-facing interface. Verify resources, progress bars and final results on both clients. |
 
 ## Implementation boundaries
 
@@ -28,6 +28,8 @@
 - **Tests.** Add portable cases for invariants, Unreal tests for adapters and repeatable multiplayer scenarios for authority and convergence. Include a rejection case in each increment.
 
 ## Reference match
+
+Follow the [playable walkthrough](Reference.md) or use the [two-player regression](../Tests/Regression/full/reference.sh).
 
 Start each player with a headquarters, three workers, 500 metal and 250 energy. Place resource deposits within reach of both bases. Use one production facility and one combat vehicle type. For this fixture, destruction of the opposing headquarters wins.
 

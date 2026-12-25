@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. The other examples use the ordinary sandbox.
+
 [Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)
 
 ## Run a script

@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+For two commanders with full bases and a headquarters objective, use [host and join](Reference.md). The vehicle setup below applies to default sandbox sessions.
+
 [Project home](../README.md) · [Controls](Controls.md) · [Snapshots](Snapshots.md) · [Testing](Testing.md)
 
 ## Shared deposits
