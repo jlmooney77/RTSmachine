@@ -55,4 +55,4 @@ A malformed definition prevents startup. To test this, set Upper Z equal to Lowe
 - Each actual movement segment is checked, including turns within one tick. Crossings follow the route in travel order. Ties use the authored region order.
 - A teleport compares the previous membership with the destination. Jumping over a region produces no crossing there. Several accepted teleports in one tick are processed in command order.
 - Spawns inside count as entries. Removal, expiration, destruction and canceled construction clear membership. A denied command, stationary tick or repeat query creates no new event.
-- Counts are cumulative for the launch. Member IDs appear in ascending order. Large lists end with an ellipsis while totals remain exact. Queries are host diagnostics. [Triggers and player-facing UI](Phase4.md) are later milestones.
+- Counts are cumulative for the launch. Member IDs appear in ascending order. Large lists end with an ellipsis while totals remain exact. Queries are host diagnostics. Use [Enter and Exit triggers](MissionTriggers.md) to react to crossings. Player-facing UI remains on the [roadmap](Phase4.md).

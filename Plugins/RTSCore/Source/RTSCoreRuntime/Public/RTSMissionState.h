@@ -155,6 +155,10 @@ public:
         return {};
     }
     bool empty() const { return variables.empty() && timers.empty(); }
+    bool literal(const std::string& id,const std::string& text,MissionValue& value) const {
+        const auto it=variables.find(missionKey(id));
+        return it!=variables.end() && parse(it->second.spec.kind,text,value);
+    }
     const MissionValue* variable(const std::string& id) const {
         const auto it=variables.find(missionKey(id));
         return it==variables.end()?nullptr:&it->second.value;

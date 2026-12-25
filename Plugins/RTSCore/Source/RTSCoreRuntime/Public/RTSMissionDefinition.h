@@ -124,6 +124,57 @@ struct RTSCORERUNTIME_API FRTSMissionRegion
     int32 TypeKey=0;
 };
 
+UENUM(BlueprintType)
+enum class ERTSTriggerEvent : uint8 { Start, Enter, Exit, Completed, Failed, Expired };
+UENUM(BlueprintType)
+enum class ERTSTriggerCompare : uint8 { Equal, NotEqual, AtLeast, AtMost };
+UENUM(BlueprintType)
+enum class ERTSTriggerOp : uint8 { Set, Add, StartTimer, StopTimer, ResetTimer };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSTriggerCondition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Variable;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSTriggerCompare Comparison=ERTSTriggerCompare::Equal;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Value;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSTriggerAction
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSTriggerOp Operation=ERTSTriggerOp::Set;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Target;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Value;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionTrigger
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSTriggerEvent Event=ERTSTriggerEvent::Start;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SourceId;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    bool bOnce=true;
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="0"))
+    int32 DelayTicks=0;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSTriggerCondition> Conditions;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSTriggerAction> Actions;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSMissionDefinition : public UPrimaryDataAsset
 {
@@ -153,6 +204,8 @@ public:
     TArray<FRTSMissionObjective> Objectives;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FRTSMissionRegion> Regions;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionTrigger> Triggers;
 
     rts::MissionDefinition ToMission() const;
 };

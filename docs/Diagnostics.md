@@ -1,5 +1,7 @@
 # Console and HUD
 
+Run `RTSTriggers` or `RTSTrigger ID` on the host. Search server logs for `Mission trigger` to diagnose [scheduled, skipped or rejected actions](MissionTriggers.md).
+
 Run `RTSRegions` or `RTSRegion ID` on the host. Search server logs for `Mission crossing` to trace [entries and exits](MissionRegions.md), including crossings that leave a region empty within the same tick.
 
 The host can inspect [mission objectives](MissionObjectives.md) with `RTSObjectives` or `RTSObjective ID`. Search server logs for `Mission objective` to follow progress, deadlines and blocked dependencies.

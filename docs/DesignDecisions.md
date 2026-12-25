@@ -118,6 +118,10 @@ The server resolves one mission ID under `/Game/Missions` and copies the validat
 
 A vehicle can enter and leave a [region](MissionRegions.md) between two tick snapshots. A straight line from the first to last position can also cut across a corner the unit never visited. Missions with regions record each accepted route segment in the model, then clip it against the filtered boxes. Teleports change membership at their destination. The next simulation tick clears the movement records. Missions without regions leave recording off.
 
+## Evaluate triggers after collecting tick events
+
+[Mission triggers](MissionTriggers.md) consume a fixed sequence of events from the committed tick. Due work runs before new rules. Later rules can observe successful writes immediately. Timer actions affect future countdowns. Reserving one-shot rules when scheduling prevents double payment during the delay. Applying one action list to a temporary mission state prevents partial updates when arithmetic overflows.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

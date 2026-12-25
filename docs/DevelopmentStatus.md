@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.4 — Regions (unreleased).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
+**Phase 4.5 — Triggers (unreleased).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](MissionTriggers.md).
+
+**Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
 
 **Phase 4.3 — Mission objectives (v0.4.3).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
 
@@ -49,6 +51,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission triggers | [Conditions, actions and delays](MissionTriggers.md) | [SignalGate and PulseChain](../Tests/Regression/quick/triggers.sh) |
 | Mission regions | [Occupancy and crossing rules](MissionRegions.md) | [GateRun and HighPass](../Tests/Regression/quick/regions.sh) |
 | Mission objectives | [Goal chains and deadlines](MissionObjectives.md) | [SupplyLine and RushOrder](../Tests/Regression/quick/objectives.sh) |
 | Mission state | [Variables](MissionVariables.md) and [timers](MissionTimers.md) | [WatchPost](../Tests/Regression/quick/state.sh) and [SignalRelay](../Tests/Regression/full/state.sh) |
@@ -68,6 +71,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.5 on Windows UE 5.9 (2026-12-25) passed all 32 full stages, including 26 Unreal cases and 23 framework tests. SignalGate credited two entries and scheduled one bonus at tick 2. Both the editor game and packaged game paid it at tick 5 for Score 12. All three Windows Development package stages passed. A separate packaged PulseChain check confirmed three expirations, two skipped conditions, one Finish action list and a stopped timer with Armed false. Manual editor authoring and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-130148-c8a_8p64/results.json` and `Saved/Regression/20261225-132833-mvvqmoxi/results.json`. The packaged PulseChain log is `Saved/Regression/Mission-check-21395/pulse.txt`.
 
 Phase 4.4 on Windows UE 5.9 (2026-12-25) passed all 31 full stages, including 25 Unreal cases and 23 framework tests. GateRun recorded ten ordered events from deployment through removal. Beam entry and exit occurred on tick 2. All three Development package stages passed, including the staged GateRun script. A separate packaged HighPass check counted the vehicle and worker in Ridge and only the vehicle in WestAir. Manual editor authoring and native dedicated binaries remain unverified for this increment.
 

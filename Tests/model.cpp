@@ -1380,6 +1380,99 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionTriggerTests() {
+    using namespace rts;
+    using E=TriggerEvent;
+    using C=TriggerCompare;
+    using A=TriggerOp;
+    MissionState state;
+    assert(state.configure({{{"Score"},ValueKind::Integer,"0"},{{"Ready"},ValueKind::Boolean,"false"},
+        {{"Scale"},ValueKind::Fixed,"1.500"}},{{{"Pulse"},2,true,false}},{},{}).empty());
+    MissionTriggers engine;
+    std::vector<TriggerSpec> rules{
+        {"First",E::Enter,"Gate",false,0,{{"Ready",C::Equal,"true"}},{{A::Add,"Score","1"}}},
+        {"Bonus",E::Enter,"gate",true,2,{{"Score",C::AtLeast,"1"}},{{A::Add,"Score","10"}}},
+        {"Enable",E::Start,"",true,0,{{"Scale",C::AtMost,"1.5"}},{{A::Set,"Ready","true"}}},
+        {"Outside",E::Exit,"Gate",false,0,{{"Ready",C::NotEqual,"false"}},{{A::Set,"Ready","false"}}},
+        {"Clock",E::Expired,"Pulse",false,0,{},{{A::Add,"Score","1"}}}};
+    auto configure=[&](){return engine.configure(rules,state,{"gate"},{"goal"});};
+    assert(configure().empty());
+    auto value=[&](const char* name){return valueText(*state.variable(name));};
+    auto enter=[](auto send){send(E::Enter,"GaTe");};
+    auto idle=[](auto){};
+    assert(engine.advance(1,false,rules,state,enter));
+    assert(engine.at(1).skipped==1 && !engine.at(1).claimed);
+    assert(!engine.advance(1,false,rules,state,enter));
+    engine.advance(2,false,rules,state,[](auto send){send(E::Start,"");send(E::Enter,"Gate");});
+    assert(engine.at(1).pending==1 && engine.trace().back().due==4);
+    engine.advance(3,false,rules,state,[](auto send){send(E::Enter,"gate");send(E::Exit,"gate");});
+    assert(value("Score")=="2" && value("Ready")=="false" && engine.at(1).pending==1);
+    engine.advance(4,false,rules,state,[](auto send){send(E::Expired,"pulse");});
+    assert(engine.trace().front().rule==1 && value("Score")=="13" && engine.at(1).fired==1);
+    auto invalid=[&](TriggerSpec bad){
+        auto copy=rules;
+        copy[0]=bad;
+        assert(!engine.configure(copy,state,{"gate"},{"goal"}).empty() && engine.at(1).fired==1);
+    };
+    auto rule=rules[0];
+    rule.id="bOnUs"; invalid(rule);
+    rule=rules[0]; rule.source="Missing"; invalid(rule);
+    rule=rules[0]; rule.delay=-1; invalid(rule);
+    rule=rules[0]; rule.conditions[0].comparison=C::AtLeast; invalid(rule);
+    rule=rules[0]; rule.conditions[0].value="bad"; invalid(rule);
+    rule=rules[0]; rule.actions.clear(); invalid(rule);
+    rule=rules[0]; rule.actions.resize(9); invalid(rule);
+    rule=rules[0]; rule.actions={{A::StartTimer,"Pulse","0"}}; invalid(rule);
+    rule.actions={{A::Add,"Ready","true"}}; invalid(rule);
+    rule.actions={{A::Set,"Missing","0"}}; invalid(rule);
+    rule.actions={{A::ResetTimer,"Pulse","1"}}; invalid(rule);
+    rules={{"Rollback",E::Start,"",true,0,{},{{A::Set,"Ready","true"},{A::Add,"Score","2147483647"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){send(E::Start,"");});
+    assert(value("Ready")=="false" && value("Score")=="13" && engine.at(0).errors==1);
+    assert(engine.trace().at(0).result=="action-2-rejected");
+    rules={{"Reset",E::Start,"",true,1,{},{{A::Set,"Score","5"}}},
+           {"Increment",E::Start,"",true,1,{},{{A::Add,"Score","2"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){send(E::Start,"");});
+    engine.advance(2,false,rules,state,idle);
+    assert(value("Score")=="7");
+    rules={{"Flood",E::Enter,"Gate",false,5,{},{{A::Add,"Score","1"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){
+        for (int i=0;i<300;++i) if (!send(E::Enter,"Gate")) break;
+    });
+    assert(engine.at(0).pending==256 && engine.trace().back().result=="tick-limit");
+    engine.advance(2,false,rules,state,enter);
+    assert(engine.trace().back().result=="queue-full" && engine.at(0).errors==2);
+    engine.advance(3,true,rules,state,idle);
+    assert(!engine.at(0).pending && !engine.advance(6,false,rules,state,enter) && value("Score")=="7");
+
+    // Real objective transitions feed the same scheduler on committed ticks.
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition d{"Deadline","Deadline","","/Engine/Maps/Entry",2,{{"West","Worker",3,{}}}};
+    d.variables={{{"Score"},ValueKind::Integer,"0"}};
+    d.objectives={{"Goal","Supply","West",ObjectiveKind::Deliver,1,1,1}};
+    d.triggers={{"Penalty",E::Failed,"Goal",true,0,{},{{A::Add,"Score","-1"}}},
+                {"Win",E::Completed,"Goal",true,0,{},{{A::Add,"Score","1"}}}};
+    MissionRuntime runtime;
+    auto bad=d;
+    bad.triggers[0].source="Unknown";
+    assert(!runtime.initialize(bad,model,bad.map).empty());
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(7,model));
+    model.setPaused(true);
+    runtime.advanceObjectives(model);
+    runtime.advanceTriggers(model,{});
+    assert(model.step());
+    runtime.advanceObjectives(model);
+    runtime.advanceTriggers(model,{});
+    assert(runtime.triggers().at(0).fired==1 && runtime.triggers().at(1).fired==0);
+    assert(valueText(*runtime.state().variable("Score"))=="-1");
+    std::puts("RTS mission trigger tests passed");
+}
+
 static void missionRegionTests() {
     using namespace rts;
     Model model;
@@ -1601,6 +1694,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionTriggerTests();
     missionRegionTests();
     missionObjectiveTests();
     missionStateTests();

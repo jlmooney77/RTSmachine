@@ -59,6 +59,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
 | [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
 | [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
+| [RTSMissionTriggers.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionTriggers.h) | Validate [event sources and actions](MissionTriggers.md), dispatch rules in order, bound the delay queue and commit each action list atomically |
 | [RTSMissionRegions.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionRegions.h) | Process accepted movement segments and lifecycle changes on each committed tick. Retain [region occupancy](MissionRegions.md), cumulative totals and the latest tick’s ordered crossings. |
 | [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
 | [RTSMissionState.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMissionState.cpp) | Server expiration logs, local authority controls and reports to the requesting controller |

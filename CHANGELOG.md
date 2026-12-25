@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.5 — Triggers
+
+- Add [mission triggers](docs/MissionTriggers.md) for startup, region crossings, objective results and timer expirations.
+- Evaluate typed conditions and ordered variable and timer actions. Bound delayed work, reserve one-shots and trace rejected actions on the host.
+- Include SignalGate, PulseChain, the SignalGate script and portable, Unreal, in-game and packaged tests.
+
+## v0.4.4
+
 ### Phase 4.4 — Regions
 
 - Add [named 3D regions](docs/MissionRegions.md) with optional slot and entity type filters, occupancy and ordered entry and exit events.

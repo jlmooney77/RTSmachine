@@ -1,6 +1,6 @@
 # Phase 2.4.1 | Command scripts
 
-Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. Run [SupplyLine](../Scripts/SupplyLine.rts) in a fresh [SupplyLine or RushOrder mission](MissionObjectives.md). Run [GateRun](../Scripts/GateRun.rts) in a fresh [GateRun mission](MissionRegions.md). The other examples use the ordinary sandbox.
+Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. Run [SupplyLine](../Scripts/SupplyLine.rts) in a fresh [SupplyLine or RushOrder mission](MissionObjectives.md). Run [GateRun](../Scripts/GateRun.rts) in a fresh [GateRun mission](MissionRegions.md). Use [SignalGate](../Scripts/SignalGate.rts) in a fresh [SignalGate mission](MissionTriggers.md). The other examples use the ordinary sandbox.
 
 [Controls](Controls.md) · [Movement](Movement.md) · [Testing](Testing.md)
 
@@ -22,6 +22,7 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 | [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
 | [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
 | [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
+| [`RTSRun SignalGate`](../Scripts/SignalGate.rts) | Cross twice, advance to the delayed bonus, and leave the simulation paused at Score 12. |
 | [`RTSRun GateRun`](../Scripts/GateRun.rts) | Cross a beam, change altitude and leave the vehicle paused in Overlook. |
 | [`RTSRun SupplyLine`](../Scripts/SupplyLine.rts) | Deliver Metal, build a factory and train a soldier using the mission roster. |
 | [`RTSRun Factory`](../Scripts/Factory.rts) | Gather and deliver enough resources to construct a factory. |

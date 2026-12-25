@@ -18,6 +18,8 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [SignalGate](../Content/Missions/SignalGate.uasset) | 1 human | `bash play.sh mission SignalGate` starts a vehicle beside the gate. [Earn a delayed bonus](MissionTriggers.md) with `RTSRun SignalGate`. |
+| [PulseChain](../Content/Missions/PulseChain.uasset) | 1 human | `bash play.sh mission PulseChain` starts a clock that stops after three pulses. |
 | [GateRun](../Content/Missions/GateRun.uasset) | 1 human | `bash play.sh mission GateRun` starts a vehicle in StartPad. [Cross the beam](MissionRegions.md) with `RTSRun GateRun`. |
 | [HighPass](../Content/Missions/HighPass.uasset) | 1 human | `bash play.sh mission HighPass` starts a vehicle 150 cm above Valley. |
 | [SupplyLine](../Content/Missions/SupplyLine.uasset) | 1 human | `bash play.sh mission SupplyLine` starts a worker, ore and depot. Enter `RTSRun SupplyLine`. |
@@ -44,6 +46,7 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSTriggers` or `RTSTrigger ID` | Inspect [trigger counts, errors and delays](MissionTriggers.md) on the host. |
 | `RTSRegions` or `RTSRegion ID` | Inspect [occupants, entry and exit counts](MissionRegions.md) on the host. |
 | `RTSObjectives` or `RTSObjective ID` | Report [objective progress and failure reasons](MissionObjectives.md) on the host. |
 | `RTSVariables` or `RTSVariable ID` | Request [visible values and bindings](MissionVariables.md). |

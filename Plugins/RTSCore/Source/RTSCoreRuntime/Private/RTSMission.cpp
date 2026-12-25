@@ -29,6 +29,18 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
         Result.variables.push_back({Field(Item),static_cast<rts::ValueKind>(Item.Kind),TCHAR_TO_UTF8(*Item.InitialValue)});
     for (const auto& Item:Timers)
         Result.timers.push_back({Field(Item),Item.DurationTicks,Item.bRepeat,Item.bAutoStart});
+    for (const auto& Item:Triggers)
+    {
+        rts::TriggerSpec Rule{TCHAR_TO_UTF8(*Item.Id),static_cast<rts::TriggerEvent>(Item.Event),
+            TCHAR_TO_UTF8(*Item.SourceId),Item.bOnce,Item.DelayTicks};
+        for (const auto& Condition:Item.Conditions)
+            Rule.conditions.push_back({TCHAR_TO_UTF8(*Condition.Variable),
+                static_cast<rts::TriggerCompare>(Condition.Comparison),TCHAR_TO_UTF8(*Condition.Value)});
+        for (const auto& Action:Item.Actions)
+            Rule.actions.push_back({static_cast<rts::TriggerOp>(Action.Operation),
+                TCHAR_TO_UTF8(*Action.Target),TCHAR_TO_UTF8(*Action.Value)});
+        Result.triggers.push_back(std::move(Rule));
+    }
     for (const auto& Item:Regions)
         Result.regions.push_back({TCHAR_TO_UTF8(*Item.Id),
             {{Item.Lower.X,Item.Lower.Y,Item.Lower.Z},{Item.Upper.X,Item.Upper.Y,Item.Upper.Z}},
@@ -426,6 +438,68 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Asset->Regions.Last().TypeKey=1;
         }
     }
+    if (Id==TEXT("SignalGate") || Id==TEXT("PulseChain"))
+    {
+        Asset->SchemaVersion=2;
+        auto& Score=Asset->Variables.AddDefaulted_GetRef();
+        Score.Id=TEXT("Score");
+        auto& Armed=Asset->Variables.AddDefaulted_GetRef();
+        Armed.Id=TEXT("Armed");
+        Armed.Kind=ERTSMissionKind::Boolean;
+        Armed.InitialValue=TEXT("false");
+        auto Rule=[&](const TCHAR* Name,ERTSTriggerEvent Event,const TCHAR* Source,bool Once,int Delay=0)
+        {
+            auto& Item=Asset->Triggers.AddDefaulted_GetRef();
+            Item.Id=Name;
+            Item.Event=Event;
+            Item.SourceId=Source;
+            Item.bOnce=Once;
+            Item.DelayTicks=Delay;
+        };
+        auto When=[&](const TCHAR* Name,ERTSTriggerCompare Comparison,const TCHAR* Value)
+        {
+            auto& C=Asset->Triggers.Last().Conditions.AddDefaulted_GetRef();
+            C.Variable=Name;
+            C.Comparison=Comparison;
+            C.Value=Value;
+        };
+        auto Act=[&](ERTSTriggerOp Op,const TCHAR* Target,const TCHAR* Value)
+        {
+            auto& A=Asset->Triggers.Last().Actions.AddDefaulted_GetRef();
+            A.Operation=Op;
+            A.Target=Target;
+            A.Value=Value;
+        };
+        Rule(TEXT("Arm"),ERTSTriggerEvent::Start,TEXT(""),true);
+        Act(ERTSTriggerOp::Set,TEXT("Armed"),TEXT("true"));
+        if (Id==TEXT("SignalGate"))
+        {
+            auto& Gate=Asset->Regions.AddDefaulted_GetRef();
+            Gate.Id=TEXT("Gate");
+            Gate.Lower=FVector(25,-100,-100);
+            Gate.Upper=FVector(75,100,100);
+            Rule(TEXT("Visit"),ERTSTriggerEvent::Enter,TEXT("Gate"),false);
+            When(TEXT("Armed"),ERTSTriggerCompare::Equal,TEXT("true"));
+            Act(ERTSTriggerOp::Add,TEXT("Score"),TEXT("1"));
+            Rule(TEXT("Bonus"),ERTSTriggerEvent::Enter,TEXT("Gate"),true,3);
+            When(TEXT("Score"),ERTSTriggerCompare::AtLeast,TEXT("1"));
+            Act(ERTSTriggerOp::Add,TEXT("Score"),TEXT("10"));
+        }
+        else
+        {
+            auto& Clock=Asset->Timers.AddDefaulted_GetRef();
+            Clock.Id=TEXT("Pulse");
+            Clock.bRepeat=true;
+            Clock.DurationTicks=2;
+            Act(ERTSTriggerOp::StartTimer,TEXT("Pulse"),TEXT("2"));
+            Rule(TEXT("Count"),ERTSTriggerEvent::Expired,TEXT("Pulse"),false);
+            Act(ERTSTriggerOp::Add,TEXT("Score"),TEXT("1"));
+            Rule(TEXT("Finish"),ERTSTriggerEvent::Expired,TEXT("Pulse"),true);
+            When(TEXT("Score"),ERTSTriggerCompare::AtLeast,TEXT("3"));
+            Act(ERTSTriggerOp::StopTimer,TEXT("Pulse"),TEXT(""));
+            Act(ERTSTriggerOp::Set,TEXT("Armed"),TEXT("false"));
+        }
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -510,6 +584,48 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionTriggersTest,"RTS.Foundation.MissionTriggers",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionTriggersTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save SignalGate"),CreateMissionExample(TEXT("SignalGate"),TEXT("Signal Gate"),
+            TEXT("Cross twice to collect one delayed bonus."),1,1));
+        TestTrue(TEXT("Save PulseChain"),CreateMissionExample(TEXT("PulseChain"),TEXT("Pulse Chain"),
+            TEXT("Stop a repeating timer after three pulses."),1,1));
+    }
+    for (const auto* Name:{TEXT("SignalGate"),TEXT("PulseChain")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Trigger asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        if (!TestEqual(TEXT("Trigger count"),static_cast<int32>(Data.triggers.size()),3)) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        if (!TestTrue(TEXT("Validate triggers"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        if (!TestNotNull(TEXT("Deploy"),Runtime.admit(42,Model))) return false;
+        Model.setPaused(true);
+        const bool Gate=Data.id=="SignalGate";
+        for (int Tick=1;Tick<=9;++Tick)
+        {
+            if (Gate && Tick>=2 && Tick<=4)
+                Model.submit({rts::Action::Teleport,42,0,1,{{Tick==3?0.:50.,0,0},{}}});
+            if (Tick>1) Model.step();
+            Runtime.advanceRegions(Model);
+            Runtime.advanceTriggers(Model,Runtime.state().advance(Tick));
+            if (Gate && Tick==4) TestTrue(TEXT("Bonus pending once"),Runtime.triggers().at(2).pending==1);
+        }
+        const auto* Score=Runtime.state().variable("Score");
+        TestTrue(TEXT("Final score"),Score && rts::valueText(*Score)==(Gate?"12":"3"));
+        TestTrue(TEXT("One-shot fired"),Runtime.triggers().at(2).fired==1);
+        Data.triggers[1].source="Missing";
+        TestFalse(TEXT("Reject unknown event"),rts::validateMission(Data,Model,Data.map).empty());
     }
     return !HasAnyErrors();
 }

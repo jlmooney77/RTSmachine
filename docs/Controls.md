@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+In SignalGate, enter `RTSTriggers` or `RTSTrigger Bonus` on the host to inspect [trigger activity](MissionTriggers.md).
+
 Use `RTSRegions` on the host for [occupancy totals](MissionRegions.md). In GateRun, `RTSRegion Beam` also shows its bounds and filters.
 
 In SupplyLine, use `RTSObjectives` for the full list or `RTSObjective Recruit` for one [objective](MissionObjectives.md) on the host.

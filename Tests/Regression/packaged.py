@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -93,6 +93,12 @@ def main():
     check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    triggers = launch("triggers", *video, "-seconds=7", "-RTSMission=SignalGate",
+                      "-ExecCmds=RTSPause,RTSMissions,RTSRun SignalGate,RTSTriggers,RTSVariable Score")
+    check("triggers", triggers, [ASSETS, "Mission asset id=PulseChain ", "Script complete",
+                                 "Mission trigger Bonus scheduled tick=2 due=5",
+                                 "Mission trigger Bonus fired tick=5", "Mission variable Score=12"])
 
     regions = launch("regions", *video, "-seconds=7", "-RTSMission=GateRun",
                      "-ExecCmds=RTSPause,RTSMissions,RTSRun GateRun,RTSRegions")

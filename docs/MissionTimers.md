@@ -30,7 +30,7 @@ In a [schema 2 definition](MissionDefinitions.md), expand **Timers**. Give each 
 
 At the default 20 Hz, WatchPost and SignalRelay start Pulse every 20 ticks and Countdown once at tick 60. The deployment tick counts as tick 1. At tick 60 the server logs Countdown first and Pulse second, in case-insensitive ID order. Look for `Mission expiration id=Pulse tick=60 count=3`. SignalRelay also has 80-tick owner clocks and a 100-tick server clock.
 
-Timers consume one tick per simulation step, including catch-up steps and the final match tick. Waiting for players and pausing the simulation consume no ticks. A manual step while paused advances running timers. A timer paused individually stays frozen across steps. Expirations produce server events and log entries. Trigger actions and mission HUD widgets are planned in the [roadmap](Phase4.md).
+Timers consume one tick per simulation step, including catch-up steps and the final match tick. Waiting for players and pausing the simulation consume no ticks. A manual step while paused advances running timers. A timer paused individually stays frozen across steps. Expirations produce server events and log entries. Use [Expired triggers](MissionTriggers.md) to update variables and control timers. Mission HUD widgets remain on the [roadmap](Phase4.md).
 
 ## Console reference
 

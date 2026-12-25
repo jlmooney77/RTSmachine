@@ -71,6 +71,29 @@ void ARTSCommander::RTSRegion(const FString& Id)
     if (!Found) SpatialMessage(TEXT("Mission region unavailable"));
 }
 
+void ARTSCommander::RTSTriggers() { RTSTrigger(TEXT("")); }
+void ARTSCommander::RTSTrigger(const FString& Id)
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Runtime=Match->Mission;
+    const auto& Specs=Runtime.definition().triggers;
+    const auto Key=rts::missionKey(TCHAR_TO_UTF8(*Id));
+    bool Found=false;
+    for (size_t I=0;I<Specs.size();++I)
+    {
+        const auto& Spec=Specs[I];
+        if (!Key.empty() && rts::missionKey(Spec.id)!=Key) continue;
+        Found=true;
+        const auto& Status=Runtime.triggers().at(I);
+        SpatialMessage(FString::Printf(TEXT("Mission trigger %s fired=%llu pending=%llu skipped=%llu errors=%llu mode=%s delay=%d"),
+            UTF8_TO_TCHAR(Spec.id.c_str()),static_cast<unsigned long long>(Status.fired),
+            static_cast<unsigned long long>(Status.pending),static_cast<unsigned long long>(Status.skipped),
+            static_cast<unsigned long long>(Status.errors),Spec.once?TEXT("once"):TEXT("repeat"),Spec.delay));
+    }
+    if (!Found) SpatialMessage(TEXT("Mission trigger unavailable"));
+}
+
 void ARTSMatch::AdvanceMissionState()
 {
     if (Mission.waiting()) return;
@@ -95,10 +118,20 @@ void ARTSMatch::AdvanceMissionState()
     }
     if (Mission.state().empty()) return;
     const auto Tick=Mission.elapsed(Simulation.time());
-    for (const auto& Event:Mission.state().advance(Tick,Simulation.outcome().ended!=0))
+    const auto Expired=Mission.state().advance(Tick,Simulation.outcome().ended!=0);
+    for (const auto& Event:Expired)
         UE_LOG(LogTemp,Display,TEXT("Mission expiration id=%s tick=%llu count=%llu"),
             UTF8_TO_TCHAR(Event.id.c_str()),static_cast<unsigned long long>(Event.tick),
             static_cast<unsigned long long>(Event.occurrence));
+    if (Mission.advanceTriggers(Simulation,Expired))
+        for (const auto& Entry:Mission.triggers().trace())
+        {
+            const auto& Rule=Mission.definition().triggers[Entry.rule];
+            UE_LOG(LogTemp,Display,TEXT("Mission trigger %s %s tick=%llu due=%llu source=%s"),
+                UTF8_TO_TCHAR(Rule.id.c_str()),UTF8_TO_TCHAR(Entry.result.c_str()),
+                static_cast<unsigned long long>(Entry.tick),static_cast<unsigned long long>(Entry.due),
+                UTF8_TO_TCHAR(Rule.source.c_str()));
+        }
 }
 
 void ARTSCommander::RTSVariables() { ServerMissionQuery(false,TEXT("")); }
