@@ -266,6 +266,32 @@ public:
     UFUNCTION(Exec)
     void RTSMissionValidate();
     UFUNCTION(Exec)
+    void RTSVariables();
+    UFUNCTION(Exec)
+    void RTSVariable(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSSetVariable(const FString& Id,const FString& Value);
+    UFUNCTION(Exec)
+    void RTSAddVariable(const FString& Id,const FString& Delta);
+    UFUNCTION(Exec)
+    void RTSTimers();
+    UFUNCTION(Exec)
+    void RTSTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSStartTimer(const FString& Id,int32 Ticks);
+    UFUNCTION(Exec)
+    void RTSStopTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSPauseTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSResumeTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSResetTimer(const FString& Id);
+    UFUNCTION(Server,Reliable)
+    void ServerMissionQuery(bool bTimers,const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientMissionReport(const TArray<FString>& Rows);
+    UFUNCTION(Exec)
     void RTSResources();
     UFUNCTION(Exec)
     void RTSCost(int32 TypeKey);
@@ -321,6 +347,8 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    void ChangeVariable(const FString& Id,const FString& Text,bool bAdd);
+    void ChangeTimer(const FString& Id,rts::TimerAction Action,int32 Ticks=0);
     void RequestProduction(rts::Action Action,uint64 OrderId=0,FVector Point=FVector::ZeroVector);
     void RequestBuild(int32 Key,FVector Point,uint8 Mode);
     void PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey);
@@ -432,6 +460,7 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
+    void AdvanceMissionState();
     bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);
     bool ConfigureMission(const rts::MissionDefinition& Input,FString& ErrorMessage);
     void JoinRoster(APlayerController* Controller,int32 Player);

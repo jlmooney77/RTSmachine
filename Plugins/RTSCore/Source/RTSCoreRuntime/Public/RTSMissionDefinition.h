@@ -40,6 +40,45 @@ struct RTSCORERUNTIME_API FRTSMissionSlot
     FVector Position=FVector::ZeroVector;
 };
 
+UENUM(BlueprintType)
+enum class ERTSMissionKind : uint8 { Boolean, Integer, Fixed, Name, Entity, Player };
+UENUM(BlueprintType)
+enum class ERTSAudience : uint8 { Everyone, SlotOwner, ServerOnly };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSStateField
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSAudience Visibility=ERTSAudience::Everyone;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SlotId;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionVariable : public FRTSStateField
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    ERTSMissionKind Kind=ERTSMissionKind::Integer;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString InitialValue=TEXT("0");
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionTimer : public FRTSStateField
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="1"))
+    int32 DurationTicks=20;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    bool bRepeat=false;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    bool bAutoStart=false;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSMissionDefinition : public UPrimaryDataAsset
 {
@@ -61,6 +100,10 @@ public:
     bool bHeadquartersMatch=false;
     UPROPERTY(EditAnywhere,Category="Mission")
     bool bAllowObservers=true;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionVariable> Variables;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionTimer> Timers;
 
     rts::MissionDefinition ToMission() const;
 };

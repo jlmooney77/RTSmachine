@@ -88,6 +88,12 @@ def main():
                              "Mission validation passed", "Mission binding eastfactory #17",
                              "Metal 800/2000 (0 held)", "Focus 20.0 -1750.0 0.0"])
 
+    state = launch("state", *video, "-seconds=7", "-RTSMission=WatchPost",
+                   "-ExecCmds=RTSPause,RTSMissions,RTSAddVariable Supplies 2,RTSStartTimer Countdown 1,RTSStep,RTSTimer Countdown")
+    check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
+                           "Mission expiration id=Countdown tick=2 count=1",
+                           "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
     host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
                   "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",
                   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")

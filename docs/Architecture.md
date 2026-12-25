@@ -59,6 +59,8 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
 | [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
 | [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
+| [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
+| [RTSMissionState.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMissionState.cpp) | Server expiration logs, local authority controls and reports to the requesting controller |
 | [RTSMission.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) | Asset lookup, player admission, camera focus, balance delivery and [roster diagnostics](MissionRosters.md) |
 | [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission and simulation tick origin |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |

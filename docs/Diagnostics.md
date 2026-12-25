@@ -1,8 +1,10 @@
 # Console and HUD
 
+Run `RTSVariable Supplies` or `RTSTimer Countdown` in WatchPost. The [variable guide](MissionVariables.md) explains filtered reports and the [timer guide](MissionTimers.md) covers server expiration logs. Refresh with another query.
+
 In a [schema 2 game](MissionRosters.md), `RTSMissionRoster` lists seats and owner IDs, then name-to-ID bindings after deployment. At tick zero check for a missing human connection.
 
-[Mission diagnostics](Missions.md#development-host-diagnostics) list saved assets, show definition metadata and report elapsed simulation ticks and slots. If startup is blocked, search the server log for `RTS mission rejected`.
+[Mission diagnostics](Missions.md#development-diagnostics) list saved assets, show definition metadata and report elapsed simulation ticks and slots. If startup is blocked, search the server log for `RTS mission rejected`.
 
 [Reference games](Reference.md) replace the diagnostic canvas with the command panel. `RTSLabels` toggles ordinary labels. Active progress and selected units remain visible. Use `RTSOutcome`, `RTSResources` and `RTSNetCompare` for detailed checks.
 

@@ -39,6 +39,16 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (!SmokeStage && Remote.visible.size()==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSStateSmoke")))
+    {
+        SmokeStage=1;
+        RTSVariables();
+        RTSTimers();
+        RTSVariable(TEXT("Reserve"));
+        RTSTimer(TEXT("WestClock"));
+        RTSSetVariable(TEXT("Supplies"),TEXT("999"));
+        RTSVariable(TEXT("Supplies"));
+    }
     if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();

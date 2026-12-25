@@ -1380,7 +1380,74 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionStateTests() {
+    using namespace rts;
+    const std::vector<VariableSpec> vars{
+        {{"Ready"},ValueKind::Boolean,"false"},
+        {{"Score",Audience::Owner,"West"},ValueKind::Integer,"2147483647"},
+        {{"Factor"},ValueKind::Fixed,"-0.005"},
+        {{"Flag",Audience::Server},ValueKind::Name,"Open"},
+        {{"Base"},ValueKind::Entity,"Home"},
+        {{"Leader"},ValueKind::Player,"West"}};
+    const std::vector<TimerSpec> timers{
+        {{"Pulse"},2,true,true},{{"Alarm",Audience::Server},4,false,true},
+        {{"Signal",Audience::Owner,"West"},3,false,false}};
+    MissionState state;
+    auto configure=[&](const auto& v,const auto& t){return state.configure(v,t,{"west","east"},{"home","enemy"});};
+    assert(configure(vars,timers).empty());
+    auto value=[&](const char* name){return valueText(*state.variable(name));};
+    assert(value("READY")=="false" && state.set("ready","true") && !state.set("ready","1"));
+    assert(!state.set("ready","true",true) && !state.set("unknown","3"));
+    assert(!state.set("Score","1",true) && value("score")=="2147483647");
+    assert(state.set("Score","-2147483648") && !state.set("Score","-1",true));
+    assert(!state.set("Score","1.5") && !state.set("Score","2147483648"));
+    assert(state.set("Factor","0.006",true) && value("factor")=="0.001");
+    for (auto input:{"1.2345","1e6","1.","nan","-",".3","2147483.648","-2147483.649","1.2.0"})
+        assert(!state.set("Factor",input));
+    assert(state.set("Factor","-2147483.648") && value("factor")=="-2147483.648");
+    assert(!state.set("Factor","-0.001",true) && !state.set("Flag","Bad Name"));
+    assert(!state.set("Base","West") && state.set("Base","ENEMY") && value("Base")=="enemy");
+    assert(!state.set("Leader","Home") && state.set("Leader","East"));
+    auto visible=[&](bool clock,const char* seat,bool host=false) {
+        std::set<std::string> ids;
+        state.visit(clock,"",seat,host,[&](const StateField& f,const MissionValue*,const Countdown*){ ids.insert(f.id); });
+        return ids;
+    };
+    assert(visible(false,"",true).size()==6 && visible(false,"West").size()==5);
+    assert(!visible(false,"East").count("Score") && !visible(false,"").count("Flag"));
+    assert(visible(true,"West").count("Signal") && visible(true,"").size()==1);
+    for (int i=0;i<6;++i) {
+        auto v=vars;
+        auto t=timers;
+        if (i==0) t[0].field.id="score";
+        if (i==1) t[0].duration=0;
+        if (i==2) v[0].field.visibility=Audience::Owner;
+        if (i==3) v[1].field.slot="North";
+        if (i==4) v[4].initial="Missing";
+        if (i==5) v[0].initial="wrong";
+        assert(!configure(v,t).empty() && value("Ready")=="true");
+    }
+    assert(state.advance(1).empty() && state.advance(1).empty());
+    assert(state.timer("pulse")->remaining==1);
+    assert(!state.control("Signal",TimerAction::Start,0) && !state.control("Signal",TimerAction::Resume));
+    assert(state.control("Signal",TimerAction::Start,2));
+    assert(state.control("Signal",TimerAction::Pause));
+    assert(state.advance(2).at(0).id=="Pulse" && state.timer("Signal")->remaining==2);
+    assert(state.control("Signal",TimerAction::Resume) && state.advance(3).empty());
+    auto events=state.advance(4);
+    assert(events.size()==3 && events[0].id=="Alarm" && events[1].id=="Pulse" &&
+        events[1].occurrence==2 && events[2].id=="Signal" && events[2].tick==4);
+    assert(state.timer("alarm")->phase==TimerPhase::Expired && state.advance(5).empty());
+    assert(state.control("signal",TimerAction::Reset) && state.timer("signal")->remaining==3);
+    assert(state.control("pulse",TimerAction::Stop) && state.timer("pulse")->remaining==0);
+    assert(state.advance(6,true).empty() && !state.control("Pulse",TimerAction::Start,2));
+    assert(!state.set("Ready","false") && state.advance(7).empty());
+    assert(configure(vars,timers).empty() && value("Ready")=="false" && state.timer("Pulse")->fires==0);
+    std::puts("RTS mission variable and timer tests passed");
+}
+
 int main() {
+    missionStateTests();
     rosterTests();
     missionTests();
     referenceTests();

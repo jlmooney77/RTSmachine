@@ -1,7 +1,7 @@
 # Require a complete, nonempty run even if the editor exits successfully.
 # Keep the established tests as a baseline. Additional RTS.* tests run automatically.
 BEGIN {
-    split("Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionRoster Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals", names)
+    split("Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionRoster MissionState Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals", names)
     for (i in names) required["RTS.Foundation." names[i]]=1
 }
 /Found [0-9]+ automation tests based on/ {

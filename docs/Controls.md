@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+Use `RTSVariables` and `RTSTimers` for visible mission state. On the host, [change variables](MissionVariables.md) or [start, pause, resume, stop and reset timers](MissionTimers.md).
+
 Use `RTSMissionRoster` on the development host to inspect [schema 2 rosters](MissionRosters.md). Home restores the local seat’s camera focus.
 
 For [missions](Missions.md), the local development host can use `RTSMissions`, `RTSMissionInfo`, `RTSMissionStatus` and `RTSMissionValidate`. Use `bash play.sh mission FieldSurvey` for a one-worker start.

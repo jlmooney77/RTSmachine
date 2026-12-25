@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.1 — Mission initialization and player configuration (unreleased).** [Roster assets](MissionRosters.md) supply complete starting positions, balances and player modes.
+**Phase 4.2 — Mission variables and timers (unreleased).** Try `bash play.sh mission WatchPost` to inspect [typed values](MissionVariables.md) and [step a countdown](MissionTimers.md). Use SignalRelay to test two-player visibility.
+
+**Phase 4.1 — Mission initialization and player configuration (v0.4.1).** [Roster assets](MissionRosters.md) supply complete starting positions, balances and player modes.
 
 **Phase 4.0 — Mission definitions and runtime foundation (v0.4.0).** [Two mission assets](Missions.md) configure named starters on Entry. See the [Phase 4 plan](Phase4.md).
 
@@ -43,6 +45,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission state | [Variables](MissionVariables.md) and [timers](MissionTimers.md) | [WatchPost](../Tests/Regression/quick/state.sh) and [SignalRelay](../Tests/Regression/full/state.sh) |
 | Mission rosters | Transactional deployment and named entities | [Frontier](../Tests/Regression/quick/roster.sh) and [TwinBases](../Tests/Regression/full/roster.sh) |
 | Mission foundation | [Schema and runtime](MissionDefinitions.md) | [Launch and reject](../Tests/Regression/quick/mission.sh) and [remote slot assignment](../Tests/Regression/full/mission.sh) |
 | Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
@@ -59,6 +62,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.2 on Windows UE 5.9 (2026-12-25) passed all 29 full stages, including 23 Unreal cases and 22 framework tests. WatchPost expired once at tick 4 and repeated Pulse at ticks 6 and 8 under manual stepping. SignalRelay returned East's fields, withheld West and server fields and kept Supplies at 10 after a remote write attempt. All three Win64 Development package stages passed, including a cooked WatchPost countdown at tick 2. A separate packaged SignalRelay host and client repeated the visibility checks on loopback. Manual asset editing, separate machines and native dedicated binaries remain unchecked for this increment.
+
+Local reports are `Saved/Regression/20261224-235454-fftl68n7/results.json` and `Saved/Regression/20261225-002203-cbxcwpzk/results.json`. Packaged SignalRelay logs are under `Saved/Regression/Mission-check-17564/`.
 
 Phase 4.1 on Windows UE 5.9 (2026-12-24) passed all 27 full stages, including 22 Unreal cases and 22 framework tests. TwinBases matched the original opening snapshot and both rendered players agreed on the result at tick 816. All three Win64 Development packaging stages passed. Separate packaged loopback checks admitted a third TwinBases observer with 16 entities unchanged and rejected an extra Frontier connection with 19 entities unchanged. Manual editor authoring, separate machines and dedicated binaries remain unchecked for this increment.
 

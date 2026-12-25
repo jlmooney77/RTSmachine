@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 4.1 — Mission initialization and player configuration](MissionRosters.md) (unreleased).** Play TwinBases or Frontier and [configure starting rosters](MissionRosters.md#create-a-variant).
+**Phase 4.2 — Mission variables and timers (unreleased).** Set [typed variables](MissionVariables.md), verify remote visibility and [step through timer expiration](MissionTimers.md).
+
+**[Phase 4.1 — Mission initialization and player configuration](MissionRosters.md) (v0.4.1).** Play TwinBases or Frontier and [configure starting rosters](MissionRosters.md#create-a-variant).
 
 **[Phase 4.0 — Mission framework](Phase4.md) (v0.4.0).** [Load and inspect](Missions.md) examples on Entry or [create a definition](MissionDefinitions.md).
 

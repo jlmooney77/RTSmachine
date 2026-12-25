@@ -22,6 +22,13 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
     Result.schema=SchemaVersion;
     Result.headquartersMatch=bHeadquartersMatch;
     Result.allowObservers=bAllowObservers;
+    auto Field=[](const FRTSStateField& Item)->rts::StateField {
+        return {TCHAR_TO_UTF8(*Item.Id),static_cast<rts::Audience>(Item.Visibility),TCHAR_TO_UTF8(*Item.SlotId)};
+    };
+    for (const auto& Item:Variables)
+        Result.variables.push_back({Field(Item),static_cast<rts::ValueKind>(Item.Kind),TCHAR_TO_UTF8(*Item.InitialValue)});
+    for (const auto& Item:Timers)
+        Result.timers.push_back({Field(Item),Item.DurationTicks,Item.bRepeat,Item.bAutoStart});
     for (const auto& Slot:PlayerSlots)
     {
         Result.slots.push_back({TCHAR_TO_UTF8(*Slot.SlotId),TCHAR_TO_UTF8(*Slot.StarterId),
@@ -177,6 +184,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
             PC->ClientFunds(BalanceFor(PlayerInfo->GetPlayerId()),TEXT("Base online"));
     }
     UE_LOG(LogTemp,Display,TEXT("Mission deployed entities=%d"),static_cast<int32>(Simulation.state().size()));
+    AdvanceMissionState();
     PublishEvents();
 }
 
@@ -302,6 +310,47 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             }
         }
     }
+    if (Id==TEXT("WatchPost") || Id==TEXT("SignalRelay"))
+    {
+        Asset->SchemaVersion=2;
+        auto Variable=[&](const TCHAR* Name,ERTSMissionKind Kind,const TCHAR* Initial,
+            ERTSAudience Visibility=ERTSAudience::Everyone,const TCHAR* Seat=TEXT(""))
+        {
+            auto& V=Asset->Variables.AddDefaulted_GetRef();
+            V.Id=Name;
+            V.Kind=Kind;
+            V.InitialValue=Initial;
+            V.Visibility=Visibility;
+            V.SlotId=Seat;
+        };
+        auto Timer=[&](const TCHAR* Name,int32 Duration,bool Repeat,ERTSAudience Visibility,const TCHAR* Seat)
+        {
+            auto& T=Asset->Timers.AddDefaulted_GetRef();
+            T.Id=Name;
+            T.DurationTicks=Duration;
+            T.bAutoStart=true;
+            T.bRepeat=Repeat;
+            T.Visibility=Visibility;
+            T.SlotId=Seat;
+        };
+        Variable(TEXT("Ready"),ERTSMissionKind::Boolean,TEXT("false"));
+        Variable(TEXT("Supplies"),ERTSMissionKind::Integer,TEXT("10"));
+        Variable(TEXT("Multiplier"),ERTSMissionKind::Fixed,TEXT("1.250"));
+        Variable(TEXT("Sector"),ERTSMissionKind::Name,TEXT("North"));
+        Variable(TEXT("Scout"),ERTSMissionKind::Entity,TEXT("WestScout"));
+        Variable(TEXT("Commander"),ERTSMissionKind::Player,TEXT("West"));
+        Variable(TEXT("Reserve"),ERTSMissionKind::Integer,TEXT("31"),ERTSAudience::ServerOnly);
+        Variable(TEXT("WestScore"),ERTSMissionKind::Integer,TEXT("7"),ERTSAudience::SlotOwner,TEXT("West"));
+        Timer(TEXT("Countdown"),60,false,ERTSAudience::Everyone,TEXT(""));
+        Timer(TEXT("Pulse"),20,true,ERTSAudience::Everyone,TEXT(""));
+        if (Count==2)
+        {
+            Variable(TEXT("EastScore"),ERTSMissionKind::Integer,TEXT("11"),ERTSAudience::SlotOwner,TEXT("East"));
+            Timer(TEXT("EastClock"),80,false,ERTSAudience::SlotOwner,TEXT("East"));
+            Timer(TEXT("WestClock"),80,false,ERTSAudience::SlotOwner,TEXT("West"));
+            Timer(TEXT("InternalClock"),100,false,ERTSAudience::ServerOnly,TEXT(""));
+        }
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -386,6 +435,42 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionStateTest,"RTS.Foundation.MissionState",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionStateTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save WatchPost"),CreateMissionExample(TEXT("WatchPost"),TEXT("Watch Post"),
+            TEXT("Inspect typed values and countdowns with a worker."),3,1));
+        TestTrue(TEXT("Save SignalRelay"),CreateMissionExample(TEXT("SignalRelay"),TEXT("Signal Relay"),
+            TEXT("Compare two players' private scores and timers."),1,2));
+    }
+    for (const auto* Name:{TEXT("WatchPost"),TEXT("SignalRelay")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("State asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes());
+        Model.economy().configure({{1,500,2000}}, {});
+        rts::MissionRuntime Runtime;
+        if (!TestTrue(TEXT("Declaration validation"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        for (int I=0;I<static_cast<int>(Data.slots.size());++I) Runtime.admit(41+I,Model);
+        TestTrue(TEXT("Reference resolution"),Runtime.resolve("WestScout")==1 && Runtime.owner(0)==41);
+        auto& State=Runtime.state();
+        if (!TestNotNull(TEXT("Fixed default"),State.variable("Multiplier"))) return false;
+        TestTrue(TEXT("Exact decimal"),rts::valueText(*State.variable("Multiplier"))=="1.250");
+        for (int Tick=1;Tick<=60;++Tick)
+        {
+            const auto Events=State.advance(Tick);
+            TestTrue(TEXT("Exact expiration ticks"),Events.size()==(Tick==60?2u:Tick%20==0?1u:0u));
+        }
+        Data.timers[0].duration=0;
+        TestFalse(TEXT("Invalid duration"),rts::validateMission(Data,Model,Data.map).empty());
     }
     return !HasAnyErrors();
 }

@@ -106,6 +106,10 @@ The server resolves one mission ID under `/Game/Missions` and copies the validat
 
 [Mission rosters](MissionRosters.md) use the same validated catalog and economy as live orders. The simulation holds at tick zero while players connect. The last human admission prepares a temporary copy of the empty model, opens all wallets and processes the ordered spawns. Only a complete first tick replaces the live model. The name table binds actual spawn IDs and remains separate from later spawns. The [roster regression](../Tests/Regression/full/roster.sh) uses the reference gameplay test to check the result. Revisit the seat reservation policy with lobby and reconnect support.
 
+## Keep mission state on the simulation clock
+
+[Timers](MissionTimers.md) count committed simulation steps so a long frame, a manual step and normal playback agree on the expiration tick. Fixed values use integer thousandths to preserve exact arithmetic. The server resolves the requesting controller's slot and filters [mission fields](MissionVariables.md) before sending a report. This keeps private runtime changes out of shared snapshots. Revisit update frequency when a persistent mission display needs live values.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

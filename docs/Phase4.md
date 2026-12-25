@@ -2,13 +2,13 @@
 
 [Development roadmap](Roadmap.md) · [Launch a mission](Missions.md) · [Asset fields](MissionDefinitions.md)
 
-The goal is to let a designer author two distinct playable missions on one map without changing C++. Phase 4.0 supplies the definition, loader and runtime. [Phase 4.1](MissionRosters.md) adds full starting rosters. Milestones 4.2 onward are proposals.
+The goal is to let a designer author two distinct playable missions on one map without changing C++. Phase 4.0 supplies the definition, loader and runtime. [Phase 4.1](MissionRosters.md) adds full starting rosters. Phase 4.2 adds mission state. Milestones 4.3 onward are proposals.
 
 | Phase | Capability | Acceptance check |
 | --- | --- | --- |
 | [4.0 Foundation](MissionDefinitions.md) | Versioned mission assets, validation, authoritative startup, named slots and elapsed ticks | Select either example on Entry. Reject an invalid ID before granting any starter. |
 | [4.1 Starting conditions](MissionRosters.md) | Full rosters, player modes, cameras, resource balances, named structures and deposits | Reproduce the [Phase 3.9 match](Reference.md) from an asset and verify an asymmetric variant. |
-| 4.2 Variables and timers | Typed values with player visibility and scheduled tick events | Pause a countdown, resume and fire once on its configured tick. |
+| [4.2 Variables](MissionVariables.md) and [timers](MissionTimers.md) | Typed values with player visibility and scheduled tick events | Pause a countdown, resume and fire once on its configured tick. |
 | 4.3 Objectives | State transitions, dependencies, progress, failure and optional objectives | Progress from delivery to construction and production. Reject dependency cycles. |
 | 4.4 Regions | Named 3D regions with occupancy and crossing events | Verify entry, exit, altitude limits, teleport and removal. |
 | 4.5 Triggers | Ordered event, condition and action evaluation | Reproduce delayed and one-shot behavior with bounded processing and traceable errors. |

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.2 — Mission variables and timers
+
+- Add [six variable types](docs/MissionVariables.md), checked arithmetic and per-slot visibility to schema 2.
+- Advance [one-shot and repeating timers](docs/MissionTimers.md) on authoritative simulation ticks. Support console inspection and host controls.
+- Include WatchPost and SignalRelay, portable and Unreal tests, stepped expiry checks, client visibility checks and packaged discovery.
+
+## v0.4.1
+
 ### Phase 4.1 — Mission initialization and player configuration
 
 - Add [schema 2 rosters](docs/MissionRosters.md) with named placements, balances, stock, camera homes and human or passive seats. Keep schema 1 startup available.

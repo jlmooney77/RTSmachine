@@ -1,5 +1,6 @@
 #pragma once
 #include "RTSReference.h"
+#include "RTSMissionState.h"
 #include <limits>
 #include <string>
 #include <algorithm>
@@ -30,22 +31,24 @@ struct MissionDefinition {
     std::vector<MissionSlot> slots;
     bool headquartersMatch=false;
     bool allowObservers=true;
+    std::vector<VariableSpec> variables{};
+    std::vector<TimerSpec> timers{};
 };
 
-inline bool missionName(const std::string& id) {
-    const auto letter=[](char c){ return (c>='a' && c<='z') || (c>='A' && c<='Z'); };
-    if (id.empty() || id.size()>64 || !letter(id[0])) return false;
-    for (char c:id) if (!letter(c) && !(c>='0' && c<='9') && c!='_') return false;
-    return true;
+inline std::string prepareState(const MissionDefinition& d,MissionState& state) {
+    if (d.variables.empty() && d.timers.empty()) return {};
+    if (d.schema!=2) return "Variables and timers require schema 2";
+    std::set<std::string> seats,objects;
+    for (const auto& slot:d.slots) {
+        seats.insert(missionKey(slot.id));
+        objects.insert(missionKey(slot.starter));
+        for (const auto& item:slot.additions) objects.insert(missionKey(item.id));
+    }
+    return state.configure(d.variables,d.timers,seats,objects);
 }
 
-// Match Unreal's case-insensitive identifier semantics for the ASCII schema.
-inline std::string missionKey(std::string name) {
-    for (char& c:name) if (c>='A' && c<='Z') c+=('a'-'A');
-    return name;
-}
-
-inline std::string validateMission(const MissionDefinition& d,const Model& model,const std::string& map) {
+inline std::string validateMission(const MissionDefinition& d,const Model& model,const std::string& map,
+                                   MissionState* initial=nullptr) {
     if (d.schema!=MissionDefinition::version && d.schema!=2) return "Unsupported mission schema";
     if (!missionName(d.id)) return "Invalid mission ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing mission title";
@@ -110,7 +113,8 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
         }
     }
     if (d.schema==2 && !humans) return "At least one human required";
-    return {};
+    MissionState checked;
+    return prepareState(d,initial ? *initial : checked);
 }
 
 class MissionRuntime {
@@ -119,6 +123,7 @@ class MissionRuntime {
     std::vector<int> players;
     std::map<std::string,Id> bindings;
     bool deployed=false;
+    MissionState fields;
 
     // Build a fresh first tick off to the side. No balances or entities escape on failure.
     bool deploy(Model& model,const std::vector<int>& owners) {
@@ -160,7 +165,9 @@ class MissionRuntime {
 public:
     bool active() const { return !data.id.empty(); }
     const MissionDefinition& definition() const { return data; }
-        size_t occupied() const {
+    MissionState& state() { return fields; }
+    const MissionState& state() const { return fields; }
+    size_t occupied() const {
         return players.size()-std::count(players.begin(),players.end(),-1);
     }
     bool waiting() const { return active() && data.schema==2 && !deployed; }
@@ -173,7 +180,8 @@ public:
     Id elapsed(Id now) const { return active() && now>=epoch ? now-epoch : 0; }
     std::string initialize(const MissionDefinition& input,Model& model,const std::string& map) {
         if (active()) return "Mission already initialized";
-        const auto problem=validateMission(input,model,map);
+        MissionState initial;
+        const auto problem=validateMission(input,model,map,&initial);
         if (!problem.empty()) return problem;
         if (input.schema==2) {
             if (!model.ready || model.time() || model.queued() || model.waitingForRoster ||
@@ -182,6 +190,7 @@ public:
             for (const auto& slot:input.slots)
                 players.push_back(slot.passive ? std::numeric_limits<int>::max()-static_cast<int>(players.size()) : -1);
         }
+        fields=std::move(initial);
         data=input;
         epoch=model.time();
         return {};

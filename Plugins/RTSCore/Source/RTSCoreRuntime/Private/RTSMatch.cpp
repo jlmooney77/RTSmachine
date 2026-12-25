@@ -354,6 +354,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
 #endif
     Simulation.advance(DeltaSeconds,[this]{
+        AdvanceMissionState();
         if (auto* OwnerPC=ScriptOwner.Get())
         {
             PublishEvents();
@@ -557,6 +558,9 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
+    ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
+    ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
     ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
@@ -664,6 +668,7 @@ void ARTSCommander::RTSStep()
     {
         if (M->Simulation.step())
         {
+            M->AdvanceMissionState();
             M->PublishEvents();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
