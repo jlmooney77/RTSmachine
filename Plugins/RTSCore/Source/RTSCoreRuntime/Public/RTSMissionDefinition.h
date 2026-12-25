@@ -129,7 +129,7 @@ enum class ERTSTriggerEvent : uint8 { Start, Enter, Exit, Completed, Failed, Exp
 UENUM(BlueprintType)
 enum class ERTSTriggerCompare : uint8 { Equal, NotEqual, AtLeast, AtMost };
 UENUM(BlueprintType)
-enum class ERTSTriggerOp : uint8 { Set, Add, StartTimer, StopTimer, ResetTimer };
+enum class ERTSTriggerOp : uint8 { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify };
 
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSTriggerCondition
@@ -153,6 +153,32 @@ struct RTSCORERUNTIME_API FRTSTriggerAction
     FString Target;
     UPROPERTY(EditAnywhere,Category="Mission")
     FString Value;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FVector Destination=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    int32 ResourceKey=0;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSGroupMember
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    int32 TypeKey=1;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FVector Position=FVector::ZeroVector;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionGroup
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString Id;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString SlotId;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSGroupMember> Members;
 };
 
 USTRUCT(BlueprintType)
@@ -206,6 +232,8 @@ public:
     TArray<FRTSMissionRegion> Regions;
     UPROPERTY(EditAnywhere,Category="Mission")
     TArray<FRTSMissionTrigger> Triggers;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    TArray<FRTSMissionGroup> Groups;
 
     rts::MissionDefinition ToMission() const;
 };

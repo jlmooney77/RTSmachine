@@ -14,7 +14,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**Phase 4.5 — Triggers (unreleased).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](docs/MissionTriggers.md).
+**Phase 4.6 — Actions (unreleased).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](docs/MissionActions.md).
+
+**Phase 4.5 — Triggers (v0.4.5).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](docs/MissionTriggers.md).
 
 **Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](docs/MissionRegions.md).
 

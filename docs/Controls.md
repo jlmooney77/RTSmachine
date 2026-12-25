@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+In ReliefColumn, enter `RTSGroups` on the host to list [reinforcements](MissionActions.md) and surviving entity IDs.
+
 In SignalGate, enter `RTSTriggers` or `RTSTrigger Bonus` on the host to inspect [trigger activity](MissionTriggers.md).
 
 Use `RTSRegions` on the host for [occupancy totals](MissionRegions.md). In GateRun, `RTSRegion Beam` also shows its bounds and filters.

@@ -94,21 +94,51 @@ void ARTSCommander::RTSTrigger(const FString& Id)
     if (!Found) SpatialMessage(TEXT("Mission trigger unavailable"));
 }
 
+void ARTSCommander::ClientMissionNotice_Implementation(const FString& Message)
+{
+    MissionNotice=Message;
+    MissionNoticeUntil=GetWorld()->GetTimeSeconds()+5.;
+    SpatialMessage(TEXT("Mission notice ")+Message);
+}
+
+void ARTSCommander::RTSGroups()
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Groups=Match->Mission.actions().groups();
+    if (Match->Mission.definition().groups.empty()) return SpatialMessage(TEXT("No mission groups"));
+    for (const auto& Group:Match->Mission.definition().groups)
+    {
+        FString Members;
+        const auto Found=Groups.find(rts::missionKey(Group.id));
+        if (Found!=Groups.end())
+            for (const auto Id:Found->second)
+                if (Match->Simulation.state().count(Id))
+                    Members+=FString::Printf(TEXT(" #%llu"),static_cast<unsigned long long>(Id));
+        SpatialMessage(FString::Printf(TEXT("Mission group %s slot=%s live%s"),
+            UTF8_TO_TCHAR(Group.id.c_str()),UTF8_TO_TCHAR(Group.slot.c_str()),Members.IsEmpty()?TEXT(" none"):*Members));
+    }
+}
+
 void ARTSMatch::AdvanceMissionState()
 {
     if (Mission.waiting()) return;
-    if (!Mission.definition().regions.empty() && Mission.advanceRegions(Simulation))
+    const bool UpdatedRegions=!Mission.definition().regions.empty() && Mission.advanceRegions(Simulation);
+    auto LogRegions=[&](size_t Begin)
     {
         const TCHAR* Causes[]={TEXT("spawn"),TEXT("travel"),TEXT("teleport"),TEXT("remove")};
-        for (const auto& Crossing:Mission.regions().events())
+        const auto& Crossings=Mission.regions().events();
+        for (size_t I=Begin;I<Crossings.size();++I)
         {
+            const auto& Crossing=Crossings[I];
             const auto& Spec=Mission.definition().regions[Crossing.region];
             UE_LOG(LogTemp,Display,TEXT("Mission crossing %s %s entity=%llu tick=%llu cause=%s owner=%d type=%d"),
                 UTF8_TO_TCHAR(Spec.id.c_str()),Crossing.entered?TEXT("enter"):TEXT("exit"),
                 static_cast<unsigned long long>(Crossing.entity),static_cast<unsigned long long>(Crossing.tick),
                 Causes[static_cast<int>(Crossing.cause)],Crossing.owner,Crossing.type);
         }
-    }
+    };
+    if (UpdatedRegions) LogRegions(0);
     if (!Mission.definition().objectives.empty())
     {
         Mission.advanceObjectives(Simulation);
@@ -116,14 +146,26 @@ void ARTSMatch::AdvanceMissionState()
             if (Mission.objective(I).changed==Mission.elapsed(Simulation.time()))
                 UE_LOG(LogTemp,Display,TEXT("%s"),*ObjectiveLine(Mission,I));
     }
-    if (Mission.state().empty()) return;
+    if (Mission.state().empty() && Mission.definition().triggers.empty()) return;
     const auto Tick=Mission.elapsed(Simulation.time());
     const auto Expired=Mission.state().advance(Tick,Simulation.outcome().ended!=0);
     for (const auto& Event:Expired)
         UE_LOG(LogTemp,Display,TEXT("Mission expiration id=%s tick=%llu count=%llu"),
             UTF8_TO_TCHAR(Event.id.c_str()),static_cast<unsigned long long>(Event.tick),
             static_cast<unsigned long long>(Event.occurrence));
+    const auto Before=Mission.regions().events().size();
     if (Mission.advanceTriggers(Simulation,Expired))
+    {
+        if (Mission.regions().events().size()>Before) LogRegions(Before);
+        for (const auto& Message:Mission.actions().messages())
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            {
+                auto* PC=Cast<ARTSCommander>(It->Get());
+                const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+                if (!PS || PS->GetPlayerId()!=Message.player) continue;
+                if (Message.text.empty()) PC->ClientFunds(BalanceFor(Message.player),TEXT("Mission balance"));
+                else PC->ClientMissionNotice(UTF8_TO_TCHAR(Message.text.c_str()));
+            }
         for (const auto& Entry:Mission.triggers().trace())
         {
             const auto& Rule=Mission.definition().triggers[Entry.rule];
@@ -132,6 +174,7 @@ void ARTSMatch::AdvanceMissionState()
                 static_cast<unsigned long long>(Entry.tick),static_cast<unsigned long long>(Entry.due),
                 UTF8_TO_TCHAR(Rule.source.c_str()));
         }
+    }
 }
 
 void ARTSCommander::RTSVariables() { ServerMissionQuery(false,TEXT("")); }

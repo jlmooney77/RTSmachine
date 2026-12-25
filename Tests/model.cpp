@@ -1380,6 +1380,98 @@ static void rosterTests() {
     std::puts("RTS mission roster tests passed");
 }
 
+static void missionActionTests() {
+    using namespace rts;
+    using A=TriggerOp;
+    using E=TriggerEvent;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{{5,{{1,300}}}}));
+    MissionDefinition d{"Escort","Escort","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    d.slots[0].additions.push_back({"Blocker",1,{-600,700,0}});
+    d.groups={{"Patrol","West",{{5,{-600,400,0}},{5,{-600,700,0}}}}};
+    d.regions={{"Gate",{{200,-100,-100},{400,100,100}}},
+               {"Landing",{{-700,300,-100},{-500,800,100}},"west",5}};
+    d.variables={{{"Sent"},ValueKind::Boolean,"false"}};
+    d.triggers={
+        {"Send",E::Enter,"Gate",false,0,{},{{A::Notify,"West","Go"},{A::Set,"Sent","true"},
+            {A::AdjustResource,"west","100",{},1},{A::SpawnGroup,"patrol",""},
+            {A::Move,"Patrol","",{0,400,0}},{A::QueueMove,"Patrol","",{400,400,0}}}},
+        {"Fee",E::Enter,"Landing",true,0,{},{{A::AdjustResource,"West","-10",{},1}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto edit){
+        auto bad=d;
+        edit(bad);
+        assert(!runtime.initialize(bad,model,d.map).empty() && !runtime.active());
+    };
+    reject([](auto& b){b.groups[0].slot="Missing";});
+    reject([](auto& b){b.groups[0].id="scout";});
+    reject([](auto& b){b.groups[0].members[0].type=4;});
+    reject([](auto& b){b.groups[0].members[0].position.z=100001;});
+    reject([](auto& b){b.groups[0].members.resize(17);});
+    reject([](auto& b){b.triggers[0].actions[0].value="";});
+    reject([](auto& b){b.triggers[0].actions[2].resource=9;});
+    reject([](auto& b){b.triggers[0].actions[3].target="Unknown";});
+    reject([](auto& b){b.triggers[0].actions[4].destination.y=99999;});
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(7,model));
+    model.setPaused(true);
+    auto update=[&](){
+        runtime.advanceRegions(model);
+        assert(runtime.advanceTriggers(model,{}));
+        assert(!runtime.advanceTriggers(model,{}));
+    };
+    auto step=[&](){assert(model.step());update();};
+    auto metal=[&](){return model.economy().find(7)->available.at(1);};
+    auto teleport=[&](Id id,double x,double y){
+        assert(model.submit({Action::Teleport,7,0,id,{{x,y,0},{}}}));
+    };
+    update();
+    teleport(1,300,0);
+    step();
+    assert(runtime.triggers().trace().at(0).result=="action-4-spawn-blocked");
+    assert(model.state().size()==2 && metal()==500 && runtime.actions().messages().empty());
+    assert(!std::get<bool>(*runtime.state().variable("Sent")) && runtime.actions().groups().empty());
+    assert(runtime.regions().at(1).entries==0);
+    teleport(1,0,0);
+    teleport(2,-1200,700);
+    step();
+    teleport(1,300,0);
+    step();
+    assert(runtime.actions().groups().at("patrol")==std::vector<Id>({3,4}));
+    assert(runtime.actions().messages().size()==2 && runtime.actions().messages()[0].text=="Go");
+    assert(metal()==600 && runtime.regions().at(1).members.size()==2);
+    step();
+    assert(metal()==590 && runtime.triggers().at(1).fired==1);
+    teleport(1,0,0);
+    step();
+    teleport(1,300,0);
+    step();
+    assert(runtime.triggers().trace().at(0).result=="action-4-group-active");
+    for (int i=0;i<45;++i) step();
+    assert(model.state().size()==4 && metal()==590);
+    assert(model.state().at(3).transform.position.x==400 && model.state().at(4).transform.position.y==700);
+    assert(model.economy().reserveJob(JobKind::Production,77,7,5));
+    assert(!model.economy().adjust(7,1,-291) && !model.economy().adjust(7,1,1411));
+    assert(!model.economy().adjust(7,1,std::numeric_limits<int>::min()));
+    assert(model.economy().adjust(7,1,-290) && metal()==0);
+    assert(model.economy().settleJob(JobKind::Production,77,true) && metal()==300);
+
+    // No variable or timer declarations are needed to issue orders.
+    Model orders;
+    orders.configure(20,prototypeTypes());
+    orders.economy().configure({{1,500,2000}},{});
+    MissionDefinition plain{"Route","Route","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    plain.triggers={{"Go",E::Start,"",true,0,{},{{A::Move,"Scout","",{300,0,0}}}},
+                    {"Hold",E::Start,"",true,1,{},{{A::Stop,"Scout",""}}}};
+    MissionRuntime patrol;
+    assert(patrol.initialize(plain,orders,plain.map).empty() && patrol.admit(7,orders));
+    orders.setPaused(true);
+    assert(patrol.advanceTriggers(orders,{}));
+    assert(orders.step() && patrol.advanceTriggers(orders,{}));
+    assert(orders.step() && orders.state().at(1).transform.position.x==25);
+    std::puts("RTS mission action tests passed");
+}
+
 static void missionTriggerTests() {
     using namespace rts;
     using E=TriggerEvent;
@@ -1694,6 +1786,7 @@ static void missionStateTests() {
 }
 
 int main() {
+    missionActionTests();
     missionTriggerTests();
     missionRegionTests();
     missionObjectiveTests();

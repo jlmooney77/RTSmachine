@@ -13,12 +13,14 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "mission", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["display", "mission", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
+    "quick": ["actions", "automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "mission", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "full": ["actions", "display", "mission", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
     "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-actions": ["Content/Missions/ReliefColumn.uasset", "Content/Missions/BlockedPass.uasset", "Scripts/ReliefColumn.rts"],
+    "full-actions": ["Content/Missions/AlliedRelief.uasset", "Scripts/AlliedRelief.rts"],
     "quick-triggers": ["Content/Missions/SignalGate.uasset", "Content/Missions/PulseChain.uasset", "Scripts/SignalGate.rts"],
     "quick-regions": ["Content/Missions/GateRun.uasset", "Content/Missions/HighPass.uasset", "Scripts/GateRun.rts"],
     "quick-objectives": ["Content/Missions/SupplyLine.uasset", "Content/Missions/RushOrder.uasset", "Scripts/SupplyLine.rts"],

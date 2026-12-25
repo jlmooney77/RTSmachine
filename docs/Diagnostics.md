@@ -1,5 +1,7 @@
 # Console and HUD
 
+Use `RTSGroups` and `RTSTrigger Dispatch` in the [action examples](MissionActions.md). Check the server log for `spawn-blocked` and the recipient log for `Mission notice`.
+
 Run `RTSTriggers` or `RTSTrigger ID` on the host. Search server logs for `Mission trigger` to diagnose [scheduled, skipped or rejected actions](MissionTriggers.md).
 
 Run `RTSRegions` or `RTSRegion ID` on the host. Search server logs for `Mission crossing` to trace [entries and exits](MissionRegions.md), including crossings that leave a region empty within the same tick.

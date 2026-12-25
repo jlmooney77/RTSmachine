@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.5 — Triggers (unreleased).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](MissionTriggers.md).
+**Phase 4.6 — Actions (unreleased).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](MissionActions.md).
+
+**Phase 4.5 — Triggers (v0.4.5).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](MissionTriggers.md).
 
 **Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
 
@@ -51,6 +53,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission actions | [Groups and orders](MissionActions.md) | [Dispatch and retry](../Tests/Regression/quick/actions.sh) and [allied reinforcements](../Tests/Regression/full/actions.sh) |
 | Mission triggers | [Conditions, actions and delays](MissionTriggers.md) | [SignalGate and PulseChain](../Tests/Regression/quick/triggers.sh) |
 | Mission regions | [Occupancy and crossing rules](MissionRegions.md) | [GateRun and HighPass](../Tests/Regression/quick/regions.sh) |
 | Mission objectives | [Goal chains and deadlines](MissionObjectives.md) | [SupplyLine and RushOrder](../Tests/Regression/quick/objectives.sh) |
@@ -71,6 +74,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.6 on Windows UE 5.9 (2026-12-25) passed all 34 full stages, including 27 Unreal cases and 23 framework tests. After increasing example escort spacing to 600 cm for label readability, the editor build, mission action automation, solo and two-player action checks and all three Windows Development package stages passed again. The packaged ReliefColumn screenshot showed the notice, 600 Metal and separate unit labels at 1600 × 900. Separate packaged checks verified BlockedPass rollback and retry, then AlliedRelief ownership and recipient-only delivery over loopback. Manual asset authoring, separate PCs and native dedicated binaries remain unchecked for this increment.
+
+Local reports are `Saved/Regression/20261225-135340-1i6f924t/results.json` and `Saved/Regression/20261225-143514-r6dtauny/results.json`. Additional packaged logs are under `Saved/Regression/Mission-check-22962/`.
 
 Phase 4.5 on Windows UE 5.9 (2026-12-25) passed all 32 full stages, including 26 Unreal cases and 23 framework tests. SignalGate credited two entries and scheduled one bonus at tick 2. Both the editor game and packaged game paid it at tick 5 for Score 12. All three Windows Development package stages passed. A separate packaged PulseChain check confirmed three expirations, two skipped conditions, one Finish action list and a stopped timer with Armed false. Manual editor authoring and native dedicated binaries remain unverified for this increment.
 

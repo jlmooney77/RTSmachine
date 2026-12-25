@@ -18,6 +18,9 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [ReliefColumn](../Content/Missions/ReliefColumn.uasset) | 1 human | `bash play.sh mission ReliefColumn` starts a scout. Run `RTSRun ReliefColumn` to [call the escort](MissionActions.md). |
+| [BlockedPass](../Content/Missions/BlockedPass.uasset) | 1 human | `bash play.sh mission BlockedPass` places a blocker at the second spawn point. [Clear and retry](MissionActions.md#recover-from-a-blocked-spawn). |
+| [AlliedRelief](../Content/Missions/AlliedRelief.uasset) | 2 humans | `bash play.sh host-mission AlliedRelief` and `bash play.sh join`. West calls a wave for East. |
 | [SignalGate](../Content/Missions/SignalGate.uasset) | 1 human | `bash play.sh mission SignalGate` starts a vehicle beside the gate. [Earn a delayed bonus](MissionTriggers.md) with `RTSRun SignalGate`. |
 | [PulseChain](../Content/Missions/PulseChain.uasset) | 1 human | `bash play.sh mission PulseChain` starts a clock that stops after three pulses. |
 | [GateRun](../Content/Missions/GateRun.uasset) | 1 human | `bash play.sh mission GateRun` starts a vehicle in StartPad. [Cross the beam](MissionRegions.md) with `RTSRun GateRun`. |
@@ -46,6 +49,7 @@ Remote players can query variables and timers. The remaining commands in this ta
 | Console command | Result |
 | --- | --- |
 | `RTSMissions` | List mission IDs and asset package paths, including in a normal sandbox. |
+| `RTSGroups` | List [reinforcement groups](MissionActions.md), owners and surviving IDs on the host. |
 | `RTSTriggers` or `RTSTrigger ID` | Inspect [trigger counts, errors and delays](MissionTriggers.md) on the host. |
 | `RTSRegions` or `RTSRegion ID` | Inspect [occupants, entry and exit counts](MissionRegions.md) on the host. |
 | `RTSObjectives` or `RTSObjective ID` | Report [objective progress and failure reasons](MissionObjectives.md) on the host. |

@@ -120,6 +120,14 @@ public:
         if (!wallet || !limits.count(key)) return 0;
         return limits.at(key)-wallet->available.at(key)-wallet->held.at(key);
     }
+    // Scripted debits may spend only available funds. Credits respect existing holds.
+    bool adjust(int player,int key,int delta) {
+        if (delta>0) return credit(player,key,delta);
+        const auto* wallet=find(player);
+        if (!delta || !wallet || !limits.count(key) || delta < -wallet->available.at(key)) return false;
+        accounts.at(player).available.at(key)+=delta;
+        return true;
+    }
     bool credit(int player,int key,int amount) {
         if (amount<=0 || amount>space(player,key)) return false;
         accounts.at(player).available.at(key)+=amount;

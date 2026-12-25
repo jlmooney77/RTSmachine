@@ -76,8 +76,14 @@ public:
         if (tick<=lastTick || volumes.empty()) return false;
         lastTick=tick;
         changes.clear();
+        append(owners,motion,0);
+        return true;
+    }
+    // Trigger actions can create motion after the ordinary crossing pass.
+    void append(const std::vector<int>& owners,const std::vector<SpatialDelta>& motion,size_t firstDelta) {
         std::vector<Hit> hits;
-        for (const auto& delta:motion) {
+        for (size_t index=firstDelta;index<motion.size();++index) {
+            const auto& delta=motion[index];
             hits.clear();
             for (size_t i=0;i<volumes.size();++i) {
                 const auto& v=volumes[i];
@@ -108,10 +114,9 @@ public:
                     state.members.erase(delta.entity);
                     ++state.exits;
                 }
-                changes.push_back({tick,delta.entity,hit.index,hit.entering,delta.cause,delta.owner,delta.type});
+                changes.push_back({lastTick,delta.entity,hit.index,hit.entering,delta.cause,delta.owner,delta.type});
             }
         }
-        return true;
     }
 };
 }

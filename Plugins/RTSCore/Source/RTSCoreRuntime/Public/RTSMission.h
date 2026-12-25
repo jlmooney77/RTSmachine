@@ -2,7 +2,7 @@
 #include "RTSReference.h"
 #include "RTSMissionState.h"
 #include "RTSMissionRegions.h"
-#include "RTSMissionTriggers.h"
+#include "RTSMissionActions.h"
 #include <limits>
 #include <string>
 #include <algorithm>
@@ -53,6 +53,7 @@ struct MissionDefinition {
     std::vector<ObjectiveSpec> objectives{};
     std::vector<RegionSpec> regions{};
     std::vector<TriggerSpec> triggers{};
+    std::vector<MissionGroup> groups{};
 };
 
 // Compile dependencies once. Keep author order for display and indices for tick processing.
@@ -168,7 +169,7 @@ inline std::string prepareState(const MissionDefinition& d,MissionState& state) 
 
 inline std::string validateMission(const MissionDefinition& d,const Model& model,const std::string& map,
                                    MissionState* initial=nullptr,MissionObjectives* goals=nullptr,
-                                   MissionRegions* regions=nullptr,MissionTriggers* triggers=nullptr) {
+                                   MissionRegions* regions=nullptr,MissionTriggers* triggers=nullptr,MissionActions* gameplay=nullptr) {
     if (d.schema!=MissionDefinition::version && d.schema!=2) return "Unsupported mission schema";
     if (!missionName(d.id)) return "Invalid mission ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing mission title";
@@ -247,16 +248,23 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
     MissionState checked;
     const auto error=prepareState(d,checked);
     if (!error.empty()) return error;
+    MissionActions actions;
+    if (!d.groups.empty() || !d.triggers.empty()) {
+        if (d.schema!=2) return "Mission actions require schema 2";
+        const auto invalid=actions.configure(d.slots,d.groups,model);
+        if (!invalid.empty()) return invalid;
+    }
     if (!d.triggers.empty()) {
-        if (d.schema!=2) return "Mission triggers require schema 2";
         MissionTriggers rules;
         std::set<std::string> regionIds,objectiveIds;
         for (const auto& region:d.regions) regionIds.insert(missionKey(region.id));
         for (const auto& goal:d.objectives) objectiveIds.insert(missionKey(goal.id));
-        const auto invalid=rules.configure(d.triggers,checked,regionIds,objectiveIds);
+        const auto invalid=rules.configure(d.triggers,checked,regionIds,objectiveIds,
+            [&](const TriggerAction& a){ return actions.valid(a,model); });
         if (!invalid.empty()) return invalid;
         if (triggers) *triggers=std::move(rules);
     }
+    if (gameplay) *gameplay=std::move(actions);
     if (initial) *initial=std::move(checked);
     if (regions) *regions=std::move(volumes);
     if (goals) *goals=std::move(graph);
@@ -271,6 +279,8 @@ class MissionRuntime {
     bool deployed=false;
     MissionState fields;
     MissionTriggers rules;
+    MissionActions gameplay;
+    std::vector<RegionCrossing> deferred;
     MissionObjectives objectives;
     MissionRegions volumes;
 
@@ -314,10 +324,15 @@ class MissionRuntime {
     }
 public:
     const MissionTriggers& triggers() const { return rules; }
-    bool advanceTriggers(const Model& model,const std::vector<Expiration>& expired) {
+    const MissionActions& actions() const { return gameplay; }
+    bool advanceTriggers(Model& model,const std::vector<Expiration>& expired) {
         if (!deployed || data.triggers.empty()) return false;
         const auto tick=elapsed(model.time());
-        return rules.advance(tick,model.outcome().ended!=0,data.triggers,fields,[&](auto dispatch) {
+        const auto before=model.motion.size();
+        const bool advanced=rules.advance(tick,model.outcome().ended!=0,data.triggers,fields,[&](auto dispatch) {
+            gameplay.beginTick();
+            for (const auto& e:deferred)
+                if (!dispatch(e.entered?TriggerEvent::Enter:TriggerEvent::Exit,data.regions[e.region].id)) return;
             if (tick==1 && !dispatch(TriggerEvent::Start,"")) return;
             for (const auto& e:volumes.events())
                 if (e.tick==tick && !dispatch(e.entered?TriggerEvent::Enter:TriggerEvent::Exit,data.regions[e.region].id)) return;
@@ -329,7 +344,16 @@ public:
             }
             for (const auto& e:expired)
                 if (e.tick==tick && !dispatch(TriggerEvent::Expired,e.id)) return;
-        });
+        },[&](const std::vector<TriggerAction>& list){return gameplay.execute(list,model,players,bindings);});
+        if (advanced) {
+            deferred.clear();
+            if (model.motion.size()>before) {
+                const auto offset=volumes.events().size();
+                volumes.append(players,model.motion,before);
+                deferred.assign(volumes.events().begin()+offset,volumes.events().end());
+            }
+        }
+        return advanced;
     }
     const MissionRegions& regions() const { return volumes; }
     bool advanceRegions(const Model& model) {
@@ -357,7 +381,7 @@ public:
     std::string initialize(const MissionDefinition& input,Model& model,const std::string& map) {
         if (active()) return "Mission already initialized";
         MissionState initial;
-        const auto problem=validateMission(input,model,map,&initial,&objectives,&volumes,&rules);
+        const auto problem=validateMission(input,model,map,&initial,&objectives,&volumes,&rules,&gameplay);
         if (!problem.empty()) return problem;
         if (input.schema==2) {
             if (!model.ready || model.time() || model.queued() || model.waitingForRoster ||

@@ -264,6 +264,8 @@ public:
     UFUNCTION(Exec)
     void RTSMissionRoster();
     UFUNCTION(Exec)
+    void RTSGroups();
+    UFUNCTION(Exec)
     void RTSTriggers();
     UFUNCTION(Exec)
     void RTSTrigger(const FString& Id);
@@ -317,6 +319,8 @@ public:
     void ServerQuote(int32 TypeKey);
     UFUNCTION(Client, Reliable)
     void ClientFunds(const FString& Balance,const FString& Notice);
+    UFUNCTION(Client, Reliable)
+    void ClientMissionNotice(const FString& Message);
     UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
@@ -372,6 +376,8 @@ private:
     bool bPreviewValid=false;
     uint64 NextTrade=0;
     FString Funds;
+    FString MissionNotice;
+    double MissionNoticeUntil=0;
     bool bReference=false;
     bool bPlacingFactory=false;
     FString BuildPrice,TrainPrice,Feedback;

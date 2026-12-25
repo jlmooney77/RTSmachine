@@ -122,6 +122,10 @@ A vehicle can enter and leave a [region](MissionRegions.md) between two tick sna
 
 [Mission triggers](MissionTriggers.md) consume a fixed sequence of events from the committed tick. Due work runs before new rules. Later rules can observe successful writes immediately. Timer actions affect future countdowns. Reserving one-shot rules when scheduling prevents double payment during the delay. Applying one action list to a temporary mission state prevents partial updates when arithmetic overflows.
 
+## Commit gameplay actions together
+
+A rejected spawn must leave the wallet, flags and entity IDs intact. [Gameplay actions](MissionActions.md) work on a copy of the simulation and group bindings. Successful lists publish the draft and deliver notices to the owning controllers. The 16-list limit bounds the number of model copies per tick. Review copy costs before using dense waves in larger missions. Action-generated region entries update occupancy immediately and reach trigger evaluation next tick.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

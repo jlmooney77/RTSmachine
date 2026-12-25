@@ -29,6 +29,13 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
         Result.variables.push_back({Field(Item),static_cast<rts::ValueKind>(Item.Kind),TCHAR_TO_UTF8(*Item.InitialValue)});
     for (const auto& Item:Timers)
         Result.timers.push_back({Field(Item),Item.DurationTicks,Item.bRepeat,Item.bAutoStart});
+    for (const auto& Item:Groups)
+    {
+        rts::MissionGroup Group{TCHAR_TO_UTF8(*Item.Id),TCHAR_TO_UTF8(*Item.SlotId),{}};
+        for (const auto& Member:Item.Members)
+            Group.members.push_back({Member.TypeKey,{Member.Position.X,Member.Position.Y,Member.Position.Z}});
+        Result.groups.push_back(std::move(Group));
+    }
     for (const auto& Item:Triggers)
     {
         rts::TriggerSpec Rule{TCHAR_TO_UTF8(*Item.Id),static_cast<rts::TriggerEvent>(Item.Event),
@@ -38,7 +45,8 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
                 static_cast<rts::TriggerCompare>(Condition.Comparison),TCHAR_TO_UTF8(*Condition.Value)});
         for (const auto& Action:Item.Actions)
             Rule.actions.push_back({static_cast<rts::TriggerOp>(Action.Operation),
-                TCHAR_TO_UTF8(*Action.Target),TCHAR_TO_UTF8(*Action.Value)});
+                TCHAR_TO_UTF8(*Action.Target),TCHAR_TO_UTF8(*Action.Value),
+                {Action.Destination.X,Action.Destination.Y,Action.Destination.Z},Action.ResourceKey});
         Result.triggers.push_back(std::move(Rule));
     }
     for (const auto& Item:Regions)
@@ -500,6 +508,65 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Act(ERTSTriggerOp::Set,TEXT("Armed"),TEXT("false"));
         }
     }
+    if (Id==TEXT("ReliefColumn") || Id==TEXT("BlockedPass") || Id==TEXT("AlliedRelief"))
+    {
+        Asset->SchemaVersion=2;
+        const bool Allied=Count==2;
+        const FString Recipient=Allied ? TEXT("East") : TEXT("West");
+        for (auto& Slot:Asset->PlayerSlots)
+        {
+            Slot.StartingResources.Add(1,500);
+            Slot.StartingResources.Add(2,250);
+        }
+        if (Id==TEXT("BlockedPass"))
+        {
+            auto& Blocker=Asset->PlayerSlots[0].AdditionalEntities.AddDefaulted_GetRef();
+            Blocker.EntityId=TEXT("Blocker");
+            Blocker.TypeKey=1;
+            Blocker.Position=FVector(-600,1000,0);
+        }
+        auto& Group=Asset->Groups.AddDefaulted_GetRef();
+        Group.Id=TEXT("Escort");
+        Group.SlotId=Recipient;
+        for (int I=0;I<2;++I)
+        {
+            auto& Member=Group.Members.AddDefaulted_GetRef();
+            Member.TypeKey=5;
+            Member.Position=FVector(-600,400+600*I,0);
+        }
+        auto& Gate=Asset->Regions.AddDefaulted_GetRef();
+        Gate.Id=TEXT("Checkpoint");
+        Gate.SlotId=TEXT("West");
+        Gate.TypeKey=1;
+        Gate.Lower=FVector(200,-800,-100);
+        Gate.Upper=FVector(400,100,100);
+        auto& Flag=Asset->Variables.AddDefaulted_GetRef();
+        Flag.Id=TEXT("Sent");
+        Flag.Kind=ERTSMissionKind::Boolean;
+        Flag.InitialValue=TEXT("false");
+        auto& Rule=Asset->Triggers.AddDefaulted_GetRef();
+        Rule.Id=TEXT("Dispatch");
+        Rule.Event=ERTSTriggerEvent::Enter;
+        Rule.SourceId=Gate.Id;
+        Rule.bOnce=false;
+        auto& Condition=Rule.Conditions.AddDefaulted_GetRef();
+        Condition.Variable=Flag.Id;
+        Condition.Value=TEXT("false");
+        auto Add=[&](ERTSTriggerOp Op,const FString& Target,const TCHAR* Value=TEXT(""))->FRTSTriggerAction&
+        {
+            auto& Item=Rule.Actions.AddDefaulted_GetRef();
+            Item.Operation=Op;
+            Item.Target=Target;
+            Item.Value=Value;
+            return Item;
+        };
+        Add(ERTSTriggerOp::Set,Flag.Id,TEXT("true"));
+        Add(ERTSTriggerOp::AdjustResource,Recipient,TEXT("100")).ResourceKey=1;
+        Add(ERTSTriggerOp::SpawnGroup,Group.Id);
+        Add(ERTSTriggerOp::Move,Group.Id).Destination=FVector(-200,400,0);
+        Add(ERTSTriggerOp::QueueMove,Group.Id).Destination=FVector(400,400,0);
+        Add(ERTSTriggerOp::Notify,Recipient,TEXT("Escort dispatched. Received 100 Metal."));
+    }
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -584,6 +651,50 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionActionsTest,"RTS.Foundation.MissionActions",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionActionsTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save ReliefColumn"),CreateMissionExample(TEXT("ReliefColumn"),TEXT("Relief Column"),
+            TEXT("Cross the checkpoint to dispatch two soldiers."),1,1));
+        TestTrue(TEXT("Save BlockedPass"),CreateMissionExample(TEXT("BlockedPass"),TEXT("Blocked Pass"),
+            TEXT("Clear the second spawn point and retry the checkpoint."),1,1));
+        TestTrue(TEXT("Save AlliedRelief"),CreateMissionExample(TEXT("AlliedRelief"),TEXT("Allied Relief"),
+            TEXT("West calls reinforcements for East."),1,2));
+    }
+    for (const auto* Name:{TEXT("ReliefColumn"),TEXT("BlockedPass"),TEXT("AlliedRelief")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Action asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        if (!TestTrue(TEXT("Group data"),Data.groups.size()==1 && Data.groups[0].members.size()==2)) return false;
+        rts::Model Model;
+        Model.configure(20,rts::prototypeTypes(),{},{},160);
+        Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+        rts::MissionRuntime Runtime;
+        if (!TestTrue(TEXT("Validate actions"),Runtime.initialize(Data,Model,Data.map).empty())) return false;
+        for (int I=0;I<static_cast<int>(Data.slots.size());++I)
+            if (!TestNotNull(TEXT("Deploy"),Runtime.admit(42+I,Model))) return false;
+        Model.setPaused(true);
+        Runtime.advanceRegions(Model);
+        Runtime.advanceTriggers(Model,{});
+        Model.submit({rts::Action::Teleport,42,0,1,{{300,0,0},{}}});
+        Model.step();
+        Runtime.advanceRegions(Model);
+        Runtime.advanceTriggers(Model,{});
+        const bool Blocked=Data.id=="BlockedPass";
+        const int Owner=Data.id=="AlliedRelief"?43:42;
+        TestTrue(TEXT("All or nothing"),Model.state().size()==Data.slots.size()+(Blocked?1u:2u) &&
+            Model.economy().find(Owner)->available.at(1)==(Blocked?500:600));
+        TestTrue(TEXT("Message delivery"),Blocked ? Runtime.actions().messages().empty() :
+            Runtime.actions().messages().size()==2 && Runtime.actions().messages().back().player==Owner);
+        Data.groups[0].members[1].position=Data.groups[0].members[0].position;
+        TestFalse(TEXT("Invalid formation"),rts::validateMission(Data,Model,Data.map).empty());
     }
     return !HasAnyErrors();
 }

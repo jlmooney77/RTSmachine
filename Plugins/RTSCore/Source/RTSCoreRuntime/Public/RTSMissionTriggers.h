@@ -1,11 +1,13 @@
 #pragma once
 #include "RTSMissionState.h"
 #include <limits>
+#include <functional>
+#include "RTSSpatial.h"
 
 namespace rts {
 enum class TriggerEvent { Start, Enter, Exit, Completed, Failed, Expired };
 enum class TriggerCompare { Equal, NotEqual, AtLeast, AtMost };
-enum class TriggerOp { Set, Add, StartTimer, StopTimer, ResetTimer };
+enum class TriggerOp { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify };
 struct TriggerCondition {
     std::string variable;
     TriggerCompare comparison;
@@ -14,6 +16,9 @@ struct TriggerCondition {
 struct TriggerAction {
     TriggerOp op;
     std::string target,value;
+    Vector3 destination{};
+    int resource=0;
+    bool gameplay() const { return op>=TriggerOp::SpawnGroup; }
 };
 struct TriggerSpec {
     std::string id;
@@ -35,6 +40,7 @@ struct TriggerTrace {
 };
 
 class MissionTriggers {
+    using Gameplay=std::function<std::string(const std::vector<TriggerAction>&)>;
     using Tick=std::uint64_t;
     using Key=std::pair<TriggerEvent,std::string>;
     std::map<Key,std::vector<size_t>> listeners;
@@ -72,6 +78,7 @@ class MissionTriggers {
                 return missionNumber(a.value,false,duration) && state.control(a.target,TimerAction::Start,duration);
             case TriggerOp::StopTimer: return state.control(a.target,TimerAction::Stop);
             case TriggerOp::ResetTimer: return state.control(a.target,TimerAction::Reset);
+            default: return false;
         }
         return false;
     }
@@ -79,14 +86,20 @@ class MissionTriggers {
         ++statuses[index].errors;
         traces.push_back({index,last,0,reason});
     }
-    void execute(size_t index,const TriggerSpec& spec,MissionState& state) {
+    void execute(size_t index,const TriggerSpec& spec,MissionState& state,const Gameplay& gameplay) {
         // Publish a complete action list or leave all fields unchanged.
         auto draft=state;
+        bool external=false;
         for (size_t i=0;i<spec.actions.size();++i) {
+            if (spec.actions[i].gameplay()) { external=true; continue; }
             if (!apply(spec.actions[i],draft)) {
                 fail(index,"action-"+std::to_string(i+1)+"-rejected");
                 return;
             }
+        }
+        if (external) {
+            const auto error=gameplay ? gameplay(spec.actions) : "no-gameplay-context";
+            if (!error.empty()) { fail(index,error); return; }
         }
         state=std::move(draft);
         ++statuses[index].fired;
@@ -98,7 +111,8 @@ public:
     const TriggerStatus& at(size_t index) const { return statuses.at(index); }
 
     std::string configure(const std::vector<TriggerSpec>& rules,const MissionState& state,
-                          const std::set<std::string>& regions,const std::set<std::string>& objectives) {
+                          const std::set<std::string>& regions,const std::set<std::string>& objectives,
+                          const std::function<bool(const TriggerAction&)>& validateGameplay={}) {
         if (rules.size()>64) return "Maximum 64 mission triggers";
         MissionTriggers draft;
         draft.statuses.resize(rules.size());
@@ -140,6 +154,7 @@ public:
                     case TriggerOp::StopTimer: case TriggerOp::ResetTimer:
                         valid=state.timer(a.target) && a.value.empty();
                         break;
+                    default: valid=validateGameplay && validateGameplay(a); break;
                 }
                 if (!valid) return prefix+"invalid action on "+a.target;
             }
@@ -151,7 +166,7 @@ public:
 
     // The producer stops at the first exhausted budget. No recursive dispatch.
     template<class Producer>
-    bool advance(Tick tick,bool terminal,const std::vector<TriggerSpec>& rules,MissionState& state,Producer produce) {
+    bool advance(Tick tick,bool terminal,const std::vector<TriggerSpec>& rules,MissionState& state,Producer produce,const Gameplay& gameplay={}) {
         if (frozen || tick<=last || rules.empty()) return false;
         last=tick;
         traces.clear();
@@ -168,7 +183,7 @@ public:
             const size_t index=queue.begin()->second;
             queue.erase(queue.begin());
             --statuses[index].pending;
-            execute(index,rules[index],state);
+            execute(index,rules[index],state,gameplay);
         }
         size_t budget=limit;
         produce([&](TriggerEvent event,const std::string& source) {
@@ -193,7 +208,7 @@ public:
                     queue.emplace(tick+delay,index);
                     ++status.pending;
                     traces.push_back({index,tick,tick+delay,"scheduled"});
-                } else execute(index,rule,state);
+                } else execute(index,rule,state,gameplay);
                 status.claimed=true;
             }
             return true;

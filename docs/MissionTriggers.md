@@ -64,12 +64,12 @@ Add one to eight actions. Values are literal text. Validation rejects missing ta
 | StopTimer | Timer | Leave blank. Stops the timer with zero ticks left. |
 | ResetTimer | Timer | Leave blank. Restores the authored duration and stops. |
 
-Actions run in listed order as a single transaction. An overflow discards every change in that list. Earlier successful rules remain committed. Variable and timer operations are available now. Gameplay actions such as spawning groups and issuing orders are on the [Phase 4 roadmap](Phase4.md).
+Actions run in listed order as a single transaction. An overflow discards every change in that list. Earlier successful rules remain committed. See [gameplay actions](MissionActions.md) to spawn reinforcements, move or stop units, adjust balances and notify a player. These share the same transaction with variable and timer operations.
 
 ## Order and limits
 
 1. Each committed tick collects crossings, objective transitions and timer expirations. A timer started by an action first counts down on the next tick. Collected events survive a later change to their source.
-2. Due action lists run first, ordered by due tick and then scheduling order. New events follow in this order — Start, region crossings in travel order, objective transitions in asset order and expirations in case-insensitive timer ID order.
+2. Due action lists run first, ordered by due tick and then scheduling order. Deferred crossings from the previous tick’s gameplay actions come next. New events follow in this order — Start, region crossings in travel order, objective transitions in asset order and expirations in case-insensitive timer ID order.
 3. For each event, matching triggers run in asset order. Immediate changes are visible to later conditions. Delay Ticks zero executes immediately. A positive delay schedules execution at the event tick plus that delay. Conditions are checked at scheduling time only.
 4. Once reserves a trigger when a qualifying event is accepted, including while delayed work is pending. Execution failure consumes the attempt. Clearing Once allows independent activations, including overlapping delays. Match termination cancels pending lists and prevents new actions.
 

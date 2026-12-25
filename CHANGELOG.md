@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.6 — Actions
+
+- Add [reinforcement groups, movement orders, balance changes and player notices](docs/MissionActions.md) to schema 2 trigger lists.
+- Reject blocked waves without partial changes. Track living members with `RTSGroups` and defer action-generated crossings to the next tick.
+- Include ReliefColumn, BlockedPass and AlliedRelief, two command scripts, authoring guidance and automated tests for solo, multiplayer and packaged play.
+
+## v0.4.5
+
 ### Phase 4.5 — Triggers
 
 - Add [mission triggers](docs/MissionTriggers.md) for startup, region crossings, objective results and timer expirations.

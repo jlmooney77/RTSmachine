@@ -561,7 +561,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
-    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID"));
+    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID | RTSGroups"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
@@ -703,6 +703,15 @@ void ARTSDebugHUD::DrawHUD()
                 Local->ProjectWorldLocationToScreen(Local->PreviewPoint+Corners[(I+1)%4],B,true))
                 DrawLine(A.X,A.Y,B.X,B.Y,Color,3);
         }
+    }
+    if (Local && !Local->MissionNotice.IsEmpty() && GetWorld()->GetTimeSeconds()<Local->MissionNoticeUntil)
+    {
+        float W=0,H=0;
+        GetTextSize(Local->MissionNotice,W,H);
+        const float NoticeScale=FMath::Min(1.25f,0.85f*Canvas->SizeX/FMath::Max(W,1.f));
+        const float Left=(Canvas->SizeX-W*NoticeScale)*.5f,Top=Canvas->SizeY*.18f;
+        DrawRect(FLinearColor(.015f,.04f,.07f,.9f),Left-12,Top-6,W*NoticeScale+24,H*NoticeScale+12);
+        DrawText(Local->MissionNotice,FLinearColor(.6f,1.f,.85f),Left,Top,nullptr,NoticeScale);
     }
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))

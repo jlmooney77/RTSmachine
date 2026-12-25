@@ -136,6 +136,7 @@ struct SpatialDelta {
 
 class Model {
     friend class MissionRuntime;
+    friend class MissionActions;
     // Only region missions retain this tick's accepted spatial changes.
     bool traceMotion=false;
     std::vector<SpatialDelta> motion;
