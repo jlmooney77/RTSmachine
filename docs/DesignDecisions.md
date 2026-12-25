@@ -98,6 +98,10 @@ Rebuild the visibility graph on completion and removal. Replan intersecting rout
 
 Existing scripts depend on the starter vehicle and deterministic IDs. [Reference play](Reference.md) adds two bases to a fresh world only when requested. Practice uses the second roster slot for a passive owner. The [multiplayer test](../Tests/Regression/full/reference.sh) checks the same objective with two live connections. Revisit these fixed seats when implementing reconnect or lobby support.
 
+## Validate a mission before admitting players
+
+The server resolves one mission ID under `/Game/Missions` and copies the validated fields into the [portable runtime](MissionDefinitions.md). Data changes take effect on the next launch. A slot is consumed only after its starter command is queued. Additional logins have no account. The [rejection test](../Tests/Regression/quick/mission.sh) checks that an invalid ID cannot fall through to a sandbox start, even when Unreal continues calling the game mode. Revisit admission when reconnect identities are available.
+
 ## Recording a change
 
 Give the decision a descriptive heading. State the problem, chosen behavior, consequence, supporting test and condition for reconsideration. When replacing a decision, identify its successor so readers can follow the change.

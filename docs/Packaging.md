@@ -4,6 +4,10 @@
 
 The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.
 
+## Packaged missions
+
+[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks both example IDs through selection and discovery and verifies the worker and mission clock. See [mission launch options](Missions.md).
+
 ## Build and test from Bash
 
 Close Unreal Editor and running copies of the game. Use the [regression prerequisites](Regression.md) and run from the repository root.

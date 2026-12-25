@@ -294,19 +294,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 20))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 21))
+        self.assertTrue(passes(lines, 21))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 22))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 19))
-        self.assertFalse(passes(lines, 21))
-        self.assertFalse(passes(lines + lines[:1], 21))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 20))
+        self.assertFalse(passes(lines[1:], 20))
+        self.assertFalse(passes(lines, 22))
+        self.assertFalse(passes(lines + lines[:1], 22))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 21))
 
 
 if __name__ == "__main__":

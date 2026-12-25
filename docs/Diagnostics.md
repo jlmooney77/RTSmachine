@@ -1,5 +1,7 @@
 # Console and HUD
 
+[Mission diagnostics](Missions.md#development-host-diagnostics) list saved assets, show definition metadata and report elapsed simulation ticks and slots. If startup is blocked, search the server log for `RTS mission rejected`.
+
 [Reference games](Reference.md) replace the diagnostic canvas with the command panel. `RTSLabels` toggles ordinary labels. Active progress and selected units remain visible. Use `RTSOutcome`, `RTSResources` and `RTSNetCompare` for detailed checks.
 
 [Project home](../README.md) · [Testing](Testing.md)

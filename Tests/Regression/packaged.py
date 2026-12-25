@@ -76,6 +76,12 @@ def main():
     check("standalone", game, [ASSETS, "XYZ (25.000, 0.000, 0.000)",
                                "XYZ (50.000, 0.000, 0.000)", "#1 idle", "Script complete"])
 
+    mission = launch("mission", *video, "-seconds=7", "-RTSMission=FieldSurvey",
+                     "-ExecCmds=RTSPause,RTSStep,RTSMissions,RTSMissionStatus,RTSMissionValidate,RTSPosition 1")
+    check("mission", mission, [ASSETS, "Mission asset id=BorderPatrol ",
+                               "Mission status id=FieldSurvey tick=1 slots=1/1",
+                               "Mission validation passed", "K3 XYZ (0.000, 0.000, 0.000)"])
+
     host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
                   "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",
                   "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")

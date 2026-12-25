@@ -59,6 +59,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
 | [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
 | [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
+| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission and simulation tick origin |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSSnapshot.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSnapshot.h) and [RTSSnapshot.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSnapshot.cpp) | Replicated GameState, change tracking and client inspection |
@@ -93,7 +94,7 @@ IDs are unsigned 64-bit values starting at 1 per match and never reused within i
 
 ## Configure a match
 
-Without a Rules asset, the native game mode uses 20 Hz and keys 1 and 2. To test a custom catalog on a project-owned level, use the following steps.
+Without a Rules asset, the native game mode uses 20 Hz and the prototype catalog. [Mission definitions](MissionDefinitions.md) select a starter type and position per named slot. The default sandbox still uses the first type. To test a custom catalog on a project-owned level, use the following steps.
 
 1. Create a Data Asset of class `RTSEntityDefinition`. Set Key to 7 and LifetimeTicks to 40.
 2. Create an `RTSmachineDefinition` Data Asset. Set Hertz to 20 and add the entity asset first in Types. The first entry determines the login starter.

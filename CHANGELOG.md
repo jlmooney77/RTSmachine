@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 4.0 — Mission definitions and runtime foundation
+
+- Discover versioned [mission assets](docs/MissionDefinitions.md) and initialize named slots and a tick clock on the authority.
+- Add [FieldSurvey and BorderPatrol](docs/Missions.md), launcher options and host diagnostics. Block gameplay when a requested mission fails validation.
+- Cover mission definitions, startup, failed loading, two-player joins and cooked assets in regression tests.
+
+## v0.3.9
+
 ### Phase 3.9 — Integration and UI
 
 - Launch [practice or two-player matches](docs/Reference.md) with mirrored bases and a headquarters objective.

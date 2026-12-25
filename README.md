@@ -2,13 +2,19 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Load a mission
+
+After building with `UE_ROOT` configured, run `bash play.sh mission FieldSurvey` for one worker or `bash play.sh host-mission BorderPatrol` and `bash play.sh join` for two vehicles. See [missions](docs/Missions.md), [definition fields](docs/MissionDefinitions.md) and the [Phase 4 roadmap](docs/Phase4.md).
+
 ## Play the reference match
 
 Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash play.sh practice` for a passive opponent, or run `bash play.sh host` and `bash play.sh join` in separate shells for two players. See the [match walkthrough](docs/Reference.md) for packaged play, controls and examples.
 
 ## Development status
 
-**Phase 3.9 — Integration and UI (unreleased).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
+**Phase 4.0 — Mission definitions and runtime foundation (unreleased).** Load versioned Unreal assets and validate the map, roster and starter types on the server.
+
+**Phase 3.9 — Integration and UI (v0.3.9).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
 
 **Phase 3.8 — Defeat and match outcome (unreleased).** Try `RTSRun Victory` or `RTSRun Draw` in separate fresh games. See [match rules and automatic start](docs/Outcome.md).
 

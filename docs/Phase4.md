@@ -1,0 +1,26 @@
+# Phase 4 — Mission framework
+
+[Development roadmap](Roadmap.md) · [Launch a mission](Missions.md) · [Asset fields](MissionDefinitions.md)
+
+The goal is to let a designer author two distinct playable missions on one map without changing C++. Phase 4.0 supplies the definition, loader and runtime. The remaining milestones are proposals.
+
+| Phase | Capability | Acceptance check |
+| --- | --- | --- |
+| [4.0 Foundation](MissionDefinitions.md) | Versioned mission assets, validation, authoritative startup, named slots and elapsed ticks | Select either example on Entry. Reject an invalid ID before granting any starter. |
+| 4.1 Starting conditions | Full rosters, player modes, cameras, resource balances, named structures and deposits | Reproduce the [Phase 3.9 match](Reference.md) from an asset and verify an asymmetric variant. |
+| 4.2 Variables and timers | Typed values with player visibility and scheduled tick events | Pause a countdown, resume and fire once on its configured tick. |
+| 4.3 Objectives | State transitions, dependencies, progress, failure and optional objectives | Progress from delivery to construction and production. Reject dependency cycles. |
+| 4.4 Regions | Named 3D regions with occupancy and crossing events | Verify entry, exit, altitude limits, teleport and removal. |
+| 4.5 Triggers | Ordered event, condition and action evaluation | Reproduce delayed and one-shot behavior with bounded processing and traceable errors. |
+| 4.6 Actions | Spawn groups, scripted orders, resource changes and notifications | Dispatch one reinforcement wave on a qualified crossing. Handle blocked spawns. |
+| 4.7 Outcomes | Lifecycle, priorities and terminal decisions | Resolve simultaneous conditions into a single frozen result using the existing outcome model. |
+| 4.8 UI and networking | Objective panel, markers and filtered mission snapshots | Check client-specific visibility and late joins without repeating prior rewards. |
+| 4.9 Authoring | Editor-only asset tools, objective and trigger forms, map placement, validation and test launch | Build a scenario entirely through the editor. |
+| 4.10 Integration | Industrial Expansion, Hold the Line and Operation Northern Pass | Package and play the economic, timed defense and region scenarios. Verify dedicated play and compatibility. |
+
+## Design constraints
+
+- Keep definition data independent of mutable match state. Use stable names for author references and numerical entity IDs within the running simulation.
+- Process mission logic on the authority. Derive time from committed simulation ticks, including manual steps. Keep presentation local.
+- Add portable invariants, Unreal adapter tests and scenario checks as each milestone becomes playable. Keep the existing sandbox and reference games covered.
+- Reserve campaign transitions and cinematics for Phase 5. Strategic AI and diplomacy remain Phase 6 topics. Keep versioning and deterministic ordering suitable for future persistence and replay work.

@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -255,6 +256,14 @@ public:
     UFUNCTION(Exec)
     void RTSOutcome();
     UFUNCTION(Exec)
+    void RTSMissions();
+    UFUNCTION(Exec)
+    void RTSMissionInfo();
+    UFUNCTION(Exec)
+    void RTSMissionStatus();
+    UFUNCTION(Exec)
+    void RTSMissionValidate();
+    UFUNCTION(Exec)
     void RTSResources();
     UFUNCTION(Exec)
     void RTSCost(int32 TypeKey);
@@ -416,6 +425,11 @@ private:
     TWeakObjectPtr<ARTSCommander> ScriptOwner;
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
+    // Unreal can still call PostLogin and Tick after InitGame reports an error.
+    bool bSimulationReady=false;
+    rts::MissionRuntime Mission;
+    bool ConfigureMission(const FString& Options,FString& ErrorMessage);
+    FString MissionMap() const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
     int32 FirstOwner=-1;

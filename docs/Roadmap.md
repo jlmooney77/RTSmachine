@@ -2,9 +2,11 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.9 — Integration and UI (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
+**[Phase 4.0 — Mission framework](Phase4.md) (unreleased).** [Load and inspect](Missions.md) either example on Entry or [create a definition](MissionDefinitions.md).
 
-**Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
+**Phase 3.9 — Integration and UI (v0.3.9).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
+
+**v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 
@@ -51,7 +53,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | Phase | Builds on | Intended outcome |
 | --- | --- | --- |
 | [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
-| 4 Mission framework | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
+| [4 Mission framework](Phase4.md) | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
 | 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |

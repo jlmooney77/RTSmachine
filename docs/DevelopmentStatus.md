@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 3.9 — Integration and UI (unreleased).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
+**Phase 4.0 — Mission definitions and runtime foundation (unreleased).** [Two mission assets](Missions.md) configure named starters on Entry. See the [Phase 4 plan](Phase4.md).
+
+**Phase 3.9 — Integration and UI (v0.3.9).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
 
 **Phase 3.8 — Defeat and match outcome (unreleased).** [Match rules](Outcome.md) support elimination, designated objectives, draws and a frozen final state.
 
@@ -39,6 +41,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission foundation | [Schema and runtime](MissionDefinitions.md) | [Launch and reject](../Tests/Regression/quick/mission.sh) and [remote slot assignment](../Tests/Regression/full/mission.sh) |
 | Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
 | Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
 | Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
@@ -53,6 +56,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.0 on Windows UE 5.9 (2026-12-24) passed 25 full stages, including 21 Unreal cases and 22 framework tests. The server assigned distinct West and East starters on two connections. A missing ID blocked gameplay without opening an account or spawning a vehicle. All three Win64 Development package stages passed. The packaged game discovered both cooked assets and started FieldSurvey with one worker at tick 1. Manual editor authoring, a third observer and native dedicated binaries were not exercised in this increment.
 
 Phase 3.9 on Windows UE 5.9 (2026-12-24) passed all 23 full stages, including 20 Unreal cases and 22 framework tests. Two rendered processes drew construction and training progress, showed opposite outcomes at tick 1078 and matched final snapshots. The tick varies with login timing. All three Win64 Development package stages passed. Both staged examples ran separately. Reference won at tick 1142 with 400 Metal and 150 Energy available after one refund. Physical pointer input, separate PCs and native dedicated targets remain unverified for this increment.
 

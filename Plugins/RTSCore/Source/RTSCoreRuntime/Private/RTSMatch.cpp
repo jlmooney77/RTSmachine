@@ -229,8 +229,10 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
+    if (!ConfigureMission(Options,ErrorMessage)) return;
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
+    bSimulationReady=ErrorMessage.IsEmpty();
 }
 
 void ARTSMatch::InitGameState()
@@ -246,6 +248,12 @@ void ARTSMatch::InitGameState()
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
     Super::PostLogin(NewPlayer);
+    if (!bSimulationReady)
+    {
+        NewPlayer->ClientMessage(TEXT("RTS initialization failed. Check the server log."));
+        UE_LOG(LogRTS,Warning,TEXT("RTS gameplay blocked after initialization failure"));
+        return;
+    }
     if (auto* PC=Cast<ARTSCommander>(NewPlayer))
     {
         const auto& B=Simulation.bounds();
@@ -256,6 +264,21 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     {
         const int32 Player=PS->GetPlayerId();
         if (bReference) return JoinReference(NewPlayer,Player);
+        if (Mission.active())
+        {
+            const auto* Slot=Mission.admit(Player,Simulation);
+            if (!Slot)
+            {
+                NewPlayer->ClientMessage(TEXT("Mission seats unavailable. Observing only."));
+                return;
+            }
+            Simulation.economy().open(Player);
+            if (auto* Commander=Cast<ARTSCommander>(NewPlayer))
+                Commander->ClientFunds(BalanceFor(Player),TEXT("Mission account opened"));
+            UE_LOG(LogRTS,Display,TEXT("Mission slot=%s starter=%s type=%d player=%d"),
+                UTF8_TO_TCHAR(Slot->id.c_str()),UTF8_TO_TCHAR(Slot->starter.c_str()),Slot->type,Player);
+            return;
+        }
         if (Simulation.outcome().started)
         {
             NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
@@ -322,6 +345,7 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (!bSimulationReady) return;
 #if WITH_DEV_AUTOMATION_TESTS
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
@@ -495,7 +519,7 @@ ARTSMatch* ARTSCommander::Diagnostics()
 {
 #if !UE_BUILD_SHIPPING
     if (IsLocalController() && HasAuthority())
-        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match;
+        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady) return Match;
 #endif
     ClientMessage(TEXT("Diagnostics require a local development host."));
     return nullptr;
@@ -530,6 +554,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionValidate"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));

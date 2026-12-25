@@ -1,5 +1,6 @@
 #include "RTSModel.h"
 #include "RTSReference.h"
+#include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -1276,7 +1277,53 @@ static void referenceTests() {
     std::puts("RTS reference match tests passed");
 }
 
+static void missionTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    model.setPaused(true);
+    assert(model.step());
+    MissionDefinition good{"Patrol","Border Patrol","Two scouts","/Engine/Maps/Entry",1,
+        {{"West","WestScout",1,{0,-600,0}},{"East","EastScout",1,{0,600,0}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto change) {
+        auto bad=good;
+        change(bad);
+        assert(!runtime.initialize(bad,model,good.map).empty());
+        assert(!runtime.active() && !model.queued());
+    };
+    reject([](auto& d){d.id.clear();});
+    reject([](auto& d){d.id="../Map";});
+    reject([](auto& d){d.title="  ";});
+    reject([](auto& d){d.map="/Game/Other";});
+    reject([](auto& d){d.schema=2;});
+    reject([](auto& d){d.slots.clear();});
+    reject([](auto& d){d.slots.resize(9);});
+    reject([](auto& d){d.slots[1].starter="WESTSCOUT";});
+    reject([](auto& d){d.slots[0].starter="East";});
+    reject([](auto& d){d.slots[1].id="west";});
+    reject([](auto& d){d.slots[0].type=999;});
+    reject([](auto& d){d.slots[0].type=6;});
+    reject([](auto& d){d.slots[0].position.x=1e12;});
+    reject([](auto& d){d.slots[0].position.z=std::numeric_limits<double>::quiet_NaN();});
+    assert(!runtime.admit(1,model));
+    assert(runtime.initialize(good,model,good.map).empty());
+    good.slots.clear();
+    assert(!runtime.initialize(good,model,good.map).empty());
+    assert(runtime.elapsed(model.time())==0 && !runtime.admit(-1,model));
+    assert(runtime.admit(41,model)->id=="West" && !runtime.admit(41,model));
+    assert(runtime.admit(42,model)->id=="East" && !runtime.admit(43,model));
+    assert(runtime.occupied()==2 && model.queued()==2);
+    model.advance(5);
+    assert(!runtime.elapsed(model.time()));
+    assert(model.step() && runtime.elapsed(model.time())==1);
+    assert(model.state().at(1).owner==41 && model.state().at(2).owner==42);
+    assert(model.state().at(2).transform.position.y==600);
+    std::puts("RTS mission foundation tests passed");
+}
+
 int main() {
+    missionTests();
     referenceTests();
     outcomeTests();
     combatTests();
