@@ -57,7 +57,7 @@ rts::MissionDefinition URTSMissionDefinition::ToMission() const
     for (const auto& Item:Regions)
         Result.regions.push_back({TCHAR_TO_UTF8(*Item.Id),
             {{Item.Lower.X,Item.Lower.Y,Item.Lower.Z},{Item.Upper.X,Item.Upper.Y,Item.Upper.Z}},
-            TCHAR_TO_UTF8(*Item.SlotId),Item.TypeKey});
+            TCHAR_TO_UTF8(*Item.SlotId),Item.TypeKey,TCHAR_TO_UTF8(*Item.MarkerVariable),Item.MarkerValue});
     for (const auto& Item:Objectives)
     {
         rts::ObjectiveSpec Spec{TCHAR_TO_UTF8(*Item.Id),TCHAR_TO_UTF8(*Item.Title.ToString()),
@@ -293,6 +293,116 @@ void ARTSCommander::RTSMissionValidate()
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 namespace
 {
+// Data-only examples using the same schema available to designers.
+void ConfigureScenario(URTSMissionDefinition& Asset)
+{
+    using Event=ERTSTriggerEvent;
+    using Op=ERTSTriggerOp;
+    using When=ERTSOutcomeWhen;
+    const bool Industry=Asset.MissionId==TEXT("IndustrialExpansion");
+    const bool Defense=Asset.MissionId==TEXT("HoldTheLine");
+    if (!Industry && !Defense && Asset.MissionId!=TEXT("OperationNorthernPass")) return;
+    Asset.SchemaVersion=2;
+    auto& Clock=Asset.Timers.AddDefaulted_GetRef();
+    Clock.Id=Defense ? TEXT("Relief") : TEXT("Deadline");
+    Clock.DurationTicks=Industry ? 1801 : Defense ? 601 : 1201;
+    Clock.bAutoStart=true;
+    auto Outcome=[&](const TCHAR* Id,int Priority,When Condition,const TCHAR* Source,bool Victory)
+    {
+        auto& Item=Asset.Outcomes.AddDefaulted_GetRef();
+        Item.Id=Id;
+        Item.Priority=Priority;
+        Item.When=Condition;
+        Item.SourceId=Source;
+        Item.Result=Victory ? ERTSMissionResult::Victory : ERTSMissionResult::Defeat;
+        if (Victory) Item.WinnerSlot=TEXT("West");
+    };
+    auto Rule=[&](const TCHAR* Id,Event On,const TCHAR* Source=TEXT(""))
+    {
+        auto& Item=Asset.Triggers.AddDefaulted_GetRef();
+        Item.Id=Id;
+        Item.Event=On;
+        Item.SourceId=Source;
+    };
+    auto Act=[&](Op Operation,const TCHAR* Target,const TCHAR* Value)
+    {
+        auto& Item=Asset.Triggers.Last().Actions.AddDefaulted_GetRef();
+        Item.Operation=Operation;
+        Item.Target=Target;
+        Item.Value=Value;
+    };
+    if (Industry)
+    {
+        Rule(TEXT("DeliveryBonus"),Event::Completed,TEXT("Stockpile"));
+        Act(Op::AdjustResource,TEXT("West"),TEXT("100"));
+        Asset.Triggers.Last().Actions.Last().ResourceKey=1;
+        Act(Op::Notify,TEXT("West"),TEXT("Stockpile secured. +100 Metal. Build the factory."));
+        Outcome(TEXT("BuilderLost"),20,When::EntityLost,TEXT("Builder"),false);
+        Outcome(TEXT("IndustryOnline"),10,When::AllRequiredCompleted,TEXT(""),true);
+        Outcome(TEXT("ContractExpired"),0,When::TimerExpired,TEXT("Deadline"),false);
+        return;
+    }
+    auto& West=Asset.PlayerSlots[0];
+    if (Defense)
+    {
+        auto Place=[](FRTSMissionSlot& Seat,const TCHAR* Name,int Key,FVector At)
+        {
+            auto& Unit=Seat.AdditionalEntities.AddDefaulted_GetRef();
+            Unit.EntityId=Name;
+            Unit.TypeKey=Key;
+            Unit.Position=At;
+        };
+        West.StarterId=TEXT("GuardA");
+        West.Position=FVector(100,-300,0);
+        Place(West,TEXT("GuardB"),5,FVector(100,300,0));
+        Place(West,TEXT("CommandPost"),4,FVector(-300,0,0));
+        auto& East=Asset.PlayerSlots[1];
+        East.bPassive=true;
+        East.StarterId=TEXT("RaiderA");
+        East.Position=FVector(460,-200,0);
+        Place(East,TEXT("RaiderB"),5,FVector(460,200,0));
+        Rule(TEXT("Assault"),Event::Start);
+        Act(Op::Attack,TEXT("RaiderA"),TEXT("CommandPost"));
+        Act(Op::Attack,TEXT("RaiderB"),TEXT("CommandPost"));
+        Act(Op::Notify,TEXT("West"),TEXT("Protect factory #3 until relief. Attack raiders #4 and #5."));
+        Outcome(TEXT("PostLost"),20,When::EntityLost,TEXT("CommandPost"),false);
+        Outcome(TEXT("LineHeld"),10,When::TimerExpired,TEXT("Relief"),true);
+        return;
+    }
+    West.Position=FVector(-250,-400,0);
+    auto& Stage=Asset.Variables.AddDefaulted_GetRef();
+    Stage.Id=TEXT("RouteStage");
+    Stage.Kind=ERTSMissionKind::Integer;
+    Stage.InitialValue=TEXT("0");
+    Rule(TEXT("Briefing"),Event::Start);
+    Act(Op::Notify,TEXT("West"),TEXT("Take scout #1 to Ridge (-250,400,0)."));
+    auto Gate=[&](const TCHAR* Name,FVector Center,int Step,const TCHAR* Message)
+    {
+        auto& Area=Asset.Regions.AddDefaulted_GetRef();
+        Area.Id=Name;
+        Area.SlotId=TEXT("West");
+        Area.TypeKey=1;
+        Area.MarkerVariable=Stage.Id;
+        Area.MarkerValue=Step;
+        Area.Lower=Center-FVector(120,120,80);
+        Area.Upper=Center+FVector(120,120,80);
+        Rule(Name,Event::Enter,Name);
+        auto& Check=Asset.Triggers.Last().Conditions.AddDefaulted_GetRef();
+        Check.Variable=Stage.Id;
+        Check.Comparison=ERTSTriggerCompare::Equal;
+        Check.Value=FString::FromInt(Step);
+        Act(Op::Add,TEXT("RouteStage"),TEXT("1"));
+        Act(Op::Notify,TEXT("West"),Message);
+    };
+    Gate(TEXT("Ridge"),FVector(-250,400,0),0,TEXT("Ridge clear. Reach Beacon (600,400,0)."));
+    Gate(TEXT("Beacon"),FVector(600,400,0),1,TEXT("Beacon active. Extract at (600,-400,0)."));
+    Gate(TEXT("Extraction"),FVector(600,-400,0),2,TEXT("Scout extracted."));
+    Outcome(TEXT("ScoutLost"),20,When::EntityLost,TEXT("WestScout"),false);
+    Outcome(TEXT("PassSecured"),10,When::VariableEquals,TEXT("RouteStage"),true);
+    Asset.Outcomes.Last().Value=TEXT("3");
+    Outcome(TEXT("PassClosed"),0,When::TimerExpired,TEXT("Deadline"),false);
+}
+
 // Explicit development-only bootstrap. Existing designer assets are never overwritten.
 bool CreateMissionExample(const FString& Id,const FString& Title,const FString& Summary,int32 Key,int32 Count)
 {
@@ -393,7 +503,7 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
             Timer(TEXT("InternalClock"),100,false,ERTSAudience::ServerOnly,TEXT(""));
         }
     }
-    if (Id==TEXT("SupplyLine") || Id==TEXT("RushOrder") || Id==TEXT("Waypoints"))
+    if (Id==TEXT("SupplyLine") || Id==TEXT("RushOrder") || Id==TEXT("Waypoints") || Id==TEXT("IndustrialExpansion"))
     {
         Asset->SchemaVersion=2;
         auto& Slot=Asset->PlayerSlots[0];
@@ -428,7 +538,7 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         auto& Extra=AddGoal(TEXT("Surplus"),TEXT("Deliver all 125 Metal"),ERTSObjectiveKind::Deliver,1,125);
         Extra.bOptional=true;
         Extra.TimeLimitTicks=240;
-        if (Id==TEXT("Waypoints"))
+        if (Id==TEXT("Waypoints") || Id==TEXT("IndustrialExpansion"))
         {
             Asset->Objectives[0].bShowMarker=true;
             Asset->Objectives[0].MarkerPosition=FVector(400,450,0);
@@ -664,6 +774,7 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Grant.Target=TEXT("Supplies");
         Grant.Value=TEXT("5");
     }
+    ConfigureScenario(*Asset);
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
     Save.TopLevelFlags=RF_Public|RF_Standalone;
@@ -748,6 +859,75 @@ bool FRTSMissionRosterTest::RunTest(const FString& Parameters)
         Expected.Seed(Reference);
         Actual.Seed(Game);
         TestTrue(TEXT("Reference snapshot parity"),Expected.Digest()==Actual.Digest());
+    }
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSMissionIntegrationTest,"RTS.Foundation.MissionIntegration",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSMissionIntegrationTest::RunTest(const FString& Parameters)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateMissionExamples")))
+    {
+        TestTrue(TEXT("Save economy"),CreateMissionExample(TEXT("IndustrialExpansion"),TEXT("Industrial Expansion"),
+            TEXT("Deliver 100 Metal, build a factory and train a soldier in 90 seconds."),3,1));
+        TestTrue(TEXT("Save defense"),CreateMissionExample(TEXT("HoldTheLine"),TEXT("Hold the Line"),
+            TEXT("Keep the command factory alive until relief arrives in 30 seconds."),5,2));
+        TestTrue(TEXT("Save pass"),CreateMissionExample(TEXT("OperationNorthernPass"),TEXT("Operation Northern Pass"),
+            TEXT("Cross Ridge, Beacon and Extraction in sequence within 60 seconds."),1,1));
+    }
+    for (const auto* Name:{TEXT("IndustrialExpansion"),TEXT("HoldTheLine"),TEXT("OperationNorthernPass")})
+    {
+        rts::MissionDefinition Data;
+        if (!TestTrue(TEXT("Integration asset"),ReadMission(Name,Data).IsEmpty())) return false;
+        if (Data.id=="OperationNorthernPass")
+        {
+            if (!TestTrue(TEXT("Route has three gates"),Data.regions.size()==3)) return false;
+            for (int I=0;I<3;++I)
+                TestTrue(TEXT("Each marker tracks its own step"),Data.regions[I].markerVariable=="RouteStage" &&
+                    Data.regions[I].markerValue==I);
+        }
+        for (bool Intervene:{false,true})
+        {
+            rts::Model Model;
+            Model.configure(20,rts::prototypeTypes(),{},{},160);
+            Model.economy().configure({{1,500,2000},{2,250,1000}},{});
+            Model.setPaused(true);
+            rts::MissionRuntime Runtime;
+            const auto Error=Runtime.initialize(Data,Model,Data.map);
+            if (!TestEqual(TEXT("Schema"),FString(UTF8_TO_TCHAR(Error.c_str())),FString()) ||
+                !TestNotNull(TEXT("Deploy"),Runtime.admit(41,Model))) return false;
+            auto Update=[&]()
+            {
+                Runtime.advanceRegions(Model);
+                Runtime.advanceObjectives(Model);
+                const auto Expired=Runtime.state().advance(Model.time());
+                Runtime.advanceTriggers(Model,Expired);
+                Runtime.resolveMissionOutcome(Model,Expired);
+                Model.drain();
+            };
+            Update();
+            const bool Defense=Data.id=="HoldTheLine";
+            const bool Industry=Data.id=="IndustrialExpansion";
+            if (Defense)
+            {
+                TestFalse(TEXT("Passive slot cannot issue client commands"),Model.canPlay(Runtime.owner(1)));
+                if (Intervene)
+                    for (rts::Id Unit:{1,2})
+                        TestTrue(TEXT("Defender retaliates"),Model.submit({rts::Action::Attack,41,0,Unit,{},false,0,Unit+3}));
+            }
+            else if (Intervene)
+                TestTrue(TEXT("Lose starter"),Model.submit({rts::Action::Destroy,41,0,1}));
+            for (int I=0;I<1810 && !Model.outcome().ended;++I)
+            {
+                if (!Model.step()) return false;
+                Update();
+            }
+            const char* Expected=Defense ? (Intervene?"LineHeld":"PostLost") :
+                Industry ? (Intervene?"BuilderLost":"ContractExpired") : (Intervene?"ScoutLost":"PassClosed");
+            TestEqual(TEXT("Terminal rule"),FString(UTF8_TO_TCHAR(Model.outcome().rule.c_str())),FString(UTF8_TO_TCHAR(Expected)));
+            TestFalse(TEXT("Terminal freeze"),Model.step());
+        }
     }
     return !HasAnyErrors();
 }

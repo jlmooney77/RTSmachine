@@ -293,6 +293,25 @@ FRTSMissionView MakeView(const rts::MissionRuntime& Runtime,int32 Player,uint64 
         {
             const auto Text=rts::valueText(*Value);
             View.Variables.Add(Id+TEXT("=")+UTF8_TO_TCHAR(Text.c_str()));
+            // This callback only receives fields visible to the current player.
+            const auto* Number=std::get_if<std::int32_t>(Value);
+            if (!Finished && Number)
+            {
+                for (const auto& Area:Runtime.definition().regions)
+                {
+                    if (Area.markerVariable.empty() || Area.markerValue!=*Number ||
+                        rts::missionKey(Area.markerVariable)!=rts::missionKey(Field.id)) continue;
+                    const auto& A=Area.box.lower;
+                    const auto& B=Area.box.upper;
+                    auto& Gate=View.Rows.AddDefaulted_GetRef();
+                    Gate.Id=UTF8_TO_TCHAR(Area.id.c_str());
+                    Gate.Label=TEXT("Reach ")+Gate.Id;
+                    Gate.Position=FVector(A.x+B.x,A.y+B.y,A.z+B.z)*.5;
+                    Gate.Detail=FString::Printf(TEXT("Checkpoint  %.0f, %.0f, %.0f"),Gate.Position.X,Gate.Position.Y,Gate.Position.Z);
+                    Gate.Phase=static_cast<int32>(rts::ObjectivePhase::Active);
+                    Gate.bMarker=true;
+                }
+            }
             return;
         }
         const TCHAR* Phases[]={TEXT("Stopped"),TEXT("Running"),TEXT("Paused"),TEXT("Expired")};

@@ -48,6 +48,8 @@ MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c dedicated.cmd server
 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c dedicated.cmd client
 ```
 
+If you switch back to the Epic Launcher editor after native packaging, set `UE_ROOT` back to the Launcher installation and run `bash build.sh` before opening the project. The source build can replace the project's editor modules during cooking. This rebuild leaves the dedicated archives intact.
+
 The default archive is .out/Dedicated. Set RTS_DEDICATED_ARCHIVE to an absolute Windows path to override it. Keep each complete role directory together. To test existing binaries run `bash regression.sh dedicated --skip-build`. The [test](../Tests/Regression/dedicated.py) requires distinct server and client launchers and inner binaries. A failed build blocks the launch stage.
 
 ## Manual local test
@@ -64,3 +66,7 @@ Expect a server without a playable window. Check that each client can move only 
 The native server runs for 150 seconds, including client startup time. Each client runs for 35 seconds. Wait for orderly shutdown before interpreting the report. The editor server retains its 75-second lifetime.
 
 The automated scenario checks distinct remote owners, rejection of another player's order, acceptance of each owner's move, arrival at opposite Y destinations and matching authoritative snapshot digests. Inspect server.log, first.log and second.log for native runs or the corresponding .txt files for editor runs under the stage directory in Saved/Regression. These tests cover local Development sessions only.
+
+## Mission session
+
+Both dedicated profiles then launch a fresh [Operation Northern Pass](MissionIntegration.md#standalone-and-dedicated-play) server on the same loopback port. Allow another 75 seconds for the editor server or 120 seconds for the native server. A single client runs for 35 seconds and submits the scout route through normal player commands. The test checks ordered progress, PassSecured, the winning slot, terminal tick and matching snapshots. Inspect `pass-server` and `pass-client` logs alongside the sandbox logs. Rebuild older archives before using `--skip-build` so the cooked mission and client test are present.

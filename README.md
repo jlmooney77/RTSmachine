@@ -14,6 +14,10 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
+**Planned.** Phase 4.11 covers desktop compatibility, followed by [Phase 4.12 — Gamepad Support](docs/Gamepad.md) for Xbox and PlayStation layouts.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](docs/MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
+
 **Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](docs/MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
 
 **Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](docs/MissionView.md). Press **O** to cycle the panel.

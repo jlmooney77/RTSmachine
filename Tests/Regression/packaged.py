@@ -5,7 +5,7 @@ import struct
 import subprocess
 import time
 
-EXAMPLES = ("FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -93,6 +93,15 @@ def main():
     check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    for mission_id, duration, rule, evidence in (
+            ("IndustrialExpansion", 30, "IndustryOnline", "Mission objective Recruit completed 1/1"),
+            ("HoldTheLine", 38, "LineHeld", "Mission trigger Assault fired tick=1"),
+            ("OperationNorthernPass", 18, "PassSecured", "Mission trigger Extraction fired tick=")):
+        process = launch(mission_id, *video, f"-seconds={duration}", f"-RTSMission={mission_id}",
+                         f"-ExecCmds=RTSPause,RTSMissionValidate,RTSRun {mission_id}")
+        check(mission_id, process, [ASSETS, "Mission validation passed", "Script complete",
+                                    evidence, "Victory | Match ended", "rule=" + rule])
 
     authoring = launch("authoring", *video, "-seconds=14", "-RTSMission=FoundryRush",
                        "-ExecCmds=RTSPause,RTSMissions,RTSMissionValidate,RTSSelect 1,RTSBuild 4 500 0 0,RTSResume")

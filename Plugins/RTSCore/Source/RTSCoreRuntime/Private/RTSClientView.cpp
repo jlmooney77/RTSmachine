@@ -49,6 +49,28 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         RTSSetVariable(TEXT("Supplies"),TEXT("999"));
         RTSVariable(TEXT("Supplies"));
     }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSPassSmoke")) &&
+        MissionView.MissionId==TEXT("OperationNorthernPass") && Remote.visible.count(1))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Header=State ? State->View().Header() : nullptr;
+        if (SmokeStage==0 && Header && Header->StartedAt && !Header->EndedAt && CanSelect(Remote.visible.at(1)))
+        {
+            RTSSelect(1);
+            RTSMove(-250,400,0);
+            RTSQueueMove(600,400,0);
+            RTSQueueMove(600,-400,0);
+            SmokeStage=1;
+        }
+        if (SmokeStage<2 && Header && Header->EndedAt && MissionView.Status==TEXT("FINISHED") &&
+            MissionView.Variables.Contains(TEXT("RouteStage=3")) && Remote.active.empty())
+        {
+            SpatialMessage(TEXT("Pass route complete"));
+            RTSOutcome();
+            RTSNetCompare();
+            SmokeStage=2;
+        }
+    }
     if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();

@@ -13,7 +13,7 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
     "full": ["actions", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
@@ -24,6 +24,8 @@ FIXTURES = {
     "quick-mission-view": ["Content/Missions/Waypoints.uasset", "Scripts/SupplyLine.rts"],
     "full-mission-view": ["Content/Missions/SplitOrders.uasset"],
     "quick-authoring": ["Content/Missions/FoundryLesson.uasset", "Content/Missions/FoundryRush.uasset"],
+    "quick-integration": [path for name in ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")
+                          for path in (f"Content/Missions/{name}.uasset", f"Scripts/{name}.rts")],
     "quick-actions": ["Content/Missions/ReliefColumn.uasset", "Content/Missions/BlockedPass.uasset", "Scripts/ReliefColumn.rts"],
     "full-actions": ["Content/Missions/AlliedRelief.uasset", "Scripts/AlliedRelief.rts"],
     "quick-triggers": ["Content/Missions/SignalGate.uasset", "Content/Missions/PulseChain.uasset", "Scripts/SignalGate.rts"],
@@ -108,7 +110,8 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400}
+    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
+                "dedicated": 720, "dedicated-editor": 480, "package-smoke": 720}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 

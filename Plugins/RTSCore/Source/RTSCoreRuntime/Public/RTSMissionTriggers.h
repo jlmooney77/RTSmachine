@@ -7,7 +7,7 @@
 namespace rts {
 enum class TriggerEvent { Start, Enter, Exit, Completed, Failed, Expired };
 enum class TriggerCompare { Equal, NotEqual, AtLeast, AtMost };
-enum class TriggerOp { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify };
+enum class TriggerOp { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify, Attack };
 struct TriggerCondition {
     std::string variable;
     TriggerCompare comparison;

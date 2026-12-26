@@ -18,6 +18,9 @@ Select the worker and right-click the grid to move it. Open the console with the
 
 | Mission | Players | Expected start on /Engine/Maps/Entry |
 | --- | --- | --- |
+| [IndustrialExpansion](MissionIntegration.md#industrial-expansion) | 1 human | `bash play.sh mission IndustrialExpansion`. Deliver Metal, build and train within 90 seconds. |
+| [HoldTheLine](MissionIntegration.md#hold-the-line) | 1 human + passive attackers | `bash play.sh mission HoldTheLine`. Defend factory #3 for 30 seconds. |
+| [OperationNorthernPass](MissionIntegration.md#operation-northern-pass) | 1 human | `bash play.sh mission OperationNorthernPass`. Follow the ordered checkpoints within 60 seconds. |
 | [FoundryLesson](../Content/Missions/FoundryLesson.uasset) | 1 human | `bash play.sh mission FoundryLesson`. [Build a factory](MissionAuthoring.md) to receive a completion notice. |
 | [FoundryRush](../Content/Missions/FoundryRush.uasset) | 1 human | `bash play.sh mission FoundryRush`. Finish the factory within 600 ticks to win. |
 | [Waypoints](../Content/Missions/Waypoints.uasset) | 1 human | `bash play.sh mission Waypoints` then `RTSRun SupplyLine` to [follow the markers](MissionView.md). |

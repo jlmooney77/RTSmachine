@@ -10,6 +10,10 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
+**Planned.** Phase 4.11 covers desktop compatibility, followed by [Phase 4.12 — Gamepad Support](Gamepad.md) for Xbox and PlayStation layouts.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
+
 **Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
 
 **Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
@@ -59,6 +63,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission integration | [Three scenarios](MissionIntegration.md) | [Gameplay scripts](../Tests/Regression/quick/integration.sh), [packaging](Packaging.md) and [dedicated play](Dedicated.md) |
 | Mission authoring | [Editor workflow](MissionAuthoring.md) | [Editor tests](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) and [game scenarios](../Tests/Regression/quick/authoring.sh) |
 | Mission UI | [Filtered views](MissionView.md) | [Marker transitions](../Tests/Regression/quick/mission-view.sh) and [late spectator](../Tests/Regression/full/mission-view.sh) |
 | Mission outcomes | [Rules and results](MissionOutcomes.md) | [Deadline race](../Tests/Regression/quick/mission-outcomes.sh) and [two-player agreement](../Tests/Regression/full/mission-outcomes.sh) |
@@ -83,6 +88,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.10 on Windows UE 5.9 (2026-12-25) passed all 40 full regression stages, including 31 Unreal tests and 24 framework tests. Both dedicated editor stages, all three Windows Development package stages and all three native dedicated stages passed. All three integrated missions ran to victory in the packaged game. The source-built server and client verified sandbox ownership and matching Northern Pass results and snapshots over loopback. The remote scout won at tick 103 in this run. Start time depends on connection timing.
+
+The 1600 × 900 captures show the active checkpoint, the economy objectives and the defense battle. In Hold the Line nearby labels overlap and the diagnostics panel can cover the start of the opening notice. See the [display tips](MissionIntegration.md#hold-the-line). Physical input, separate computers, macOS and Linux remain unverified for this milestone.
 
 Phase 4.9 on Windows UE 5.9 (2026-12-25) passed all 39 full stages, including 30 Unreal cases and 23 framework tests, plus all three Windows Development package stages. Unattended automation opened the authoring tab, checked editing helpers and launched FoundryLesson in a separate game. The runtime scenarios verified a single completion notice, a factory victory and timeout defeat at tick 601. The packaged FoundryRush game reported FactoryOnline at tick 61. Manual actor selection, undo and redo, custom maps and native server and client builds remain unchecked for this increment.
 

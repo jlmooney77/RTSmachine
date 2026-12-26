@@ -7,6 +7,27 @@
 - [ ] Package a Development game and record the output path and packaging result.
 - [ ] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
 
+## Phase 4.12 gamepad support (planned)
+
+Use the [proposed bindings](Gamepad.md#proposed-defaults) and [mission walkthroughs](MissionIntegration.md). Record build, OS, controller model, connection, input driver or translation layer and result for each run. Leave untested combinations open.
+
+- [ ] Launch the packaged game from a controller-accessible launcher. Navigate settings, choose missions, restart and exit without touching the keyboard or mouse. Do not use console commands or scripts.
+- [ ] In Industrial Expansion, gather and deliver Metal, place the factory and train a soldier. Verify IndustryOnline.
+- [ ] In Hold the Line, target a different raider with each guard and protect the factory until LineHeld.
+- [ ] In Operation Northern Pass, visit Extraction early, then follow Ridge, Beacon and Extraction. Verify PassSecured.
+- [ ] Check group selection, type filtering, camera speed, aim assistance, remapping and saved settings. Confirm menus work with both stick and D-pad and show the active layout.
+- [ ] Disconnect during a held order, reconnect and switch to mouse and back. Check for drift, duplicate commands, stuck input and lost focus.
+- [ ] Join a dedicated match with one gamepad player and one mouse player. Check ownership, matching outcomes and continued simulation while a remote menu is open.
+
+## Phase 4.10 mission integration
+
+Use a fresh launch for each attempt in the [mission walkthrough](MissionIntegration.md). Run each matching `RTSRun` script once, then repeat with manual orders.
+
+- [ ] In Industrial Expansion check that starting funds give no delivery credit. Verify one bonus on the second load, construction before production and IndustryOnline only when a soldier appears. Let the deadline pass on a fresh idle run for ContractExpired.
+- [ ] In Hold the Line leave both guards idle for PostLost. Restart and assign one guard per attacker. Verify the factory survives, the countdown continues after combat and LineHeld appears at tick 601.
+- [ ] In Operation Northern Pass visit Extraction first. Confirm the Ridge marker stays visible and progress stays at zero. Right-click through Ridge, Beacon and Extraction in order with the scout selected. Check the marker moves after each entry and disappears at PassSecured. Wait out a fresh attempt for PassClosed.
+- [ ] Check `RTSOutcome` twice several seconds apart after a result. Verify the tick and rule are stable. Repeat Northern Pass on a [dedicated server](Dedicated.md) using a remote client's orders. Compare the result on both ends.
+
 ## Phase 4.9 mission authoring
 
 - [ ] Follow the [editor walkthrough](MissionAuthoring.md) with a fresh ID. Check creation, the two shortcut forms and a saved test launch.
@@ -182,7 +203,7 @@ Run the [automated regression suite](Regression.md) with `bash regression.sh qui
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.MissionAuthoring`, `RTS.Foundation.MissionView`, `RTS.Foundation.MissionOutcomes`, `RTS.Foundation.MissionActions`, `RTS.Foundation.MissionTriggers`, `RTS.Foundation.MissionRegions`, `RTS.Foundation.MissionObjectives`, `RTS.Foundation.MissionState`, `RTS.Foundation.MissionRoster`, `RTS.Foundation.Mission`, `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all thirty baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.MissionIntegration`, `RTS.Foundation.MissionAuthoring`, `RTS.Foundation.MissionView`, `RTS.Foundation.MissionOutcomes`, `RTS.Foundation.MissionActions`, `RTS.Foundation.MissionTriggers`, `RTS.Foundation.MissionRegions`, `RTS.Foundation.MissionObjectives`, `RTS.Foundation.MissionState`, `RTS.Foundation.MissionRoster`, `RTS.Foundation.Mission`, `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all thirty-one baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -347,5 +368,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than thirty tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than thirty-one tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

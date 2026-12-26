@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**Planned controls.** See [Phase 4.12 gamepad mappings](Gamepad.md#proposed-defaults) for the proposed Xbox and PlayStation layouts. Current builds use the keyboard and mouse controls below.
+
 Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.
 
 Use `RTSOutcome` to see your result and the selected rule in [FinalStand or LastScout](MissionOutcomes.md).

@@ -102,6 +102,20 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RTSmachineClient"):
             dedicated.archive_commands(folder)
 
+    def test_dedicated_mission(self):
+        result = "Match ended winner=P256 tick=110 objective=0 rule=PassSecured"
+        server = ("Dedicated authority ready\nRTS mission initialized id=OperationNorthernPass\n"
+                  "Mission human slot=West\nMission outcome rule=PassSecured\n"
+                  "Mission trigger Ridge fired tick=30\nMission trigger Beacon fired tick=75\n"
+                  "Mission trigger Extraction fired tick=110\n" + result)
+        client = "Pass route complete\nVictory | " + result + "\nSnapshot match"
+        dedicated.validate_pass(server, client)
+        for invalid in ("Ridge", "Beacon", "Extraction", "P256", "tick=110", "Dedicated authority ready"):
+            with self.assertRaises(ValueError):
+                dedicated.validate_pass(server.replace(invalid, "invalid"), client)
+        with self.assertRaises(ValueError):
+            dedicated.validate_pass(server, client + "\nSnapshot mismatch")
+
     def test_dedicated_authority(self):
         server = ("Dedicated authority ready\nDedicated join player=256 slot=0 local=0\n"
                   "Dedicated join player=257 slot=1 local=0\nArrived   #1\nArrived   #2")
@@ -302,19 +316,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 30))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 31))
+        self.assertTrue(passes(lines, 31))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 32))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 29))
-        self.assertFalse(passes(lines, 31))
-        self.assertFalse(passes(lines + lines[:1], 31))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 30))
+        self.assertFalse(passes(lines[1:], 30))
+        self.assertFalse(passes(lines, 32))
+        self.assertFalse(passes(lines + lines[:1], 32))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 31))
 
 
 if __name__ == "__main__":

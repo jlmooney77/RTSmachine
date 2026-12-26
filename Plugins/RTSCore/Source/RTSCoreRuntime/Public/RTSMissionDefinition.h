@@ -128,6 +128,11 @@ struct RTSCORERUNTIME_API FRTSMissionRegion
     // Zero matches every entity type.
     UPROPERTY(EditAnywhere,Category="Mission",meta=(ClampMin="0"))
     int32 TypeKey=0;
+    // Optional integer variable. The marker inherits its visibility.
+    UPROPERTY(EditAnywhere,Category="Mission")
+    FString MarkerVariable;
+    UPROPERTY(EditAnywhere,Category="Mission")
+    int32 MarkerValue=0;
 };
 
 UENUM(BlueprintType)
@@ -135,7 +140,7 @@ enum class ERTSTriggerEvent : uint8 { Start, Enter, Exit, Completed, Failed, Exp
 UENUM(BlueprintType)
 enum class ERTSTriggerCompare : uint8 { Equal, NotEqual, AtLeast, AtMost };
 UENUM(BlueprintType)
-enum class ERTSTriggerOp : uint8 { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify };
+enum class ERTSTriggerOp : uint8 { Set, Add, StartTimer, StopTimer, ResetTimer, SpawnGroup, Move, QueueMove, Stop, AdjustResource, Notify, Attack };
 
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSTriggerCondition

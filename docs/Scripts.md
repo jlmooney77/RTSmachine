@@ -24,6 +24,9 @@ On a fresh default map, the trace prints positions at X = 50, 100, 150 and 200 c
 | [`RTSRun BlockedExit`](../Scripts/BlockedExit.rts) | Hold a finished order until the exit clears and verify the final balance. |
 | [`RTSRun Construct`](../Scripts/Construct.rts) | Preview and construct an outpost. |
 | [`RTSRun CancelBuild`](../Scripts/CancelBuild.rts) | Reject overlap, cancel after progress and verify the refund. |
+| [`RTSRun IndustrialExpansion`](../Scripts/IndustrialExpansion.rts) | Deliver, build and train in IndustrialExpansion. |
+| [`RTSRun HoldTheLine`](../Scripts/HoldTheLine.rts) | Assign guards to raiders immediately in HoldTheLine. |
+| [`RTSRun OperationNorthernPass`](../Scripts/OperationNorthernPass.rts) | Queue the three checkpoints in OperationNorthernPass. |
 | [`RTSRun FinalStand`](../Scripts/FinalStand.rts) | Capture the checkpoint and inspect the [mission result](MissionOutcomes.md). |
 | [`RTSRun ReliefColumn`](../Scripts/ReliefColumn.rts) | Cross twice and verify one two-soldier escort. |
 | [`RTSRun AlliedRelief`](../Scripts/AlliedRelief.rts) | Move the host scout to dispatch an escort for East. |

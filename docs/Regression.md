@@ -8,6 +8,8 @@ The [delivery scenario](../Tests/Regression/quick/delivery.sh) checks the three 
 
 `RTS.Foundation.MissionAuthoring` checks tab construction in unattended runs, example loading, ID collisions, linked goals and notices, placement and test arguments. The [automation stage](../Tests/Regression/quick/automation.sh) passes `-RTSAuthorLaunchSmoke` to launch a headless child using the editor's launch helper. Check `quick-automation/Saved/AuthorLaunch/game.log` for FoundryLesson validation. [quick-authoring](../Tests/Regression/quick/authoring.sh) verifies the notice, victory and timeout paths. Normal tests do not regenerate mission assets.
 
+`RTS.Foundation.MissionIntegration` loads all [three integrated missions](MissionIntegration.md) and simulates victory, defeat and terminal state. Portable model tests cover attack validation and rollback. [quick-integration](../Tests/Regression/quick/integration.sh) plays all three scenarios and checks ordered checkpoint markers. Package smoke repeats the wins in rendered games. Both dedicated profiles verify a remote Northern Pass route and compare the result and snapshot with the server.
+
 `RTS.Foundation.MissionView` loads both [view assets](MissionView.md). [quick-mission-view](../Tests/Regression/quick/mission-view.sh) checks marker transitions during a production chain. [full-mission-view](../Tests/Regression/full/mission-view.sh) checks filtered host, client and late spectator rows and a single opening grant on port 17869.
 
 `RTS.Foundation.MissionOutcomes` checks both [outcome assets](MissionOutcomes.md). [quick-mission-outcomes](../Tests/Regression/quick/mission-outcomes.sh) checks capture and timeout. [full-mission-outcomes](../Tests/Regression/full/mission-outcomes.sh) checks player results, matching snapshots and order rejection on port 17868.
@@ -54,9 +56,9 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
-| `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
-| `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
+| `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
 | `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
 | `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, DX11 desktop and local networking |
@@ -68,11 +70,11 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has thirty-nine stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has forty stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated and package-smoke get 720 seconds each. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90
@@ -110,6 +112,10 @@ The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments o
 ## Test the framework
 
 Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence, performance samples, packaged files and screenshot dimensions. They create temporary projects and use controlled failures without launching Unreal.
+
+## Planned gamepad coverage
+
+The [Phase 4.12 test plan](Gamepad.md#automated-coverage) separates simulated input, packaged playthroughs and dedicated server checks from [physical device acceptance](Testing.md#phase-412-gamepad-support-planned). These checks are outside the current suite.
 
 ## Add coverage
 

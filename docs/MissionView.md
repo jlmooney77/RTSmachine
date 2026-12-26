@@ -12,6 +12,8 @@ Run `RTSRun SupplyLine` on a fresh launch. The existing [script](../Scripts/Supp
 - Enter `RTSMissionView` to print the local snapshot, including variables and marker flags. It works on clients and the host. Allow a refresh after changing state.
 - Use `RTSPause`, `RTSStep` and `RTSResume` on the host. Remaining times advance with simulation ticks. The panel shows WAITING during roster assembly, PAUSED during a simulation pause, LIVE during play and FINISHED after an outcome. An empty panel disappears after deployment.
 
+[Checkpoint markers](MissionRegions.md#guide-a-player-through-a-route) use the center of a region while its visible integer variable matches the configured value. They clear at match end.
+
 Markers show authored positions on the current page. They are hints, not placement restrictions. Pan the camera if the point is off screen or covered by the HUD. Locked and terminal objectives have no marker.
 
 ## Compare three views

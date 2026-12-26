@@ -2,6 +2,8 @@
 
 Use **Window → RTS Mission Authoring** in the Unreal level editor to create, edit, validate and test a mission. If the tab is missing after updating the project, close the editor, run `bash build.sh` and reopen `RTSmachine.uproject`. The tab belongs to the editor target. The game reads saved mission assets.
 
+Duplicate an [integrated mission](MissionIntegration.md) to edit a complete scenario. In HoldTheLine, inspect Assault under Triggers. In OperationNorthernPass, compare each region’s marker value to its Enter condition.
+
 ## Make a playable mission
 
 1. In the tab's **New mission ID** field enter `MyFoundry` and click **New**. The draft lives in `Content/Missions`. It uses schema 2, the Entry world, one West worker, 800 Metal and 300 Energy.

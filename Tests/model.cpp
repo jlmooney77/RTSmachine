@@ -1504,6 +1504,37 @@ static void missionOutcomeTests() {
     assert(goals.resolveMissionOutcome(base,{}) && base.outcome().defeated.size()==2);
 }
 
+static void missionAttackTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    model.setPaused(true);
+    MissionDefinition d{"Raid","Raid","","/Engine/Maps/Entry",2,
+        {{"West","Post",4,{}},{"East","Raider",5,{600,0,0},true}}};
+    d.slots[0].additions.push_back({"Worker",3,{0,500,0}});
+    d.outcomes={{"Lost",0,OutcomeWhen::EntityLost,MissionResult::Defeat,"Post"}};
+    d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
+    for (auto action:std::vector<TriggerAction>{{TriggerOp::Attack,"Raider","Raider"},
+             {TriggerOp::Attack,"Post","Raider"},{TriggerOp::Attack,"Unknown","Post"},
+             {TriggerOp::Attack,"Raider","Unknown"}}) {
+        auto bad=d;
+        bad.triggers[0].actions[0]=action;
+        assert(!validateMission(bad,model,d.map).empty());
+    }
+    MissionRuntime runtime;
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(42,model));
+    assert(!model.submit({Action::Attack,runtime.owner(1),0,3,{},false,0,1}));
+    assert(runtime.advanceTriggers(model,{}) && model.state().at(3).attackTarget==1);
+    assert(model.step() && model.state().at(1).health==585);
+    assert(model.submit({Action::Destroy,42,0,2}) && model.step());
+    MissionActions actions;
+    assert(actions.configure(d.slots,{},model).empty());
+    auto error=actions.execute({{TriggerOp::AdjustResource,"West","10",{},1},
+        {TriggerOp::Attack,"Raider","Worker"}},model,{42,runtime.owner(1)},runtime.namedEntities());
+    assert(error=="action-2-missing-combatant" && model.economy().find(42)->available.at(1)==500);
+}
+
 static void missionActionTests() {
     using namespace rts;
     using A=TriggerOp;
@@ -1528,6 +1559,8 @@ static void missionActionTests() {
         edit(bad);
         assert(!runtime.initialize(bad,model,d.map).empty() && !runtime.active());
     };
+    reject([](auto& b){b.regions[0].markerVariable="Unknown";});
+    reject([](auto& b){b.regions[0].markerVariable="Sent";});
     reject([](auto& b){b.groups[0].slot="Missing";});
     reject([](auto& b){b.groups[0].id="scout";});
     reject([](auto& b){b.groups[0].members[0].type=4;});
@@ -1912,6 +1945,7 @@ static void missionStateTests() {
 int main() {
     missionViewTests();
     missionOutcomeTests();
+    missionAttackTests();
     missionActionTests();
     missionTriggerTests();
     missionRegionTests();

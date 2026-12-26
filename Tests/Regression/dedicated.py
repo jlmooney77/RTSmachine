@@ -62,6 +62,22 @@ def validate(server, clients):
         raise ValueError(f"Expected different owned starters: {owned}")
 
 
+def validate_pass(server, client):
+    validate_log(server, ["Dedicated authority ready", "RTS mission initialized id=OperationNorthernPass",
+                          "Mission human slot=West", "Mission outcome rule=PassSecured"])
+    validate_log(client, ["Pass route complete", "Victory | Match ended", "Snapshot match"])
+    if "Snapshot mismatch" in client:
+        raise ValueError("Pass snapshot diverged")
+    gates = re.findall(r"Mission trigger (Ridge|Beacon|Extraction) fired tick=", server)
+    if gates != ["Ridge", "Beacon", "Extraction"]:
+        raise ValueError(f"Unexpected route: {gates}")
+    pattern = r"Match ended winner=P(\d+) tick=(\d+) objective=0 rule=PassSecured"
+    authority = re.search(pattern, server)
+    received = re.search(pattern, client)
+    if not authority or not received or authority.groups() != received.groups():
+        raise ValueError("Missing or inconsistent pass outcome")
+
+
 def main(mode):
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
     port = int(os.environ.get("RTS_TEST_PORT", "17861"))
@@ -109,9 +125,25 @@ def main(mode):
         if proc.wait():
             raise RuntimeError(f"{name} exited with {proc.returncode}")
     validate(read("server"), [read(name) for name in peers])
+    print("Two independent remote players converged on dedicated authority", flush=True)
+
+    # Reuse the port only after the compatibility session has exited.
+    host = launch("pass-server", server, "/Engine/Maps/Entry", roles[0], f"-port={port}",
+                  "-MULTIHOME=127.0.0.1", "-RTSMission=OperationNorthernPass",
+                  "-seconds=120" if mode == "dedicated" else "-seconds=75")
+    for _ in range(120):
+        if "Dedicated authority ready" in read("pass-server") or host.poll() is not None:
+            break
+        time.sleep(1)
+    validate_log(read("pass-server"), ["Dedicated authority ready"])
+    peer = launch("pass-client", client, f"127.0.0.1:{port}", roles[1], "-RTSPassSmoke", "-seconds=35")
+    for name, proc in (("pass-client", peer), ("pass-server", host)):
+        if proc.wait():
+            raise RuntimeError(f"{name} exited with {proc.returncode}")
+    validate_pass(read("pass-server"), read("pass-client"))
     if mode == "dedicated":
         (logs / "verified-binaries.json").write_text(json.dumps(hashes, indent=2), encoding="utf-8")
-    print("Two independent remote players converged on dedicated authority")
+    print("Dedicated mission route, winner, end tick and snapshot verified")
 
 
 if __name__ == "__main__":

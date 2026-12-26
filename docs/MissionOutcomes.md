@@ -2,6 +2,8 @@
 
 An optional `Outcomes` array lets a schema 2 mission decide when play ends. The server publishes the selected rule ID, winner, participants, defeated players and tick through the [match snapshot](Outcome.md). Use public names for rule IDs. A rule can depend on a private variable, but everyone can see which rule won.
 
+The [integrated scenarios](MissionIntegration.md) combine required objectives, survival, entity loss, deadlines and route progress.
+
 ## Reach the checkpoint
 
 Run `bash play.sh mission FinalStand`. Move West's scout to (300, 0, 0) before `Deadline` expires. The checkpoint spans X 200–400, Y −100–100 and Z −100–100 cm. Time starts on deployment. At 20 ticks per second, the 601-tick countdown leaves about 30 seconds.

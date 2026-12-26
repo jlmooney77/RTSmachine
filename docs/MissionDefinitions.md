@@ -31,6 +31,8 @@ Use the [Mission Authoring tab](MissionAuthoring.md) for a new schema 2 mission 
 
 The asset contains initial data. The server copies it at startup. Schema 1 grants one starter on login with the default balance. Leave roster fields at their defaults. Schema 2 validates the entire layout and grants every side its assets in one deployment.
 
+For complete examples combining several arrays, see [Mission integration](MissionIntegration.md).
+
 ## Implementation
 
 - [Unreal fields](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionDefinition.h) use `UPrimaryDataAsset`, text fields, a soft world reference and an ordered slot array.
@@ -38,4 +40,4 @@ The asset contains initial data. The server copies it at startup. Schema 1 grant
 - [Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) discovers saved assets under `/Game/Missions`, resolves the requested ID, rejects ambiguous matches and exposes diagnostics.
 - [Game mode](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) initializes the runtime after the catalog and economy are configured. A failed initialization blocks starter creation and simulation updates.
 
-Twenty-one example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.
+Twenty-four example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.

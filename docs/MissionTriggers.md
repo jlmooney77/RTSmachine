@@ -6,6 +6,8 @@ The [authoring tab](MissionAuthoring.md) can add a Completed trigger that notifi
 
 A trigger listens for a named event, checks all its conditions and executes an ordered list of actions. The server owns the rules. A Development host can inspect results in the console and server log.
 
+See [mission integration](MissionIntegration.md) for working examples of completion rewards, opening attacks and conditional region entry.
+
 ## Try SignalGate
 
 After [building the editor](Missions.md), launch `bash play.sh mission SignalGate`. Open the console with the tilde key. Enter these commands individually in a fresh session.

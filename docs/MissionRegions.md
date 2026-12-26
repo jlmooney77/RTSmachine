@@ -6,6 +6,10 @@ Use [Region center](MissionAuthoring.md#place-from-the-level) in the editor to c
 
 A region is a named 3D box. The server records which entity centers are inside it and reports crossings on simulation ticks. Regions can overlap. They do not obstruct movement or change the terrain.
 
+## Guide a player through a route
+
+Set Marker Variable to an existing integer variable and Marker Value to the step at which to show the box center. Leaving the variable blank disables the marker. The marker inherits the variable's visibility. Slot and type filters govern entry, independently of marker visibility. [Operation Northern Pass](MissionIntegration.md#operation-northern-pass) advances RouteStage on qualifying entries and hides the final marker on completion.
+
 ## Try GateRun
 
 After [building the editor](Missions.md), run `bash play.sh mission GateRun`. Open the host Development console with the tilde key. There is one vehicle, ID 1. Regions are invisible in this phase. Use the console and Output Log to observe them.

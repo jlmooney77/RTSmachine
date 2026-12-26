@@ -1,0 +1,7 @@
+# OperationNorthernPass. Ridge, Beacon, Extraction.
+RTSPause
+RTSSelect 1
+RTSMove -250 400 0
+RTSQueueMove 600 400 0
+RTSQueueMove 600 -400 0
+RTSResume

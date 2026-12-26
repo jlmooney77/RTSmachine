@@ -1,5 +1,7 @@
 # Simulation architecture
 
+[Mission actions](MissionActions.md#script-an-attack) dispatch named attacks through the simulation combat resolver. The server projects checkpoint markers only from permitted integer fields. [Integration examples](MissionIntegration.md) use schema 2 without changing existing asset defaults.
+
 The server projects [mission UI state](MissionView.md) by seat using `MissionRuntime::visitView`. `ARTSMatch::RefreshMissionViews` updates the owning commander. The HUD reads only that projection.
 
 The [mission runtime](MissionOutcomes.md) evaluates outcome rules on the server after trigger commits. It writes the selected rule ID into the match header and includes it in the snapshot digest. Private operands stay on the authority.
@@ -87,6 +89,10 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 [RTSClientView.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSClientView.h) maintains a separate map of displayed entities and tracks active blends. [RTSClientView.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSClientView.cpp) reconciles membership on receipt, advances displayed transforms and manages the local presenter. Every committed teleport stamps a persistent tick on its entity. A changed stamp bypasses smoothing even when deliveries coalesce.
 
 The controller sends sorted unique IDs, a goal, an altitude mode, an action and a rising request number through ServerOrder. The host uses the same handler. Admission checks precede submission. Outcomes are grouped by player and request ID after execution. Server-owned routes stay private to the match. See [diagnostics and timing](Multiplayer.md).
+
+### Planned gamepad input
+
+[Phase 4.12](Gamepad.md#input-and-authority) will translate local device input into the same selection, placement and order requests used by keyboard and mouse. Keep reticle position, menu focus and prompt preferences on the client.
 
 ## Tick contract
 

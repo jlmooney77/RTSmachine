@@ -1,6 +1,16 @@
 # Change history
 
-## Unreleased
+## v0.4.10
+
+### Documentation
+
+- Schedule [Phase 4.12 — Gamepad Support](docs/Gamepad.md) after cross-platform compatibility and document proposed bindings and acceptance tests.
+
+### Phase 4.10 — Mission integration
+
+- Add [Industrial Expansion, Hold the Line and Operation Northern Pass](docs/MissionIntegration.md) with playable definitions and three command scripts.
+- Support scripted attacks against named opponents and checkpoint markers driven by visible integer variables.
+- Exercise success and failure paths, packaged play and a dedicated client completing the route after the two-player compatibility session.
 
 ## v0.4.9
 

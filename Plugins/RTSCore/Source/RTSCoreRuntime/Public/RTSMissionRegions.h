@@ -9,6 +9,8 @@ struct RegionSpec {
     Bounds box;
     std::string slot{};
     int type=0;
+    std::string markerVariable{};
+    int markerValue=0;
 };
 struct RegionCrossing {
     Id tick, entity;

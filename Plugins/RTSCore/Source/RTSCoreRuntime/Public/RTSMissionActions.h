@@ -21,6 +21,8 @@ class MissionActions {
     std::map<std::string,size_t> seats;
     std::map<std::string,MissionGroup> specs;
     std::map<std::string,int> roster;
+    std::map<std::string,size_t> owners;
+    std::set<size_t> passive;
     Groups waves;
     std::vector<MissionNotice> notices;
     size_t attempts=0;
@@ -46,6 +48,18 @@ class MissionActions {
     std::string apply(const TriggerAction& a,Model& model,Groups& groups,std::vector<MissionNotice>& out,
                       const std::vector<int>& players,const std::map<std::string,Id>& bindings) const {
         const auto key=missionKey(a.target);
+        if (a.op==TriggerOp::Attack) {
+            // Only authored roster IDs can issue this order. Passive seats never gain client permissions.
+            const auto attacker=bindings.find(key),victim=bindings.find(missionKey(a.value));
+            if (attacker==bindings.end() || victim==bindings.end() || !model.entities.count(attacker->second) ||
+                !model.entities.count(victim->second)) return "missing-combatant";
+            const auto seat=owners.at(key);
+            const int player=players.at(seat);
+            if (model.outcome().ended || (!model.canPlay(player) &&
+                !(model.outcome().missionControlled && passive.count(seat)))) return "inactive-slot";
+            model.apply({Action::Attack,player,0,attacker->second,{},false,0,victim->second});
+            return model.events.back().result==Result::Attacking ? "" : "attack-rejected";
+        }
         if (a.op==TriggerOp::Notify || a.op==TriggerOp::AdjustResource) {
             const int player=players.at(seats.at(key));
             if (a.op==TriggerOp::Notify) out.push_back({player,a.value});
@@ -100,7 +114,12 @@ public:
         for (size_t i=0;i<slots.size();++i) {
             seats.emplace(missionKey(slots[i].id),i);
             roster.emplace(missionKey(slots[i].starter),slots[i].type);
-            for (const auto& item:slots[i].additions) roster.emplace(missionKey(item.id),item.type);
+            owners.emplace(missionKey(slots[i].starter),i);
+            if (slots[i].passive) passive.insert(i);
+            for (const auto& item:slots[i].additions) {
+                roster.emplace(missionKey(item.id),item.type);
+                owners.emplace(missionKey(item.id),i);
+            }
         }
         for (const auto& group:groups) {
             const auto key=missionKey(group.id);
@@ -126,6 +145,13 @@ public:
     }
     bool valid(const TriggerAction& a,const Model& model) const {
         const auto key=missionKey(a.target);
+        if (a.op==TriggerOp::Attack) {
+            const auto victim=missionKey(a.value);
+            if (!roster.count(key) || !roster.count(victim) || owners.at(key)==owners.at(victim)) return false;
+            const auto* unit=model.definition(roster.at(key));
+            const auto* enemy=model.definition(roster.at(victim));
+            return unit && unit->supports(Capability::Attack) && enemy && !enemy->depositKey;
+        }
         if (a.op==TriggerOp::Notify)
             return seats.count(key) && a.value.size()<=160 && a.value.find_first_not_of(" ")!=std::string::npos &&
                 std::none_of(a.value.begin(),a.value.end(),[](unsigned char c){return c<32 || c==127;});

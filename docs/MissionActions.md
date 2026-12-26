@@ -64,9 +64,14 @@ Open **Triggers → Dispatch → Actions**. Configure the fields shown below. Le
 | QueueMove | Group or named roster entity | Destination appends a waypoint, or starts a route if idle. |
 | Stop | Group or named roster entity | Cancel current movement using the normal simulation stop order. |
 | AdjustResource | Slot ID | Resource Key and a signed, nonzero integer in Value. Use 1 for Metal or 2 for Energy in the default catalog. |
+| Attack | Named roster attacker | Value names a starter or additional entity belonging to a different slot. |
 | Notify | Slot ID | Value contains a single line of text, up to 160 UTF-8 bytes. |
 
 The first member defines the destination anchor. Other members keep their authored offsets at each waypoint. Each unit navigates independently. Dead members are skipped. The group can spawn again once all previous members are gone. `RTSGroups` lists surviving members in authored order.
+
+## Script an attack
+
+In [Hold the Line](MissionIntegration.md#hold-the-line), Assault orders RaiderA and RaiderB to attack CommandPost. Target identifies the attacker and Value identifies its victim. Both names must resolve to roster entities. Groups cannot be used here. Validation rejects friendly fire, resource deposits and attackers without attack capability. A missing combatant or rejected order rolls back the list. An authored attack may direct a passive seat without granting it player input or a victory slot.
 
 ## Timing and failure handling
 

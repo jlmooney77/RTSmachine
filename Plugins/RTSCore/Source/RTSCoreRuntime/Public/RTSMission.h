@@ -266,6 +266,12 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
     MissionState checked;
     const auto error=prepareState(d,checked);
     if (!error.empty()) return error;
+    for (const auto& region:d.regions) {
+        if (region.markerVariable.empty()) continue;
+        const auto* value=checked.variable(region.markerVariable);
+        if (!value || !std::holds_alternative<std::int32_t>(*value))
+            return "Expected integer marker variable for region: "+region.id;
+    }
     if (!d.outcomes.empty() && (d.schema!=2 || d.headquartersMatch || d.outcomes.size()>64))
         return "Expected at most 64 outcome rules in schema 2 without headquarters mode";
     std::set<std::string> outcomeIds;

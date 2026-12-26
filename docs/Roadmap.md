@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Next milestones.** [Phase 4.10](Phase4.md) integrates the three mission scenarios. Phase 4.11 will cover cross-platform compatibility, including native Windows, macOS and Linux builds, packaging, regression automation and Windows–Mac multiplayer tests. The [macOS setup guide](macOS.md) is available for initial testing.
+**Next milestone.** [Phase 4.11](Phase4.md) will cover cross-platform compatibility, including native Windows, macOS and Linux builds, packaging, regression automation and Windows–Mac multiplayer tests. The [macOS setup guide](macOS.md) is available for initial testing.
+
+**Planned after 4.11.** [Phase 4.12 — Gamepad Support](Gamepad.md) will bring Xbox and PlayStation layouts to desktop builds before Phase 5. Players should be able to launch, play all three integrated missions and exit using only a controller.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
 **Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
 
@@ -74,6 +78,8 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | --- | --- | --- |
 | [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
 | [4 Mission framework](Phase4.md) | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
+| [4.11 Cross-platform compatibility](Phase4.md) | Windows, macOS and Linux toolchains | Build and package on each platform and verify Windows–Mac multiplayer. |
+| [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
