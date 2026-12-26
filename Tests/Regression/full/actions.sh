@@ -1,6 +1,6 @@
 # West crosses the checkpoint. Only East receives the escort, funds and notice.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17867}
 common=(-game -NullRHI -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on each target machine. The Windows branch uses `package.cmd`. The native Mac and Linux branches invoke RunUAT.sh.
+
 For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It covers packaging through Unreal Editor or RunUAT.sh and finding the resulting app bundle.
 
 The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.

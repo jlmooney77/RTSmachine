@@ -4,7 +4,7 @@
 
 ## Reproduce a run
 
-Use Windows, UE 5.9, a DX11 desktop and the [regression prerequisites](Regression.md). Close the editor and other GPU workloads. In Bash from the project root, run the following commands.
+The reference results use Windows, UE 5.9 and DX11. For [other desktop platforms](CrossPlatform.md) use the native renderer and record a separate baseline. Follow the [regression prerequisites](Regression.md). Close the editor and other GPU workloads. In Bash from the project root, run the following commands.
 
 ```bash
 bash regression.sh performance --list

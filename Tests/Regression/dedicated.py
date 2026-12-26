@@ -1,4 +1,4 @@
-"""Three-process Win64 test. The regression supervisor owns all children."""
+"""Dedicated server and client checks. The regression supervisor owns all children."""
 import hashlib
 import json
 import os
@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 
+import desktop
 from packaged import validate_log
 
 
@@ -84,7 +85,7 @@ def main(mode):
     if not 1 <= port <= 65535:
         raise ValueError("Invalid RTS_TEST_PORT")
     if mode == "dedicated-editor":
-        editor = Path(os.environ["UE_ROOT"]) / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+        editor = desktop.editor(Path(os.environ["UE_ROOT"]) / "Engine")
         server = client = [str(editor.resolve()), str(Path("RTSmachine.uproject").resolve())]
         roles = ["-server", "-game"]
     elif mode == "dedicated":

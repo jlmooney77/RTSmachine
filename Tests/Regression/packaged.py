@@ -1,9 +1,13 @@
-"""Exercise the archived Win64 Development launcher without an editor installation."""
+"""Exercise the archived desktop Development launcher without an editor installation."""
+import ipaddress
 import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import time
+
+import desktop
 
 EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
@@ -11,20 +15,26 @@ FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": E
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
 
 
-def validate_archive(folder):
-    project = folder / "RTSmachine"
-    files = [folder / "RTSmachine.exe", project / "Binaries/Win64/RTSmachine.exe"]
+def validate_archive(folder, platform="Windows"):
+    launcher, project = desktop.archive(folder, platform)
+    files = [launcher]
+    if platform == "Windows":
+        files.append(project / "Binaries/Win64/RTSmachine.exe")
+    elif platform == "Linux":
+        files.append(project / "Binaries/Linux/RTSmachine")
     files.extend(project / "Scripts" / (name + ".rts") for name in EXAMPLES)
     for path in files:
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing or empty package file: {path}")
     if not any(p.stat().st_size for p in (project / "Content/Paks").glob("*.pak")):
         raise ValueError("Missing cooked game pak")
-    return files[0]
+    if platform != "Windows" and not os.access(launcher, os.X_OK):
+        raise ValueError(f"Launcher lacks execute permission: {launcher}")
+    return launcher
 
 
-def validate_capture(folder):
-    for path in folder.glob("Saved/Screenshots/Windows/*.png"):
+def validate_capture(folder, platform="Windows"):
+    for path in folder.glob(f"Saved/Screenshots/{platform}/*.png"):
         with path.open("rb") as stream:
             header = stream.read(24)
         if (header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and
@@ -42,35 +52,7 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
-def main():
-    folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / "Windows"
-    launcher = validate_archive(folder)
-    logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
-    port = int(os.environ.get("RTS_TEST_PORT", "17860"))
-    if not 1 <= port <= 65535:
-        raise ValueError("Invalid RTS_TEST_PORT")
-    print(f"Testing {launcher}", flush=True)
-
-    def read(role):
-        path = logs / (role + ".log")
-        return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-
-    def launch(role, *args):
-        return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
-                                 "-NoP4", "-NoPause", "-RTSPackageSmoke",
-                                 f"-UserDir={logs / role}", f"-abslog={logs / (role + '.log')}"],
-                                cwd=folder)
-
-    def check(role, process, markers):
-        if process.wait() != 0:
-            raise RuntimeError(f"{role} exited with {process.returncode}")
-        validate_log(read(role), markers)
-        if role != "host":
-            validate_capture(logs / role)
-        print(f"{role} passed", flush=True)
-
-    video = ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
-             "-dx11", "-RTSVisualSmoke"]
+def standalone_checks(launch, check, video):
     game = launch("standalone", *video, "-seconds=7",
                   "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
     check("standalone", game, [ASSETS, "XYZ (25.000, 0.000, 0.000)",
@@ -148,26 +130,74 @@ def main():
                                "Mission objective Workshop completed 1/1",
                                "Mission objective Recruit completed 1/1"])
 
-    host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
-                  "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",
-                  "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
-    for _ in range(120):
-        if "T2   Moving" in read("host"):
-            break
-        if host.poll() is not None:
-            break
-        time.sleep(1)
-    validate_log(read("host"), ["T2   Moving"])
-    client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=40",
-                    "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
-    check("client", client, [ASSETS, "Remote viewport pick passed",
-                            "Remote presentation and owned selection passed",
-                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged",
-                            "Remote attack replicated", "Remote combat converged",
-                            "Health #7 HP 105/150", "Remote lethal damage cleanup passed", "Snapshot match",
-                            "Remote removal and group cleanup passed"])
-    check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2", "Killed   #1", "Killed   #7", "Removed   #7"])
+
+def peer_address(value):
+    ip = ipaddress.IPv4Address(value)
+    networks = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    if not ip.is_loopback and not any(ip in ipaddress.ip_network(n) for n in networks):
+        raise ValueError("Set RTS_HOST_IP to the listen host's private LAN IPv4 address")
+    return str(ip)
+
+
+def main(mode="package"):
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode != "package" else "127.0.0.1"
+    folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
+    launcher = validate_archive(folder, desktop.HOST)
+    logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
+    port = int(os.environ.get("RTS_TEST_PORT", "17860"))
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid RTS_TEST_PORT")
+    print(f"Testing {launcher}", flush=True)
+
+    def read(role):
+        path = logs / (role + ".log")
+        return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+
+    def launch(role, *args):
+        return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
+                                 "-NoP4", "-NoPause", "-RTSPackageSmoke",
+                                 f"-UserDir={logs / role}", f"-abslog={logs / (role + '.log')}"],
+                                cwd=folder)
+
+    def check(role, process, markers):
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        validate_log(read(role), markers)
+        if role != "host":
+            validate_capture(logs / role, desktop.HOST)
+        print(f"{role} passed", flush=True)
+
+    video = ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
+             "-RTSVisualSmoke"]
+    if desktop.HOST == "Windows":
+        video.append("-dx11")
+    if mode == "package":
+        standalone_checks(launch, check, video)
+
+    if mode != "lan-client":
+        host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
+                      f"-MULTIHOME={address}", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=150" if mode == "lan-host" else "-seconds=80",
+                      "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
+        for _ in range(120):
+            if "T2   Moving" in read("host"):
+                break
+            if host.poll() is not None:
+                break
+            time.sleep(1)
+        validate_log(read("host"), ["T2   Moving"])
+        print(f"Host ready at {address}:{port}", flush=True)
+    if mode != "lan-host":
+        client = launch("client", f"{address}:{port}", *video, "-seconds=40",
+                        "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
+        check("client", client, [ASSETS, "Remote viewport pick passed",
+                                "Remote presentation and owned selection passed",
+                                "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged",
+                                "Remote attack replicated", "Remote combat converged",
+                                "Health #7 HP 105/150", "Remote lethal damage cleanup passed", "Snapshot match",
+                                "Remote removal and group cleanup passed"])
+    if mode != "lan-client":
+        check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2", "Killed   #1", "Killed   #7", "Removed   #7"])
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "package")

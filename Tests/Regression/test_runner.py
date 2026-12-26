@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import desktop
 import runner
 import performance
 import packaged
@@ -141,6 +142,85 @@ class RunnerTests(unittest.TestCase):
                 self.assertIn(f'"{name}"', rules)
                 self.assertTrue((root / "Scripts" / (name + ".rts")).is_file())
 
+    def test_desktop_editors(self):
+        for host, platform, relative in (
+                ("win32", "Windows", "Win64/UnrealEditor-Cmd.exe"),
+                ("darwin", "Mac", "Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"),
+                ("linux", "Linux", "Linux/UnrealEditor")):
+            self.assertEqual(desktop.platform_name(host), platform)
+            engine = Path(os.environ["UE_ROOT"]) / "Engine"
+            self.assertEqual(desktop.editor(engine, platform), engine / "Binaries" / relative)
+            self.write(engine / "Binaries" / relative, "mock")
+            path = self.write("probe.sh", "exit 0")
+            env = dict(os.environ)
+            with patch.object(desktop, "HOST", platform), patch("runner.shutil.which", return_value="tool"):
+                runner.prepare("probe", path, None, env)
+            self.assertEqual(env["RTS_EDITOR"], (engine / "Binaries" / relative).as_posix())
+            self.assertEqual(env["RTS_RENDER_API"], "-dx11" if platform == "Windows" else "")
+        with self.assertRaises(ValueError):
+            desktop.platform_name("unknown")
+
+    def test_native_shell_commands(self):
+        # Stub UE and Python, exercising the real wrappers with spaces in paths.
+        root = CHECKER.parents[2]
+        for script in ("build.sh", "package.sh", "play.sh"):
+            self.write(script, (root / script).read_text(encoding="utf-8"))
+        for shell, platform in (("darwin23", "Mac"), ("linux-gnu", "Linux")):
+            batch = "Mock engine/Engine/Build/BatchFiles/"
+            echo_args = 'for arg in "$@"; do echo "$arg"; done'
+            self.write(batch + platform + "/Build.sh", echo_args)
+            self.write(batch + "RunUAT.sh", echo_args)
+            self.write("Mock engine/python", '#!/usr/bin/env bash\n' + echo_args).chmod(0o755)
+
+            def invoke(script, *args):
+                env = dict(os.environ, UE_ROOT="Mock engine", RTS_ARCHIVE="Games with spaces",
+                           RTS_PYTHON="Mock engine/python")
+                result = subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=$1; shift; source "$@"',
+                                         "probe", shell, script, *args], env=env, text=True,
+                                        capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout.splitlines()
+
+            build = invoke("build.sh")
+            self.assertEqual(build[:3], ["RTSmachineEditor", platform, "Development"])
+            self.assertTrue(build[3].endswith("/RTSmachine.uproject"))
+            package = invoke("package.sh")
+            self.assertIn("-platform=" + platform, package)
+            self.assertTrue(any(a.startswith("-archivedirectory=") and a.endswith("/Games with spaces")
+                                for a in package))
+            self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
+
+    def test_native_archives(self):
+        for platform, entry, data in (
+                ("Linux", "RTSmachine.sh", "RTSmachine"),
+                ("Mac", "RTSmachine.app/Contents/MacOS/RTSmachine", "RTSmachine.app/Contents/UE/RTSmachine"),
+                ("Mac", "RTSmachine/Binaries/Mac/RTSmachine.app/Contents/MacOS/RTSmachine", "RTSmachine")):
+            folder = Path("With spaces") / data.replace("/", "-") / platform
+            launcher = self.write(folder / entry, "launcher")
+            launcher.chmod(0o755)
+            project = folder / data
+            if platform == "Linux":
+                self.write(project / "Binaries/Linux/RTSmachine", "game")
+            self.write(project / "Content/Paks/test.pak", "pak")
+            for name in packaged.EXAMPLES:
+                self.write(project / "Scripts" / (name + ".rts"), "RTSStats")
+            self.assertEqual(packaged.validate_archive(folder, platform), launcher)
+            (project / "Scripts/IndustrialExpansion.rts").unlink()
+            with self.assertRaisesRegex(ValueError, "IndustrialExpansion"):
+                packaged.validate_archive(folder, platform)
+
+    def test_lan_profiles(self):
+        for role in ("lan-host", "lan-client"):
+            args, stages, _ = runner.options([role])
+            self.assertEqual(list(stages), [role])
+            path = self.write("packaged.py", "")
+            self.assertEqual(runner.prepare(role, path, args, dict(os.environ))[-1], role)
+        for ip in ("127.0.0.1", "192.168.0.7", "10.1.0.1", "172.16.2.3"):
+            self.assertEqual(packaged.peer_address(ip), ip)
+        for bad in ("", "0.0.0.0", "8.8.8.8", "172.32.0.1", "192.168.1.1:42"):
+            with self.assertRaises(ValueError):
+                packaged.peer_address(bad)
+
     def test_package_plan(self):
         _, stages, limits = runner.options(["package"])
         self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
@@ -181,6 +261,12 @@ class RunnerTests(unittest.TestCase):
             packaged.validate_capture(folder)
         path.write_bytes(prefix + bytes.fromhex("0000064000000384"))
         packaged.validate_capture(folder)
+        for platform in ("Mac", "Linux"):
+            with self.assertRaises(ValueError):
+                packaged.validate_capture(folder, platform)
+            native = self.write(folder / "Saved/Screenshots" / platform / "shot.png", "")
+            native.write_bytes(path.read_bytes())
+            packaged.validate_capture(folder, platform)
 
     def test_package_evidence(self):
         markers = [packaged.ASSETS, "Snapshot match"]

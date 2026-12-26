@@ -1,6 +1,6 @@
 # Public, private and server-only rows, followed by a late observer.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17869}
 common=(-game -RTSMissionViewSmoke -NullRHI -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")

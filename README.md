@@ -14,7 +14,7 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**Planned.** Phase 4.11 covers desktop compatibility, followed by [Phase 4.12 — Gamepad Support](docs/Gamepad.md) for Xbox and PlayStation layouts.
+**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open. Next is [Phase 4.12 — Gamepad Support](docs/Gamepad.md) for Xbox and PlayStation layouts.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](docs/MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
@@ -93,6 +93,10 @@ See [development status](docs/DevelopmentStatus.md) for verification results and
 - **Plan** — [Phase 3 proposal](docs/Phase3.md) · [Display targets](docs/Display.md)
 - **Release** — [Release process](docs/ReleaseProcess.md) · [Windows packaging](docs/Packaging.md)
 
+## Build on Linux
+
+Follow the [desktop build guide](docs/CrossPlatform.md) for native Linux setup, packaging and multiplayer checks. Use `bash build.sh` for the editor and `bash package.sh` for a standalone Development archive.
+
 ## Build on macOS
 
 Follow the [macOS setup and packaging guide](docs/macOS.md) for Xcode selection, the UE 5.9 Mac editor build and a standalone app launch check. Native Mac verification is pending.
@@ -111,11 +115,11 @@ bash build.sh
 
 3. Look for `Result: Succeeded` or an up-to-date target. Open `RTSmachine.uproject` with UE 5.9. The build produces editor modules. Launching the project is a separate step.
 
-For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. The build script also has a native Linux target, which remains unverified.
+For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. See the [shared desktop checks](docs/CrossPlatform.md#automated-verification) for other platforms.
 
 ## Regression and packaging
 
-The runner requires Python 3.9+ with no additional packages. Run `bash regression.sh selftest` to check the framework, `bash regression.sh quick` during development or `bash regression.sh full --rebuild` for a fresh editor build and multiplayer coverage. The [regression guide](docs/Regression.md) explains how to add cases and read reports. To run outside the editor, see [Windows packaging and server targets](docs/Packaging.md).
+The runner requires Python 3.9+ with no additional packages. Run `bash regression.sh selftest` to check the framework, `bash regression.sh quick` during development or `bash regression.sh full --rebuild` on Windows for a fresh editor build and multiplayer coverage. The [regression guide](docs/Regression.md) explains how to add cases and read reports. To run outside the editor, see [Windows packaging and server targets](docs/Packaging.md).
 
 ## First session
 

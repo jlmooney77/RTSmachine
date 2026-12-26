@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MSYS / Git Bash, Development build.
+# Native desktop Development build.
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
@@ -16,6 +16,12 @@ case "${1:-}" in
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
   *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID' >&2; exit 2 ;;
+esac
+case "$OSTYPE" in
+  darwin*|linux*)
+    exec "${RTS_PYTHON:-python3}" -B Tests/Regression/desktop.py play "${mode[@]}" -windowed -ResX=1280 -ResY=720 ;;
+  msys*|cygwin*) ;;
+  *) echo "Unsupported host: $OSTYPE" >&2; exit 2 ;;
 esac
 if [[ -n "${RTS_ARCHIVE:-}" ]]; then
   game=("$RTS_ARCHIVE/Windows/RTSmachine.exe")

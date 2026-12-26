@@ -1,6 +1,6 @@
 # Exercise a complete reference match through the remote commander and both canvases.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17863}
 mode=-RTSReference
 ready='Base online'
@@ -8,7 +8,7 @@ if [[ "${1:-}" == TwinBases ]]; then
   mode=-RTSMission=TwinBases
   ready='Mission waiting for players'
 fi
-common=(-game -dx11 -RenderOffscreen -windowed -ResX=1600 -ResY=900 -RTSReferenceSmoke -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
+common=(-game ${RTS_RENDER_API:-} -RenderOffscreen -windowed -ResX=1600 -ResY=900 -RTSReferenceSmoke -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")
 MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "/Engine/Maps/Entry?listen" "${common[@]}" \
   "$mode" -port="$port" -MULTIHOME=127.0.0.1 -seconds=110 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &

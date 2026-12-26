@@ -5,11 +5,12 @@ cd "$(dirname "$0")"
 batch="$UE_ROOT/Engine/Build/BatchFiles"
 case "$OSTYPE" in
   msys*|cygwin*)
-    export RTS_BUILD="$(cygpath -aw "$batch/Build.bat")"
+    export RTS_BUILD_BATCH="$(cygpath -aw "$batch/Build.bat")"
     export RTS_PROJECT="$(cygpath -aw RTSmachine.uproject)"
-    export RTS_PROJECT_ARG="-Project=$RTS_PROJECT"
-    MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -NonInteractive -Command '& $env:RTS_BUILD RTSmachineEditor Win64 Development $env:RTS_PROJECT_ARG -WaitMutex; exit $LASTEXITCODE'
+    MSYS2_ARG_CONV_EXCL='*' exec cmd.exe /d /c 'Tests\Regression\build.cmd'
     ;;
-  linux*) bash "$batch/Linux/Build.sh" RTSmachineEditor Linux Development "-Project=$PWD/RTSmachine.uproject" -WaitMutex ;;
-  *) echo "Use Git Bash on Windows or native Linux" >&2; exit 2 ;;
+  darwin*) platform=Mac ;;
+  linux*) platform=Linux ;;
+  *) echo "Unsupported host: $OSTYPE" >&2; exit 2 ;;
 esac
+exec bash "$batch/$platform/Build.sh" RTSmachineEditor "$platform" Development "-Project=$PWD/RTSmachine.uproject" -WaitMutex

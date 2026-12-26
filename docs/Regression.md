@@ -42,7 +42,7 @@ The [construction scenario](../Tests/Regression/quick/construction.sh) exercises
 
 ## Run the suite
 
-Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
+Use Git Bash or MSYS on Windows or native Bash on macOS and Linux. Start at the repository root. See [desktop setup and verification](CrossPlatform.md). The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
 
 ```bash
 export UE_ROOT="$HOME/Epic Games/UE_5.9"
@@ -56,21 +56,22 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md) and PreciseMove | UE 5.9 and the native development toolchain |
 | `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
-| `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
-| `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
-| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
-| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, DX11 desktop and local networking |
+| `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
+| `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
+| `lan-host` / `lan-client` | [Paired multiplayer checks](CrossPlatform.md#windowsmac-match) from existing archives | `RTS_HOST_IP`, matching builds and a reachable port |
+| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
+| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, graphical desktop and local networking |
 
 For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
 
-- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat for an incremental Win64 Development Editor build.
-- **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
-- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
+- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat on Windows and the native Build.sh on Mac and Linux for incremental Development Editor builds.
+- **Fresh build.** On Windows add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
+- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing native archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has forty stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has forty stages. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 

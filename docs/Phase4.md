@@ -2,7 +2,7 @@
 
 [Development roadmap](Roadmap.md) · [Launch a mission](Missions.md) · [Asset fields](MissionDefinitions.md)
 
-The goal is to let a designer author two distinct playable missions on one map without changing C++. Phase 4.0 supplies the definition, loader and runtime. [Phase 4.1](MissionRosters.md) adds full starting rosters. Phase 4.2 adds mission state. [Phase 4.3](MissionObjectives.md) adds objective chains. [Phase 4.4](MissionRegions.md) adds named regions. [Phase 4.5](MissionTriggers.md) adds event-driven rules. [Phase 4.6](MissionActions.md) adds gameplay actions. [Phase 4.7](MissionOutcomes.md) resolves outcomes. [Phase 4.8](MissionView.md) adds the player view. [Phase 4.9](MissionAuthoring.md) adds editor authoring. [Phase 4.10](MissionIntegration.md) integrates three playable missions. Phase 4.11 will address cross-platform compatibility.
+The goal is to let a designer author two distinct playable missions on one map without changing C++. Phase 4.0 supplies the definition, loader and runtime. [Phase 4.1](MissionRosters.md) adds full starting rosters. Phase 4.2 adds mission state. [Phase 4.3](MissionObjectives.md) adds objective chains. [Phase 4.4](MissionRegions.md) adds named regions. [Phase 4.5](MissionTriggers.md) adds event-driven rules. [Phase 4.6](MissionActions.md) adds gameplay actions. [Phase 4.7](MissionOutcomes.md) resolves outcomes. [Phase 4.8](MissionView.md) adds the player view. [Phase 4.9](MissionAuthoring.md) adds editor authoring. [Phase 4.10](MissionIntegration.md) integrates three playable missions. [Phase 4.11](CrossPlatform.md) adds shared desktop tooling and a two-machine test.
 
 | Phase | Capability | Acceptance check |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The goal is to let a designer author two distinct playable missions on one map w
 | [4.8 UI and networking](MissionView.md) | Objective panel, markers and filtered mission snapshots | Check client-specific visibility and late joins without repeating prior rewards. |
 | [4.9 Authoring](MissionAuthoring.md) | Editor-only asset tools, objective and trigger forms, map placement, validation and test launch | Build a scenario entirely through the editor. |
 | [4.10 Integration](MissionIntegration.md) | Industrial Expansion, Hold the Line and Operation Northern Pass | Package and play the economic, timed defense and region scenarios. Verify dedicated play and compatibility. |
-| 4.11 Cross-platform compatibility | Build and package on Windows, macOS and Linux with platform-specific setup and shared regression checks | Verify native builds and packaged launches on each platform, then test Windows and Mac players joining the same match. |
+| [4.11 Cross-platform compatibility](CrossPlatform.md) | Build and package on Windows, macOS and Linux with platform-specific setup and shared regression checks | Verify native builds and packaged launches on each platform, then test Windows and Mac players joining the same match. |
 | [4.12 Gamepad Support](Gamepad.md) | Analog camera, targeting, selection, contextual orders, radial menus and accessible controller prompts | Launch, complete all three integrated missions and exit with a controller. Verify remote orders and keyboard and mouse compatibility. |
 
 ## Design constraints

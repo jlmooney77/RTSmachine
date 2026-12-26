@@ -1,6 +1,6 @@
 # Only the server specifies the mission. A second connection receives the East slot.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17864}
 common=(-game -NullRHI -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")

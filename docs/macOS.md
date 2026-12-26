@@ -1,6 +1,6 @@
 # Build RTSmachine on macOS
 
-Use a Mac to compile the UE 5.9 editor target and package a standalone Development game. This procedure still needs a native Mac build and launch check. The repository's `build.sh` handles Windows and Linux. The `package.cmd`, `dedicated.cmd` and Windows regression workflows do not build a Mac app.
+Use a Mac to compile the UE 5.9 editor target and package a standalone Development game. This procedure still needs a native Mac build and launch check. The [shared desktop scripts](CrossPlatform.md) select the Mac editor bundle, native packaging and regression commands. Install Python 3.9+ for the launch and test tools. The Windows batch files remain Windows-specific.
 
 ## Set up the Mac once
 
@@ -46,7 +46,12 @@ Close any editor or game using this checkout. Run from the repository root. Set 
 
 ```bash
 export UE_ROOT="/Users/Shared/Epic Games/UE_5.9"
-ls "$UE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh"
+bash build.sh
+```
+
+The equivalent direct command is shown below.
+
+```bash
 bash "$UE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh" \
   RTSmachineEditor Mac Development \
   -Project="$PWD/RTSmachine.uproject" -WaitMutex
@@ -63,6 +68,16 @@ If Unreal offers to convert the project, check that the selected engine is 5.9. 
 ## Package the game
 
 Choose one method. In the editor, open **Platforms → Mac**, choose **Development**, select **Package Project** and choose an empty output directory. See [Epic's packaging instructions](https://dev.epicgames.com/documentation/en-us/unreal-engine/packaging-your-project).
+
+For the shared scripts, close the editor and run the following from the repository root.
+
+```bash
+export RTS_ARCHIVE="$PWD/.out/MacPackages"
+bash package.sh
+bash play.sh mission Waypoints
+```
+
+Close the game and run `bash regression.sh package --skip-build` with that same archive. For editor play again, run `unset RTS_ARCHIVE`.
 
 Alternatively, close the editor and use Unreal Automation Tool from the repository root. This example cooks the project's Entry map and archives under `.out/MacPackages`.
 

@@ -10,7 +10,7 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Planned.** Phase 4.11 covers desktop compatibility, followed by [Phase 4.12 — Gamepad Support](Gamepad.md) for Xbox and PlayStation layouts.
+**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open. Next is [Phase 4.12 — Gamepad Support](Gamepad.md) for Xbox and PlayStation layouts.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
@@ -88,6 +88,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.11 on Windows x64 (2026-12-25) passed 40 full stages, including 31 Unreal cases and 28 framework tests. The Development package passed all three stages in a fresh archive. Dedicated editor (two stages) and performance (three stages) passed using the same editor build. The separate lan-host and lan-client processes passed over Windows loopback on port 17872, including remote combat and snapshot agreement.
+
+The test checkout was based on 65a155f with the Phase 4.11 changes. UE 5.9 CL 61469031 used MSVC 14.44.35223, SDK 10.0.26100.0 and AMD Radeon 890M graphics. [Desktop verification](CrossPlatform.md) still requires native Mac and Linux builds and a two-machine Windows–Mac match. The hosted portable workflow has not been run for this checkout.
 
 Phase 4.10 on Windows UE 5.9 (2026-12-25) passed all 40 full regression stages, including 31 Unreal tests and 24 framework tests. Both dedicated editor stages, all three Windows Development package stages and all three native dedicated stages passed. All three integrated missions ran to victory in the packaged game. The source-built server and client verified sandbox ownership and matching Northern Pass results and snapshots over loopback. The remote scout won at tick 103 in this run. Start time depends on connection timing.
 

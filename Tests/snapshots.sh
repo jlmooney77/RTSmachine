@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Exercise a late join and subsequent deltas with real UE connections on Windows.
+# Exercise a late join and subsequent deltas with real UE connections on desktop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${UE_ROOT:?Set UE_ROOT to your UE 5.9 directory}"
-editor="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-project=$(cygpath -am RTSmachine.uproject)
-logs=$(cygpath -am "${RTS_CASE_DIR:-Saved/SnapshotTests/run-$$}")
+logs="${RTS_CASE_DIR:-$PWD/Saved/SnapshotTests/run-$$}"
+source Tests/Regression/ue.sh
+resolve_editor
 mkdir -p "$logs"
 echo "Snapshot logs in $logs"
 port=${RTS_TEST_PORT:-17857}

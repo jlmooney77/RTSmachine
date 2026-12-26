@@ -1,12 +1,12 @@
 # Run only through the regression supervisor, which owns both process trees.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17859}
 export MSYS2_ARG_CONV_EXCL='*'
 common=(-game -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")
 "$RTS_EDITOR" "$RTS_PROJECT" "/Engine/Maps/Entry?listen" "${common[@]}" \
-  -RTSPerformance -RTSVisualSmoke -RenderOffscreen -windowed -ForceRes -ResX=1600 -ResY=900 -dx11 \
+  -RTSPerformance -RTSVisualSmoke -RenderOffscreen -windowed -ForceRes -ResX=1600 -ResY=900 ${RTS_RENDER_API:-} \
   -port="$port" -MULTIHOME=127.0.0.1 -seconds=70 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0; i<120; ++i)); do

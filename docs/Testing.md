@@ -7,6 +7,16 @@
 - [ ] Package a Development game and record the output path and packaging result.
 - [ ] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
 
+## Phase 4.11 desktop compatibility
+
+Use the [desktop guide](CrossPlatform.md) and record the project commit, dirty files, OS, architecture, UE build, SDK, GPU and report paths for each run. Check each box only after testing the named hardware.
+
+- [x] Windows — full, dedicated-editor and package passed, including a standalone launch from a fresh archive. See the [verification record](DevelopmentStatus.md#verification-record).
+- [ ] macOS — complete the Mac checks above and run the same suites. Confirm the app reads its scripts and renders at the requested size.
+- [ ] Linux — verify executable permissions, case-sensitive script paths and native rendering. Run the same suites and launch the packaged game.
+- [ ] Run [Windows host and Mac client](CrossPlatform.md#windowsmac-match) and save both passing reports with the matching revision.
+- [ ] Repeat with the Mac hosting. Confirm independent movement, remote combat and snapshot agreement. Loopback results alone do not complete these checks.
+
 ## Phase 4.12 gamepad support (planned)
 
 Use the [proposed bindings](Gamepad.md#proposed-defaults) and [mission walkthroughs](MissionIntegration.md). Record build, OS, controller model, connection, input driver or translation layer and result for each run. Leave untested combinations open.

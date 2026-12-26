@@ -1,5 +1,13 @@
 # Change history
 
+## Unreleased
+
+### Phase 4.11 — Cross-platform Compatibility
+
+- Add [desktop build and play commands](docs/CrossPlatform.md) with shared native packaging and host-specific editor paths.
+- Exercise archive discovery, platform-specific screenshots and paired multiplayer sessions. Add macOS and Linux portable CI checks.
+- Track native Mac, Linux and mixed-platform verification separately from Windows loopback results.
+
 ## v0.4.10
 
 ### Documentation
