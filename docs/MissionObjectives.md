@@ -1,5 +1,7 @@
 # Mission objectives
 
+Use [RTS Mission Authoring](MissionAuthoring.md) to add a factory objective for a selected slot and edit the generated row.
+
 [Run missions](Missions.md) · [Schema 2 rosters](MissionRosters.md) · [Regression suite](Regression.md)
 
 ## Play SupplyLine

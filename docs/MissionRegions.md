@@ -1,5 +1,7 @@
 # Mission regions
 
+Use [Region center](MissionAuthoring.md#place-from-the-level) in the editor to copy an actor position while preserving the box dimensions.
+
 [Run missions](Missions.md) · [Mission definitions](MissionDefinitions.md) · [Testing](Testing.md)
 
 A region is a named 3D box. The server records which entity centers are inside it and reports crossings on simulation ticks. Regions can overlap. They do not obstruct movement or change the terrain.

@@ -10,7 +10,9 @@ These decisions explain the current implementation and the circumstances that wo
 
 The game module depends on one RTSCoreRuntime module. The C++17 model owns gameplay state. Unreal code handles player identity, asset conversion, input, rendering and networking. This lets the standalone suite exercise gameplay without starting the editor. It also means each Unreal adapter needs its own integration tests.
 
-**Revisit when** an editor tool introduces editor-only dependencies or several game modes need a shared runtime service. Keep adapters outside the portable headers.
+The [mission authoring tools](MissionAuthoring.md) use a separate editor module so Slate property forms and UnrealEd stay outside the game dependency graph.
+
+**Revisit when** several game modes need a shared runtime service. Keep adapters outside the portable headers.
 
 ## 2. Apply gameplay commands on the authoritative tick
 

@@ -302,19 +302,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionActions MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 29))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 30))
+        self.assertTrue(passes(lines, 30))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 31))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 28))
-        self.assertFalse(passes(lines, 30))
-        self.assertFalse(passes(lines + lines[:1], 30))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 29))
+        self.assertFalse(passes(lines[1:], 29))
+        self.assertFalse(passes(lines, 31))
+        self.assertFalse(passes(lines + lines[:1], 31))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 30))
 
 
 if __name__ == "__main__":

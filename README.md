@@ -14,7 +14,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**Phase 4.8 — UI and networking (unreleased).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](docs/MissionView.md). Press **O** to cycle the panel.
+**Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](docs/MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
+
+**Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](docs/MissionView.md). Press **O** to cycle the panel.
 
 **Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](docs/MissionOutcomes.md). Inspect the result with `RTSOutcome`.
 
@@ -86,6 +88,10 @@ See [development status](docs/DevelopmentStatus.md) for verification results and
 - **Verify a change** — [Contributing](CONTRIBUTING.md) · [Regression checklist](docs/Testing.md)
 - **Plan** — [Phase 3 proposal](docs/Phase3.md) · [Display targets](docs/Display.md)
 - **Release** — [Release process](docs/ReleaseProcess.md) · [Windows packaging](docs/Packaging.md)
+
+## Build on macOS
+
+Follow the [macOS setup and packaging guide](docs/macOS.md) for Xcode selection, the UE 5.9 Mac editor build and a standalone app launch check. Native Mac verification is pending.
 
 ## Build on Windows
 

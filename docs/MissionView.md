@@ -1,5 +1,7 @@
 # Phase 4.8 — Mission UI and networking
 
+Use the [Goal marker button](MissionAuthoring.md#place-from-the-level) to place a marker from a level actor.
+
 ## Follow a marker
 
 Start `bash play.sh mission Waypoints`. The upper-right panel lists objectives in author order followed by visible timers. Gold indicates an active objective, green a completed one, and red a failed or blocked one. Optional goals and remaining simulation ticks appear on the second line. The gold chevron labeled Stockpile points to the ore deposit.

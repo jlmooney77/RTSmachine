@@ -13,7 +13,7 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
     "full": ["actions", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
@@ -23,6 +23,7 @@ FIXTURES = {
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
     "quick-mission-view": ["Content/Missions/Waypoints.uasset", "Scripts/SupplyLine.rts"],
     "full-mission-view": ["Content/Missions/SplitOrders.uasset"],
+    "quick-authoring": ["Content/Missions/FoundryLesson.uasset", "Content/Missions/FoundryRush.uasset"],
     "quick-actions": ["Content/Missions/ReliefColumn.uasset", "Content/Missions/BlockedPass.uasset", "Scripts/ReliefColumn.rts"],
     "full-actions": ["Content/Missions/AlliedRelief.uasset", "Scripts/AlliedRelief.rts"],
     "quick-triggers": ["Content/Missions/SignalGate.uasset", "Content/Missions/PulseChain.uasset", "Scripts/SignalGate.rts"],

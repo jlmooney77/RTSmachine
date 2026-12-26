@@ -1,5 +1,7 @@
 # Mission triggers
 
+The [authoring tab](MissionAuthoring.md) can add a Completed trigger that notifies the owner of the selected objective.
+
 [Launch a mission](Missions.md) · [Variables](MissionVariables.md) · [Timers](MissionTimers.md) · [Regions](MissionRegions.md) · [Objectives](MissionObjectives.md)
 
 A trigger listens for a named event, checks all its conditions and executes an ordered list of actions. The server owns the rules. A Development host can inspect results in the console and server log.

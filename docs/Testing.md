@@ -1,5 +1,19 @@
 # Regression and acceptance checklist
 
+## macOS build and launch
+
+- [ ] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.
+- [ ] Build RTSmachineEditor for Mac and open the project without module errors.
+- [ ] Package a Development game and record the output path and packaging result.
+- [ ] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
+
+## Phase 4.9 mission authoring
+
+- [ ] Follow the [editor walkthrough](MissionAuthoring.md) with a fresh ID. Check creation, the two shortcut forms and a saved test launch.
+- [ ] Try a duplicate ID and a missing trigger source. Confirm the tab explains the problem and blocks the invalid operation.
+- [ ] Select a Target Point and copy its position to a marker. Undo and redo. Reopen the saved mission and check the coordinates.
+- [ ] Duplicate the lesson, edit the time limit, and confirm the original remains unchanged. Verify [both outcomes](MissionAuthoring.md#make-a-timed-variant).
+
 ## Phase 4.8 mission UI
 
 - [ ] Run [Waypoints](MissionView.md#follow-a-marker). Check progress, marker placement, active and locked rows, pause and optional countdown.
@@ -168,7 +182,7 @@ Run the [automated regression suite](Regression.md) with `bash regression.sh qui
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.MissionView`, `RTS.Foundation.MissionOutcomes`, `RTS.Foundation.MissionActions`, `RTS.Foundation.MissionTriggers`, `RTS.Foundation.MissionRegions`, `RTS.Foundation.MissionObjectives`, `RTS.Foundation.MissionState`, `RTS.Foundation.MissionRoster`, `RTS.Foundation.Mission`, `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all twenty-nine baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.MissionAuthoring`, `RTS.Foundation.MissionView`, `RTS.Foundation.MissionOutcomes`, `RTS.Foundation.MissionActions`, `RTS.Foundation.MissionTriggers`, `RTS.Foundation.MissionRegions`, `RTS.Foundation.MissionObjectives`, `RTS.Foundation.MissionState`, `RTS.Foundation.MissionRoster`, `RTS.Foundation.Mission`, `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all thirty baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -333,5 +347,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than twenty-nine tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than thirty tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

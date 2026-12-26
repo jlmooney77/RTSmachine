@@ -6,6 +6,8 @@ For multiple units, cameras, resource overrides and passive opponents use the [s
 
 ## Create a mission without rebuilding C++
 
+Use the [Mission Authoring tab](MissionAuthoring.md) for a new schema 2 mission or follow the schema 1 Content Browser workflow below.
+
 1. Build the editor target. Open the Content Browser and navigate to **Content → Missions**.
 2. Duplicate **FieldSurvey** as **ValleySurvey**, or create a Data Asset of class `RTSMissionDefinition`. Save the asset in this folder or a subfolder.
 3. Set **Mission Id** to `ValleySurvey`. Duplicating an asset also copies its ID. Change the ID before saving so the original remains selectable.
@@ -36,4 +38,4 @@ The asset contains initial data. The server copies it at startup. Schema 1 grant
 - [Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) discovers saved assets under `/Game/Missions`, resolves the requested ID, rejects ambiguous matches and exposes diagnostics.
 - [Game mode](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) initializes the runtime after the catalog and economy are configured. A failed initialization blocks starter creation and simulation updates.
 
-Nineteen example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.
+Twenty-one example assets accompany the project. The editor automation case supports `-RTSCreateMissionExamples` for explicitly regenerating missing examples. Normal automation does not write assets. Keep designer-created missions under distinct IDs.

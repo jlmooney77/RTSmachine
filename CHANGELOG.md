@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.4.9
+
+### Phase 4.9 — Mission authoring
+
+- Add an [editor tab](docs/MissionAuthoring.md) to create and duplicate definitions, edit objectives and triggers, copy level positions, validate, save and launch a test game.
+- Add FoundryLesson and FoundryRush, editor automation, game scenarios, package checks and an authoring walkthrough.
+- Include the script parser fix for macOS and a [Mac build guide](docs/macOS.md). Native Mac verification remains pending.
+
+## v0.4.8
+
 ### Phase 4.8 — UI and networking
 
 - Add the [mission panel](docs/MissionView.md), progress, countdowns and active world markers.

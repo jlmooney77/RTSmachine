@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 4.8 — UI and networking (unreleased).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
+**Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
+
+**Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
 
 **Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
 
@@ -57,6 +59,7 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission authoring | [Editor workflow](MissionAuthoring.md) | [Editor tests](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) and [game scenarios](../Tests/Regression/quick/authoring.sh) |
 | Mission UI | [Filtered views](MissionView.md) | [Marker transitions](../Tests/Regression/quick/mission-view.sh) and [late spectator](../Tests/Regression/full/mission-view.sh) |
 | Mission outcomes | [Rules and results](MissionOutcomes.md) | [Deadline race](../Tests/Regression/quick/mission-outcomes.sh) and [two-player agreement](../Tests/Regression/full/mission-outcomes.sh) |
 | Mission actions | [Groups and orders](MissionActions.md) | [Dispatch and retry](../Tests/Regression/quick/actions.sh) and [allied reinforcements](../Tests/Regression/full/actions.sh) |
@@ -80,6 +83,8 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.9 on Windows UE 5.9 (2026-12-25) passed all 39 full stages, including 30 Unreal cases and 23 framework tests, plus all three Windows Development package stages. Unattended automation opened the authoring tab, checked editing helpers and launched FoundryLesson in a separate game. The runtime scenarios verified a single completion notice, a factory victory and timeout defeat at tick 601. The packaged FoundryRush game reported FactoryOnline at tick 61. Manual actor selection, undo and redo, custom maps and native server and client builds remain unchecked for this increment.
 
 Phase 4.8 on Windows UE 5.9 (2026-12-25) passed all 38 full stages, including 29 Unreal cases and 23 framework tests, plus all three Windows Development package stages. The 1600 × 900 standalone screenshot showed Waypoints paused with four rows and a Stockpile marker over the ore. Both editor and packaged loopback checks verified public and private SplitOrders rows, an explicit late spectator and a single OpeningGrant. Physical keyboard paging, manual asset editing, separate PCs and native dedicated binaries remain unchecked.
 

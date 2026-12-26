@@ -94,6 +94,12 @@ def main():
                            "Mission expiration id=Countdown tick=2 count=1",
                            "Mission timer Countdown expired remaining=0 period=1 fires=1"])
 
+    authoring = launch("authoring", *video, "-seconds=14", "-RTSMission=FoundryRush",
+                       "-ExecCmds=RTSPause,RTSMissions,RTSMissionValidate,RTSSelect 1,RTSBuild 4 500 0 0,RTSResume")
+    check("authoring", authoring, [ASSETS, "Mission asset id=FoundryLesson ", "Mission validation passed",
+                                   "Mission objective Factory1 completed 1/1", "Mission notice Objective complete.",
+                                   "Victory | Match ended", "rule=FactoryOnline"])
+
     view = launch("mission-view", *video, "-seconds=9", "-RTSMission=Waypoints",
                   "-RTSMissionViewSmoke", "-ExecCmds=RTSPause,RTSMissions")
     check("mission-view", view, [ASSETS, "Mission asset id=SplitOrders ",
