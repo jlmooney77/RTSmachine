@@ -2,9 +2,12 @@
 import ipaddress
 import os
 from pathlib import Path
+import plistlib
+import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 import desktop
@@ -159,26 +162,53 @@ def main(mode="package"):
         raise ValueError("Invalid RTS_TEST_PORT")
     print(f"Testing {launcher}", flush=True)
 
+    if desktop.HOST == "Mac":
+        with (launcher.parent.parent / "Info.plist").open("rb") as stream:
+            bundle_id = plistlib.load(stream)["CFBundleIdentifier"]
+        container = Path.home() / "Library/Containers" / bundle_id / "Data/tmp"
+        container.mkdir(parents=True, exist_ok=True)
+        # Sandboxed apps can write to their own container. Copy the resulting
+        # logs and captures back to the regression report directory.
+        with tempfile.TemporaryDirectory(prefix="RTSRegression-", dir=container) as temporary:
+            runtime = Path(temporary)
+            try:
+                run_checks(mode, folder, launcher, logs, runtime, address, port)
+            finally:
+                for path in runtime.glob("*.log"):
+                    shutil.copy2(path, logs / path.name)
+                for path in runtime.glob("*/Saved/Screenshots/**/*.png"):
+                    destination = logs / path.relative_to(runtime)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, destination)
+    else:
+        run_checks(mode, folder, launcher, logs, logs, address, port)
+
+
+def run_checks(mode, folder, launcher, logs, runtime, address, port):
+
     def read(role):
-        path = logs / (role + ".log")
+        path = runtime / (role + ".log")
         return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
     def launch(role, *args):
+        (runtime / role).mkdir(parents=True, exist_ok=True)
         return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
                                  "-NoP4", "-NoPause", "-RTSPackageSmoke",
-                                 f"-UserDir={logs / role}", f"-abslog={logs / (role + '.log')}"],
-                                cwd=folder)
+                                 f"-UserDir={runtime / role}", f"-abslog={runtime / (role + '.log')}"],
+                                cwd=folder, stdout=subprocess.DEVNULL if desktop.HOST == "Mac" else None)
 
     def check(role, process, markers):
         if process.wait() != 0:
             raise RuntimeError(f"{role} exited with {process.returncode}")
         validate_log(read(role), markers)
         if role != "host":
-            validate_capture(logs / role, desktop.HOST)
+            validate_capture(runtime / role, desktop.HOST)
         print(f"{role} passed", flush=True)
 
-    video = ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
+    video = ["-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
              "-RTSVisualSmoke"]
+    if desktop.HOST != "Mac":
+        video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
     if mode == "package":

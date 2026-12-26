@@ -171,10 +171,20 @@ class RunnerTests(unittest.TestCase):
             self.write(batch + platform + "/Build.sh", echo_args)
             self.write(batch + "RunUAT.sh", echo_args)
             self.write("Mock engine/python", '#!/usr/bin/env bash\n' + echo_args).chmod(0o755)
+            if platform == "Mac":
+                Path("Games with spaces/Mac/RTSmachine.app/Contents").mkdir(parents=True)
+                Path("Saved/StagedBuilds/Mac/RTSmachine/Content/Paks").mkdir(parents=True)
+                Path("Saved/StagedBuilds/Mac/Engine").mkdir(parents=True)
+                self.write("Games with spaces/Mac/RTSmachine.app/Contents/UE/old.txt", "old")
+                self.write("Saved/StagedBuilds/Mac/RTSmachine/Scripts/New.rts", "new")
+                self.write("Saved/StagedBuilds/Mac/UECommandLine.txt", "mock")
+                self.write("Mock engine/bin/ditto", '#!/usr/bin/env bash\ncp -R "$1" "$2"').chmod(0o755)
+                self.write("Mock engine/bin/codesign", '#!/usr/bin/env bash\nexit 0').chmod(0o755)
 
             def invoke(script, *args):
                 env = dict(os.environ, UE_ROOT="Mock engine", RTS_ARCHIVE="Games with spaces",
                            RTS_PYTHON="Mock engine/python")
+                env["PATH"] = str(Path("Mock engine/bin").resolve()) + os.pathsep + env["PATH"]
                 result = subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=$1; shift; source "$@"',
                                          "probe", shell, script, *args], env=env, text=True,
                                         capture_output=True)
@@ -188,6 +198,10 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("-platform=" + platform, package)
             self.assertTrue(any(a.startswith("-archivedirectory=") and a.endswith("/Games with spaces")
                                 for a in package))
+            if platform == "Mac":
+                data = Path("Games with spaces/Mac/RTSmachine.app/Contents/UE")
+                self.assertTrue((data / "RTSmachine/Scripts/New.rts").is_file())
+                self.assertFalse((data / "old.txt").exists())
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
 
     def test_native_archives(self):
