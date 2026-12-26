@@ -1,6 +1,6 @@
 # Controls and console quick reference
 
-**Planned controls.** See [Phase 4.12 gamepad mappings](Gamepad.md#proposed-defaults) for the proposed Xbox and PlayStation layouts. Current builds use the keyboard and mouse controls below.
+**Gamepad controls.** Press Menu / Options in a standalone game to choose a mission or edit controller settings. See [Xbox and PlayStation bindings](Gamepad.md#default-bindings).
 
 Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.
 

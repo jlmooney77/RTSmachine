@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 4.12 — Gamepad Support
+
+- Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
+- Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
+- Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
 ### Phase 4.11 — Cross-platform Compatibility
 
 - Add [desktop build and play commands](docs/CrossPlatform.md) with shared native packaging and host-specific editor paths.

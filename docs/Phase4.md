@@ -22,7 +22,7 @@ The goal is to let a designer author two distinct playable missions on one map w
 
 ## Design constraints
 
-[Phase 4.12](Gamepad.md) follows cross-platform verification. Keep device handling local and use the existing server checks for gamepad orders.
+[Phase 4.12](Gamepad.md) adds local controller input while native platform checks remain open. Keep device handling local and use the existing server checks for gamepad orders.
 
 - Keep definition data independent of mutable match state. Use stable names for author references and numerical entity IDs within the running simulation.
 - Process mission logic on the authority. Derive time from committed simulation ticks, including manual steps. Keep presentation local.

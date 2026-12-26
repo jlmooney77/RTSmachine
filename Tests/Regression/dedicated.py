@@ -121,11 +121,13 @@ def main(mode):
         time.sleep(1)
     validate_log(read("server"), ["Dedicated authority ready"])
     peers = {name: launch(name, client, f"127.0.0.1:{port}", roles[1],
-                          "-RTSDedicatedSmoke", "-seconds=35") for name in ("first", "second")}
+                          "-RTSDedicatedSmoke", "-seconds=35",
+                          *(["-RTSPadTest=5"] if name == "first" else [])) for name in ("first", "second")}
     for name, proc in [*peers.items(), ("server", host)]:
         if proc.wait():
             raise RuntimeError(f"{name} exited with {proc.returncode}")
     validate(read("server"), [read(name) for name in peers])
+    validate_log(read("first"), ["Gamepad order Move"])
     print("Two independent remote players converged on dedicated authority", flush=True)
 
     # Reuse the port only after the compatibility session has exited.
@@ -137,11 +139,12 @@ def main(mode):
             break
         time.sleep(1)
     validate_log(read("pass-server"), ["Dedicated authority ready"])
-    peer = launch("pass-client", client, f"127.0.0.1:{port}", roles[1], "-RTSPassSmoke", "-seconds=35")
+    peer = launch("pass-client", client, f"127.0.0.1:{port}", roles[1], "-RTSPassSmoke", "-RTSPadTest=4", "-seconds=35")
     for name, proc in (("pass-client", peer), ("pass-server", host)):
         if proc.wait():
             raise RuntimeError(f"{name} exited with {proc.returncode}")
     validate_pass(read("pass-server"), read("pass-client"))
+    validate_log(read("pass-client"), ["Gamepad order Move"])
     if mode == "dedicated":
         (logs / "verified-binaries.json").write_text(json.dumps(hashes, indent=2), encoding="utf-8")
     print("Dedicated mission route, winner, end tick and snapshot verified")

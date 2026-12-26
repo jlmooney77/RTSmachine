@@ -85,6 +85,16 @@ def standalone_checks(launch, check, video):
         check(mission_id, process, [ASSETS, "Mission validation passed", "Script complete",
                                     evidence, "Victory | Match ended", "rule=" + rule])
 
+    for index, (rule, order, duration) in enumerate((
+            ("IndustryOnline", "Gather", 40), ("LineHeld", "Attack", 44), ("PassSecured", "Move", 25)), 1):
+        role = f"pad-{index}"
+        game = launch(role, *video, f"-RTSPadTest={index}", f"-seconds={duration}")
+        markers = [ASSETS, "Gamepad mission ", "Gamepad order " + order,
+                   "Victory | Match ended", "rule=" + rule]
+        if index == 1:
+            markers.append("Gamepad remap verified")
+        check(role, game, markers)
+
     authoring = launch("authoring", *video, "-seconds=14", "-RTSMission=FoundryRush",
                        "-ExecCmds=RTSPause,RTSMissions,RTSMissionValidate,RTSSelect 1,RTSBuild 4 500 0 0,RTSResume")
     check("authoring", authoring, [ASSETS, "Mission asset id=FoundryLesson ", "Mission validation passed",

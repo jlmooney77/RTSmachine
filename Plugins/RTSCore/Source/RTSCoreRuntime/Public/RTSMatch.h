@@ -11,6 +11,7 @@
 #include "RTSSelection.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
+#include "RTSGamepad.h"
 #include "RTSMatch.generated.h"
 
 USTRUCT()
@@ -390,6 +391,29 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    UPROPERTY(Transient)
+    TObjectPtr<class UInputMappingContext> PadContext;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<class UInputAction>> PadActions;
+    rts::pad::State Pad;
+    FDelegateHandle PadDeviceHandle;
+    void InitPad();
+    void ReleasePad();
+    void ResetPad();
+    bool ProcessPad(float Delta);
+    void PadSettings(bool Save);
+    void PadMenu(int Direction,bool Accept);
+    TArray<FString> PadItems() const;
+    FString PadLabel(int Index) const;
+    void PadSelect(int Mode);
+    const rts::Entity* PadUnit(uint64 Id) const;
+    rts::pad::Intent PadIntent() const;
+    bool PadCanTravel() const;
+    int32 PadSmokeStep=0;
+    double PadWait=0;
+    int32 PadScenario=0;
+    bool PadInjecting=false;
+    void InjectPad(float Delta);
     void ChangeVariable(const FString& Id,const FString& Text,bool bAdd);
     void ChangeTimer(const FString& Id,rts::TimerAction Action,int32 Ticks=0);
     void RequestProduction(rts::Action Action,uint64 OrderId=0,FVector Point=FVector::ZeroVector);
@@ -470,6 +494,8 @@ public:
     virtual void DrawHUD() override;
 private:
     bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawPad(const ARTSCommander& PC);
+    void DrawSimulation();
     void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);

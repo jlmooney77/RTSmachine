@@ -10,7 +10,9 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open. Next is [Phase 4.12 — Gamepad Support](Gamepad.md) for Xbox and PlayStation layouts.
+**[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
+
+**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
@@ -88,6 +90,10 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.12 on Windows x64 with UE 5.9 (2026-12-25–26) passed all 41 full stages, including 32 Unreal cases and 28 framework tests. Both dedicated editor stages and all three stages in each Windows Development package and native dedicated run passed. [Controller tests](Gamepad.md#automated-coverage) launched all three missions through the menu, verified remapping and reached all three victory rules. Rendered captures showed the button assignments, reticle, contextual order and controller mission prompt.
+
+In the native two-client session the server rejected the first client's unauthorized request and accepted movement through the gamepad path. In a separate session the remote scout completed Northern Pass with a matching snapshot. These tests used simulated input and loopback connections. [Hardware acceptance](Testing.md#phase-412-gamepad-support), including physical disconnects, USB and Bluetooth, settings across launches and controller-only startup, restart and exit, remains open. Phase 4.11 native macOS, Linux and mixed-platform checks are still pending.
 
 Phase 4.11 on Windows x64 (2026-12-25) passed 40 full stages, including 31 Unreal cases and 28 framework tests. The Development package passed all three stages in a fresh archive. Dedicated editor (two stages) and performance (three stages) passed using the same editor build. The separate lan-host and lan-client processes passed over Windows loopback on port 17872, including remote combat and snapshot agreement.
 

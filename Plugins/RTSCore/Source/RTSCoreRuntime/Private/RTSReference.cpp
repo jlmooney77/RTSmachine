@@ -269,60 +269,63 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     Bar(L+862*S,T+34*S,150,6,HomeHP,150,Mint);
     Bar(L+1048*S,T+34*S,158,6,EnemyHP,150,Amber);
 
-    Box(L,B,1232,96,Panel);
-    Box(L,B,4,96,Mint);
-    FString Title=TEXT("Destroy the enemy headquarters");
-    FString Hint=TEXT("Select workers and right-click Metal or Energy to gather");
-    FString Primary=TEXT("Focus"),Secondary=TEXT("Stop"),Cost=TEXT("F");
-    const auto It=PC.Picked.ids().size()==1 ? Entities.find(*PC.Picked.ids().begin()) : Entities.end();
-    if (PC.Picked.ids().size()>1) Title=FString::Printf(TEXT("%d units selected"),static_cast<int32>(PC.Picked.ids().size()));
-    if (It!=Entities.end())
+    if (!PC.Pad.active)
     {
-        const auto& Unit=It->second;
-        Title=FString::Printf(TEXT("%s    %d / %d HP"),UnitName(Unit.key),Unit.health,Unit.maxHealth);
-        if (Unit.key==3)
+        Box(L,B,1232,96,Panel);
+        Box(L,B,4,96,Mint);
+        FString Title=TEXT("Destroy the enemy headquarters");
+        FString Hint=TEXT("Select workers and right-click Metal or Energy to gather");
+        FString Primary=TEXT("Focus"),Secondary=TEXT("Stop"),Cost=TEXT("F");
+        const auto It=PC.Picked.ids().size()==1 ? Entities.find(*PC.Picked.ids().begin()) : Entities.end();
+        if (PC.Picked.ids().size()>1) Title=FString::Printf(TEXT("%d units selected"),static_cast<int32>(PC.Picked.ids().size()));
+        if (It!=Entities.end())
         {
-            Primary=PC.bPreviewValid && PC.PreviewWidth>0 && PC.PreviewWorker==It->first ? TEXT("Confirm") : TEXT("Factory");
-            Secondary=PC.bPlacingFactory || PC.PreviewWidth>0 ? TEXT("Cancel") : TEXT("Stop");
-            Cost=PC.BuildPrice;
-            Hint=PC.bPlacingFactory ? TEXT("Click a site to preview. Right-click to cancel.") :
-                TEXT("Right-click a deposit to gather or open ground to move");
+            const auto& Unit=It->second;
+            Title=FString::Printf(TEXT("%s    %d / %d HP"),UnitName(Unit.key),Unit.health,Unit.maxHealth);
+            if (Unit.key==3)
+            {
+                Primary=PC.bPreviewValid && PC.PreviewWidth>0 && PC.PreviewWorker==It->first ? TEXT("Confirm") : TEXT("Factory");
+                Secondary=PC.bPlacingFactory || PC.PreviewWidth>0 ? TEXT("Cancel") : TEXT("Stop");
+                Cost=PC.BuildPrice;
+                Hint=PC.bPlacingFactory ? TEXT("Click a site to preview. Right-click to cancel.") :
+                    TEXT("Right-click a deposit to gather or open ground to move");
+            }
+            else if (Unit.site.builder)
+            {
+                Hint=FString::Printf(TEXT("Construction    %d / %d"),Unit.site.done,Unit.site.required);
+                Secondary=TEXT("Cancel build");
+            }
+            else if (Unit.production.product)
+            {
+                Primary=TEXT("Train soldier");
+                Cost=PC.TrainPrice;
+                const auto& Q=Unit.production;
+                Hint=FString::Printf(TEXT("Queue %d / 5     %d / %d ticks     %s"),static_cast<int32>(Q.orders.size()),
+                    Q.done,Q.required,Q.blocked ? TEXT("Exit blocked") : TEXT("Right-click to set rally"));
+                Secondary=Q.orders.empty()?TEXT("Clear rally"):TEXT("Refund last");
+            }
+            else if (Unit.key==5) Hint=TEXT("View enemy, then right-click their headquarters to attack");
+            else Hint=TEXT("Protect your headquarters. Use workers to build a factory.");
         }
-        else if (Unit.site.builder)
+        Text(Title,L+20*S,B+10*S,514,1.4f,Ice);
+        Text(Hint,L+20*S,B+40*S,514,1.f,Muted);
+        const bool Notice=GetWorld()->GetTimeSeconds()<PC.FeedbackUntil;
+        Text(Notice ? PC.Feedback : FString(TEXT("WASD  Pan      Wheel  Zoom      X  Stop      C  Clear")),
+            L+20*S,B+64*S,518,1.f,Notice?Amber:Mint);
+        const FString Names[]={TEXT("Base"),TEXT("Worker"),Primary,Secondary,TEXT("View enemy")};
+        const FString Notes[]={TEXT("Home"),TEXT("Cycle"),Cost,TEXT("Order"),TEXT("Camera")};
+        double MX=0,MY=0;
+        const int Hover=PC.GetMousePosition(MX,MY) ? Layout.hit(MX,MY) : -1;
+        for (int I=0;I<5;++I)
         {
-            Hint=FString::Printf(TEXT("Construction    %d / %d"),Unit.site.done,Unit.site.required);
-            Secondary=TEXT("Cancel build");
+            const float X=L+(556+132*I)*S;
+            const bool Enabled=I==0 || I==4 || (Playing && (I==1 || !PC.Picked.ids().empty()));
+            const auto Accent=I==4 ? Amber : Mint;
+            Box(X,B+18*S,124,60,Enabled && Hover==I+1 ? FLinearColor(.06f,.16f,.19f) : Soft);
+            Box(X,B+18*S,124,2,Enabled?Accent:Muted);
+            Text(Names[I],X+10*S,B+27*S,105,1.14f,Enabled?Ice:Muted);
+            Text(Notes[I],X+10*S,B+52*S,105,.97f,Enabled?Accent:Muted);
         }
-        else if (Unit.production.product)
-        {
-            Primary=TEXT("Train soldier");
-            Cost=PC.TrainPrice;
-            const auto& Q=Unit.production;
-            Hint=FString::Printf(TEXT("Queue %d / 5     %d / %d ticks     %s"),static_cast<int32>(Q.orders.size()),
-                Q.done,Q.required,Q.blocked ? TEXT("Exit blocked") : TEXT("Right-click to set rally"));
-            Secondary=Q.orders.empty()?TEXT("Clear rally"):TEXT("Refund last");
-        }
-        else if (Unit.key==5) Hint=TEXT("View enemy, then right-click their headquarters to attack");
-        else Hint=TEXT("Protect your headquarters. Use workers to build a factory.");
-    }
-    Text(Title,L+20*S,B+10*S,514,1.4f,Ice);
-    Text(Hint,L+20*S,B+40*S,514,1.f,Muted);
-    const bool Notice=GetWorld()->GetTimeSeconds()<PC.FeedbackUntil;
-    Text(Notice ? PC.Feedback : FString(TEXT("WASD  Pan      Wheel  Zoom      X  Stop      C  Clear")),
-        L+20*S,B+64*S,518,1.f,Notice?Amber:Mint);
-    const FString Names[]={TEXT("Base"),TEXT("Worker"),Primary,Secondary,TEXT("View enemy")};
-    const FString Notes[]={TEXT("Home"),TEXT("Cycle"),Cost,TEXT("Order"),TEXT("Camera")};
-    double MX=0,MY=0;
-    const int Hover=PC.GetMousePosition(MX,MY) ? Layout.hit(MX,MY) : -1;
-    for (int I=0;I<5;++I)
-    {
-        const float X=L+(556+132*I)*S;
-        const bool Enabled=I==0 || I==4 || (Playing && (I==1 || !PC.Picked.ids().empty()));
-        const auto Accent=I==4 ? Amber : Mint;
-        Box(X,B+18*S,124,60,Enabled && Hover==I+1 ? FLinearColor(.06f,.16f,.19f) : Soft);
-        Box(X,B+18*S,124,2,Enabled?Accent:Muted);
-        Text(Names[I],X+10*S,B+27*S,105,1.14f,Enabled?Ice:Muted);
-        Text(Notes[I],X+10*S,B+52*S,105,.97f,Enabled?Accent:Muted);
     }
     if (!Playing)
     {

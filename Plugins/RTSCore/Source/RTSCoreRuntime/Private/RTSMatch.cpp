@@ -685,6 +685,14 @@ void ARTSCommander::RTSStep()
 void ARTSDebugHUD::DrawHUD()
 {
     Super::DrawHUD();
+    DrawSimulation();
+    if (Canvas)
+        if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
+            if (Local->Pad.active) DrawPad(*Local);
+}
+
+void ARTSDebugHUD::DrawSimulation()
+{
 #if !UE_BUILD_SHIPPING
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
@@ -813,7 +821,7 @@ void ARTSDebugHUD::DrawHUD()
             DrawText(Banner,FLinearColor::White,X,Y,nullptr,Scale);
         }
     }
-    if (!Match || !Match->bPanelVisible) return;
+    if (!Match || !Match->bPanelVisible || (Local && Local->Pad.active)) return;
     const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;

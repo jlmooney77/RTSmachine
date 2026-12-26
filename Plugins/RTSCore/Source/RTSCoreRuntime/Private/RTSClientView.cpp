@@ -29,12 +29,14 @@ void ARTSCommander::ClearView()
 
 void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 {
+    ReleasePad();
     ClearView();
     Super::EndPlay(Reason);
 }
 
 void ARTSCommander::PlayerTick(float DeltaTime)
 {
+    if (PadInjecting) InjectPad(DeltaTime);
     Super::PlayerTick(DeltaTime);
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
@@ -56,10 +58,13 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         const auto* Header=State ? State->View().Header() : nullptr;
         if (SmokeStage==0 && Header && Header->StartedAt && !Header->EndedAt && CanSelect(Remote.visible.at(1)))
         {
-            RTSSelect(1);
-            RTSMove(-250,400,0);
-            RTSQueueMove(600,400,0);
-            RTSQueueMove(600,-400,0);
+            if (!PadInjecting)
+            {
+                RTSSelect(1);
+                RTSMove(-250,400,0);
+                RTSQueueMove(600,400,0);
+                RTSQueueMove(600,-400,0);
+            }
             SmokeStage=1;
         }
         if (SmokeStage<2 && Header && Header->EndedAt && MissionView.Status==TEXT("FINISHED") &&
@@ -83,11 +88,14 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         const int32 Mine=CanSelect(A)?1:2;
         if (SmokeStage==0 && A.transform.position.x==0 && B.transform.position.x==-480)
         {
-            RTSSelect(Mine);
-            if (Picked.ids().size()!=1) return;
+            if (!PadInjecting)
+            {
+                RTSSelect(Mine);
+                if (Picked.ids().size()!=1) return;
+            }
             ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),
                 {static_cast<uint64>(3-Mine)},FVector(50,0,0),false,0);
-            RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
+            if (!PadInjecting) RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
             SpatialMessage(FString::Printf(TEXT("Dedicated owned starter %d"),Mine));
             SmokeStage=10;
         }

@@ -56,7 +56,7 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md) and PreciseMove | UE 5.9 and the native development toolchain |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md), [gamepad input](Gamepad.md) and PreciseMove | UE 5.9 and the native development toolchain |
 | `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
@@ -71,7 +71,7 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing native archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has forty stages. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has forty-one stages. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 
@@ -114,9 +114,9 @@ The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments o
 
 Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence, performance samples, packaged files and screenshot dimensions. They create temporary projects and use controlled failures without launching Unreal.
 
-## Planned gamepad coverage
+## Gamepad coverage
 
-The [Phase 4.12 test plan](Gamepad.md#automated-coverage) separates simulated input, packaged playthroughs and dedicated server checks from [physical device acceptance](Testing.md#phase-412-gamepad-support-planned). These checks are outside the current suite.
+[quick-gamepad](../Tests/Regression/quick/gamepad.sh) navigates the controller menu and completes all three integrated missions through Enhanced Input. The [gamepad tests](Gamepad.md#automated-coverage) also exercise the packaged game and dedicated server. Reserve time for three extra game launches. Use `--timeout package-smoke=1200` on slower machines. Keep [physical device acceptance](Testing.md#phase-412-gamepad-support) separate.
 
 ## Add coverage
 

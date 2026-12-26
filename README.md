@@ -14,7 +14,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 ## Development status
 
-**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open. Next is [Phase 4.12 — Gamepad Support](docs/Gamepad.md) for Xbox and PlayStation layouts.
+**[Phase 4.12 — Gamepad Support](docs/Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
+
+**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Native Mac, Linux and Windows–Mac checks remain open.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](docs/MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 

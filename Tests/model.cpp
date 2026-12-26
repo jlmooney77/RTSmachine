@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSGamepad.h"
 #include "RTSReference.h"
 #include "RTSMission.h"
 #include "RTSClientView.h"
@@ -1942,7 +1943,39 @@ static void missionStateTests() {
     std::puts("RTS mission variable and timer tests passed");
 }
 
+static void gamepadTests() {
+    using namespace rts;
+    namespace p=pad;
+    assert(p::analog(-.1,.18)==0 && p::analog(.59,.18)>.49);
+    assert(p::analog(2,.18)==1 && p::radius(.34,.35)==0 && p::radius(5,.35)==320);
+    p::State s;
+    s.edges.sample(1);
+    assert(s.edges.hit(p::Select));
+    s.edges.sample(1);
+    assert(!s.edges.pressed);
+    s.selecting=true;
+    s.tool=p::Tool::Confirm;
+    s.cancel();
+    s.edges.sample(1);
+    s.edges.sample(0);
+    assert(!s.edges.released && !s.selecting && s.tool==p::Tool::None);
+    s.prefs.bind(p::Order,p::Back);
+    assert(s.prefs.keys[p::Back]==p::Order && s.prefs.keys[p::Order]==p::Back);
+    Entity unit{},target{};
+    assert(p::intent(nullptr,&target,true)==p::Intent::None);
+    assert(p::intent(&unit,nullptr,false)==p::Intent::Move);
+    assert(p::intent(&unit,&target,true)==p::Intent::Attack);
+    target.harvest.depositKey=1;
+    assert(p::intent(&unit,&target,true)==p::Intent::Gather);
+    target.harvest={};
+    target.harvest.storage=true;
+    assert(p::intent(&unit,&target,false)==p::Intent::Deliver);
+    unit.production.product=5;
+    assert(p::intent(&unit,&target,false)==p::Intent::Rally);
+}
+
 int main() {
+    gamepadTests();
     missionViewTests();
     missionOutcomeTests();
     missionAttackTests();

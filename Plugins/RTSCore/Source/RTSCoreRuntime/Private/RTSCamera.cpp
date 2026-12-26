@@ -23,6 +23,7 @@ void ARTSCommander::BeginPlay()
     Mode.SetHideCursorDuringCapture(false);
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
+    InitPad();
     ScheduleSelectionCheck();
     ScheduleMovementCheck();
 }
@@ -55,14 +56,16 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     Super::PostProcessInput(DeltaTime,bGamePaused);
     const auto* Local=GetLocalPlayer();
     const auto* Client=Local ? Local->ViewportClient.Get() : nullptr;
-    if (!Client || !Client->Viewport || bGamePaused || !Client->Viewport->HasFocus() ||
+    if (!PadInjecting && (!Client || !Client->Viewport || bGamePaused || !Client->Viewport->HasFocus() ||
         !Client->Viewport->IsForegroundWindow() ||
-        (Client->ViewportConsole && Client->ViewportConsole->ConsoleActive()))
+        (Client->ViewportConsole && Client->ViewportConsole->ConsoleActive())))
     {
+        ResetPad();
         bDraggingView=false;
         bPicking=false;
         return;
     }
+    if (ProcessPad(DeltaTime)) return;
     if (!MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))
     {

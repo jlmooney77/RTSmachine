@@ -4,7 +4,7 @@
 
 **In progress.** [Phase 4.11](CrossPlatform.md) adds desktop builds, packaging, shared regression checks and paired LAN tests. Native macOS, Linux and Windows–Mac verification are pending. The [macOS setup guide](macOS.md) is available for initial testing.
 
-**Planned after 4.11.** [Phase 4.12 — Gamepad Support](Gamepad.md) will bring Xbox and PlayStation layouts to desktop builds before Phase 5. Players should be able to launch, play all three integrated missions and exit using only a controller.
+**[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Desktop controller input, mission menus and automated playthroughs are implemented. Hardware and cross-platform acceptance remain open.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 

@@ -388,7 +388,7 @@ void ARTSDebugHUD::DrawMission(const ARTSCommander& PC)
     FString Heading=View.MissionId+TEXT("   /   ")+View.Status;
     if (View.Rows.Num()>MissionRowsPerPage)
         Heading+=FString::Printf(TEXT("   %d/%d"),PC.MissionPage+1,FMath::DivideAndRoundUp(View.Rows.Num(),MissionRowsPerPage));
-    Heading+=TEXT("   [O]");
+    Heading+=PC.Pad.active ? FString::Printf(TEXT("   [%s]"),*PC.PadLabel(rts::pad::Panel)) : FString(TEXT("   [O]"));
     Label(Heading,Y+9*S,Mint,1.2f);
     for (int32 I=0;I<Count;++I)
     {

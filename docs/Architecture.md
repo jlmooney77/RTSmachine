@@ -90,9 +90,9 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 The controller sends sorted unique IDs, a goal, an altitude mode, an action and a rising request number through ServerOrder. The host uses the same handler. Admission checks precede submission. Outcomes are grouped by player and request ID after execution. Server-owned routes stay private to the match. See [diagnostics and timing](Multiplayer.md).
 
-### Planned gamepad input
+### Gamepad input
 
-[Phase 4.12](Gamepad.md#input-and-authority) will translate local device input into the same selection, placement and order requests used by keyboard and mouse. Keep reticle position, menu focus and prompt preferences on the client.
+[Phase 4.12](Gamepad.md#input-and-authority) translates local device input into the same selection, placement and order requests used by keyboard and mouse. Keep reticle position, menu focus and prompt preferences on the client.
 
 ## Tick contract
 

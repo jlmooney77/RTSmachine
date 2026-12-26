@@ -146,7 +146,7 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 #endif
         return;
     }
-    if (bReference && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
+    if ((bReference || Pad.active) && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
     {
         FString Message=Status;
         if (Status.Contains(TEXT("result=34"))) Message=TEXT("Insufficient available resources");

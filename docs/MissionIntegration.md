@@ -2,6 +2,8 @@
 
 These three schema 2 missions run on the Entry map with one human seat. Each combines the [mission framework](Phase4.md) with normal gameplay orders. The server owns deadlines, progress and the final result. All durations below assume the default 20 Hz simulation.
 
+For controller play, launch without mission arguments and press **Menu / Options**. Follow the [gamepad playthroughs](Gamepad.md#play-the-integrated-missions).
+
 ## Play or run an example
 
 From Git Bash at the repository root, [build the editor](Missions.md) and choose one launch command. Start a new game for each attempt. For a scripted run, open the console immediately and enter the corresponding command. The scripts issue player orders and let the simulation determine the outcome.
