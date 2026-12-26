@@ -2,6 +2,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <locale>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -27,8 +28,16 @@ inline bool scriptNumber(const std::string& token,char type,double& out) {
         out=value;
         return result.ec==std::errc{} && result.ptr==end;
     }
-    const auto result=std::from_chars(begin,end,out);
-    return result.ec==std::errc{} && result.ptr==end && std::isfinite(out);
+    // libc++ floating-point from_chars requires macOS 26. Use the classic
+    // locale so script decimals remain independent of the user's locale.
+    if (token.empty() || token.front()=='+') return false;
+    std::istringstream input(token);
+    input.imbue(std::locale::classic());
+    double value=0;
+    input >> std::noskipws >> value;
+    if (input.fail() || !input.eof() || !std::isfinite(value)) return false;
+    out=value;
+    return true;
 }
 
 // Compile the whole file before dispatch. Only one repeat block may be open.
