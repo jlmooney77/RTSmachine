@@ -38,6 +38,6 @@ opening = min(destination starting amount + grant, resource storage limit)
 
 Held funds, cargo, passive accounts, entities, production queues, timers and mission variables stay in the old mission. A routed loss can still transfer resources. Only the immediately preceding result supplies the grant. Retrying discards the current attempt and restores the same opening. Unspent supplies can contribute to a later grant, subject to the same cap.
 
-Carryover campaigns use format 2 for [standalone checkpoints](CampaignPersistence.md). Changes to resource limits or human seat IDs invalidate those saves. Campaigns without carryover still use format 1. The standard 16 KiB and 64-result limits apply to both.
+Campaigns with [decisions](CampaignDecisions.md) use format 3. Dedicated servers select the first authored option. Other carryover campaigns use format 2 for [standalone checkpoints](CampaignPersistence.md). Changes to resource limits or human seat IDs invalidate those saves. Campaigns without decisions or carryover use format 1. All formats allow up to 24 KiB and 64 results.
 
 [Acceptance tests](Testing.md#phase-53-mission-transitions) · [Regression coverage](Regression.md) · [Phase 5 roadmap](Phase5.md)

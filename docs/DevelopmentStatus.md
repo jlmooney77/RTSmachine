@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.9 — Campaign decisions](CampaignDecisions.md) (v0.5.9).** Select a route from the debrief, preserve the choice through checkpoints and follow the host's decision across network travel.
+
 **[Phase 5.8 — Mission briefings and debriefings](Briefings.md) (v0.5.8).** Read orders before a standalone deadline begins, review personal results and follow the selected campaign route.
 
 **[Phase 5.7 — Dialogue and subtitles](Dialogue.md) (v0.5.7).** Add timed speaker lines to campaign openings, follow the local camera clock and toggle subtitles per player.

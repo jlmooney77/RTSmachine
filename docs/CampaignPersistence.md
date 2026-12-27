@@ -28,6 +28,7 @@ Slot names are case-insensitive. Use 1–32 ASCII letters, digits or underscores
 | Saved state | What happens on resume |
 | --- | --- |
 | Active | Restart the current mission and retain earlier outcomes. |
+| AwaitingChoice | Open the [saved decision](CampaignDecisions.md) in a fresh standalone game. Confirm to enter the chosen mission. |
 | BetweenMissions | Recalculate the earned route, advance once and preserve the result. |
 | Failed | Retry the failed mission and keep earlier history. |
 | Completed | Report completion and leave the current game alone. Start a new run to replay. |
@@ -43,7 +44,9 @@ A write stages a temporary file and keeps the previous file as `.rts.bak` when r
 
 ## Compatibility for authors
 
-Format 2 adds the solo seat and capped Metal and Energy grants for carryover campaigns. Campaigns with both limits at zero keep format 1. Both formats record the campaign ID, layout fingerprint, phase, current stage and ordered mission results. Each row contains a mission ID, rule, end tick and historical winner. IDs are checked against installed assets. The loader replays the results in order to derive the route. A checksum detects accidental corruption. Local files are unsuitable as network authority.
+Format 3 stores an optional choice ID on each result and a carryover flag for decision campaigns. Replay rejects missing or unavailable selections when a route requires them. Campaigns without choices retain the earlier formats.
+
+Format 2 adds the solo seat and capped Metal and Energy grants for carryover campaigns. Campaigns without choices or carryover keep format 1. All formats record the campaign ID, layout fingerprint, phase, current stage and ordered mission results. Each row contains a mission ID, rule, end tick and historical winner. IDs are checked against installed assets. The loader replays the results in order to derive the route. A checksum detects accidental corruption. Local files are unsuitable as network authority.
 
 Changing the campaign schema, ordered mission IDs or route mappings invalidates earlier saves. Renaming a display title or reordering equivalent link rows does not. Increase **Progress Revision** on the campaign asset when a mission changes incompatibly without changing its ID or routes. The default is 1. Missing assets, retired outcome rules, incompatible revisions and unsupported save versions block resume. Keep old saves if you plan to restore the matching content.
 

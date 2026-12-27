@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Campaign decisions](CampaignDecisions.md).** Rebuild after editing links. Launch `RTSmachine.exe -RTSCampaign=Crossroads` from a Windows archive. Package checks capture pending and confirmed debriefs.
+
 **[Mission reports](Briefings.md).** Launch `RTSmachine.exe -RTSCampaign=FrontierOrders` from a rebuilt Windows archive. The standalone package tests check the initial pause and the captured checkpoint debrief.
 
 **[Dialogue](Dialogue.md).** Cues are stored in campaign assets. Rebuild after editing lines. The package checks launch CheckpointRadio twice to test native playback and travel to the factory.

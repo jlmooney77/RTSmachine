@@ -32,7 +32,7 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
     for (const auto& Id:Missions) Data.missions.emplace_back(TCHAR_TO_UTF8(*Id));
     for (const auto& Link:Links)
         Data.links.push_back({TCHAR_TO_UTF8(*Link.SourceMission),TCHAR_TO_UTF8(*Link.OutcomeRule),
-                              TCHAR_TO_UTF8(*Link.TargetMission)});
+                              TCHAR_TO_UTF8(*Link.TargetMission),TCHAR_TO_UTF8(*Link.ChoiceId),TCHAR_TO_UTF8(*Link.ChoiceLabel)});
     for (const auto& Camera:OpeningCameras)
     {
         Data.cameras.push_back({TCHAR_TO_UTF8(*Camera.Mission),
@@ -128,12 +128,13 @@ FString DescribeCampaign(const rts::CampaignRuntime& Run)
 {
     const auto& Data=Run.definition();
     const auto Next=Run.next();
-    return FString::Printf(TEXT("Campaign id=%s state=%s entry=%s next=%s rule=%s tick=%llu winner=%d current=%s results=%d"),
+    return FString::Printf(TEXT("Campaign id=%s state=%s entry=%s next=%s rule=%s tick=%llu winner=%d current=%s results=%d choice=%s"),
         UTF8_TO_TCHAR(Data.id.c_str()),UTF8_TO_TCHAR(rts::campaignPhaseName(Run.phase())),
         UTF8_TO_TCHAR(Data.entry.c_str()),Next.empty()?TEXT("none"):UTF8_TO_TCHAR(Next.c_str()),
         Run.rule().empty()?TEXT("none"):UTF8_TO_TCHAR(Run.rule().c_str()),
         static_cast<unsigned long long>(Run.endTick()),Run.winnerId(),
-        UTF8_TO_TCHAR(Run.current().c_str()),int32(Run.history().size()));
+        UTF8_TO_TCHAR(Run.current().c_str()),int32(Run.history().size()),
+        Run.history().empty() || Run.history().back().choice.empty()?TEXT("-"):UTF8_TO_TCHAR(Run.history().back().choice.c_str()));
 }
 }
 
@@ -272,12 +273,28 @@ void ARTSCommander::RTSCampaignResume(const FString& Slot)
     if (!Problem.empty()) return SpatialMessage(TEXT("Resume rejected: ")+FString(UTF8_TO_TCHAR(Problem.c_str())));
     if (Candidate.phase()==rts::CampaignPhase::Completed)
         return SpatialMessage(TEXT("Campaign already completed: ")+Id);
+    SpatialMessage(TEXT("Resuming campaign slot=")+Slot+TEXT(" id=")+Id);
+    if (Candidate.phase()==rts::CampaignPhase::AwaitingChoice)
+    {
+        if (Match->bCampaignWorld) return SpatialMessage(TEXT("Resume a pending decision from a default standalone game"));
+        ResumeDecision.Emplace(std::move(Candidate));
+        PreviewDecision();
+        return;
+    }
+    ResumeTarget(std::move(Candidate));
+}
+
+void ARTSCommander::ResumeTarget(rts::CampaignRuntime Candidate)
+{
+    auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
+    const bool Pinned=FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign="));
+    const FString Id=UTF8_TO_TCHAR(Candidate.definition().id.c_str());
     if (Candidate.phase()==rts::CampaignPhase::BetweenMissions) Candidate.advance();
     else if (Candidate.phase()==rts::CampaignPhase::Failed) Candidate.retry();
     rts::MissionDefinition Target;
-    Error=ReadMission(UTF8_TO_TCHAR(Candidate.current().c_str()),Target);
+    const auto Error=ReadMission(UTF8_TO_TCHAR(Candidate.current().c_str()),Target);
     if (!Error.IsEmpty() || !SoloMission(Target)) return SpatialMessage(TEXT("Resume rejected: invalid standalone target"));
-    SpatialMessage(TEXT("Resuming campaign slot=")+Slot+TEXT(" id=")+Id);
+    ResumeDecision.Reset();
     Store->Traveling.Emplace(std::move(Candidate));
     UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Pinned?FString():TEXT("RTSCampaign=")+Id);
 }
@@ -361,7 +378,18 @@ void ARTSMatch::CaptureCampaignOutcome()
         }
         if (Run.finish(Definition.id,Result.rule,Result.ended,Result.winner,Mission.owner(I),Grants))
         {
+            if (Run.phase()==rts::CampaignPhase::AwaitingChoice && GetNetMode()==NM_DedicatedServer)
+            {
+                const auto Options=Run.options();
+                if (!Options.empty()) Run.choose(Options.front()->choice);
+            }
             PublishCampaign();
+#if WITH_DEV_AUTOMATION_TESTS
+            if (Run.phase()==rts::CampaignPhase::AwaitingChoice && GetNetMode()==NM_ListenServer &&
+                FParse::Param(FCommandLine::Get(),TEXT("RTSDecisionSmoke")))
+                if (auto* Host=Cast<ARTSCommander>(GetWorld()->GetFirstPlayerController()))
+                    Host->RTSCampaignChoose(TEXT("Crossing"));
+#endif
             bool Automatic=GetNetMode()==NM_DedicatedServer;
 #if WITH_DEV_AUTOMATION_TESTS
             Automatic|=GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("RTSTransitionSmoke"));
@@ -413,6 +441,34 @@ void ARTSCommander::RTSCampaignStart(const FString& Id)
     UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,TEXT("RTSCampaign=")+Id);
 }
 
+void ARTSCommander::RTSCampaignChoices()
+{
+    if (!MissionReport.ChoiceIds.Num()) return SpatialMessage(TEXT("No pending campaign decision"));
+    bReportOpen=true;
+    for (int32 I=0;I<MissionReport.ChoiceIds.Num();++I)
+        SpatialMessage(TEXT("Campaign option ")+MissionReport.ChoiceIds[I]+TEXT(" | ")+MissionReport.ChoiceLabels[I]);
+}
+
+void ARTSCommander::RTSCampaignChoose(const FString& ChoiceId)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    if (!Match || !IsLocalController()) return SpatialMessage(TEXT("Campaign decision requires host authority"));
+    auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
+    if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
+    if (ResumeDecision.IsSet())
+    {
+        auto Candidate=ResumeDecision.GetValue();
+        if (!Candidate.choose(TCHAR_TO_UTF8(*ChoiceId))) return SpatialMessage(TEXT("Invalid campaign choice"));
+        ResumeTarget(std::move(Candidate));
+        return;
+    }
+    auto& Run=Store->Session;
+    if (!Match->bCampaignWorld || Run.phase()!=rts::CampaignPhase::AwaitingChoice)
+        return SpatialMessage(TEXT("No pending campaign decision"));
+    if (!Run.choose(TCHAR_TO_UTF8(*ChoiceId))) return SpatialMessage(TEXT("Invalid campaign choice"));
+    Match->PublishCampaign();
+}
+
 void ARTSCommander::RTSCampaignNext() { TravelCampaign(false); }
 void ARTSCommander::RTSCampaignRetry() { TravelCampaign(true); }
 
@@ -431,6 +487,7 @@ FString ARTSMatch::BeginCampaignTravel(bool Retry)
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
     if (Store->Traveling.IsSet()) return TEXT("Campaign travel pending");
     auto Candidate=Store->Session;
+    if (!Retry && Candidate.phase()==rts::CampaignPhase::AwaitingChoice) return TEXT("Choose a campaign route first");
     if (!(Retry ? Candidate.retry() : Candidate.advance()))
         return Retry ? TEXT("No retry available") : TEXT("No eligible next mission");
     rts::MissionDefinition Target;
@@ -500,9 +557,10 @@ void ARTSCommander::RTSCampaignHistory()
     const auto& Records=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session.history();
     if (Records.empty()) return SpatialMessage(TEXT("No campaign results"));
     for (const auto& Record:Records)
-        SpatialMessage(FString::Printf(TEXT("Campaign result mission=%s rule=%s tick=%llu winner=%d"),
+        SpatialMessage(FString::Printf(TEXT("Campaign result mission=%s rule=%s tick=%llu winner=%d choice=%s"),
             UTF8_TO_TCHAR(Record.mission.c_str()),UTF8_TO_TCHAR(Record.rule.c_str()),
-            static_cast<unsigned long long>(Record.tick),Record.winner));
+            static_cast<unsigned long long>(Record.tick),Record.winner,
+            Record.choice.empty()?TEXT("-"):UTF8_TO_TCHAR(Record.choice.c_str())));
 }
 
 void ARTSCommander::RTSCampaignStatus()
@@ -568,6 +626,21 @@ bool FRTSCampaignTest::RunTest(const FString&)
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
         TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("Crossroads"),CreateCampaignExample(TEXT("Crossroads"),TEXT("Crossroads"),
+            TEXT("Decide how to use the captured crossing."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
+            {{TEXT("FinalStand"),TEXT("Captured"),TEXT("IndustrialExpansion"),TEXT("Supply"),TEXT("Supply the factory")},
+             {TEXT("FinalStand"),TEXT("Captured"),TEXT("HoldTheLine"),TEXT("Defend"),TEXT("Reinforce the line")},
+             {TEXT("FinalStand"),TEXT("Timeout"),TEXT("HoldTheLine")}},0,0,{},
+            {{TEXT("FinalStand"),TEXT("The road divides"),TEXT("Reach (300, 0, 0) in 30 seconds to choose your route."),
+              TEXT("The crossing is yours. Decide where to send the convoy."),TEXT("The road closed. Fall back to defend the line.")}}));
+        TestTrue(TEXT("ScoutCouncil"),CreateCampaignExample(TEXT("ScoutCouncil"),TEXT("Scout Council"),
+            TEXT("The host directs the surviving patrol."),
+            {TEXT("LastScout"),TEXT("CrossingGuard"),TEXT("RidgeGuard")},
+            {{TEXT("LastScout"),TEXT("EastLost"),TEXT("CrossingGuard"),TEXT("Crossing"),TEXT("Guard the river crossing")},
+             {TEXT("LastScout"),TEXT("EastLost"),TEXT("RidgeGuard"),TEXT("Ridge"),TEXT("Take the ridge")}},120,40,{},
+            {{TEXT("LastScout"),TEXT("Border patrol"),TEXT("Protect your scout."),
+              TEXT("The patrol survived."),TEXT("Your scout was lost.")}}));
         TestTrue(TEXT("FrontierOrders"),CreateCampaignExample(TEXT("FrontierOrders"),TEXT("Frontier Orders"),
             TEXT("Take the crossing to supply the factory or fall back to defend the line."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
@@ -668,11 +741,17 @@ bool FRTSCampaignTest::RunTest(const FString&)
         TestTrue(TEXT("BorderCommand"),CreateCampaignExample(TEXT("BorderCommand"),TEXT("Border Command"),
             TEXT("Protect the West scout in a two-player match."),{TEXT("LastScout")}));
     }
+    rts::CampaignRuntime Branch;
+    if (!TestTrue(TEXT("Resolve decision asset"),ReadCampaign(TEXT("Crossroads"),Branch).IsEmpty())) return false;
+    TestTrue(TEXT("Offer routes on capture"),Branch.start("FinalStand") &&
+        Branch.finish("FinalStand","Captured",2,256,256) && Branch.options().size()==2 && !Branch.advance());
+    TestTrue(TEXT("Choose alternate route once"),Branch.choose("defend") && !Branch.choose("Supply") &&
+        Branch.next()=="HoldTheLine" && Branch.advance() && Branch.history().size()==1);
     rts::CampaignRuntime TestRun;
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("Crossroads"),TEXT("ScoutCouncil"),TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

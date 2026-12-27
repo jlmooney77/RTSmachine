@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Campaign decisions
+
+The authority groups schema 2 links by source and outcome. A selectable group puts the result in AwaitingChoice with an empty destination. Confirmation stores the canonical choice ID on that result and moves the run to BetweenMissions. [Campaign decisions](CampaignDecisions.md) travel through the existing report and campaign summary. The controller owns only its local cursor and any pending standalone restore preview. Replay validates each choice against the installed graph before advancing. Carryover still reads the preceding result exactly once per deployment.
+
 ## Campaign reports
 
 [Briefings](Briefings.md) belong to the campaign asset. The server sends orders to seated commanders after camera setup. Standalone deployment holds the simulation clock until acknowledgment. The server refreshes filtered mission views and derives each debrief from the recorded outcome, player ID and selected destination. The owning controller receives the selected summary through a reliable client RPC. Visibility stays local. Camera setup clears prior reports on travel and campaign abort releases a pending start.
@@ -18,7 +22,7 @@ The authority validates [opening sequences](CinematicRuntime.md) as campaign dat
 
 ## Campaign checkpoints
 
-The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 16 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
+The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 24 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
 
 ## Campaign ownership
 
@@ -26,7 +30,7 @@ The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/
 
 Only a campaign world forwards a terminal simulation result. The [portable runtime](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaign.h) accepts it once for the active mission, using the first human slot as the campaign player. `ARTSSnapshotState` replicates a public summary to clients. Simulation ownership and per-player victory displays stay with the mission.
 
-Schema 1 advances in list order on victory. Schema 2 resolves a unique (mission, outcome rule) pair. Requiring every non-entry mission to have an incoming link from an earlier row makes the graph reachable and acyclic. The retained path contains one result per resolved stage. A retry removes only the current record.
+Schema 1 advances in list order on victory. Schema 2 maps a mission and outcome rule to an automatic destination or a group of decision options. Requiring every non-entry mission to have an incoming link from an earlier row makes the graph reachable and acyclic. The retained path contains one result per resolved stage. A retry removes only the current record.
 
 For standalone travel the commander stages a copy of the run in the game instance. The destination comes from the validated definition. The next world consumes the staged copy and commits it after mission configuration. Units and timers start fresh. [Carryover](MissionTransitions.md) augments the authored opening balances before the mission deploys. The server snapshots grants by human slot ID at the terminal tick. Seamless travel preserves each returning controller’s seat and the roster accepts each reserved ID only once. Clients receive the current mission and result count in the public summary and cannot advance the server.
 

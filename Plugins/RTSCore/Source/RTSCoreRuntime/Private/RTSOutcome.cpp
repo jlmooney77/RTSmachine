@@ -76,6 +76,7 @@ void ARTSCommander::CheckOutcome()
             RTSCampaignLoad(TEXT("NorthernFront"));
             RTSCampaignSave(TEXT("Client"));
             RTSCampaignResume(TEXT("Auto"));
+            RTSCampaignChoose(TEXT("Ridge"));
             RTSCampaignNext();
             RTSCampaignRetry();
             RTSCampaignAbort();

@@ -197,6 +197,7 @@ TArray<FString> ARTSCommander::PadItems() const
             {
                 for (const auto* Id:Missions) Rows.Add(Id);
                 Rows.Add(TEXT("Campaign: NorthernFront"));
+                Rows.Add(TEXT("Campaign: Crossroads"));
                 Rows.Add(TEXT("Campaign: TrainingCampaign"));
                 Rows.Add(TEXT("Campaign: ForkedPass"));
                 Rows.Add(TEXT("Campaign: FactoryRelief"));

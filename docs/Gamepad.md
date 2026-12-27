@@ -1,5 +1,7 @@
 # Phase 4.12 — Gamepad Support
 
+In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up or Down. Use A / Cross to confirm, then press it again to travel. B / Circle dismisses the report.
+
 [Controls](Controls.md) · [Mission walkthroughs](MissionIntegration.md) · [Physical acceptance](Testing.md#phase-412-gamepad-support)
 
 **[Campaign saves](CampaignPersistence.md).** In standalone use **Menu / Options → Campaign saves**. Highlight **Save to Quick**, **Resume Quick** or **Resume Auto** and confirm with **A / Cross**. A save during play restarts that mission on resume. Quick replaces the previous Quick slot.

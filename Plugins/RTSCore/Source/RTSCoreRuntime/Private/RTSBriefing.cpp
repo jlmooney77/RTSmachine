@@ -19,6 +19,12 @@ FRTSCampaignReport MakeReport(const rts::MissionBrief& Brief,const rts::Campaign
     if (!Report.Tick) return Report;
     Report.Rule=UTF8_TO_TCHAR(Run.rule().c_str());
     Report.Next=UTF8_TO_TCHAR(Run.next().c_str());
+    Report.SelectedChoice=UTF8_TO_TCHAR(Run.history().back().choice.c_str());
+    for (const auto* Link:Run.options())
+    {
+        Report.ChoiceIds.Add(UTF8_TO_TCHAR(Link->choice.c_str()));
+        Report.ChoiceLabels.Add(FString(UTF8_TO_TCHAR(Link->label.c_str()))+TEXT("  /  ")+UTF8_TO_TCHAR(Link->target.c_str()));
+    }
     switch (rts::briefResult(PlayerId,Run.winnerId(),HasDefeats))
     {
         case rts::BriefResult::Victory:
@@ -36,6 +42,19 @@ FRTSCampaignReport MakeReport(const rts::MissionBrief& Brief,const rts::Campaign
     }
     return Report;
 }
+}
+
+void ARTSCommander::PreviewDecision()
+{
+    const auto& Run=ResumeDecision.GetValue();
+    const auto* Brief=Run.definition().briefing(Run.current());
+    if (!Brief) return;
+    auto Report=MakeReport(*Brief,Run,Run.winnerId(),false);
+    // Historical player IDs and the current world cannot supply a saved player's live status.
+    Report.Result=TEXT("Saved decision");
+    Report.Summary=TEXT("Select a route to resume this checkpoint.");
+    ClientCampaignReport(Report);
+    RTSCampaignChoices();
 }
 
 void ARTSMatch::SendBriefing(ARTSCommander& PC)
@@ -71,6 +90,10 @@ void ARTSMatch::PublishDebriefs(const rts::CampaignRuntime& Run)
 void ARTSCommander::ClientCampaignReport_Implementation(const FRTSCampaignReport& Report)
 {
     MissionReport=Report;
+    ChoiceIndex=0;
+    if (Report.ChoiceIds.Num() || !Report.SelectedChoice.IsEmpty())
+        UE_LOG(LogTemp,Display,TEXT("Decision mission=%s options=%d selected=%s next=%s"),
+            *Report.Mission,Report.ChoiceIds.Num(),*Report.SelectedChoice,*Report.Next);
     bReportOpen=!Report.Mission.IsEmpty();
     bAwaitingStart=bReportOpen && !Report.Tick && GetNetMode()==NM_Standalone;
     if (!bReportOpen) return;
@@ -118,7 +141,13 @@ void ARTSCommander::RTSBeginMission()
 void ARTSCommander::RTSReportPanel()
 {
     if (MissionReport.Mission.IsEmpty()) return SpatialMessage(TEXT("No mission briefing"));
-    if (!bAwaitingStart) bReportOpen=!bReportOpen;
+    if (ResumeDecision.IsSet())
+    {
+        ResumeDecision.Reset();
+        MissionReport={};
+        bReportOpen=false;
+    }
+    else if (!bAwaitingStart) bReportOpen=!bReportOpen;
 }
 
 bool ARTSCommander::ReportInput()
@@ -136,6 +165,21 @@ bool ARTSCommander::ReportInput()
         return true;
     }
     if (!bReportOpen) return false;
+    if (HasAuthority() && MissionReport.ChoiceIds.Num())
+    {
+        const int32 Count=MissionReport.ChoiceIds.Num();
+        if (WasInputKeyJustPressed(EKeys::Up) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up))
+            ChoiceIndex=(ChoiceIndex+Count-1)%Count;
+        else if (WasInputKeyJustPressed(EKeys::Down) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
+            ChoiceIndex=(ChoiceIndex+1)%Count;
+        else if (Accept)
+        {
+            const FString Id=MissionReport.ChoiceIds[ChoiceIndex];
+            RTSCampaignChoose(Id);
+        }
+        else if (WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)) RTSReportPanel();
+        return true;
+    }
     if (Accept && MissionReport.Tick && !MissionReport.Next.IsEmpty() && HasAuthority())
     {
         RTSCampaignNext();
@@ -205,7 +249,7 @@ void ARTSDebugHUD::DrawReport(const ARTSCommander& PC)
         Add(FString::Printf(TEXT("Rule   %s     /     Tick   %llu"),*R.Rule,static_cast<unsigned long long>(R.Tick)),1.15f,Muted);
     }
     // MissionView has already been filtered for this controller on the server.
-    if (PC.MissionView.MissionId==R.Mission && !PC.MissionView.Rows.IsEmpty())
+    if (!PC.ResumeDecision.IsSet() && PC.MissionView.MissionId==R.Mission && !PC.MissionView.Rows.IsEmpty())
     {
         Top+=15*S;
         Add(TEXT("MISSION STATUS"),1.f,Gold);
@@ -217,10 +261,24 @@ void ARTSDebugHUD::DrawReport(const ARTSCommander& PC)
     Top+=16*S;
     if (Final)
     {
-        Add(R.Next.IsEmpty()?TEXT("Campaign   /   ")+R.CampaignState:TEXT("Next mission   /   ")+R.Next,1.3f,Accent);
-        if (!PC.HasAuthority()) Add(TEXT("Host controls progression"),1.1f,White);
-        else if (!R.Next.IsEmpty()) Add(TEXT("Enter or A / Cross   Continue     |     RTSCampaignRetry   Retry"),1.1f,White);
-        else Add(TEXT("RTSCampaignRetry   Retry mission"),1.1f,White);
+        if (R.ChoiceIds.Num())
+        {
+            Add(PC.HasAuthority()?TEXT("CHOOSE A ROUTE"):TEXT("WAITING FOR HOST"),1.15f,Gold);
+            for (int32 I=0;I<R.ChoiceIds.Num();++I)
+            {
+                const bool Highlight=PC.HasAuthority() && I==PC.ChoiceIndex;
+                Add(FString(Highlight?TEXT(">  "):TEXT("    "))+R.ChoiceLabels[I],1.3f,Highlight?Accent:White);
+            }
+            if (PC.HasAuthority()) Add(TEXT("Up / Down    Select     |     Enter or A / Cross    Confirm"),1.1f,White);
+        }
+        else
+        {
+            if (!R.SelectedChoice.IsEmpty()) Add(TEXT("Decision   /   ")+R.SelectedChoice,1.15f,Gold);
+            Add(R.Next.IsEmpty()?TEXT("Campaign   /   ")+R.CampaignState:TEXT("Next mission   /   ")+R.Next,1.3f,Accent);
+            if (!PC.HasAuthority()) Add(TEXT("Host controls progression"),1.1f,White);
+            else if (!R.Next.IsEmpty()) Add(TEXT("Enter or A / Cross   Continue     |     RTSCampaignRetry   Retry"),1.1f,White);
+            else Add(TEXT("RTSCampaignRetry   Retry mission"),1.1f,White);
+        }
     }
     if (PC.bAwaitingStart) Add(TEXT("Enter or A / Cross    Begin mission"),1.25f,Accent);
     else Add(TEXT("I or B / Circle    Close report"),1.f,Muted);

@@ -147,6 +147,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | --- | --- | --- |
 | `RTSBriefing` / `RTSDebrief` | Local | Read [orders or results](Briefings.md). |
 | `RTSReportPanel` / I | Local | Toggle the current report after starting. |
+| `RTSCampaignChoices` | Local | Show available [decision IDs and destinations](CampaignDecisions.md). |
+| `RTSCampaignChoose id` | Host | Confirm one route. Use Up / Down and Enter, or D-pad and A / Cross. |
 | `RTSBeginMission` | Standalone | Start after reading orders. Enter or A / Cross also starts and can continue a resolved branch as host. |
 | `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
 | `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |

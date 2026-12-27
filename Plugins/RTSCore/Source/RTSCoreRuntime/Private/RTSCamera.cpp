@@ -36,6 +36,7 @@ void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper
     OpeningAsset.Reset();
     OpeningDialogue.clear();
     Cinematic={};
+    ResumeDecision.Reset();
     MissionReport={};
     bReportOpen=bAwaitingStart=false;
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }

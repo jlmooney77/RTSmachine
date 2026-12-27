@@ -4,9 +4,15 @@ logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17871}
 common=(-NullRHI -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")
+campaign=BorderRelay
 role=("/Engine/Maps/Entry?listen" -game -RTSTransitionSmoke)
 if [[ ${1:-} == dedicated ]]; then role=(/Engine/Maps/Entry -server); fi
-MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "${role[@]}" -RTSCampaign=BorderRelay "${common[@]}" \
+if [[ ${1:-} == decisions || ${2:-} == decisions ]]; then
+  campaign=ScoutCouncil
+  if [[ ${1:-} == decisions ]]; then role+=(-RTSDecisionSmoke); fi
+  common+=(-RTSCampaignSmoke)
+fi
+MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "${role[@]}" "-RTSCampaign=$campaign" "${common[@]}" \
   -port="$port" -MULTIHOME=127.0.0.1 -seconds=95 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0;i<120;i++)); do
@@ -34,5 +40,5 @@ done
 grep -F 'Campaign opening seat=West metal=220 energy=90' "$logs/host.txt"
 grep -F 'Campaign opening seat=East metal=320 energy=115' "$logs/host.txt"
 grep -F 'Base online | Metal 320/2000 (0 held) | Energy 115/1000 (0 held)' "$logs/client.txt"
-grep -F 'Remote Campaign id=BorderRelay state=Completed' "$logs/client.txt" | grep -F 'current=CrossingGuard results=2'
+grep -F "Remote Campaign id=$campaign state=Completed" "$logs/client.txt" | grep -F 'current=CrossingGuard results=2'
 [[ $(grep -Fc 'Snapshot match' "$logs/client.txt") == 2 ]]

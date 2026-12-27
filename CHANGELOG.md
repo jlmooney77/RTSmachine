@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.9
+
+Phase 5.9 — Campaign decisions
+
+- Offer two to four routes for an outcome, record one choice and restore pending or selected routes from checkpoints.
+- Add [Crossroads and ScoutCouncil](docs/CampaignDecisions.md), the RidgeGuard mission and automated validation, save, multiplayer and packaged tests.
+
 ## v0.5.8
 
 Phase 5.8 — Mission briefings and debriefings

@@ -2230,6 +2230,68 @@ static void checkpointTests() {
     assert(run.retry() && run.finish("HoldTheLine","Captured",21,9,9));
     assert(roundTrip().phase=="Completed");
     assert(run.retry() && run.abort() && encodeCheckpoint(run).empty());
+    auto routes=d;
+    routes.briefings.push_back({"FinalStand","Pass","Orders","Won","Lost","Draw"});
+    routes.links[0].choice="Defend";
+    routes.links[0].label="Hold the line";
+    routes.links.push_back({"FinalStand","Captured","IndustrialExpansion","Supply","Build a factory"});
+    auto invalidRoute=[&](const CampaignDefinition& input){ assert(!validateCampaign(input,resolve).empty()); };
+    auto wrong=routes; wrong.briefings.clear(); invalidRoute(wrong);
+    wrong=routes; wrong.links.pop_back(); invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice="DEFEND"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().target="HoldTheLine"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().label=" "; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().label.assign(65,'x'); invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice="Bad ID"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice.clear(); wrong.links.back().label.clear(); invalidRoute(wrong);
+    std::reverse(wrong.links.begin(),wrong.links.end()); invalidRoute(wrong);
+    wrong=routes;
+    for (const char* id:{"Third","Fourth","Fifth"}) {
+        wrong.missions.push_back(id);
+        wrong.links.push_back({"FinalStand","Captured",id,id,id});
+        assert(validateCampaign(wrong,resolve).empty()==(wrong.missions.size()<=5));
+    }
+    for (bool transfer:{false,true}) {
+        CampaignRuntime choice;
+        CampaignGrants funds;
+        if (transfer) {
+            routes.seats={"West"};
+            routes.metalCap=100;
+            funds["west"]={75,0};
+        }
+        assert(choice.load(routes,resolve).empty() && choice.start(routes.entry));
+        assert(!choice.choose("Supply") && choice.finish(routes.entry,"Captured",2,7,7,funds));
+        assert(choice.phase()==CampaignPhase::AwaitingChoice && choice.options().size()==2);
+        assert(choice.next().empty() && !choice.advance() && !choice.choose("Unknown"));
+        auto replay=[&]() {
+            CampaignCheckpoint slot;
+            auto data=encodeCheckpoint(choice);
+            assert(decodeCheckpoint(data,slot).empty() && slot.decisions && slot.transfers==transfer);
+            CampaignRuntime restored;
+            assert(restored.load(routes,resolve).empty() && restoreCheckpoint(slot,restored,rule).empty());
+            assert(encodeCheckpoint(restored)==data && restored.next()==choice.next());
+            return slot;
+        };
+        auto pending=replay();
+        auto retry=choice;
+        assert(retry.retry() && retry.history().empty() && retry.options().empty());
+        assert(retry.finish(routes.entry,"Timeout",3,-1,7,funds) && !retry.choose("Defend"));
+        assert(retry.next()=="IndustrialExpansion");
+        assert(choice.choose("sUPPLy") && !choice.choose("Defend") && !choice.choose("Supply"));
+        assert(choice.history().size()==1 && choice.history()[0].choice=="Supply");
+        auto selected=replay();
+        pending.history[0].choice="Supply"; rejected(pending,routes);
+        selected.history[0].choice="Missing"; rejected(selected,routes);
+        selected.history[0].choice.clear(); rejected(selected,routes);
+        wrong=routes; wrong.links.back().label="Translated"; std::reverse(wrong.links.begin(),wrong.links.end());
+        assert(campaignLayout(wrong)==campaignLayout(routes));
+        wrong.links[0].choice="Build"; rejected(replay(),wrong);
+        assert(choice.advance() && choice.current()=="IndustrialExpansion" && !choice.advance());
+        assert(choice.retry() && !choice.choose("Defend") && replay().history.size()==1);
+        if (transfer) assert(choice.incoming()->at("west").metal==75);
+        assert(choice.finish(choice.current(),"IndustryOnline",4,7,7,funds));
+        assert(replay().history.size()==2 && choice.advance() && choice.current()=="HoldTheLine");
+    }
     CampaignDefinition convoy{1,"Convoy","Convoy","","A",{"A","B","C"}};
     convoy.metalCap=150;
     convoy.energyCap=60;

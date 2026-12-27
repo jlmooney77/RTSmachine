@@ -2,6 +2,8 @@
 
 [Campaigns](Campaigns.md) · [Controls](Controls.md) · [Acceptance tests](Testing.md#phase-58-mission-briefings-and-debriefings)
 
+When a [decision](CampaignDecisions.md) appears, use Up or Down and confirm the highlighted route. Continue becomes available after confirmation.
+
 ## Play both routes
 
 From the repository root with UE_ROOT configured, build the editor and start [FrontierOrders](../Content/Campaigns/FrontierOrders.uasset).

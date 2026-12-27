@@ -1,5 +1,7 @@
 # Phase 5.1 — Campaign progression and branching
 
+[Crossroads and ScoutCouncil](CampaignDecisions.md) offer several destinations for one outcome. Use `RTSCampaignChoices` to inspect the options and `RTSCampaignChoose Supply` to select by ID.
+
 [FrontierOrders and ScoutOrders](Briefings.md) demonstrate optional mission orders, branching after a defeat and personal multiplayer debriefs.
 
 [CheckpointRadio and SilentRelay](Dialogue.md) demonstrate timed speaker captions in standalone and two-player openings.
@@ -73,7 +75,7 @@ Start an ordinary standalone game without a mission, campaign or special match a
 | `RTSCampaignHistory` | Inspect the retained results in play order on the authority. Each includes the mission, rule, tick and winner. |
 | `RTSCampaignAbort` | Stop tracking a loaded, active or between-missions run on the authority. The underlying mission can still finish. |
 
-In the public summary, `entry` is the original start, `current` identifies the stage being played, and `results` counts retained outcomes. BetweenMissions means a destination is ready. An active stage starts with no current result. After an abort you must start a new run. Network peers see the server’s route and result. See [network travel and carryover](MissionTransitions.md) for host controls and roster requirements.
+In the public summary, `entry` is the original start, `current` identifies the stage being played, and `results` counts retained outcomes. AwaitingChoice means the host must choose a route. BetweenMissions means a destination is ready. An active stage starts with no current result. After an abort you must start a new run. Network peers see the server’s route and result. See [network travel and carryover](MissionTransitions.md) for host controls and roster requirements.
 
 For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Maps/Entry?RTSCampaign=ID`. For a listen server use `/Engine/Maps/Entry?listen?RTSCampaign=BorderCommand`. Only the host chooses the campaign. Avoid mixing mission, reference, worker, depot, player-count or objective startup overrides. Invalid startup blocks gameplay before roster deployment.
 
@@ -87,7 +89,7 @@ For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Ma
 
 **Schema 1** follows the list on victory and stops on defeat or draw. Leave Links empty. Winning the final mission completes the campaign.
 
-**Schema 2** uses only explicit links. For each row set **Source Mission**, **Outcome Rule** and **Target Mission**. Copy the outcome ID from the source mission’s Outcomes, including for losses. A source and rule pair may occur only once, regardless of case or row order. The target must appear later in Missions. Multiple paths may join at a target. Every mission after the first needs an incoming link. Validation rejects unknown endpoints or rules, backward edges, cycles, duplicates and unreachable entries. There can be at most 4,096 links.
+**Schema 2** uses only explicit links. For each row set **Source Mission**, **Outcome Rule** and **Target Mission**. Copy the outcome ID from the source mission’s Outcomes, including for losses. Each source and rule pair can have one automatic route or two to four [decision routes](CampaignDecisions.md) with distinct choice IDs and destinations. The target must appear later in Missions. Multiple paths may join at a target. Every mission after the first needs an incoming link. Validation rejects unknown endpoints or rules, backward edges, cycles, duplicates and unreachable entries. There can be at most 4,096 links.
 
 An unmapped outcome is terminal. Victory for the first human completes the campaign. Other results fail it. The order of the mission’s own outcome priorities still selects the single winning rule.
 

@@ -768,7 +768,12 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Asset->PlayerSlots[1].StartingResources.Add(1,200);
         Asset->PlayerSlots[1].StartingResources.Add(2,75);
     }
-    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout") || Id==TEXT("CrossingGuard"))
+    if (Id==TEXT("RidgeGuard"))
+    {
+        Asset->PlayerSlots[0].Position=FVector(-900,0,0);
+        Asset->PlayerSlots[1].Position=FVector(900,0,0);
+    }
+    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout") || Id==TEXT("CrossingGuard") || Id==TEXT("RidgeGuard"))
     {
         Asset->SchemaVersion=2;
         auto Outcome=[&](const TCHAR* Name,int Priority,ERTSOutcomeWhen When,const TCHAR* Source,
@@ -1046,6 +1051,8 @@ bool FRTSMissionOutcomesTest::RunTest(const FString& Parameters)
     {
         TestTrue(TEXT("Save FinalStand"),CreateMissionExample(TEXT("FinalStand"),TEXT("Final Stand"),
             TEXT("Reach the checkpoint at (300,0,0) before time runs out."),1,1));
+        TestTrue(TEXT("Save RidgeGuard"),CreateMissionExample(TEXT("RidgeGuard"),TEXT("Ridge Guard"),
+            TEXT("Face the enemy scout across the ridge."),1,2));
         TestTrue(TEXT("Save CrossingGuard"),CreateMissionExample(TEXT("CrossingGuard"),TEXT("Crossing Guard"),
             TEXT("Hold the crossing with your returning scout team."),1,2));
         TestTrue(TEXT("Save LastScout"),CreateMissionExample(TEXT("LastScout"),TEXT("Last Scout"),

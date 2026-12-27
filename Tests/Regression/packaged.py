@@ -55,6 +55,16 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
+def decision_checks(launch, check, video):
+    commands = "RTSBeginMission,RTSRun FinalStand,RTSCampaignChoices"
+    for role, suffix, marker in [
+        ("decision", "", "Campaign option Defend"),
+        ("chosen", ",RTSCampaignChoose Supply", "selected=Supply next=IndustrialExpansion"),
+    ]:
+        game = launch(role, *video, "-seconds=9", "-RTSCampaign=Crossroads", "-ExecCmds=" + commands + suffix)
+        check(role, game, [ASSETS, "state=AwaitingChoice", "Campaign option Supply", marker])
+
+
 def briefing_checks(launch, check, video):
     game = launch("briefing", *video, "-seconds=9", "-RTSCampaign=FrontierOrders", "-ExecCmds=RTSStats")
     check("briefing", game, [ASSETS, "Briefing mission=FinalStand wait=1", "Paused | "])
@@ -106,6 +116,7 @@ def standalone_checks(launch, check, video):
     sequencer_checks(launch, check, video)
     dialogue_checks(launch, check, video)
     briefing_checks(launch, check, video)
+    decision_checks(launch, check, video)
 
     fork = launch("branch", *video, "-seconds=12", "-RTSCampaign=ForkedPass",
                   "-ExecCmds=RTSCampaignValidate FactoryRelief,RTSRun FinalStand,RTSCampaignNext")
@@ -215,7 +226,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
@@ -279,6 +290,8 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode == "decisions":
+        return decision_checks(launch, check, video)
     if mode == "briefing":
         return briefing_checks(launch, check, video)
     if mode == "dialogue":

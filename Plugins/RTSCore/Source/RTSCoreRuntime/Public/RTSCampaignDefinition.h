@@ -15,6 +15,10 @@ struct RTSCORERUNTIME_API FRTSCampaignLink
     FString OutcomeRule;
     UPROPERTY(EditAnywhere,Category="Campaign")
     FString TargetMission;
+    UPROPERTY(EditAnywhere,Category="Decision")
+    FString ChoiceId{};
+    UPROPERTY(EditAnywhere,Category="Decision")
+    FString ChoiceLabel{};
 };
 
 USTRUCT(BlueprintType)

@@ -6,6 +6,7 @@
 namespace rts {
 struct CampaignLink {
     std::string source, rule, target;
+    std::string choice{}, label{};
 };
 
 struct DialogueCue {
@@ -74,15 +75,19 @@ struct CampaignDefinition {
         for (const auto& item:briefings) if (missionKey(item.mission)==key) return &item;
         return nullptr;
     }
+    bool decisions() const {
+        return std::any_of(links.begin(),links.end(),[](const auto& link){ return !link.choice.empty(); });
+    }
     bool transfers() const { return metalCap || energyCap; }
 };
 
-enum class CampaignPhase { Empty, Loaded, Active, BetweenMissions, Completed, Failed, Aborted };
+enum class CampaignPhase { Empty, Loaded, Active, AwaitingChoice, BetweenMissions, Completed, Failed, Aborted };
 
 inline const char* campaignPhaseName(CampaignPhase phase) {
     switch (phase) {
         case CampaignPhase::Empty: return "Empty";
         case CampaignPhase::Loaded: return "Loaded";
+        case CampaignPhase::AwaitingChoice: return "AwaitingChoice";
         case CampaignPhase::Active: return "Active";
         case CampaignPhase::BetweenMissions: return "BetweenMissions";
         case CampaignPhase::Completed: return "Completed";
@@ -138,16 +143,29 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     if (d.links.size()>4096) return "Too many campaign links";
     std::map<std::string,size_t> order;
     for (size_t i=0;i<d.missions.size();++i) order.emplace(missionKey(d.missions[i]),i);
-    std::set<std::pair<std::string,std::string>> routes;
+    struct Route {
+        bool automatic=false;
+        std::set<std::string> choices,targets;
+    };
+    std::map<std::pair<std::string,std::string>,Route> routes;
     std::set<std::string> incoming{missionKey(d.entry)};
     for (const auto& link:d.links) {
         const auto from=missionKey(link.source),to=missionKey(link.target);
         if (!order.count(from) || !order.count(to)) return "Unknown endpoint: "+link.source+" -> "+link.target;
         if (order.at(from)>=order.at(to)) return "Expected forward link: "+link.source+" -> "+link.target;
-        if (!missionName(link.rule) || !routes.emplace(from,missionKey(link.rule)).second)
+        auto& route=routes[{from,missionKey(link.rule)}];
+        if (!missionName(link.rule) || route.automatic || !route.targets.insert(to).second)
             return "Invalid or duplicate route: "+link.source+" / "+link.rule;
+        if (link.choice.empty()) {
+            if (!link.label.empty() || !route.choices.empty()) return "Mixed automatic and decision routes";
+            route.automatic=true;
+        } else if (!briefed.count(from) || !missionName(link.choice) || !validBriefText(link.label,64) ||
+                   !route.choices.insert(missionKey(link.choice)).second || route.choices.size()>4)
+            return "Invalid campaign choice: "+link.source+" / "+link.choice;
         incoming.insert(to);
     }
+    for (const auto& route:routes)
+        if (route.second.choices.size()==1) return "Expected two to four choices: "+route.first.first;
     // With forward edges, every non-entry node with an incoming edge is reachable by induction.
     for (const auto& id:d.missions)
         if (!incoming.count(missionKey(id))) return "Unreachable campaign mission: "+id;
@@ -182,6 +200,7 @@ struct CampaignResult {
     std::uint64_t tick;
     int winner;
     CampaignGrants grants{};
+    std::string choice{};
 };
 
 // Value data only. A world can go away without invalidating the last outcome.
@@ -205,6 +224,24 @@ public:
     std::uint64_t endTick() const { return last() ? last()->tick : 0; }
     int winnerId() const { return last() ? last()->winner : -1; }
     const std::string& next() const { return destination; }
+    std::vector<const CampaignLink*> options() const {
+        std::vector<const CampaignLink*> result;
+        if (state==CampaignPhase::AwaitingChoice && last())
+            for (const auto& link:data.links)
+                if (missionKey(link.source)==missionKey(current()) && missionKey(link.rule)==missionKey(rule()))
+                    result.push_back(&link);
+        return result;
+    }
+    bool choose(const std::string& id) {
+        for (const auto* link:options()) {
+            if (missionKey(link->choice)!=missionKey(id)) continue;
+            records.back().choice=link->choice;
+            destination=link->target;
+            state=CampaignPhase::BetweenMissions;
+            return true;
+        }
+        return false;
+    }
     // A fresh destination always starts from its authored balances and the preceding result.
     const CampaignGrants* incoming() const {
         return state==CampaignPhase::Active && !records.empty() && data.transfers() ? &records.back().grants : nullptr;
@@ -221,7 +258,7 @@ public:
         return false;
     }
     bool retry() {
-        if (state!=CampaignPhase::Active && state!=CampaignPhase::Failed &&
+        if (state!=CampaignPhase::AwaitingChoice && state!=CampaignPhase::Active && state!=CampaignPhase::Failed &&
             state!=CampaignPhase::Completed && state!=CampaignPhase::BetweenMissions) return false;
         if (last()) records.pop_back();
         destination.clear();
@@ -255,6 +292,10 @@ public:
             destination=data.missions[index+1];
         for (const auto& link:data.links) {
             if (missionKey(link.source)==missionKey(current()) && missionKey(link.rule)==missionKey(outcome)) {
+                if (!link.choice.empty()) {
+                    state=CampaignPhase::AwaitingChoice;
+                    return true;
+                }
                 destination=link.target;
                 break;
             }
@@ -264,7 +305,7 @@ public:
         return true;
     }
     bool abort() {
-        if (state!=CampaignPhase::Loaded && state!=CampaignPhase::Active &&
+        if (state!=CampaignPhase::Loaded && state!=CampaignPhase::Active && state!=CampaignPhase::AwaitingChoice &&
             state!=CampaignPhase::BetweenMissions) return false;
         destination.clear();
         state=CampaignPhase::Aborted;

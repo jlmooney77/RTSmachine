@@ -27,6 +27,9 @@ struct FRTSCampaignReport
     UPROPERTY() FString Rule;
     UPROPERTY() FString Next;
     UPROPERTY() FString CampaignState;
+    UPROPERTY() TArray<FString> ChoiceIds;
+    UPROPERTY() TArray<FString> ChoiceLabels;
+    UPROPERTY() FString SelectedChoice;
     UPROPERTY() uint64 Tick=0;
 };
 
@@ -343,6 +346,10 @@ public:
     UFUNCTION(Exec)
     void RTSCampaignStatus();
     UFUNCTION(Exec)
+    void RTSCampaignChoices();
+    UFUNCTION(Exec)
+    void RTSCampaignChoose(const FString& ChoiceId);
+    UFUNCTION(Exec)
     void RTSCampaignNext();
     UFUNCTION(Exec)
     void RTSCampaignRetry();
@@ -467,6 +474,10 @@ private:
     friend class ARTSMatch;
     FString CampaignSeat;
     FRTSCampaignReport MissionReport;
+    int32 ChoiceIndex=0;
+    TOptional<rts::CampaignRuntime> ResumeDecision;
+    void PreviewDecision();
+    void ResumeTarget(rts::CampaignRuntime Candidate);
     bool bReportOpen=false;
     bool bAwaitingStart=false;
     bool ReportInput();

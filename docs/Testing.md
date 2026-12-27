@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 5.9 campaign decisions
+
+- [ ] Capture FinalStand in [Crossroads](CampaignDecisions.md). Verify both options, no destination and a blocked `RTSCampaignNext`. Save to Pending.
+- [ ] Confirm Supply. Try Defend again. Expect one result with choice Supply. Save to Chosen and continue to IndustrialExpansion.
+- [ ] Restart using `bash play.sh resume Pending`. Choose Defend and check HoldTheLine. Resume Chosen separately and confirm IndustrialExpansion opens without another prompt.
+- [ ] Retry FinalStand before travel. Let the deadline expire and check that HoldTheLine is the only route.
+- [ ] Host ScoutCouncil, join as East and concede East’s scout. Compare options. Verify East cannot choose Ridge. Have the host choose Ridge and confirm both players travel to RidgeGuard.
+- [ ] Test D-pad navigation and A / Cross confirmation on a physical controller. Check that the first press only confirms a live decision. Repeat in a Development package.
+
 ## Phase 5.8 mission briefings and debriefings
 
 - [ ] Launch [FrontierOrders](Briefings.md). Wait over 30 seconds before starting. Check that `RTSStats` stays paused, then begin with Enter and confirm the deadline starts counting down.
