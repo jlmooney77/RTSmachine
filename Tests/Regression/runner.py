@@ -14,11 +14,12 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
     "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-persistence": ["Content/Campaigns/CheckpointTrail.uasset", "Content/Campaigns/ReliefWatch.uasset"],
     "quick-progression": ["Content/Campaigns/ForkedPass.uasset", "Content/Campaigns/FactoryRelief.uasset",
                           "Scripts/FinalStand.rts"],
     "quick-campaign": [f"Content/Campaigns/{name}.uasset" for name in
@@ -123,7 +124,7 @@ def options(argv):
         else:
             default = int(seconds)
     defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "quick-campaign": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
+                "quick-campaign": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 

@@ -20,7 +20,8 @@ for route in Captured Timeout Retry; do
   grep -F 'Campaign result mission=FinalStand rule=' "$log"
   [[ $(grep -Fc 'RTS mission initialized id=' "$log") == 2 ]]
   if [[ $route == Retry ]]; then
-    [[ $(grep -Fc 'current=FinalStand results=0' "$log") == 2 ]]
+    [[ $(grep -Ec 'Campaign id=ForkedPass state=Active .*current=FinalStand results=0' "$log") == 2 ]]
+    grep -F 'Campaign saved slot=Auto id=ForkedPass state=Active current=FinalStand results=0' "$log"
   else
     grep -F "next=$next rule=$route" "$log"
     grep -F "RTS mission initialized id=$next " "$log"

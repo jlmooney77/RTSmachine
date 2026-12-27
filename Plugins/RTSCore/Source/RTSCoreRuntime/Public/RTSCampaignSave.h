@@ -1,0 +1,103 @@
+#pragma once
+#include "RTSCampaign.h"
+#include <charconv>
+#include <sstream>
+
+namespace rts {
+struct CampaignCheckpoint {
+    std::string campaign, current, phase;
+    std::uint64_t layout=0;
+    std::vector<CampaignResult> history;
+};
+
+constexpr size_t campaignSaveLimit=16384;
+
+// Non-cryptographic corruption check. Saves are local, never network authority.
+inline std::uint64_t campaignChecksum(const std::string& bytes) {
+    std::uint64_t hash=14695981039346656037ULL;
+    for (unsigned char c:bytes) hash=(hash^c)*1099511628211ULL;
+    return hash;
+}
+
+inline std::uint64_t campaignLayout(const CampaignDefinition& d) {
+    std::string key=std::to_string(d.schema)+"/"+std::to_string(d.revision);
+    for (const auto& id:d.missions) key+="/"+missionKey(id);
+    std::set<std::string> links;
+    for (const auto& link:d.links)
+        links.insert(missionKey(link.source+":"+link.rule+":"+link.target));
+    for (const auto& link:links) key+="|"+link;
+    return campaignChecksum(key);
+}
+
+inline bool checkpointPhase(CampaignPhase phase) {
+    return phase==CampaignPhase::Active || phase==CampaignPhase::BetweenMissions ||
+           phase==CampaignPhase::Completed || phase==CampaignPhase::Failed;
+}
+
+inline std::string encodeCheckpoint(const CampaignRuntime& run) {
+    if (!checkpointPhase(run.phase())) return {};
+    const auto& d=run.definition();
+    std::string body="RTSCampaign 1 "+d.id+" "+std::to_string(campaignLayout(d))+" "+
+        run.current()+" "+campaignPhaseName(run.phase())+" "+std::to_string(run.history().size())+"\n";
+    for (const auto& record:run.history())
+        body+=record.mission+" "+record.rule+" "+std::to_string(record.tick)+" "+
+              std::to_string(record.winner)+"\n";
+    return body+"#"+std::to_string(campaignChecksum(body));
+}
+
+template<class T>
+inline bool checkpointNumber(const std::string& text,T& value) {
+    const auto* end=text.data()+text.size();
+    const auto result=std::from_chars(text.data(),end,value);
+    return result.ec==std::errc{} && result.ptr==end && std::to_string(value)==text;
+}
+
+inline std::string decodeCheckpoint(const std::string& bytes,CampaignCheckpoint& output) {
+    if (bytes.empty() || bytes.size()>campaignSaveLimit) return "Invalid save size";
+    const auto marker=bytes.find('#');
+    if (marker==std::string::npos || bytes.substr(marker+1)!=std::to_string(campaignChecksum(bytes.substr(0,marker))))
+        return "Damaged checkpoint";
+    std::istringstream input(bytes.substr(0,marker));
+    input.imbue(std::locale::classic());
+    CampaignCheckpoint temp;
+    std::string magic,version,layout,count,extra;
+    size_t rows=0;
+    if (!(input>>magic>>version) || magic!="RTSCampaign" || version!="1") return "Unsupported save version";
+    if (!(input>>temp.campaign>>layout>>temp.current>>temp.phase>>count) ||
+        !missionName(temp.campaign) || !missionName(temp.current) ||
+        !checkpointNumber(layout,temp.layout) || !checkpointNumber(count,rows) || rows>64 ||
+        (temp.phase!="Active" && temp.phase!="BetweenMissions" && temp.phase!="Completed" && temp.phase!="Failed"))
+        return "Invalid save header";
+    for (size_t i=0;i<rows;++i) {
+        CampaignResult row{};
+        std::string tick,winner;
+        if (!(input>>row.mission>>row.rule>>tick>>winner) || !missionName(row.mission) ||
+            !missionName(row.rule) || !checkpointNumber(tick,row.tick) || !row.tick ||
+            !checkpointNumber(winner,row.winner) || row.winner< -1) return "Invalid saved result";
+        temp.history.push_back(row);
+    }
+    if (input>>extra) return "Unexpected save data";
+    output=std::move(temp);
+    return {};
+}
+
+// Replay from a freshly validated definition. Derive every destination from the live graph.
+template<class CheckRule>
+std::string restoreCheckpoint(const CampaignCheckpoint& saved,CampaignRuntime& loaded,CheckRule checkRule) {
+    auto candidate=loaded;
+    const auto& d=candidate.definition();
+    if (missionKey(saved.campaign)!=missionKey(d.id) || saved.layout!=campaignLayout(d) ||
+        !candidate.start(d.entry)) return "Incompatible campaign definition";
+    for (const auto& record:saved.history) {
+        if (candidate.phase()==CampaignPhase::BetweenMissions && !candidate.advance()) return "Invalid route";
+        if (missionKey(candidate.current())!=missionKey(record.mission) || !checkRule(record) ||
+            !candidate.finish(record.mission,record.rule,record.tick,record.winner,std::max(0,record.winner)))
+            return "Incompatible mission history";
+    }
+    if (saved.phase=="Active" && candidate.phase()==CampaignPhase::BetweenMissions) candidate.advance();
+    if (saved.phase!=campaignPhaseName(candidate.phase()) || missionKey(saved.current)!=missionKey(candidate.current()))
+        return "Inconsistent checkpoint";
+    loaded=std::move(candidate);
+    return {};
+}
+}

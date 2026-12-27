@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
-**[Campaigns](Campaigns.md).** The portable suite covers validation and lifecycle. `RTS.Foundation.Campaign` checks all five saved assets. [quick-progression](../Tests/Regression/quick/progression.sh) verifies capture, timeout, retry and duplicate travel requests across real Entry reloads. [quick-campaign](../Tests/Regression/quick/campaign.sh) tests the linear route with scripted orders and controller-driven continuation, capture, timeout, abort, console travel and rejected startup. [full-campaign](../Tests/Regression/full/campaign.sh) reuses the two-player LastScout test on port 17868 for authority and replicated results. Package smoke verifies discovery, validation and a cooked TrainingCampaign win. It also follows ForkedPass to OperationNorthernPass and validates FactoryRelief.
+**[Persistence](CampaignPersistence.md).** [quick-persistence](../Tests/Regression/quick/persistence.sh) shares one isolated profile across process exits. It checks a branching timeout, an active checkpoint, Auto, backup creation and rejected loads. The package suite transfers just one slot into a fresh profile and verifies a linear continuation. The portable suite exercises format and layout rejection. The two-player test rejects remote save and resume attempts.
+
+**[Campaigns](Campaigns.md).** The portable suite covers validation and lifecycle. `RTS.Foundation.Campaign` checks all seven saved assets. [quick-progression](../Tests/Regression/quick/progression.sh) verifies capture, timeout, retry and duplicate travel requests across real Entry reloads. [quick-campaign](../Tests/Regression/quick/campaign.sh) tests the linear route with scripted orders and controller-driven continuation, capture, timeout, abort, console travel and rejected startup. [full-campaign](../Tests/Regression/full/campaign.sh) reuses the two-player LastScout test on port 17868 for authority and replicated results. Package smoke verifies discovery, validation and a cooked TrainingCampaign win. It also follows ForkedPass to OperationNorthernPass and validates FactoryRelief.
 
 The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extraction, depletion, rejection, balances and the [example](../Scripts/Harvest.rts). The multiplayer scenarios verify remote gathering by ID and by picking the rendered deposit. The Unreal Harvest test seeds a snapshot mid-order and checks the final transfer.
 
@@ -77,7 +79,7 @@ A full run with a build currently has forty-one stages. The [display stage](Disp
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated gets 720 seconds, quick-campaign gets 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated gets 720 seconds, quick-campaign and quick-persistence each get 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90

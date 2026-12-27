@@ -1,4 +1,8 @@
 #include "RTSCampaign.h"
+#include "RTSCampaignSave.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
@@ -17,6 +21,7 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
 {
     rts::CampaignDefinition Data;
     Data.schema=SchemaVersion;
+    Data.revision=ProgressRevision;
     Data.id=TCHAR_TO_UTF8(*CampaignId);
     Data.title=TCHAR_TO_UTF8(*DisplayName.ToString());
     Data.description=TCHAR_TO_UTF8(*Description.ToString());
@@ -108,6 +113,151 @@ FString DescribeCampaign(const rts::CampaignRuntime& Run)
 }
 }
 
+namespace
+{
+FString CheckpointFolder()
+{
+    return FPaths::ProjectSavedDir()/TEXT("SaveGames/Campaigns");
+}
+
+FString CheckpointFile(const FString& Slot)
+{
+    return CheckpointFolder()/(TEXT("slot_")+Slot.ToLower()+TEXT(".rts"));
+}
+
+bool ValidSlot(const FString& Slot)
+{
+    return Slot.Len()<=32 && rts::missionName(TCHAR_TO_UTF8(*Slot));
+}
+
+FString ReadCheckpoint(const FString& Slot,rts::CampaignCheckpoint& Saved)
+{
+    if (!ValidSlot(Slot)) return TEXT("Invalid slot");
+    TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*CheckpointFile(Slot),FILEREAD_Silent));
+    if (!File) return TEXT("Slot unavailable");
+    const int64 Size=File->TotalSize();
+    if (Size<=0 || Size>int64(rts::campaignSaveLimit)) return TEXT("Invalid save size");
+    std::string Bytes(static_cast<size_t>(Size),'\0');
+    File->Serialize(Bytes.data(),Size);
+    if (File->IsError()) return TEXT("Cannot read checkpoint");
+    const auto Problem=rts::decodeCheckpoint(Bytes,Saved);
+    return UTF8_TO_TCHAR(Problem.c_str());
+}
+
+FString WriteCheckpoint(const FString& Slot,const rts::CampaignRuntime& Run)
+{
+    if (!ValidSlot(Slot)) return TEXT("Invalid slot");
+    const auto Bytes=rts::encodeCheckpoint(Run);
+    if (Bytes.empty() || Bytes.size()>rts::campaignSaveLimit) return TEXT("No saveable campaign");
+    auto& Files=IFileManager::Get();
+    if (!Files.MakeDirectory(*CheckpointFolder(),true)) return TEXT("Cannot create save directory");
+    const FString Path=CheckpointFile(Slot);
+    const FString Temp=Path+TEXT(".tmp");
+    const FString Backup=Path+TEXT(".bak");
+    if (!FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bytes.c_str()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+        return TEXT("Cannot write checkpoint");
+    const bool Existing=Files.FileExists(*Path);
+    if (Existing && !Files.Move(*Backup,*Path,true))
+    {
+        Files.Delete(*Temp);
+        return TEXT("Cannot back up checkpoint");
+    }
+    if (!Files.Move(*Path,*Temp,false))
+    {
+        if (Existing) Files.Move(*Path,*Backup,false);
+        return TEXT("Cannot install checkpoint");
+    }
+    UE_LOG(LogTemp,Display,TEXT("Campaign saved slot=%s id=%s state=%s current=%s results=%d"),
+        *Slot,UTF8_TO_TCHAR(Run.definition().id.c_str()),UTF8_TO_TCHAR(rts::campaignPhaseName(Run.phase())),
+        UTF8_TO_TCHAR(Run.current().c_str()),int32(Run.history().size()));
+    return {};
+}
+
+// Standalone campaign saves only support a single human seat per stage.
+bool SoloMission(const rts::MissionDefinition& Mission)
+{
+    return std::count_if(Mission.slots.begin(),Mission.slots.end(),[](const auto& Seat){ return !Seat.passive; })==1;
+}
+
+bool MatchesOutcome(const rts::CampaignResult& Result)
+{
+    rts::MissionDefinition Mission;
+    if (!ReadMission(UTF8_TO_TCHAR(Result.mission.c_str()),Mission).IsEmpty() || !SoloMission(Mission)) return false;
+    for (const auto& Rule:Mission.outcomes)
+        if (rts::missionKey(Rule.id)==rts::missionKey(Result.rule))
+            return (Rule.result==rts::MissionResult::Victory)==(Result.winner>=0);
+    return false;
+}
+}
+
+void ARTSCommander::RTSCampaignSave(const FString& Slot)
+{
+    const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
+        return SpatialMessage(TEXT("Campaign save requires standalone authority"));
+    auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
+    if (!Match->bSimulationReady || !Match->bCampaignWorld || !SoloMission(Match->Mission.definition()))
+        return SpatialMessage(TEXT("No standalone campaign to save"));
+    if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
+    if (Slot.Equals(TEXT("Auto"),ESearchCase::IgnoreCase)) return SpatialMessage(TEXT("Auto is reserved"));
+    const auto Error=WriteCheckpoint(Slot,Store->Session);
+    SpatialMessage(Error.IsEmpty()?TEXT("Checkpoint saved: ")+Slot:TEXT("Save rejected: ")+Error);
+}
+
+void ARTSCommander::RTSCampaignSaves()
+{
+    if (GetNetMode()!=NM_Standalone || !IsLocalController()) return SpatialMessage(TEXT("Standalone saves only"));
+    TArray<FString> Files;
+    IFileManager::Get().FindFiles(Files,*(CheckpointFolder()/TEXT("slot_*.rts")),true,false);
+    Files.Sort();
+    if (!Files.Num()) return SpatialMessage(TEXT("No campaign saves"));
+    for (const auto& Name:Files)
+    {
+        const FString Slot=FPaths::GetBaseFilename(Name).Mid(5);
+        rts::CampaignCheckpoint Saved;
+        const auto Error=ReadCheckpoint(Slot,Saved);
+        if (!Error.IsEmpty()) SpatialMessage(Slot+TEXT(": ")+Error);
+        else SpatialMessage(FString::Printf(TEXT("Campaign slot=%s id=%s state=%s current=%s results=%d"),
+            *Slot,UTF8_TO_TCHAR(Saved.campaign.c_str()),UTF8_TO_TCHAR(Saved.phase.c_str()),
+            UTF8_TO_TCHAR(Saved.current.c_str()),int32(Saved.history.size())));
+    }
+}
+
+void ARTSCommander::RTSCampaignResume(const FString& Slot)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
+        return SpatialMessage(TEXT("Campaign resume requires standalone authority"));
+    auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
+    if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
+    const FString Args=FCommandLine::Get();
+    if (!Match->bSimulationReady || !PadCanTravel() || Match->Rules || Args.Contains(TEXT("-RTSMission=")) ||
+        Args.Contains(TEXT("-RTSMatchPlayers=")) || Args.Contains(TEXT("-RTSObjective=")))
+        return SpatialMessage(TEXT("Resume from a default standalone game"));
+    rts::CampaignCheckpoint Saved;
+    auto Error=ReadCheckpoint(Slot,Saved);
+    if (!Error.IsEmpty()) return SpatialMessage(TEXT("Resume rejected: ")+Error);
+    const FString Id=UTF8_TO_TCHAR(Saved.campaign.c_str());
+    const bool Pinned=Args.Contains(TEXT("-RTSCampaign="));
+    if (Pinned && rts::missionKey(Store->Session.definition().id)!=rts::missionKey(Saved.campaign))
+        return SpatialMessage(TEXT("Resume rejected: different pinned campaign"));
+    rts::CampaignRuntime Candidate;
+    Error=ReadCampaign(Id,Candidate);
+    if (!Error.IsEmpty()) return SpatialMessage(TEXT("Resume rejected: ")+Error);
+    const auto Problem=rts::restoreCheckpoint(Saved,Candidate,MatchesOutcome);
+    if (!Problem.empty()) return SpatialMessage(TEXT("Resume rejected: ")+FString(UTF8_TO_TCHAR(Problem.c_str())));
+    if (Candidate.phase()==rts::CampaignPhase::Completed)
+        return SpatialMessage(TEXT("Campaign already completed: ")+Id);
+    if (Candidate.phase()==rts::CampaignPhase::BetweenMissions) Candidate.advance();
+    else if (Candidate.phase()==rts::CampaignPhase::Failed) Candidate.retry();
+    rts::MissionDefinition Target;
+    Error=ReadMission(UTF8_TO_TCHAR(Candidate.current().c_str()),Target);
+    if (!Error.IsEmpty() || !SoloMission(Target)) return SpatialMessage(TEXT("Resume rejected: invalid standalone target"));
+    SpatialMessage(TEXT("Resuming campaign slot=")+Slot+TEXT(" id=")+Id);
+    Store->Traveling.Emplace(std::move(Candidate));
+    UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Pinned?FString():TEXT("RTSCampaign=")+Id);
+}
+
 bool ARTSMatch::PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage)
 {
     auto& Travel=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Traveling;
@@ -119,6 +269,7 @@ bool ARTSMatch::PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,
             ErrorMessage=TEXT("Campaign changed during travel");
         else
         {
+            bCheckpointTravel=true;
             PendingCampaign=std::move(Travel.GetValue());
             ErrorMessage=ReadMission(UTF8_TO_TCHAR(PendingCampaign.current().c_str()),Input);
         }
@@ -136,6 +287,17 @@ void ARTSMatch::PublishCampaign()
     auto* State=GetGameState<ARTSSnapshotState>();
     if (!State) return;
     const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
+    if (GetNetMode()==NM_Standalone && bCampaignWorld && SoloMission(Mission.definition()) &&
+        (Run.endTick() || bCheckpointTravel) && rts::checkpointPhase(Run.phase()))
+    {
+        const auto Error=WriteCheckpoint(TEXT("Auto"),Run);
+        if (!Error.IsEmpty())
+        {
+            UE_LOG(LogTemp,Warning,TEXT("Campaign autosave failed: %s"),*Error);
+            if (auto* Player=GetWorld()->GetFirstPlayerController()) Player->ClientMessage(TEXT("Autosave failed: ")+Error);
+        }
+        bCheckpointTravel=false;
+    }
     State->CampaignSummary=DescribeCampaign(Run);
     State->ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("%s"),*State->CampaignSummary);
@@ -295,6 +457,15 @@ bool FRTSCampaignTest::RunTest(const FString&)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
+        TestTrue(TEXT("CheckpointTrail"),CreateCampaignExample(TEXT("CheckpointTrail"),TEXT("Checkpoint Trail"),
+            TEXT("Capture the checkpoint and resume at the industrial contract."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion")}));
+        TestTrue(TEXT("ReliefWatch"),CreateCampaignExample(TEXT("ReliefWatch"),TEXT("Relief Watch"),
+            TEXT("A missed checkpoint leads to a factory contract instead of immediate defense."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
+            {{TEXT("FinalStand"),TEXT("Captured"),TEXT("HoldTheLine")},
+             {TEXT("FinalStand"),TEXT("Timeout"),TEXT("IndustrialExpansion")},
+             {TEXT("IndustrialExpansion"),TEXT("IndustryOnline"),TEXT("HoldTheLine")}}));
         TestTrue(TEXT("ForkedPass"),CreateCampaignExample(TEXT("ForkedPass"),TEXT("Forked Pass"),
             TEXT("Capture the checkpoint to advance or defend the line after a timeout."),
             {TEXT("FinalStand"),TEXT("HoldTheLine"),TEXT("OperationNorthernPass")},
@@ -319,13 +490,26 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});
     TestTrue(TEXT("Entry matches mission"),First.id=="IndustrialExpansion" && TestRun.start(First.id));
     TestTrue(TEXT("Victory exposes next ID"),TestRun.finish(First.id,"IndustryOnline",381,256,256) &&
         TestRun.next()=="HoldTheLine");
+    rts::CampaignCheckpoint Saved;
+    rts::CampaignRuntime Restored;
+    TestTrue(TEXT("Round trip with live mission rules"),
+        rts::decodeCheckpoint(rts::encodeCheckpoint(TestRun),Saved).empty() &&
+        ReadCampaign(TEXT("NorthernFront"),Restored).IsEmpty() &&
+        rts::restoreCheckpoint(Saved,Restored,MatchesOutcome).empty() && Restored.next()=="HoldTheLine");
+    if (Saved.history.empty()) return false;
+    Saved.history.front().rule="MissingRule";
+    rts::CampaignRuntime Invalid;
+    TestTrue(TEXT("Reject retired outcome without starting a mission"),
+        ReadCampaign(TEXT("NorthernFront"),Invalid).IsEmpty() &&
+        !rts::restoreCheckpoint(Saved,Invalid,MatchesOutcome).empty() &&
+        Invalid.phase()==rts::CampaignPhase::Loaded);
     rts::CampaignRuntime Fork;
     if (!TestEqual(TEXT("Branching campaign"),ReadCampaign(TEXT("ForkedPass"),Fork),FString())) return false;
     TestTrue(TEXT("Recovery path rejoins final mission"),Fork.start("FinalStand") &&

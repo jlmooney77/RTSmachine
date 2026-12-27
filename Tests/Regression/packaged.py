@@ -80,6 +80,14 @@ def standalone_checks(launch, check, video):
                            "RTS mission initialized id=OperationNorthernPass ",
                            "current=OperationNorthernPass results=1"])
 
+    save = launch("checkpoint", *video, "-seconds=9", "-RTSCampaign=CheckpointTrail",
+                  "-ExecCmds=RTSCampaignValidate ReliefWatch,RTSRun FinalStand,RTSCampaignSave Test")
+    check("checkpoint", save, ["Campaign validation passed: ReliefWatch",
+                               "Campaign saved slot=Test id=CheckpointTrail state=BetweenMissions"])
+    resume = launch("resume", *video, "-seconds=12", "-ExecCmds=RTSCampaignResume Test")
+    check("resume", resume, ["Resuming campaign slot=Test id=CheckpointTrail",
+                             "current=IndustrialExpansion results=1"])
+
     roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
                     "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
     check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",
@@ -204,7 +212,13 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
     def launch(role, *args):
-        (runtime / role).mkdir(parents=True, exist_ok=True)
+        profile = runtime / role
+        profile.mkdir(parents=True, exist_ok=True)
+        if role == "resume":
+            # Copy just the slot into a fresh profile so screenshots and logs stay independent.
+            slot = Path("Saved/SaveGames/Campaigns/slot_test.rts")
+            (profile / slot.parent).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(runtime / "checkpoint" / slot, profile / slot)
         return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
                                  "-NoP4", "-NoPause", "-RTSPackageSmoke",
                                  f"-UserDir={runtime / role}", f"-abslog={runtime / (role + '.log')}"],

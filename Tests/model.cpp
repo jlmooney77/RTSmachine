@@ -1,5 +1,6 @@
 #include "RTSModel.h"
 #include "RTSCampaign.h"
+#include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
 #include "RTSReference.h"
 #include "RTSMission.h"
@@ -2063,7 +2064,73 @@ static void campaignTests() {
     std::puts("RTS campaign tests passed");
 }
 
+static void checkpointTests() {
+    using namespace rts;
+    CampaignDefinition d{2,"ReliefWatch","Relief Watch","","FinalStand",
+        {"FinalStand","IndustrialExpansion","HoldTheLine"},
+        {{"FinalStand","Captured","HoldTheLine"},{"FinalStand","Timeout","IndustrialExpansion"},
+         {"IndustrialExpansion","IndustryOnline","HoldTheLine"}}};
+    auto resolve=[](const std::string&)->std::string { return {}; };
+    auto rule=[](const CampaignResult& row) {
+        return (row.rule=="Timeout" && row.winner==-1) || (row.rule=="Captured" && row.winner>=0) ||
+               (row.rule=="IndustryOnline" && row.winner>=0) || (row.rule=="Lost" && row.winner==-1);
+    };
+    CampaignRuntime run;
+    assert(encodeCheckpoint(run).empty());
+    assert(run.load(d,resolve).empty() && encodeCheckpoint(run).empty() && run.start(d.entry));
+    auto roundTrip=[&]() {
+        CampaignCheckpoint saved;
+        const auto bytes=encodeCheckpoint(run);
+        assert(!bytes.empty() && decodeCheckpoint(bytes,saved).empty());
+        CampaignRuntime copy;
+        assert(copy.load(d,resolve).empty() && restoreCheckpoint(saved,copy,rule).empty());
+        assert(encodeCheckpoint(copy)==bytes && copy.next()==run.next());
+        return saved;
+    };
+    roundTrip();
+    assert(run.finish("FinalStand","Timeout",601,-1,5));
+    const auto good=roundTrip();
+    const auto bytes=encodeCheckpoint(run);
+    auto broken=bytes;
+    broken[20]^=1;
+    CampaignCheckpoint scratch=good;
+    auto wrap=[](const std::string& body) { return body+"#"+std::to_string(campaignChecksum(body)); };
+    for (const auto& bad:std::vector<std::string>{"",broken,bytes+"x",bytes.substr(0,20),
+        std::string(campaignSaveLimit+1,'a'),wrap("RTSCampaign 2 X 1 Y Active 0"),
+        wrap("RTSCampaign 1 X 1 Y Active 65"),wrap("RTSCampaign 1 X 1 Y Active 0 extra"),
+        wrap("RTSCampaign 1 ../X 1 Y Active 0"),wrap("RTSCampaign 1 X 1 Y Active 1 Y R 0 1"),
+        wrap("RTSCampaign 1 X 1 Y Active 1 Y R 18446744073709551616 1")}) {
+        assert(!decodeCheckpoint(bad,scratch).empty() && scratch.campaign==good.campaign);
+    }
+    auto rejected=[&](const CampaignCheckpoint& saved,const CampaignDefinition& def) {
+        CampaignRuntime copy;
+        assert(copy.load(def,resolve).empty());
+        assert(!restoreCheckpoint(saved,copy,rule).empty());
+        assert(copy.phase()==CampaignPhase::Loaded && copy.history().empty());
+    };
+    auto changed=d; changed.revision++; rejected(good,changed);
+    changed=d; changed.links[0].target="IndustrialExpansion"; rejected(good,changed);
+    changed=d; changed.title="Translated"; std::reverse(changed.links.begin(),changed.links.end());
+    assert(campaignLayout(changed)==good.layout);
+    changed.revision=0; assert(!validateCampaign(changed,resolve).empty());
+    auto bad=good; bad.campaign="Missing"; rejected(bad,d);
+    bad=good; bad.current="HoldTheLine"; rejected(bad,d);
+    bad=good; bad.phase="Completed"; rejected(bad,d);
+    bad=good; bad.history.front().rule="Retired"; rejected(bad,d);
+    bad=good; bad.history.front().winner=2; rejected(bad,d);
+    bad=good; bad.history.push_back(bad.history.front()); rejected(bad,d);
+    assert(run.advance()); roundTrip();
+    assert(run.finish("IndustrialExpansion","IndustryOnline",391,7,7) && run.advance());
+    assert(roundTrip().history.size()==2);
+    assert(run.finish("HoldTheLine","Lost",12,-1,8)); roundTrip();
+    assert(run.retry() && run.finish("HoldTheLine","Captured",21,9,9));
+    assert(roundTrip().phase=="Completed");
+    assert(run.retry() && run.abort() && encodeCheckpoint(run).empty());
+    std::puts("RTS checkpoint tests passed");
+}
+
 int main() {
+    checkpointTests();
     campaignTests();
     gamepadTests();
     missionViewTests();

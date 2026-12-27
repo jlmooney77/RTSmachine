@@ -74,6 +74,8 @@ void ARTSCommander::CheckOutcome()
             // Wait for the campaign replica before testing authority on the connected client.
             if (State->CampaignStatus().IsEmpty()) return;
             RTSCampaignLoad(TEXT("NorthernFront"));
+            RTSCampaignSave(TEXT("Client"));
+            RTSCampaignResume(TEXT("Auto"));
             RTSCampaignNext();
             RTSCampaignRetry();
             RTSCampaignAbort();

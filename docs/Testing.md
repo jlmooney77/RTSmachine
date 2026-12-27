@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 5.2 campaign persistence
+
+Use a separate test profile or preserve your Quick and Auto slots before [testing checkpoints](CampaignPersistence.md).
+
+- [ ] Save Trail after winning FinalStand in CheckpointTrail. Quit, run `bash play.sh resume Trail` and confirm IndustrialExpansion with one earlier result.
+- [ ] In ReliefWatch, compare the destination after a capture with the destination after a timeout. Confirm the saved route survives a game restart.
+- [ ] On Xbox, select Menu → Campaign saves → Save to Quick. Quit and resume Quick from a default standalone game. Verify a fresh mission clock and the earlier history.
+- [ ] Try a missing slot and a damaged copy. Verify no new mission starts. Restore the backup to a separate name and try again.
+- [ ] Verify a completed slot reports completion and a failed slot retries the last mission. Verify network players cannot save or resume.
+
 ## Phase 5.1 campaign progression
 
 Follow the [branch walkthrough](Campaigns.md#play-a-branch) in fresh standalone games.

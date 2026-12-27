@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Campaign checkpoints
+
+The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 16 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
+
 ## Campaign ownership
 
 [Campaign definitions](Campaigns.md) are versioned Data Assets. The authority resolves the complete list through the same mission reader as standalone play. `ARTSMatch` stages a value copy and commits it to `URTSCampaignSubsystem` only after mission configuration succeeds. Each game instance owns its own session. No world pointers are retained.

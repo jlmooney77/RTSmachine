@@ -24,6 +24,8 @@ class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
 public:
     UPROPERTY(EditAnywhere,Category="Campaign")
     int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Campaign",meta=(ClampMin="1"))
+    int32 ProgressRevision=1;
     UPROPERTY(EditAnywhere,Category="Campaign",AssetRegistrySearchable)
     FString CampaignId;
     UPROPERTY(EditAnywhere,Category="Campaign")

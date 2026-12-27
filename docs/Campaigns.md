@@ -1,6 +1,6 @@
 # Phase 5.1 — Campaign progression and branching
 
-A campaign links [existing missions](MissionIntegration.md). The authority resolves the route from the mission outcome. In standalone, use **Continue** or `RTSCampaignNext` to accept the result and enter the next mission. There is no automatic travel. Campaign history lasts for the current game instance. Starting with `bash play.sh mission ID` still plays an independent mission.
+A campaign links [existing missions](MissionIntegration.md). The authority resolves the route from the mission outcome. In standalone, use **Continue** or `RTSCampaignNext` to accept the result and enter the next mission. There is no automatic travel. Use [campaign checkpoints](CampaignPersistence.md) to retain history across launches. Starting with `bash play.sh mission ID` still plays an independent mission.
 
 ## Play an example
 
@@ -12,6 +12,8 @@ Build the Development editor with `bash build.sh` and set `UE_ROOT` to your Unre
 | [TrainingCampaign](../Content/Campaigns/TrainingCampaign.uasset) | `bash play.sh campaign TrainingCampaign` | Run `RTSRun FinalStand` within 30 seconds to capture the checkpoint. On a fresh launch, let the deadline expire to see failure. |
 | [ForkedPass](../Content/Campaigns/ForkedPass.uasset) | `bash play.sh campaign ForkedPass` | Capture the checkpoint or miss the deadline to try two different paths. |
 | [FactoryRelief](../Content/Campaigns/FactoryRelief.uasset) | `bash play.sh campaign FactoryRelief` | Finish the factory contract or let it expire with the builder alive. |
+| [CheckpointTrail](../Content/Campaigns/CheckpointTrail.uasset) | `bash play.sh campaign CheckpointTrail` | Capture FinalStand and resume at IndustrialExpansion. |
+| [ReliefWatch](../Content/Campaigns/ReliefWatch.uasset) | `bash play.sh campaign ReliefWatch` | Save after a capture or timeout to test the earned route. |
 | [BorderCommand](../Content/Campaigns/BorderCommand.uasset) | `bash play.sh host-campaign BorderCommand` | In a second shell run `bash play.sh join`. On East's client enter `RTSRemove 2` to concede [LastScout](MissionOutcomes.md). |
 
 Enter `RTSCampaignStatus` after the result. For NorthernFront expect `state=BetweenMissions entry=IndustrialExpansion next=HoldTheLine rule=IndustryOnline`. Use `RTSCampaignNext`, run `RTSRun HoldTheLine`, wait for LineHeld, then advance again and run `RTSRun OperationNorthernPass`. Wait for PassSecured and check `RTSCampaignHistory` for the three results. The resolved rule, simulation tick and winner come from the authoritative mission result. Compare with `RTSOutcome`.
@@ -83,6 +85,6 @@ The examples are checked in. Normal tests only read them. To restore missing exa
 
 ## Lifetime
 
-A game instance holds one campaign in memory. A successful campaign launch replaces the previous run. Leaving an active campaign for independent gameplay aborts tracking. The new world does not inherit campaign objectives or publish the old summary. Completed results stay in the instance until replacement or shutdown. Closing the game or ending PIE clears the instance.
+A game instance holds one campaign in memory. A successful campaign launch replaces the previous run. Leaving an active campaign for independent gameplay aborts tracking. The new world does not inherit campaign objectives or publish the old summary. Completed results stay in the instance until replacement or shutdown. Closing the game or ending PIE clears the instance. [Saved slots](CampaignPersistence.md) remain on disk.
 
 [Acceptance tests](Testing.md#phase-51-campaign-progression) · [Phase 5 roadmap](Phase5.md) · [Architecture](Architecture.md)

@@ -12,6 +12,7 @@ struct CampaignDefinition {
     std::string id, title, description, entry;
     std::vector<std::string> missions;
     std::vector<CampaignLink> links{};
+    int revision=1;
 };
 
 enum class CampaignPhase { Empty, Loaded, Active, BetweenMissions, Completed, Failed, Aborted };
@@ -33,6 +34,7 @@ inline const char* campaignPhaseName(CampaignPhase phase) {
 template<class Resolve>
 std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     if (d.schema!=1 && d.schema!=2) return "Unsupported campaign schema";
+    if (d.revision<1) return "Invalid progress revision";
     if (!missionName(d.id)) return "Invalid campaign ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing campaign title";
     if (d.missions.empty() || d.missions.size()>64) return "Expected 1 to 64 missions";

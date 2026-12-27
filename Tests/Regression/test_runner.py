@@ -216,6 +216,7 @@ class RunnerTests(unittest.TestCase):
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
+            self.assertIn("-ExecCmds=RTSCampaignResume Quick", invoke("play.sh", "resume", "Quick"))
 
     def test_native_archives(self):
         for platform, entry, data in (

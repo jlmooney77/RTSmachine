@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.2
+
+Phase 5.2 — Campaign persistence
+
+- Add versioned [campaign checkpoints](docs/CampaignPersistence.md), automatic and named saves, a controller menu and a resume launcher.
+- Replay saved history against the installed campaign and reject damaged or incompatible slots before travel.
+- Add CheckpointTrail and ReliefWatch, portable tests, cross-process resume checks and multiplayer permission checks.
+
 ## v0.5.1
 
 Phase 5.1 — Campaign progression and branching

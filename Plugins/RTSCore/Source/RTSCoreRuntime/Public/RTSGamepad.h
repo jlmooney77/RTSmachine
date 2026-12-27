@@ -5,7 +5,7 @@
 namespace rts::pad {
 enum Button { Select, Back, Order, Stop, All, Visible, Fast, Filter, Home, Focus, Panel, Menu,
               Commands, Next, Previous, Alert, PanX, PanY, Orbit, Zoom, Count };
-enum class Page { Field, Pause, Settings, Bindings, Wheel };
+enum class Page { Field, Pause, Settings, Bindings, Wheel, Saves };
 enum class Tool { None, Site, Confirm, Rally };
 enum class Intent { None, Move, Gather, Deliver, Attack, Rally };
 inline double analog(double value,double dead) {

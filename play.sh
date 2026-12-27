@@ -13,10 +13,17 @@ case "${1:-}" in
     if [[ $1 == *campaign ]]; then mode=("$map" "-RTSCampaign=$2")
     else mode=("$map" "-RTSMission=$2"); fi
     ;;
+  resume)
+    if [[ $# != 2 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$ ]]; then
+      echo 'Supply a checkpoint slot name.' >&2
+      exit 2
+    fi
+    mode=(/Engine/Maps/Entry "-ExecCmds=RTSCampaignResume $2")
+    ;;
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 case "$OSTYPE" in
   darwin*|linux*)

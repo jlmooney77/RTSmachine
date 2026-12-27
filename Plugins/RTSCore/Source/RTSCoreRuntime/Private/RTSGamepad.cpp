@@ -200,7 +200,10 @@ TArray<FString> ARTSCommander::PadItems() const
                 Rows.Add(TEXT("Campaign: TrainingCampaign"));
                 Rows.Add(TEXT("Campaign: ForkedPass"));
                 Rows.Add(TEXT("Campaign: FactoryRelief"));
+                Rows.Add(TEXT("Campaign: CheckpointTrail"));
+                Rows.Add(TEXT("Campaign: ReliefWatch"));
             }
+            if (!Args.Contains(TEXT("-RTSMission="))) Rows.Add(TEXT("Campaign saves"));
         }
         Rows.Add(TEXT("Exit game"));
         break;
@@ -211,6 +214,9 @@ TArray<FString> ARTSCommander::PadItems() const
             FString::Printf(TEXT("Target assist     %d px"),P.assist),
             FString::Printf(TEXT("Group hold     %d ms"),P.hold*10),
             P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),TEXT("Remap buttons"),TEXT("Restore defaults")};
+        break;
+    case gp::Page::Saves:
+        Rows={TEXT("Resume Auto"),TEXT("Resume Quick"),TEXT("Save to Quick")};
         break;
     case gp::Page::Bindings:
         for (int I=0;I<gp::PanX;++I) Rows.Add(FString(Actions[I])+TEXT("     ")+PadLabel(I));
@@ -276,6 +282,12 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         return PadSettings(true);
     }
     if (!Accept) return;
+    if (Pad.page==gp::Page::Saves)
+    {
+        Open(gp::Page::Field);
+        if (I==2) return RTSCampaignSave(TEXT("Quick"));
+        return RTSCampaignResume(I==0 ? TEXT("Auto") : TEXT("Quick"));
+    }
     if (Pad.page==gp::Page::Bindings) { Pad.rebinding=I; return; }
     if (Pad.page==gp::Page::Pause)
     {
@@ -284,6 +296,7 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         if (I==Rows.Num()-1)
             return UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         if (!PadCanTravel()) return;
+        if (Item==TEXT("Campaign saves")) return Open(gp::Page::Saves);
         if (Item.StartsWith(TEXT("Campaign: "))) return RTSCampaignStart(Item.Mid(10));
         const bool Restart=Item==TEXT("Restart mission");
         if (Item.StartsWith(TEXT("Continue: "))) return RTSCampaignNext();
@@ -370,7 +383,7 @@ bool ARTSCommander::ProcessPad(float Delta)
         Pad.row=0;
         if (Hit(gp::Menu)) Pad.page=Pad.page==gp::Page::Pause?gp::Page::Field:gp::Page::Pause;
         else if (Pad.page==gp::Page::Bindings) Pad.page=gp::Page::Settings;
-        else if (Pad.page==gp::Page::Settings) Pad.page=gp::Page::Pause;
+        else if (Pad.page==gp::Page::Settings || Pad.page==gp::Page::Saves) Pad.page=gp::Page::Pause;
         else if (Pad.page!=gp::Page::Field) Pad.page=gp::Page::Field;
         else if (!WasHolding && Pad.tool==gp::Tool::None) { RTSClearSelection(); Pad.filterPool.clear(); }
         Pad.tool=gp::Tool::None;
@@ -530,6 +543,7 @@ void ARTSDebugHUD::DrawPad(const ARTSCommander& PC)
         DrawRect(Ink,X-Wide,Y-Half,Wide*2,Half*2);
         DrawRect(Teal,X-Wide,Y-Half,Wide*2,3*S);
         const FString Title=Wheel?TEXT("COMMANDS"):Pad.page==gp::Page::Pause?TEXT("MISSION CONTROL"):
+            Pad.page==gp::Page::Saves?TEXT("CAMPAIGN SAVES"):
             Pad.page==gp::Page::Settings?TEXT("CONTROLLER SETTINGS"):TEXT("BUTTON ASSIGNMENTS");
         Label(Title,X,Y-Half+28*S,Teal,390,1.35f);
         if (Wheel)

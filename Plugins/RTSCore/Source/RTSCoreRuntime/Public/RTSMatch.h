@@ -302,6 +302,12 @@ public:
     void RTSCampaignRetry();
     UFUNCTION(Exec)
     void RTSCampaignHistory();
+    UFUNCTION(Exec)
+    void RTSCampaignSave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSCampaignResume(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSCampaignSaves();
     void TravelCampaign(bool Retry);
     UFUNCTION(Exec)
     void RTSCampaignMissions();
@@ -561,6 +567,7 @@ private:
     rts::MissionRuntime Mission;
     rts::CampaignRuntime PendingCampaign;
     bool bCampaignWorld=false;
+    bool bCheckpointTravel=false;
     bool PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage);
     void PublishCampaign();
     void CaptureCampaignOutcome();
