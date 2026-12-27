@@ -1,5 +1,121 @@
 # Regression and acceptance checklist
 
+## Phase 5.12 campaign integration
+
+- [ ] Use [SignalChain](CampaignIntegration.md) in separate editor processes. Confirm three openings, one host choice, two travels and three results. Check that East cannot choose the route.
+- [ ] Check the personal reports and grant balances at CrossingGuard. Confirm both players retain their seats and the Keeper speaks on RidgeGuard. Compare the final rule, winner and tick on both peers.
+- [ ] Repeat with matching packaged Development builds. Try the Ridge shortcut and verify the history skips CrossingGuard. Repeat with West losing the first scout and confirm Failed without travel.
+- [ ] Save a pending PassageOfDawn decision, take Defend, then resume and take Supply. Check resources, orders and final history using the [solo walkthrough](CampaignIntegration.md#passageofdawn--standalone).
+
+## Phase 5.11 campaign authoring
+
+- [ ] Open [Campaign Authoring](CampaignAuthoring.md) and preview NorthernFront, Crossroads and RiverPatrol. Check linear victory, selectable choices, briefing text and the shared opening.
+- [ ] Reject a duplicate ID in different case and an ID containing a slash. Create a new campaign with a unique ID and verify FinalStand is the entry.
+- [ ] Duplicate ConvoyRoad. Break Captured and check that Save & Test reports the missing rule without starting a game. Restore it and confirm the original asset is unchanged.
+- [ ] Save, reopen and test the copy. Check the caption and both routes in separate runs. Compare the destination in `RTSCampaignStatus` with the preview.
+- [ ] Launch RiverPatrol from the tab, join with a second client and verify both players see the opening. Concede as East and advance to CrossingGuard.
+
+## Phase 5.10 multiplayer cinematic playback
+
+- [ ] Start [SharedApproach](MultiplayerCinematics.md) on two processes. Confirm both cameras wait for deployment, move together and display West followed by East.
+- [ ] Press Space twice on one peer. Check both counters remain at 1/2. Vote on the other peer with A / Cross. Verify both cameras and cursors return to command and captions disappear.
+- [ ] Start JointWatch. Vote on only one peer. Check both patrol captions and both shots play through completion. Repeat with subtitles disabled on one client.
+- [ ] End LastScout during playback or disconnect one player. Confirm the remaining player regains tactical control. Advance a completed SharedApproach victory and check CrossingGuard starts a new opening with zero votes.
+- [ ] Repeat with a dedicated server and two clients. Verify the server has no vote. Check independent skipping still works in TwinVigil.
+
+## Phase 5.9 campaign decisions
+
+- [ ] Capture FinalStand in [Crossroads](CampaignDecisions.md). Verify both options, no destination and a blocked `RTSCampaignNext`. Save to Pending.
+- [ ] Confirm Supply. Try Defend again. Expect one result with choice Supply. Save to Chosen and continue to IndustrialExpansion.
+- [ ] Restart using `bash play.sh resume Pending`. Choose Defend and check HoldTheLine. Resume Chosen separately and confirm IndustrialExpansion opens without another prompt.
+- [ ] Retry FinalStand before travel. Let the deadline expire and check that HoldTheLine is the only route.
+- [ ] Host ScoutCouncil, join as East and concede East’s scout. Compare options. Verify East cannot choose Ridge. Have the host choose Ridge and confirm both players travel to RidgeGuard.
+- [ ] Test D-pad navigation and A / Cross confirmation on a physical controller. Check that the first press only confirms a live decision. Repeat in a Development package.
+
+## Phase 5.8 mission briefings and debriefings
+
+- [ ] Launch [FrontierOrders](Briefings.md). Wait over 30 seconds before starting. Check that `RTSStats` stays paused, then begin with Enter and confirm the deadline starts counting down.
+- [ ] Toggle orders with I while playing. Confirm the timer continues. Capture the checkpoint and check Victory, Captured and IndustrialExpansion.
+- [ ] Retry before continuing. Let time expire. Check Defeat, Timeout and HoldTheLine. Continue and confirm fresh orders replace the debrief.
+- [ ] Host ScoutOrders and join as East. On the client, remove your own scout with `RTSRemove` and its ID. Compare the two summaries, rule and tick. Check that East cannot advance the campaign.
+- [ ] Repeat on a packaged build. Verify readability at 1280×720 and 1920×1080. Test Xbox A to begin and continue, View to reopen and B to dismiss.
+
+## Phase 5.7 dialogue and subtitles
+
+- [ ] Start [CheckpointRadio](Dialogue.md). Check the Scout line, a short blank interval and the Command line. Verify text clears before tactical control resumes.
+- [ ] Replay with `RTSCinematicPlay`. Toggle `RTSSubtitles` twice. Confirm the active line returns without restarting playback. Use `RTSDialogueStatus` during a line and after cancellation.
+- [ ] Skip with Space, Xbox A or PlayStation Cross. Check for stale text after a direct `RTSSequencePreview Approach`.
+- [ ] Replay, immediately run `RTSRun FinalStand` and use `RTSCampaignNext`. Verify Engineer and Command appear at the factory without the Scout caption.
+- [ ] Host SilentRelay. Turn off subtitles on one peer only. Verify the other still sees both speakers. End the match during replay and confirm the subtitle panel disappears on both peers.
+- [ ] Repeat in a Development archive. Check wrapping and contrast at 1280×720 and 1920×1080 and confirm the return prompt stays visible.
+
+## Phase 5.6 Sequencer integration
+
+- [ ] Start [HighApproach](Sequencer.md). Observe continuous movement toward the checkpoint for six seconds. Check that tactical input and the HUD return once.
+- [ ] Change focus, note `RTSCamera`, replay with `RTSCinematicPlay` and press Space. Repeat with Xbox A or PlayStation Cross. Compare focus, distance, field of view, cursor and selection.
+- [ ] Preview `RTSSequencePreview MissingApproach` while idle. Verify the camera stays usable. Start SafeLanding and check both fallback views play before tactical control returns.
+- [ ] In RelayApproach, connect both seats. Skip on just one player. Replay on both, finish LastScout during playback and check that the result ends both sequences. Advance and check the new mission has no stale camera.
+- [ ] Repeat HighApproach and SafeLanding from a fresh Development archive with the editor closed. Review the screenshots and logs from the packaged checks.
+
+## Phase 5.5 cinematic runtime
+
+- [ ] Launch [SignalHeights](CinematicRuntime.md). Watch three shots for seven seconds. Check the HUD stays hidden between cuts and returns once.
+- [ ] Select a unit, move the camera and record `RTSCamera`. Replay with `RTSCinematicPlay`, cancel during the second shot and compare view, cursor and selection. Verify orders work again.
+- [ ] Replay and skip with Space, then repeat with Xbox A or PlayStation Cross. Check `RTSCinematicStatus` reports Skipped and no held button issues an order.
+- [ ] Run `RTSCinematicPlay` followed by `RTSRun FinalStand`. Expect Interrupted and one result. Advance and verify the two-shot factory opening completes. In a fresh run try `RTSCampaignAbort` during playback.
+- [ ] Host TwinVigil with two players. Skip locally and verify the other player continues. Replay on both peers, remove East's last unit and verify both views return with matching victory and defeat reports.
+
+## Phase 5.4 cinematic cameras
+
+- [ ] Launch [Ridgeline](CinematicCameras.md). Check that the cursor and tactical HUD disappear for four seconds. Try WASD, wheel, mouse orders, Home and both sticks. Confirm no camera movement or order leaks through.
+- [ ] Move and rotate the tactical camera, select a unit and record `RTSCamera`. Run `RTSCameraShot 10 45 -35 3200 55`. Close the console and press Space. Compare `RTSCamera`, selection, cursor and HUD. Issue a move order.
+- [ ] Repeat with Xbox Series S A or PlayStation Cross. Hold through the return and verify no extra selection. Release and verify the next press works.
+- [ ] Run `RTSRun FinalStand` then `RTSCampaignNext`. Verify the second angle times out into the factory mission's own tactical view.
+- [ ] Host CrossingWatch and join a second player. Check that both shots begin after deployment. Skip on one machine and let the other finish independently. Confirm both can resume commanding.
+- [ ] Launch NorthernFront and confirm it opens directly in tactical view.
+
+## Phase 5.3 mission transitions
+
+Use the [transition walkthroughs](MissionTransitions.md) and an isolated profile for checkpoint tests.
+
+- [ ] Advance SupplyConvoy and check 950 Metal and 360 Energy. Retry and resume from Convoy. Both must reproduce the same opening balance.
+- [ ] Compare CheckpointTrail with its unchanged 800 Metal and 300 Energy opening.
+- [ ] In BorderRelay, try Next and Retry from East. Confirm no travel until West advances. Verify one West and one East seat, two scouts and separate wallet amounts after travel.
+- [ ] Repeat with a dedicated server. Wait for automatic travel. Confirm East can still command its own unit and both peers report the same second result.
+- [ ] On Xbox use Menu, D-pad and A to continue SupplyConvoy, then retry. Check the previous selection and orders have cleared.
+
+## Phase 5.2 campaign persistence
+
+Use a separate test profile or preserve your Quick and Auto slots before [testing checkpoints](CampaignPersistence.md).
+
+- [ ] Save Trail after winning FinalStand in CheckpointTrail. Quit, run `bash play.sh resume Trail` and confirm IndustrialExpansion with one earlier result.
+- [ ] In ReliefWatch, compare the destination after a capture with the destination after a timeout. Confirm the saved route survives a game restart.
+- [ ] On Xbox, select Menu → Campaign saves → Save to Quick. Quit and resume Quick from a default standalone game. Verify a fresh mission clock and the earlier history.
+- [ ] Try a missing slot and a damaged copy. Verify no new mission starts. Restore the backup to a separate name and try again.
+- [ ] Verify a completed slot reports completion and a failed slot retries the last mission. Verify network players cannot save or resume.
+
+## Phase 5.1 campaign progression
+
+Follow the [branch walkthrough](Campaigns.md#play-a-branch) in fresh standalone games.
+
+- [ ] Try `RTSCampaignNext` before a result. Confirm no travel. Capture FinalStand in ForkedPass and continue directly to OperationNorthernPass. Verify `current=OperationNorthernPass results=1` and one Captured record in `RTSCampaignHistory`.
+- [ ] Let FinalStand expire. Verify Timeout offers HoldTheLine. Retry before continuing, win FinalStand and check that the previous Timeout is absent. Repeat the timeout and continue this time. Win HoldTheLine and verify that both paths converge.
+- [ ] Finish NorthernFront in order. Confirm three records, Completed, and no further advance. Retry OperationNorthernPass and confirm two earlier results remain.
+- [ ] On the Xbox Series S controller, use Menu, D-pad and A to select ForkedPass. Choose Retry mission, then Continue after a result. Verify the mission name and fresh timer. Check that independent missions retain Restart mission.
+- [ ] In a copy with a unique campaign ID, change an outcome to a nonexistent name or point a link backward. Validate the copy and confirm rejection. Verify the original still starts.
+- [ ] Join BorderCommand as East. Try Next and Retry from the client and confirm the server stays in LastScout.
+
+## Phase 5.0 campaigns
+
+Use fresh [campaign launches](Campaigns.md) for independent runs.
+
+- [ ] In standalone without startup options, load NorthernFront with `RTSCampaignLoad NorthernFront`. Check Loaded and three ordered rows with `RTSCampaignStatus` and `RTSCampaignMissions`. Try loading MissingCampaign and confirm the original list remains.
+- [ ] Enter `RTSCampaignStart NorthernFront`. Run `RTSRun IndustrialExpansion` and wait for victory. Verify BetweenMissions, IndustryOnline and next=HoldTheLine. No new world opens.
+- [ ] In TrainingCampaign check capture, timeout and abort on separate launches. After `RTSCampaignAbort`, complete FinalStand and verify the campaign stays Aborted.
+- [ ] Host BorderCommand and join from a second game. Try `RTSCampaignAbort` on the client and verify Active on both. Remove East's scout from the client with `RTSRemove 2`. Compare Completed, EastLost, tick and winner on both peers. Check that East sees defeat.
+- [ ] From the ordinary standalone controller menu launch TrainingCampaign and choose Retry mission. Confirm a new timer and active campaign. Start FinalStand separately without a campaign and verify `No campaign`.
+- [ ] Repeat discovery and TrainingCampaign capture in a newly packaged Development build.
+
 ## macOS build and launch
 
 - [x] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.

@@ -1,6 +1,14 @@
 # Phase 4.12 — Gamepad Support
 
+During [shared playback](MultiplayerCinematics.md), A / Cross votes to skip. All seated commanders must vote to end the opening early.
+
+In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up or Down. Use A / Cross to confirm, then press it again to travel. B / Circle dismisses the report.
+
 [Controls](Controls.md) · [Mission walkthroughs](MissionIntegration.md) · [Physical acceptance](Testing.md#phase-412-gamepad-support)
+
+**[Campaign saves](CampaignPersistence.md).** In standalone use **Menu / Options → Campaign saves**. Highlight **Save to Quick**, **Resume Quick** or **Resume Auto** and confirm with **A / Cross**. A save during play restarts that mission on resume. Quick replaces the previous Quick slot.
+
+**Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: ForkedPass** with the D-pad and **A / Cross**. After the result, reopen Menu and select **Continue** to play the named destination. **Retry mission** restarts the current stage and preserves earlier results. Try [both routes](Campaigns.md#play-a-branch). Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
 
 ## Start a mission
 
@@ -26,7 +34,7 @@ The game consumes standard Unreal gamepad keys. Connect through an OS driver or 
 | Left stick click | L3 | Reset camera to home |
 | Right stick click | R3 | Focus the selected group |
 | Menu | Options | Open or close Mission Control |
-| View | Touchpad click | Cycle the mission panel |
+| View | Touchpad click | Toggle the [campaign report](Briefings.md) when available, otherwise cycle the mission panel |
 | D-pad up | D-pad up | Open the radial command menu |
 | D-pad down | D-pad down | Cycle owned workers |
 | D-pad left | D-pad left | Cycle owned factories and headquarters |

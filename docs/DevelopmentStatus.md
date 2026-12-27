@@ -2,6 +2,32 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
+
+**[Phase 5.11 — Campaign authoring](CampaignAuthoring.md) (v0.5.11).** Create or duplicate campaigns, validate routes, preview openings and launch standalone or listen-server games from the editor.
+
+**[Phase 5.10 — Multiplayer cinematic playback](MultiplayerCinematics.md) (v0.5.10).** Coordinate starts, synchronize shots and dialogue, and require unanimous votes to skip shared openings.
+
+**[Phase 5.9 — Campaign decisions](CampaignDecisions.md) (v0.5.9).** Select a route from the debrief, preserve the choice through checkpoints and follow the host's decision across network travel.
+
+**[Phase 5.8 — Mission briefings and debriefings](Briefings.md) (v0.5.8).** Read orders before a standalone deadline begins, review personal results and follow the selected campaign route.
+
+**[Phase 5.7 — Dialogue and subtitles](Dialogue.md) (v0.5.7).** Add timed speaker lines to campaign openings, follow the local camera clock and toggle subtitles per player.
+
+**[Phase 5.6 — Sequencer integration](Sequencer.md) (v0.5.6).** Campaigns can animate a local camera using a cooked Level Sequence and fall back to authored shots when the sequence is unavailable.
+
+**[Phase 5.5 — Cinematic runtime](CinematicRuntime.md) (v0.5.5).** Play, skip, cancel or replay a mission opening locally. The server continues simulation and interrupts multi-shot playback on a result or abort.
+
+**[Phase 5.4 — Cinematic cameras](CinematicCameras.md) (v0.5.4).** Ridgeline and CrossingWatch demonstrate optional opening views, local skip and automatic restoration of tactical controls.
+
+**Phase 5.3 — Mission transitions and state carryover (v0.5.3).** [Standalone and multiplayer examples](MissionTransitions.md) demonstrate resource limits, reserved seats, retry and checkpoint behavior.
+
+**Phase 5.2 — Campaign persistence (v0.5.2).** [Save and resume standalone campaigns](CampaignPersistence.md) with the console or controller.
+
+**Phase 5.1 — Campaign progression and branching (v0.5.1).** [ForkedPass and FactoryRelief](Campaigns.md#play-a-branch) add outcome-based routes. Standalone progression retains results in memory. Network sessions replicate the route. See Phase 5.2 for persistence.
+
+**Phase 5.0 — Campaign definitions and runtime foundation (v0.5.0).** The [three campaigns](Campaigns.md) support first-mission play and shared status. Later phases add [progression and saving](Phase5.md).
+
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
 **Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers.

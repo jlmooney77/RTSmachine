@@ -20,6 +20,39 @@ CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
 
 class RunnerTests(unittest.TestCase):
+    def test_campaign_chain_rejects_partial_and_divergent_runs(self):
+        missions = ["LastScout", "CrossingGuard", "RidgeGuard"]
+        common = ["Decision mission=LastScout options=2",
+                  "Decision mission=LastScout options=0 selected=Crossing next=CrossingGuard",
+                  "Dialogue cue=2 speaker=Command", "Dialogue cue=1 speaker=Engineer",
+                  "Dialogue cue=1 speaker=Keeper", "current=CrossingGuard results=1 choice=Crossing",
+                  "current=RidgeGuard results=2"]
+        for i, mission in enumerate(missions):
+            common.extend([f"Briefing mission={mission} wait=0",
+                           f"Shared opening end token={i} state=Completed",
+                           f"Debrief mission={mission} result=Victory rule=EastLost"])
+        final = ("Campaign id=SignalChain state=Completed entry=LastScout next=none "
+                 "rule=EastLost tick=82 winner=256 current=RidgeGuard results=3 choice=-")
+        host = "\n".join(common + [final, "Campaign opening seat=West metal=220 energy=90",
+            "Campaign opening seat=East metal=320 energy=115",
+            "Campaign opening seat=West metal=620 energy=290",
+            "Campaign opening seat=East metal=620 energy=290",
+            *[f"Campaign server travel target={m}" for m in missions[1:]],
+            *[f"Shared opening authority token={i} players=2" for i in range(3)],
+            *(["Mission human slot=West player=256", "Mission human slot=East player=257"] * 3)])
+        client = "\n".join(common + ["Remote " + final, "Campaign decision requires host authority",
+                                     "Snapshot match" * 3]).replace("Victory", "Defeat")
+        packaged.verify_chain(host, client)
+        for before, after in [("tick=82", "tick=83"), ("token=2", "token=1"),
+                              ("results=3", "results=2"), ("Snapshot match", ""),
+                              ("state=Completed", "state=Interrupted")]:
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                packaged.verify_chain(host, client.replace(before, after, 1))
+        with self.assertRaises(ValueError):
+            packaged.verify_chain(host.replace("player=257", "player=256", 1), client)
+        with self.assertRaises(ValueError):
+            packaged.verify_chain(host + "\nCampaign server travel target=RidgeGuard", client)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="RTS runner ")
         self.addCleanup(tmp.cleanup)
@@ -216,6 +249,7 @@ class RunnerTests(unittest.TestCase):
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
+            self.assertIn("-ExecCmds=RTSCampaignResume Quick", invoke("play.sh", "resume", "Quick"))
 
     def test_native_archives(self):
         for platform, entry, data in (
@@ -252,6 +286,8 @@ class RunnerTests(unittest.TestCase):
         _, stages, limits = runner.options(["package"])
         self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
         self.assertEqual(limits["package-build"], 3600)
+        self.assertEqual(limits["package-smoke"], 1200)
+        self.assertEqual(runner.options(["quick"])[2]["quick-campaign"], 600)
         self.assertNotIn("package-build", runner.options(["package", "--skip-build"])[1])
         self.assertNotIn("package-smoke", runner.options(["full"])[1])
 
@@ -429,19 +465,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection SharedPlayback Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 32))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 33))
+        self.assertTrue(passes(lines, len(names)))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], len(names)+1))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 31))
-        self.assertFalse(passes(lines, 33))
-        self.assertFalse(passes(lines + lines[:1], 33))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 32))
+        self.assertFalse(passes(lines[1:], len(names)-1))
+        self.assertFalse(passes(lines, len(names)+1))
+        self.assertFalse(passes(lines + lines[:1], len(names)+1))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], len(names)))
 
 
 if __name__ == "__main__":

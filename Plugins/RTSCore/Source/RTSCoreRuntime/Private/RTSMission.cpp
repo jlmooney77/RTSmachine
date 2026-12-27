@@ -1,4 +1,6 @@
 #include "RTSMission.h"
+#include "RTSCampaignDefinition.h"
+#include "RTSMissionCatalog.h"
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
@@ -101,6 +103,8 @@ TArray<FAssetData> MissionAssets()
     return Assets;
 }
 
+}
+
 FString ReadMission(const FString& Id,rts::MissionDefinition& Out)
 {
     if (!rts::missionName(TCHAR_TO_UTF8(*Id))) return TEXT("Invalid mission ID");
@@ -116,7 +120,6 @@ FString ReadMission(const FString& Id,rts::MissionDefinition& Out)
     }
     return Found ? FString() : TEXT("Unknown mission ID ")+Id;
 }
-}
 
 FString ARTSMatch::MissionMap() const
 {
@@ -128,13 +131,19 @@ bool ARTSMatch::ReadMissionOptions(const FString& Options,rts::MissionDefinition
 {
     const TCHAR* Args=FCommandLine::Get();
     FString Id;
-    int32 Requests=0;
+    int32 Requests=0,CampaignRequests=0;
+    FString CampaignId;
     bool MatchOverride=false;
     const TCHAR* Cursor=Args;
     FString Token;
     while (FParse::Token(Cursor,Token,false))
     {
         if (Token.StartsWith(TEXT("-RTSMatchPlayers=")) || Token.StartsWith(TEXT("-RTSObjective="))) MatchOverride=true;
+        if (Token.Equals(TEXT("-RTSCampaign"),ESearchCase::IgnoreCase) || Token.StartsWith(TEXT("-RTSCampaign=")))
+        {
+            ++CampaignRequests;
+            CampaignId=Token.Mid(13);
+        }
         if (Token.Equals(TEXT("-RTSMission"),ESearchCase::IgnoreCase) || Token.StartsWith(TEXT("-RTSMission=")))
         {
             ++Requests;
@@ -142,11 +151,29 @@ bool ARTSMatch::ReadMissionOptions(const FString& Options,rts::MissionDefinition
         }
     }
     const bool FromMap=UGameplayStatics::HasOption(Options,TEXT("RTSMission"));
-    if (!FromMap && !Requests) return true;
     TArray<FString> Parts;
     Options.ParseIntoArray(Parts,TEXT("?"),true);
     for (const auto& Part:Parts)
+    {
         if (Part.StartsWith(TEXT("RTSMission=")) || Part.Equals(TEXT("RTSMission"),ESearchCase::IgnoreCase)) ++Requests;
+        if (Part.StartsWith(TEXT("RTSCampaign=")) || Part.Equals(TEXT("RTSCampaign"),ESearchCase::IgnoreCase))
+        {
+            ++CampaignRequests;
+            CampaignId=Part.Mid(12);
+        }
+    }
+    if (CampaignRequests)
+    {
+        if (CampaignRequests!=1 || Requests || bReference || MatchOverride || FParse::Param(Args,TEXT("RTSWorkers")) ||
+            FParse::Param(Args,TEXT("RTSDepots")))
+        {
+            ErrorMessage=TEXT("Specify one campaign without other startup modes");
+            UE_LOG(LogTemp,Error,TEXT("RTS campaign rejected: %s"),*ErrorMessage);
+            return false;
+        }
+        return PrepareCampaign(CampaignId,Input,ErrorMessage);
+    }
+    if (!FromMap && !Requests) return true;
     if (Requests>1) ErrorMessage=TEXT("Specify the mission once");
     if (FromMap) Id=UGameplayStatics::ParseOption(Options,TEXT("RTSMission"));
     if (bReference || FParse::Param(Args,TEXT("RTSWorkers")) || FParse::Param(Args,TEXT("RTSDepots")) ||
@@ -191,10 +218,30 @@ APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,con
     return Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
 }
 
+void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
+{
+    // Unreal can keep the retiring controller in the world iterator during the
+    // swap. Transfer the reservation before JoinRoster builds the new audience.
+    auto* Previous=Cast<ARTSCommander>(Controller);
+    const FString Seat=Previous ? MoveTemp(Previous->CampaignSeat) : FString();
+    Super::HandleSeamlessTravelPlayer(Controller);
+    auto* PC=Cast<ARTSCommander>(Controller);
+    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel) return;
+    if (const auto* PS=PC->GetPlayerState<APlayerState>())
+    {
+        PC->CampaignSeat=Seat;
+        JoinRoster(PC,PS->GetPlayerId());
+    }
+}
+
 void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
 {
     const auto* PS=Controller->GetPlayerState<APlayerState>();
-    const auto* Slot=PS && !PS->IsOnlyASpectator() ? Mission.admit(Player,Simulation) : nullptr;
+    auto* Commander=Cast<ARTSCommander>(Controller);
+    const bool Returning=bCampaignWorld && bCheckpointTravel && GetNetMode()!=NM_Standalone;
+    const bool Reserved=Returning && Commander && !Commander->CampaignSeat.IsEmpty();
+    const auto* Slot=PS && !PS->IsOnlyASpectator() && (!Returning || Reserved)
+        ? Mission.admit(Player,Simulation,Reserved?TCHAR_TO_UTF8(*Commander->CampaignSeat):"") : nullptr;
     const auto& Definition=Mission.definition();
     if (!Slot)
     {
@@ -203,6 +250,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
         return;
     }
+    if (Commander && bCampaignWorld) Commander->CampaignSeat=UTF8_TO_TCHAR(Slot->id.c_str());
     const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
     if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);
     else if (auto* PC=Cast<ARTSCommander>(Controller))
@@ -210,6 +258,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         const auto& B=Simulation.bounds();
         PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),FVector(B.upper.x,B.upper.y,B.upper.z),Home,Rules);
     }
+    if (Commander && bCampaignWorld) SendBriefing(*Commander);
     UE_LOG(LogTemp,Display,TEXT("Mission human slot=%s player=%d camera=%s"),
         UTF8_TO_TCHAR(Slot->id.c_str()),Player,*Home.ToString());
     if (Mission.waiting())
@@ -218,16 +267,43 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Display,TEXT("Mission waiting for players"));
         return;
     }
+    if (bCampaignWorld && GetNetMode()!=NM_Standalone)
+    {
+        const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+        for (const auto& Opening:Run.definition().cameras)
+            if (Opening.shared && rts::missionKey(Opening.mission)==rts::missionKey(Definition.id))
+                StartShared(Opening);
+    }
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
     {
         auto* PC=Cast<ARTSCommander>(It->Get());
         const auto* PlayerInfo=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
         if (PlayerInfo && Simulation.economy().find(PlayerInfo->GetPlayerId()))
+        {
             PC->ClientFunds(BalanceFor(PlayerInfo->GetPlayerId()),TEXT("Base online"));
+            if (bCampaignWorld)
+            {
+                const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+                for (const auto& Opening:Run.definition().cameras)
+                    if (rts::missionKey(Opening.mission)==rts::missionKey(Definition.id))
+                    {
+                        TArray<FRTSCinematicShot> Shots;
+                        for (const auto& Shot:Opening.shots)
+                            Shots.Add(FRTSCinematicShot{Shot.seconds,Shot.yaw,Shot.pitch,Shot.distance,Shot.fov});
+                        TArray<FRTSDialogueCue> Lines;
+                        for (const auto& Cue:Opening.dialogue)
+                            Lines.Add(FRTSDialogueCue{Cue.start,Cue.end,UTF8_TO_TCHAR(Cue.speaker.c_str()),
+                                                      UTF8_TO_TCHAR(Cue.line.c_str())});
+                        PC->ClientOpeningCamera(Shots,UTF8_TO_TCHAR(Opening.sequenceId.c_str()),Lines,SharedToken);
+                        break;
+                    }
+            }
+        }
     }
     UE_LOG(LogTemp,Display,TEXT("Mission deployed entities=%d"),static_cast<int32>(Simulation.state().size()));
     AdvanceMissionState();
     PublishEvents();
+    if (bCampaignWorld) RefreshMissionViews();
 }
 
 void ARTSCommander::RTSMissionRoster()
@@ -694,7 +770,19 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Add(ERTSTriggerOp::QueueMove,Group.Id).Destination=FVector(400,400,0);
         Add(ERTSTriggerOp::Notify,Recipient,TEXT("Escort dispatched. Received 100 Metal."));
     }
-    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout"))
+    if (Id==TEXT("CrossingGuard"))
+    {
+        Asset->PlayerSlots[0].StartingResources.Add(1,100);
+        Asset->PlayerSlots[0].StartingResources.Add(2,50);
+        Asset->PlayerSlots[1].StartingResources.Add(1,200);
+        Asset->PlayerSlots[1].StartingResources.Add(2,75);
+    }
+    if (Id==TEXT("RidgeGuard"))
+    {
+        Asset->PlayerSlots[0].Position=FVector(-900,0,0);
+        Asset->PlayerSlots[1].Position=FVector(900,0,0);
+    }
+    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout") || Id==TEXT("CrossingGuard") || Id==TEXT("RidgeGuard"))
     {
         Asset->SchemaVersion=2;
         auto Outcome=[&](const TCHAR* Name,int Priority,ERTSOutcomeWhen When,const TCHAR* Source,
@@ -972,6 +1060,10 @@ bool FRTSMissionOutcomesTest::RunTest(const FString& Parameters)
     {
         TestTrue(TEXT("Save FinalStand"),CreateMissionExample(TEXT("FinalStand"),TEXT("Final Stand"),
             TEXT("Reach the checkpoint at (300,0,0) before time runs out."),1,1));
+        TestTrue(TEXT("Save RidgeGuard"),CreateMissionExample(TEXT("RidgeGuard"),TEXT("Ridge Guard"),
+            TEXT("Face the enemy scout across the ridge."),1,2));
+        TestTrue(TEXT("Save CrossingGuard"),CreateMissionExample(TEXT("CrossingGuard"),TEXT("Crossing Guard"),
+            TEXT("Hold the crossing with your returning scout team."),1,2));
         TestTrue(TEXT("Save LastScout"),CreateMissionExample(TEXT("LastScout"),TEXT("Last Scout"),
             TEXT("Keep your scout alive. East loses simultaneous losses."),1,2));
     }

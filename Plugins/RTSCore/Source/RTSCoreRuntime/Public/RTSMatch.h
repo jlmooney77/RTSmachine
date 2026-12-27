@@ -6,13 +6,33 @@
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
 #include "RTSMission.h"
+#include "RTSCampaignDefinition.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
+#include "RTSSharedPlayback.h"
 #include "RTSMatch.generated.h"
+
+USTRUCT()
+struct FRTSCampaignReport
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Mission;
+    UPROPERTY() FString Title;
+    UPROPERTY() FString Orders;
+    UPROPERTY() FString Result;
+    UPROPERTY() FString Summary;
+    UPROPERTY() FString Rule;
+    UPROPERTY() FString Next;
+    UPROPERTY() FString CampaignState;
+    UPROPERTY() TArray<FString> ChoiceIds;
+    UPROPERTY() TArray<FString> ChoiceLabels;
+    UPROPERTY() FString SelectedChoice;
+    UPROPERTY() uint64 Tick=0;
+};
 
 USTRUCT()
 struct FRTSMissionLine
@@ -173,6 +193,16 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION(Exec)
     void RTSMissionView();
+    UFUNCTION(Client,Reliable)
+    void ClientCampaignReport(const FRTSCampaignReport& Report);
+    UFUNCTION(Exec)
+    void RTSBriefing();
+    UFUNCTION(Exec)
+    void RTSDebrief();
+    UFUNCTION(Exec)
+    void RTSBeginMission();
+    UFUNCTION(Exec)
+    void RTSReportPanel();
     UFUNCTION(Exec)
     void RTSMissionPanel();
     virtual void BeginPlay() override;
@@ -197,6 +227,37 @@ public:
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
     void RTSCamera();
+    UFUNCTION(Client,Reliable)
+    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId,
+                             const TArray<FRTSDialogueCue>& Lines,FGuid Token);
+    UFUNCTION(Server,Reliable)
+    void ServerPlaybackReady(FGuid Token);
+    UFUNCTION(Server,Reliable)
+    void ServerSkipVote(FGuid Token);
+    UFUNCTION(Client,Reliable)
+    void ClientPlaybackClock(FGuid Token,double Start,int32 Votes,int32 Total);
+    UFUNCTION(Client,Reliable)
+    void ClientPlaybackEnd(FGuid Token,uint8 Reason);
+    UFUNCTION(Exec)
+    void RTSCinematicSkip();
+    UFUNCTION(Exec)
+    void RTSSubtitles();
+    UFUNCTION(Exec)
+    void RTSDialogueStatus();
+    UFUNCTION(Client,Reliable)
+    void ClientEndOpening();
+    UFUNCTION(Exec)
+    void RTSCinematicPlay();
+    UFUNCTION(Exec)
+    void RTSSequencePreview(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCinematicCancel();
+    UFUNCTION(Exec)
+    void RTSCinematicStatus();
+    UFUNCTION(Exec)
+    void RTSCameraShot(double Seconds,double Yaw,double Pitch,double Distance,double Lens);
+    UFUNCTION(Exec)
+    void RTSCameraReturn();
     UFUNCTION(Exec)
     void RTSFocus(double X,double Y,double Z);
     UFUNCTION(Exec)
@@ -285,6 +346,37 @@ public:
     void RTSOutcome();
     UFUNCTION(Exec)
     void RTSMissions();
+    UFUNCTION(Exec)
+    void RTSCampaigns();
+    UFUNCTION(Exec)
+    void RTSCampaignValidate(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignLoad(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignStart(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignStatus();
+    UFUNCTION(Exec)
+    void RTSCampaignChoices();
+    UFUNCTION(Exec)
+    void RTSCampaignChoose(const FString& ChoiceId);
+    UFUNCTION(Exec)
+    void RTSCampaignNext();
+    UFUNCTION(Exec)
+    void RTSCampaignRetry();
+    UFUNCTION(Exec)
+    void RTSCampaignHistory();
+    UFUNCTION(Exec)
+    void RTSCampaignSave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSCampaignResume(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSCampaignSaves();
+    void TravelCampaign(bool Retry);
+    UFUNCTION(Exec)
+    void RTSCampaignMissions();
+    UFUNCTION(Exec)
+    void RTSCampaignAbort();
     UFUNCTION(Exec)
     void RTSMissionInfo();
     UFUNCTION(Exec)
@@ -391,6 +483,15 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    FString CampaignSeat;
+    FRTSCampaignReport MissionReport;
+    int32 ChoiceIndex=0;
+    TOptional<rts::CampaignRuntime> ResumeDecision;
+    void PreviewDecision();
+    void ResumeTarget(rts::CampaignRuntime Candidate);
+    bool bReportOpen=false;
+    bool bAwaitingStart=false;
+    bool ReportInput();
     UPROPERTY(Transient)
     TObjectPtr<class UInputMappingContext> PadContext;
     UPROPERTY(Transient)
@@ -473,6 +574,38 @@ private:
     bool CanSelect(const rts::Entity& E) const;
     void ScheduleSelectionCheck();
     rts::CameraRig Rig;
+    FGuid PlaybackToken;
+    double PlaybackStart=-1,PlaybackElapsed=0,PlaybackDuration=0,PlaybackWait=0;
+    int32 PlaybackVotes=0,PlaybackTotal=0;
+    bool bVoted=false;
+    FString PlaybackPrompt() const;
+    void PlayOpening();
+    void TickSharedCamera(float DeltaTime);
+    void ResetSharedCamera();
+    rts::CameraOverride Cinematic;
+    rts::CameraSequence OpeningSequence;
+    FString OpeningAsset;
+    rts::DialogueTrack OpeningDialogue;
+    double DialogueTime=0;
+    int32 DialogueIndex=INDEX_NONE;
+    bool bDialoguePlaying=false;
+    bool bSubtitlesEnabled=true;
+    void UpdateDialogue(double Seconds);
+    void ClearDialogue();
+    UPROPERTY(Transient)
+    TObjectPtr<class ALevelSequenceActor> SequenceActor;
+    UPROPERTY(Transient)
+    TObjectPtr<class ACameraActor> SequenceCamera;
+    double SequenceTimeout=0;
+    FVector SequenceStart=FVector::ZeroVector;
+    bool bSequenceMoved=false;
+    bool PlaySequence(const FString& Id);
+    void TickSequence(float DeltaTime);
+    void ReleaseSequence();
+    void StartCinematic(const rts::CameraSequence& Shots);
+    void StopCinematic(rts::CameraState Reason);
+    void TickCinematic(float DeltaTime);
+    void RestoreCamera(bool Visible);
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
     bool bDraggingView=false;
@@ -500,6 +633,8 @@ private:
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
+    void DrawReport(const ARTSCommander& PC);
+    void DrawSubtitle(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
 
@@ -514,6 +649,7 @@ public:
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
+    virtual void HandleSeamlessTravelPlayer(AController*& Controller) override;
     virtual void Tick(float DeltaSeconds) override;
     void RequestRemoval(ARTSCommander* Caller, int32 Number);
 private:
@@ -537,6 +673,24 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
+    rts::CampaignRuntime PendingCampaign;
+    bool bCampaignWorld=false;
+    bool bCheckpointTravel=false;
+    FGuid SharedToken;
+    rts::SharedPlayback Shared;
+    TArray<TWeakObjectPtr<ARTSCommander>> Viewers;
+    void StartShared(const rts::OpeningCamera& Opening);
+    void TickShared();
+    void FinishShared(rts::CameraState Reason);
+    void SendClock();
+    double CampaignAdvanceDelay=-1;
+    FString BeginCampaignTravel(bool Retry);
+    bool ApplyCampaignGrants(rts::MissionDefinition& Input,FString& ErrorMessage);
+    bool PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage);
+    void PublishCampaign();
+    void PublishDebriefs(const rts::CampaignRuntime& Run);
+    void SendBriefing(ARTSCommander& PC);
+    void CaptureCampaignOutcome();
     void AdvanceMissionState();
     float ViewDelay=0;
     void RefreshMissionViews();

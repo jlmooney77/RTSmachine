@@ -2,6 +2,32 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
+
+**[Phase 5.11 — Campaign authoring](CampaignAuthoring.md) (v0.5.11).** Create or duplicate campaigns, validate routes, preview openings and launch standalone or listen-server games from the editor.
+
+**[Phase 5.10 — Multiplayer cinematic playback](MultiplayerCinematics.md) (v0.5.10).** Coordinate starts, synchronize shots and dialogue, and require unanimous votes to skip shared openings.
+
+**[Phase 5.9 — Campaign decisions](CampaignDecisions.md) (v0.5.9).** Select a route from the debrief, preserve the choice through checkpoints and follow the host's decision across network travel.
+
+**[Phase 5.8 — Mission briefings and debriefings](Briefings.md) (v0.5.8).** Read orders before a standalone deadline begins, review personal results and follow the selected campaign route.
+
+**[Phase 5.7 — Dialogue and subtitles](Dialogue.md) (v0.5.7).** Add timed speaker lines to campaign openings, follow the local camera clock and toggle subtitles per player.
+
+**[Phase 5.6 — Sequencer integration](Sequencer.md) (v0.5.6).** Campaigns can animate a local camera using a cooked Level Sequence and fall back to authored shots when the sequence is unavailable.
+
+**[Phase 5.5 — Cinematic runtime](CinematicRuntime.md) (v0.5.5).** Play, skip, cancel or replay a mission opening locally. The server continues simulation and interrupts multi-shot playback on a result or abort.
+
+**[Phase 5.4 — Cinematic cameras](CinematicCameras.md) (v0.5.4).** Ridgeline and CrossingWatch demonstrate optional opening views, local skip and automatic restoration of tactical controls.
+
+**[Phase 5.3 — Mission transitions and state carryover](MissionTransitions.md) (v0.5.3).** Transfer limited available resources and coordinate network travel between missions.
+
+**[Phase 5.2 — Campaign persistence](CampaignPersistence.md) (v0.5.2).** Resume a standalone mission checkpoint across launches. Verify the installed route and retained results before loading.
+
+**[Phase 5.1 — Campaign progression and branching](Campaigns.md#play-a-branch) (v0.5.1).** Continue linear campaigns, retry the current stage or take a recovery branch after a loss.
+
+**[Phase 5.0 — Campaign definitions and runtime foundation](Campaigns.md) (v0.5.0).** Start a validated mission list and inspect the first result. See the [Phase 5 milestones](Phase5.md) for advancement, persistence and cinematics.
+
 **[Phase 4.11 — Cross-platform compatibility](CrossPlatform.md) (v0.4.11).** Windows x64 and macOS on Apple silicon passed native builds, packaging, regression tests and both LAN host roles.
 
 **[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) (deferred).** No Linux development machine is available. Resume when a Linux x86-64 host with UE 5.9 and Vulkan is available. Phase 4.12 hardware acceptance and Phase 5 development can proceed independently.
@@ -83,7 +109,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [4.11 Cross-platform compatibility](CrossPlatform.md) | Windows and macOS toolchains | Verified native builds, packages and Windows–Mac multiplayer in both directions. |
 | [4.11.1 Native Linux verification](Testing.md#phase-4111-native-linux-verification) | Linux x86-64, UE 5.9 and Vulkan | Deferred until hardware is available. Verify the native editor, packaged game and regression suites. |
 | [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
-| 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
+| [5 Cinematics and campaigns](Phase5.md) | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 

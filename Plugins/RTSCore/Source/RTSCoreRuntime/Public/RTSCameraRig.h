@@ -2,8 +2,18 @@
 #include "RTSSpatial.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace rts {
+struct CameraShot {
+    double seconds=0, yaw=0, pitch=-40, distance=3000, fov=60;
+    bool valid() const {
+        return seconds>=0.25 && seconds<=30 && yaw>=-180 && yaw<=180 &&
+            pitch>=-85 && pitch<=-10 && distance>=300 && distance<=12000 &&
+            fov>=25 && fov<=110;
+    }
+};
+
 struct CameraInput {
     double forward=0, right=0, turn=0, tilt=0, wheel=0;
     double dragX=0, dragY=0;
@@ -65,6 +75,85 @@ public:
         focus.x+=f*c-r*s;
         focus.y+=f*s+r*c;
         constrain();
+    }
+};
+
+using CameraSequence=std::vector<CameraShot>;
+
+inline bool validSequence(const CameraSequence& shots) {
+    if (shots.empty() || shots.size()>16) return false;
+    double duration=0;
+    for (const auto& shot:shots) {
+        if (!shot.valid()) return false;
+        duration+=shot.seconds;
+    }
+    return duration<=60;
+}
+
+enum class CameraState { Idle, Playing, Completed, Cancelled, Skipped, Interrupted };
+inline const char* cameraStateName(CameraState state) {
+    switch (state) {
+        case CameraState::Playing: return "Playing";
+        case CameraState::Completed: return "Completed";
+        case CameraState::Cancelled: return "Cancelled";
+        case CameraState::Skipped: return "Skipped";
+        case CameraState::Interrupted: return "Interrupted";
+        default: return "Idle";
+    }
+}
+
+// One tactical snapshot for the whole sequence, even across multiple cuts in a frame.
+class CameraOverride {
+    CameraRig saved{}, shot{};
+    CameraSequence timeline;
+    CameraState state=CameraState::Idle;
+    size_t index=0;
+    double remaining=0;
+    bool cursor=false;
+    void cut(size_t next) {
+        index=next;
+        const auto& spec=timeline[index];
+        shot.yaw=spec.yaw;
+        shot.pitch=spec.pitch;
+        shot.distance=spec.distance;
+        remaining=spec.seconds;
+    }
+public:
+    CameraState status() const { return state; }
+    bool active() const { return state==CameraState::Playing; }
+    size_t number() const { return timeline.empty()?0:index+1; }
+    size_t count() const { return timeline.size(); }
+    const CameraRig& view(const CameraRig& rig) const { return active()?shot:rig; }
+    double fov() const { return active()?timeline[index].fov:75; }
+    bool play(const CameraRig& rig,bool visible,const CameraSequence& shots) {
+        if (active() || !validSequence(shots)) return false;
+        timeline=shots;
+        saved=shot=rig;
+        cursor=visible;
+        state=CameraState::Playing;
+        cut(0);
+        return true;
+    }
+    bool acquire(const CameraRig& rig,bool visible,CameraShot spec) {
+        return play(rig,visible,{spec});
+    }
+    bool release(CameraRig& rig,bool& visible,CameraState reason=CameraState::Cancelled) {
+        if (!active() || reason==CameraState::Playing || reason==CameraState::Idle) return false;
+        rig=saved;
+        visible=cursor;
+        state=reason;
+        remaining=0;
+        return true;
+    }
+    bool advance(double dt,CameraRig& rig,bool& visible) {
+        if (!active() || !std::isfinite(dt) || dt<=0) return false;
+        while (dt>=remaining) {
+            dt-=remaining;
+            if (index+1==timeline.size()) return release(rig,visible,CameraState::Completed);
+            cut(index+1);
+        }
+        remaining-=dt;
+        return false;
     }
 };
 }

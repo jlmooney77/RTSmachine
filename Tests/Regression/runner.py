@@ -14,14 +14,73 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["actions", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
+    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
+    "quick-campaign-integration": ["Tests/Regression/packaged.py", "Content/Campaigns/PassageOfDawn.uasset",
+                                   "Scripts/FinalStand.rts", "Content/Missions/IndustrialExpansion.uasset",
+                                   "Content/Missions/HoldTheLine.uasset", "Content/Missions/FinalStand.uasset"],
+    "full-campaign-integration": ["Tests/Regression/packaged.py", "Content/Campaigns/SignalChain.uasset",
+                                  "Content/Cinematics/Approach.uasset", "Content/Missions/LastScout.uasset",
+                                  "Content/Missions/CrossingGuard.uasset", "Content/Missions/RidgeGuard.uasset"],
+    **{name: ["Content/Campaigns/JointWatch.uasset", "Content/Campaigns/SharedApproach.uasset",
+              "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset",
+              "Content/Missions/RidgeGuard.uasset", "Content/Cinematics/Approach.uasset",
+              "Tests/Regression/full/shared-playback.sh"]
+       for name in ("full-shared-playback", "full-shared-playback-dedicated", "full-shared-playback-disconnect", "full-shared-playback-interrupt")},
     "performance": ["Tests/Regression/performance.py"],
+    "quick-decisions": ["Content/Campaigns/Crossroads.uasset", "Scripts/FinalStand.rts",
+                        "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                        "Content/Missions/HoldTheLine.uasset"],
+    **{name: ["Tests/Regression/full/transitions.sh", "Content/Campaigns/ScoutCouncil.uasset",
+              "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset",
+              "Content/Missions/RidgeGuard.uasset"]
+       for name in ("full-decisions", "full-decisions-dedicated")},
+    "quick-briefing": ["Content/Campaigns/FrontierOrders.uasset", "Scripts/FinalStand.rts",
+                       "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                       "Content/Missions/HoldTheLine.uasset"],
+    "full-briefing": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/ScoutOrders.uasset",
+                      "Content/Missions/LastScout.uasset"],
+    "quick-dialogue": ["Content/Campaigns/CheckpointRadio.uasset", "Content/Cinematics/Approach.uasset",
+                       "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                       "Scripts/FinalStand.rts"],
+    "full-dialogue": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/SilentRelay.uasset",
+                      "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
+    "quick-sequencer": ["Content/Campaigns/HighApproach.uasset", "Content/Campaigns/SafeLanding.uasset",
+                        "Content/Cinematics/Approach.uasset", "Content/Missions/FinalStand.uasset"],
+    "full-sequencer": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/RelayApproach.uasset",
+                       "Content/Cinematics/Approach.uasset", "Content/Missions/LastScout.uasset"],
+    "quick-cinematic-runtime": ["Content/Campaigns/SignalHeights.uasset", "Content/Campaigns/TwinVigil.uasset",
+                                "Scripts/FinalStand.rts", "Content/Missions/IndustrialExpansion.uasset"],
+    "full-cinematic-runtime": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/TwinVigil.uasset",
+                               "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
+    "full-cinematics": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/CrossingWatch.uasset",
+                        "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
+    "quick-cinematics": ["Content/Campaigns/Ridgeline.uasset", "Content/Campaigns/CrossingWatch.uasset",
+                         "Scripts/FinalStand.rts"],
+    "quick-carryover": ["Content/Campaigns/SupplyConvoy.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                        "Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
+    **{name: ["Content/Campaigns/BorderRelay.uasset", "Content/Missions/CrossingGuard.uasset",
+              "Content/Missions/LastScout.uasset", "Tests/Regression/full/transitions.sh"]
+       for name in ("full-transitions", "full-transitions-dedicated")},
+    "quick-persistence": ["Content/Campaigns/CheckpointTrail.uasset", "Content/Campaigns/ReliefWatch.uasset"],
+    "quick-progression": ["Content/Campaigns/ForkedPass.uasset", "Content/Campaigns/FactoryRelief.uasset",
+                          "Scripts/FinalStand.rts"],
+    "quick-campaign": [f"Content/Campaigns/{name}.uasset" for name in
+                       ("NorthernFront", "TrainingCampaign", "BorderCommand")] +
+                      ["Scripts/IndustrialExpansion.rts", "Scripts/FinalStand.rts"],
+    "quick-campaign-authoring": ["Content/Campaigns/ConvoyRoad.uasset", "Scripts/FinalStand.rts",
+                                 "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                                 "Content/Missions/HoldTheLine.uasset"],
+    "full-campaign-authoring": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/RiverPatrol.uasset",
+                                "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
+    "full-campaign": ["Tests/Regression/full/mission-outcomes.sh",
+                      "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-automation": ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+                         "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
     "quick-mission-view": ["Content/Missions/Waypoints.uasset", "Scripts/SupplyLine.rts"],
@@ -116,7 +175,7 @@ def options(argv):
         else:
             default = int(seconds)
     defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "dedicated": 720, "dedicated-editor": 480, "package-smoke": 720}
+                "quick-campaign": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 
@@ -183,6 +242,8 @@ def prepare(name, path, args, env):
             tools = ["grep", "tee", "awk"]
             if desktop.HOST == "Windows":
                 tools.append("cygpath")
+            if name.endswith("-campaign-integration"):
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "performance":
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
                 tools += ["sleep", "mkdir"]

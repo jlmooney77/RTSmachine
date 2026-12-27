@@ -1,5 +1,6 @@
 #include "RTSGamepad.h"
 #include "RTSMatch.h"
+#include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
@@ -79,7 +80,7 @@ void ARTSCommander::InitPad()
         [this](EInputDeviceConnectionState,FPlatformUserId,FInputDeviceId){ ResetPad(); });
 #if WITH_DEV_AUTOMATION_TESTS
     if (FParse::Value(FCommandLine::Get(),TEXT("RTSPadTest="),PadScenario))
-        PadInjecting=PadScenario>=1 && PadScenario<=5;
+        PadInjecting=PadScenario>=1 && PadScenario<=6;
 #endif
     PadSettings(false);
 }
@@ -182,9 +183,29 @@ TArray<FString> ARTSCommander::PadItems() const
         Rows={TEXT("Resume"),TEXT("Controller settings")};
         if (PadCanTravel())
         {
-            if (!MissionView.MissionId.IsEmpty()) Rows.Add(TEXT("Restart mission"));
-            if (!FString(FCommandLine::Get()).Contains(TEXT("-RTSMission=")))
+            const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+            if (Match && Match->bCampaignWorld)
+            {
+                const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+                if (!Run.next().empty())
+                    Rows.Add(FString(TEXT("Continue: "))+UTF8_TO_TCHAR(Run.next().c_str()));
+                if (Run.phase()!=rts::CampaignPhase::Aborted) Rows.Add(TEXT("Retry mission"));
+            }
+            else if (!MissionView.MissionId.IsEmpty()) Rows.Add(TEXT("Restart mission"));
+            const FString Args=FCommandLine::Get();
+            if (!Args.Contains(TEXT("-RTSMission=")) && !Args.Contains(TEXT("-RTSCampaign=")))
+            {
                 for (const auto* Id:Missions) Rows.Add(Id);
+                Rows.Add(TEXT("Campaign: NorthernFront"));
+                Rows.Add(TEXT("Campaign: Crossroads"));
+                Rows.Add(TEXT("Campaign: TrainingCampaign"));
+                Rows.Add(TEXT("Campaign: ForkedPass"));
+                Rows.Add(TEXT("Campaign: FactoryRelief"));
+                Rows.Add(TEXT("Campaign: CheckpointTrail"));
+                Rows.Add(TEXT("Campaign: ReliefWatch"));
+                Rows.Add(TEXT("Campaign: SupplyConvoy"));
+            }
+            if (!Args.Contains(TEXT("-RTSMission="))) Rows.Add(TEXT("Campaign saves"));
         }
         Rows.Add(TEXT("Exit game"));
         break;
@@ -195,6 +216,9 @@ TArray<FString> ARTSCommander::PadItems() const
             FString::Printf(TEXT("Target assist     %d px"),P.assist),
             FString::Printf(TEXT("Group hold     %d ms"),P.hold*10),
             P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),TEXT("Remap buttons"),TEXT("Restore defaults")};
+        break;
+    case gp::Page::Saves:
+        Rows={TEXT("Resume Auto"),TEXT("Resume Quick"),TEXT("Save to Quick")};
         break;
     case gp::Page::Bindings:
         for (int I=0;I<gp::PanX;++I) Rows.Add(FString(Actions[I])+TEXT("     ")+PadLabel(I));
@@ -260,6 +284,12 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         return PadSettings(true);
     }
     if (!Accept) return;
+    if (Pad.page==gp::Page::Saves)
+    {
+        Open(gp::Page::Field);
+        if (I==2) return RTSCampaignSave(TEXT("Quick"));
+        return RTSCampaignResume(I==0 ? TEXT("Auto") : TEXT("Quick"));
+    }
     if (Pad.page==gp::Page::Bindings) { Pad.rebinding=I; return; }
     if (Pad.page==gp::Page::Pause)
     {
@@ -268,7 +298,11 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         if (I==Rows.Num()-1)
             return UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         if (!PadCanTravel()) return;
+        if (Item==TEXT("Campaign saves")) return Open(gp::Page::Saves);
+        if (Item.StartsWith(TEXT("Campaign: "))) return RTSCampaignStart(Item.Mid(10));
         const bool Restart=Item==TEXT("Restart mission");
+        if (Item.StartsWith(TEXT("Continue: "))) return RTSCampaignNext();
+        if (Item==TEXT("Retry mission")) return RTSCampaignRetry();
         const FString Id=Restart ? MissionView.MissionId : Item;
         const FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
             ? FString() : TEXT("RTSMission=")+Id;
@@ -351,7 +385,7 @@ bool ARTSCommander::ProcessPad(float Delta)
         Pad.row=0;
         if (Hit(gp::Menu)) Pad.page=Pad.page==gp::Page::Pause?gp::Page::Field:gp::Page::Pause;
         else if (Pad.page==gp::Page::Bindings) Pad.page=gp::Page::Settings;
-        else if (Pad.page==gp::Page::Settings) Pad.page=gp::Page::Pause;
+        else if (Pad.page==gp::Page::Settings || Pad.page==gp::Page::Saves) Pad.page=gp::Page::Pause;
         else if (Pad.page!=gp::Page::Field) Pad.page=gp::Page::Field;
         else if (!WasHolding && Pad.tool==gp::Tool::None) { RTSClearSelection(); Pad.filterPool.clear(); }
         Pad.tool=gp::Tool::None;
@@ -445,7 +479,8 @@ bool ARTSCommander::ProcessPad(float Delta)
     }
     if (Hit(gp::Home)) RTSResetCamera();
     if (Hit(gp::Focus)) RTSFocusSelection();
-    if (Hit(gp::Panel) && !MissionView.MissionId.IsEmpty()) RTSMissionPanel();
+    if (Hit(gp::Panel) && !MissionReport.Mission.IsEmpty()) RTSReportPanel();
+    else if (Hit(gp::Panel) && !MissionView.MissionId.IsEmpty()) RTSMissionPanel();
     if (Hit(gp::Alert))
     {
         MissionNoticeUntil=GetWorld()->GetTimeSeconds()+4;
@@ -511,6 +546,7 @@ void ARTSDebugHUD::DrawPad(const ARTSCommander& PC)
         DrawRect(Ink,X-Wide,Y-Half,Wide*2,Half*2);
         DrawRect(Teal,X-Wide,Y-Half,Wide*2,3*S);
         const FString Title=Wheel?TEXT("COMMANDS"):Pad.page==gp::Page::Pause?TEXT("MISSION CONTROL"):
+            Pad.page==gp::Page::Saves?TEXT("CAMPAIGN SAVES"):
             Pad.page==gp::Page::Settings?TEXT("CONTROLLER SETTINGS"):TEXT("BUTTON ASSIGNMENTS");
         Label(Title,X,Y-Half+28*S,Teal,390,1.35f);
         if (Wheel)
@@ -591,6 +627,18 @@ void ARTSCommander::InjectPad(float Delta)
         UE_LOG(LogTemp,Display,TEXT("Pad input %s step=%d"),Actions[Key],PadSmokeStep);
         ++PadSmokeStep;
     };
+    if (PadScenario==6)
+    {
+        const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+        if (Run.current()=="HoldTheLine") return;
+        if (Run.phase()==rts::CampaignPhase::BetweenMissions)
+        {
+            if (Pad.page!=gp::Page::Pause) Tap(gp::Menu);
+            else if (Pad.row<2) Tap(gp::Next);
+            else if (Pad.row==2) Tap(gp::Select);
+            return;
+        }
+    }
     if (PadScenario==5)
     {
         if (SmokeStage!=10 || PadSmokeStep>2) return;
@@ -610,6 +658,7 @@ void ARTSCommander::InjectPad(float Delta)
     if (MissionView.MissionId.IsEmpty())
     {
         if (PadScenario==4 || GetWorld()->GetTimeSeconds()<1.) return;
+        const int TargetRow=PadScenario==6 ? 5 : PadScenario+1;
         if (!PadSmokeStep)
         {
             InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_Special_Right,IE_Pressed,1.f));
@@ -646,8 +695,8 @@ void ARTSCommander::InjectPad(float Delta)
                 break;
             }
         }
-        else if (Pad.page==gp::Page::Pause && PadSmokeStep<=PadScenario+1) Tap(gp::Next);
-        else if (PadSmokeStep==PadScenario+2 && Pad.row==PadScenario+1) Tap(gp::Select);
+        else if (Pad.page==gp::Page::Pause && PadSmokeStep<=TargetRow) Tap(gp::Next);
+        else if (PadSmokeStep==TargetRow+1 && Pad.row==TargetRow) Tap(gp::Select);
         return;
     }
     if (!PadUnit(1) || !CanSelect(*PadUnit(1))) return;
@@ -670,7 +719,7 @@ void ARTSCommander::InjectPad(float Delta)
         }
     };
     if (PadSmokeStep==0) { Target(1,gp::Select); return; }
-    if (PadScenario==1)
+    if (PadScenario==1 || PadScenario==6)
     {
         switch (PadSmokeStep)
         {

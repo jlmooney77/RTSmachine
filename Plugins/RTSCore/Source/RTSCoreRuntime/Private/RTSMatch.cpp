@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -231,7 +232,24 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureMission(Input,ErrorMessage)) return;
+    if (!ApplyCampaignGrants(Input,ErrorMessage) || !ConfigureMission(Input,ErrorMessage)) return;
+    auto& Session=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
+    if (PendingCampaign.phase()!=rts::CampaignPhase::Empty)
+    {
+        if ((PendingCampaign.phase()==rts::CampaignPhase::Loaded && !PendingCampaign.start(Input.id)) ||
+            PendingCampaign.phase()!=rts::CampaignPhase::Active ||
+            rts::missionKey(PendingCampaign.current())!=rts::missionKey(Input.id))
+        {
+            ErrorMessage=TEXT("Invalid campaign entry");
+            return;
+        }
+        Session=std::move(PendingCampaign);
+        bCampaignWorld=true;
+    }
+    else if (Session.phase()==rts::CampaignPhase::Active)
+    {
+        Session.abort();
+    }
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
     bSimulationReady=ErrorMessage.IsEmpty();
@@ -240,6 +258,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
 void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
+    if (bCampaignWorld) PublishCampaign();
     if (GetNetMode()==NM_DedicatedServer)
     {
         UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
@@ -349,6 +368,14 @@ void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bSimulationReady) return;
+    if (SharedToken.IsValid()) TickShared();
+    if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
+    {
+        CampaignAdvanceDelay=-1;
+        const FString Error=BeginCampaignTravel(false);
+        if (!Error.IsEmpty()) UE_LOG(LogRTS,Warning,TEXT("Campaign transition refused: %s"),*Error);
+        return;
+    }
 #if WITH_DEV_AUTOMATION_TESTS
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
@@ -434,6 +461,7 @@ void ARTSMatch::PublishEvents()
         if (auto* State=GetGameState<ARTSSnapshotState>())
         {
             State->Snapshot.PublishOutcome(Simulation);
+            CaptureCampaignOutcome();
             const auto* Host=GetWorld()->GetFirstPlayerController();
             const auto* HostState=Host && Host->IsLocalController() ? Host->GetPlayerState<APlayerState>() : nullptr;
             UE_LOG(LogRTS,Display,TEXT("%s"),*State->Snapshot.OutcomeText(HostState ? HostState->GetPlayerId() : -1));
@@ -565,6 +593,13 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
+    ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
+    ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
+    ClientMessage(TEXT("RTSSubtitles | RTSDialogueStatus"));
+    ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicSkip | RTSCinematicCancel | RTSCinematicStatus | RTSSequencePreview id"));
+    ClientMessage(TEXT("RTSCameraShot seconds yaw pitch distance fov | RTSCameraReturn"));
+    ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignHistory | RTSCampaignNext | RTSCampaignRetry | RTSCampaignAbort"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
     ClientMessage(TEXT("RTSMissionView | RTSMissionPanel (next page / hide / show)"));
     ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID | RTSGroups"));
@@ -665,6 +700,7 @@ void ARTSCommander::RTSPause()
 
 void ARTSCommander::RTSResume()
 {
+    if (bAwaitingStart) return RTSBeginMission();
     if (auto* M=Diagnostics()) M->Simulation.setPaused(false);
 }
 
@@ -684,8 +720,23 @@ void ARTSCommander::RTSStep()
 
 void ARTSDebugHUD::DrawHUD()
 {
+    if (const auto* PC=Cast<ARTSCommander>(GetOwningPlayerController()); PC && PC->Cinematic.active())
+    {
+        if (Canvas) DrawSubtitle(*PC);
+        if (Canvas) DrawText(PC->PlaybackPrompt(),FLinearColor::White,20,Canvas->ClipY-42);
+        return;
+    }
     Super::DrawHUD();
+    const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    const bool Report=Canvas && Commander && Commander->bReportOpen &&
+        Commander->Pad.page==rts::pad::Page::Field;
+    if (Report && (Commander->bAwaitingStart || Commander->MissionReport.Tick))
+    {
+        DrawReport(*Commander);
+        return;
+    }
     DrawSimulation();
+    if (Report) DrawReport(*Commander);
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
             if (Local->Pad.active) DrawPad(*Local);
@@ -727,7 +778,7 @@ void ARTSDebugHUD::DrawSimulation()
         DrawRect(FLinearColor(.015f,.04f,.07f,.9f),Left-12,Top-6,W*NoticeScale+24,H*NoticeScale+12);
         DrawText(Local->MissionNotice,FLinearColor(.6f,1.f,.85f),Left,Top,nullptr,NoticeScale);
     }
-    if (Local) DrawMission(*Local);
+    if (Local && !Local->bReportOpen) DrawMission(*Local);
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {

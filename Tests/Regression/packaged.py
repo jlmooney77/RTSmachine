@@ -1,8 +1,9 @@
-"""Exercise the archived desktop Development launcher without an editor installation."""
+"""Exercise Development archives and share campaign scenarios with editor games."""
 import ipaddress
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -55,6 +56,121 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
+def verify_chain(host, client):
+    """Require the same ordered three results and fresh playback IDs across travel."""
+    validate_log(host, ["Campaign opening seat=West metal=220 energy=90",
+                        "Campaign opening seat=East metal=320 energy=115"])
+    validate_log(client, ["Campaign decision requires host authority"])
+    missions = ["LastScout", "CrossingGuard", "RidgeGuard"]
+    if re.findall(r"Campaign server travel target=(\w+)", host) != missions[1:]:
+        raise ValueError("Expected exactly two server travels via CrossingGuard")
+    tokens = re.findall(r"Shared opening authority token=(\w+) players=2", host)
+    if len(set(tokens)) != 3 or len(tokens) != 3:
+        raise ValueError("Expected three distinct shared openings")
+    owners = set()
+    for seat in ("West", "East"):
+        ids = re.findall(rf"Mission human slot={seat} player=(\d+)", host)
+        if len(ids) != 3 or len(set(ids)) != 1 or ids[0] in owners:
+            raise ValueError(f"Seat not retained: {seat}")
+        owners.add(ids[0])
+        if host.count(f"Campaign opening seat={seat} ") != 2:
+            raise ValueError(f"Incorrect grant count for {seat}")
+        validate_log(host, [f"Campaign opening seat={seat} metal=620 energy=290"])
+    results = []
+    for text, prefix, result in [(host, "", "Victory"), (client, "Remote ", "Defeat")]:
+        validate_log(text, ["Decision mission=LastScout options=2", "Dialogue cue=2 speaker=Command",
+                            "Dialogue cue=1 speaker=Engineer", "Dialogue cue=1 speaker=Keeper",
+                            "current=CrossingGuard results=1 choice=Crossing",
+                            "current=RidgeGuard results=2"])
+        if text.count("Decision mission=LastScout options=0 selected=Crossing next=CrossingGuard") != 1:
+            raise ValueError("Missing or repeated crossing decision")
+        ends = re.findall(r"Shared opening end token=(\w+) state=(\w+)", text)
+        if ends != [(token, "Completed") for token in tokens]:
+            raise ValueError(f"Unexpected playback results: {ends}")
+        for mission in missions:
+            validate_log(text, [f"Briefing mission={mission} wait=0",
+                                f"Debrief mission={mission} result={result} rule=EastLost"])
+        final = re.findall(prefix + r"(Campaign id=SignalChain state=Completed entry=LastScout next=none "
+                           r"rule=EastLost tick=\d+ winner=\d+ current=RidgeGuard results=3 choice=-)", text)
+        if len(final) != 1:
+            raise ValueError(f"Expected one completed SignalChain result on {result} peer")
+        results.append(final[0])
+    if results[0] != results[1] or client.count("Snapshot match") != 3:
+        raise ValueError("Final campaign result or replicated snapshots disagree")
+
+
+def campaign_integration(launch, check, read, video, port):
+    host = launch("chain-host", "/Engine/Maps/Entry?listen", "-RTSCampaign=SignalChain",
+                  "-NullRHI", f"-port={port}", "-MULTIHOME=127.0.0.1", "-seconds=90",
+                  "-RTSTransitionSmoke", "-RTSDecisionSmoke")
+    for _ in range(90):
+        if "Mission waiting for players" in read("chain-host") or host.poll() is not None:
+            break
+        time.sleep(1)
+    validate_log(read("chain-host"), ["Mission waiting for players"])
+    client = launch("chain-client", f"127.0.0.1:{port}", *video, "-seconds=45",
+                    "-RTSOutcomeSmoke", "-RTSCampaignSmoke", "-RTSWaitForOpening")
+    # Wait for both finite runs even if one log is incomplete.
+    client.wait()
+    host.wait()
+    check("chain-client", client, ["Remote Campaign id=SignalChain state=Completed"])
+    check("chain-host", host, ["Campaign id=SignalChain state=Completed"])
+    verify_chain(read("chain-host"), read("chain-client"))
+    print("SignalChain completed on both peers", flush=True)
+
+
+def dawn_checks(launch, check, video):
+    first = launch("dawn", *video, "-seconds=10", "-RTSCampaign=PassageOfDawn",
+                   "-ExecCmds=RTSBeginMission,RTSRun FinalStand,RTSCampaignSave Test,RTSCampaignChoose Defend,RTSCampaignNext")
+    check("dawn", first, ["Campaign saved slot=Test id=PassageOfDawn state=AwaitingChoice",
+                          "current=HoldTheLine results=1 choice=Defend"])
+    second = launch("dawn-resume", *video, "-seconds=12",
+                    "-ExecCmds=RTSCampaignResume Test,RTSCampaignChoose Supply")
+    check("dawn-resume", second, ["Resuming campaign slot=Test id=PassageOfDawn",
+                                  "Campaign opening seat=West metal=950 energy=360",
+                                  "current=IndustrialExpansion results=1 choice=Supply"])
+
+
+def decision_checks(launch, check, video):
+    commands = "RTSBeginMission,RTSRun FinalStand,RTSCampaignChoices"
+    for role, suffix, marker in [
+        ("decision", "", "Campaign option Defend"),
+        ("chosen", ",RTSCampaignChoose Supply", "selected=Supply next=IndustrialExpansion"),
+    ]:
+        game = launch(role, *video, "-seconds=9", "-RTSCampaign=Crossroads", "-ExecCmds=" + commands + suffix)
+        check(role, game, [ASSETS, "state=AwaitingChoice", "Campaign option Supply", marker])
+
+
+def briefing_checks(launch, check, video):
+    game = launch("briefing", *video, "-seconds=9", "-RTSCampaign=FrontierOrders", "-ExecCmds=RTSStats")
+    check("briefing", game, [ASSETS, "Briefing mission=FinalStand wait=1", "Paused | "])
+    game = launch("debrief", *video, "-seconds=9", "-RTSCampaign=FrontierOrders",
+                  "-ExecCmds=RTSBeginMission,RTSRun FinalStand,RTSDebrief")
+    check("debrief", game, [ASSETS, "Mission underway FinalStand",
+                            "Debrief mission=FinalStand result=Victory rule=Captured tick=",
+                            "campaign=BetweenMissions next=IndustrialExpansion"])
+
+
+def dialogue_checks(launch, check, video):
+    for role, args, markers in [
+        ("dialogue", [], ["Sequencer playing id=Approach", "Dialogue cue=1 speaker=Scout",
+                          "Dialogue gap", "Dialogue cue=2 speaker=Command", "Sequencer release state=Completed"]),
+        ("dialogue-travel", ["-ExecCmds=RTSRun FinalStand,RTSCampaignNext"],
+         ["Sequencer release state=Interrupted", "current=IndustrialExpansion results=1",
+          "Dialogue cue=1 speaker=Engineer", "Dialogue cue=2 speaker=Command"])]:
+        process = launch(role, *video, "-seconds=13", "-RTSCampaign=CheckpointRadio", *args)
+        check(role, process, [ASSETS, *markers, "Dialogue cleared", "Camera shot released"])
+
+
+def sequencer_checks(launch, check, video):
+    film = launch("sequencer", *video, "-seconds=13", "-RTSCampaign=HighApproach")
+    check("sequencer", film, [ASSETS, "Sequencer playing id=Approach", "Sequencer camera moved",
+                              "Sequencer release state=Completed", "Camera shot released"])
+    fallback = launch("fallback", *video, "-seconds=10", "-RTSCampaign=SafeLanding")
+    check("fallback", fallback, [ASSETS, "Sequencer fallback id=MissingApproach",
+                                "Cinematic state=Completed shot=2/2", "Camera shot released"])
+
+
 def standalone_checks(launch, check, video):
     game = launch("standalone", *video, "-seconds=7",
                   "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
@@ -66,6 +182,39 @@ def standalone_checks(launch, check, video):
     check("mission", mission, [ASSETS, "Mission asset id=BorderPatrol ",
                                "Mission status id=FieldSurvey tick=1 slots=1/1",
                                "Mission validation passed", "K3 XYZ (0.000, 0.000, 0.000)"])
+
+    campaign = launch("campaign", *video, "-seconds=9", "-RTSCampaign=TrainingCampaign",
+                      "-ExecCmds=RTSCampaigns,RTSCampaignValidate NorthernFront,RTSRun FinalStand")
+    check("campaign", campaign, [ASSETS, "Campaign asset id=BorderCommand ",
+                                 "Campaign validation passed: NorthernFront",
+                                 "Campaign id=TrainingCampaign state=Completed entry=FinalStand next=none rule=Captured"])
+
+    sequencer_checks(launch, check, video)
+    dialogue_checks(launch, check, video)
+    briefing_checks(launch, check, video)
+    decision_checks(launch, check, video)
+
+    fork = launch("branch", *video, "-seconds=12", "-RTSCampaign=ForkedPass",
+                  "-ExecCmds=RTSCampaignValidate FactoryRelief,RTSRun FinalStand,RTSCampaignNext")
+    check("branch", fork, ["Campaign validation passed: FactoryRelief",
+                           "next=OperationNorthernPass rule=Captured",
+                           "RTS mission initialized id=OperationNorthernPass ",
+                           "current=OperationNorthernPass results=1"])
+
+    save = launch("checkpoint", *video, "-seconds=9", "-RTSCampaign=CheckpointTrail",
+                  "-ExecCmds=RTSCampaignValidate ReliefWatch,RTSRun FinalStand,RTSCampaignSave Test")
+    check("checkpoint", save, ["Campaign validation passed: ReliefWatch",
+                               "Campaign saved slot=Test id=CheckpointTrail state=BetweenMissions"])
+    resume = launch("resume", *video, "-seconds=12", "-ExecCmds=RTSCampaignResume Test")
+    check("resume", resume, ["Resuming campaign slot=Test id=CheckpointTrail",
+                             "current=IndustrialExpansion results=1"])
+
+    convoy = launch("convoy", *video, "-seconds=12", "-RTSCampaign=SupplyConvoy",
+                    "-ExecCmds=RTSCampaignValidate BorderRelay,RTSRun FinalStand,RTSCampaignNext")
+    check("convoy", convoy, ["Campaign validation passed: BorderRelay",
+                             "Campaign opening seat=West metal=950 energy=360",
+                             "Base online | Metal 950/2000 (0 held) | Energy 360/1000 (0 held)",
+                             "current=IndustrialExpansion results=1"])
 
     roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
                     "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
@@ -153,16 +302,21 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode != "package" else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
-    launcher = validate_archive(folder, desktop.HOST)
+    editor = mode in ("editor-chain", "editor-dawn")
+    if editor:
+        folder = Path.cwd()
+        launcher = Path(os.environ["RTS_EDITOR"]).resolve()
+    else:
+        launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
     port = int(os.environ.get("RTS_TEST_PORT", "17860"))
     if not 1 <= port <= 65535:
         raise ValueError("Invalid RTS_TEST_PORT")
     print(f"Testing {launcher}", flush=True)
 
-    if desktop.HOST == "Mac":
+    if desktop.HOST == "Mac" and not editor:
         with (launcher.parent.parent / "Info.plist").open("rb") as stream:
             bundle_id = plistlib.load(stream)["CFBundleIdentifier"]
         container = Path.home() / "Library/Containers" / bundle_id / "Data/tmp"
@@ -186,12 +340,23 @@ def main(mode="package"):
 
 def run_checks(mode, folder, launcher, logs, runtime, address, port):
 
+    editor = mode in ("editor-chain", "editor-dawn")
+
     def read(role):
         path = runtime / (role + ".log")
         return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
     def launch(role, *args):
-        (runtime / role).mkdir(parents=True, exist_ok=True)
+        profile = runtime / role
+        profile.mkdir(parents=True, exist_ok=True)
+        if role in ("resume", "dawn-resume"):
+            # Copy just the slot into a fresh profile so screenshots and logs stay independent.
+            slot = Path("Saved/SaveGames/Campaigns/slot_test.rts")
+            (profile / slot.parent).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(runtime / ("checkpoint" if role == "resume" else "dawn") / slot, profile / slot)
+        if editor:
+            args = (os.environ["RTS_PROJECT"], *args, "-game", "-NoAutoConnect",
+                    "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")
         return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
                                  "-NoP4", "-NoPause", "-RTSPackageSmoke",
                                  f"-UserDir={runtime / role}", f"-abslog={runtime / (role + '.log')}"],
@@ -201,7 +366,7 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         if process.wait() != 0:
             raise RuntimeError(f"{role} exited with {process.returncode}")
         validate_log(read(role), markers)
-        if role != "host":
+        if not editor and role not in ("host", "shared-host", "chain-host"):
             validate_capture(runtime / role, desktop.HOST)
         print(f"{role} passed", flush=True)
 
@@ -211,6 +376,40 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode == "editor-chain":
+        return campaign_integration(launch, check, read, ["-NullRHI"], port)
+    if mode == "editor-dawn":
+        return dawn_checks(launch, check, ["-NullRHI"])
+    if mode in ("package", "campaign-integration"):
+        campaign_integration(launch, check, read, video, port)
+        dawn_checks(launch, check, video)
+        if mode == "campaign-integration":
+            return
+    if mode in ("package", "shared-playback"):
+        # One host vote must leave both peers playing until the shared deadline.
+        host = launch("shared-host", "/Engine/Maps/Entry?listen", "-RTSCampaign=SharedApproach",
+                      "-NullRHI", f"-port={port}", "-MULTIHOME=127.0.0.1",
+                      "-seconds=50", "-RTSVoteSmoke")
+        for _ in range(90):
+            if "Mission waiting for players" in read("shared-host") or host.poll() is not None:
+                break
+            time.sleep(1)
+        validate_log(read("shared-host"), ["Mission waiting for players"])
+        peer = launch("shared", f"127.0.0.1:{port}", *video, "-seconds=15")
+        markers = ["Shared opening prepared", "Sequencer camera moved", "votes=1/2",
+                   "Dialogue cue=2 speaker=East", "Sequencer release state=Completed", "Camera shot released"]
+        check("shared", peer, markers)
+        check("shared-host", host, markers)
+        if mode == "shared-playback":
+            return
+    if mode == "decisions":
+        return decision_checks(launch, check, video)
+    if mode == "briefing":
+        return briefing_checks(launch, check, video)
+    if mode == "dialogue":
+        return dialogue_checks(launch, check, video)
+    if mode == "sequencer":
+        return sequencer_checks(launch, check, video)
     if mode == "package":
         standalone_checks(launch, check, video)
 

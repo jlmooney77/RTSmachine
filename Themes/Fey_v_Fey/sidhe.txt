@@ -1,0 +1,105 @@
+Fey
+#	Name						Size	Brief Description
+1	Bean Sí (Banshee)			[M]		A female death messenger whose mournful wailing foretells the death of a family member.
+2	Leannán Sí					[M]		A supernatural lover who inspires poets and artists while gradually consuming their vitality.
+3	Gancanagh					[M]		A handsome male fairy who seduces mortals, leaving them consumed by longing and obsession.
+4	Leprechaun					[S]		A solitary fairy cobbler renowned for cunning, hidden wealth and magical trickery.
+5	Clurichaun					[S]		A mischievous, frequently intoxicated fairy that inhabits wine cellars and guards liquor supplies.
+6	Fear Dearg					[S]		A red-clothed trickster notorious for frightening practical jokes, deception and disturbing encounters.
+7	Fear Gorta					[M]		An emaciated spirit of hunger that wanders during times of famine, sometimes rewarding generosity.
+8	Púca						[L]		An unpredictable shapeshifter commonly appearing as a black horse, goat, hare or monstrous animal.
+9	Dullahan					[M]		A headless supernatural rider whose appearance announces impending death.
+10	Merrow						[M]		An aquatic fairy with a human upper body and fishlike tail, capable of travelling between sea and land.
+11	Grogoch						[S]		A hairy, diminutive household fairy associated particularly with northern Ireland and domestic chores.
+12	Amadán Dubh					[M]		The Black Fool, a dangerous fairy figure whose touch was believed to cause madness, paralysis or illness.
+13	Sí Ghaoithe					[M]		A fairy manifestation associated with sudden whirlwinds, supernatural disturbances and passing fairy hosts.
+14	Síofra						[S]		A fairy substitute or changeling secretly exchanged for a human child.
+15	Each Uisce					[L]		A dangerous supernatural water horse that entices unsuspecting riders before carrying them beneath the water.
+16	Seelie Fairies				[M]		Fairies belonging to a comparatively benevolent court that may assist mortals but punish disrespect.
+17	Unseelie Fairies			[M]		Members of a darker fairy court associated with cruelty, abduction, misfortune and nocturnal attacks.
+18	Bean Nighe					[M]		A supernatural washerwoman who cleans the bloodstained garments of those destined to die.
+19	Caoineag					[M]		An invisible or rarely seen lamenting spirit whose cries warn Scottish clans of approaching tragedy.
+20	Caointeach					[S]		A small, mournful fairy associated with the islands of Islay and Jura, appearing before deaths.
+21	Baobhan Sìth				[M]		A beautiful, blood-drinking female fairy that seduces travellers and hunters before attacking them.
+22	Glaistig					[M]		A female fairy with concealed goat legs, variously protective, mischievous or predatory.
+23	Gruagach					[M]		A supernatural guardian of cattle, households and agricultural prosperity, traditionally appeased with milk.
+24	Uruisg						[M]		A shaggy, solitary humanoid dwelling near waterfalls, streams and remote mountain valleys.
+25	Brownie						[S]		A household fairy that performs domestic and agricultural work at night in exchange for modest offerings.
+26	Shellycoat					[M]		A mischievous water spirit covered in rattling shells that delights in misleading and frightening travellers.
+27	Kelpie						[L]		A shapeshifting freshwater horse that lures victims onto its back before drowning them.
+28	Fir Ghorma (Blue Men)		[M]		Blue-skinned sea beings of the Minch that challenge sailors and threaten ships with violent storms.
+29	Fuath			`			[M]		A generally hostile class of Gaelic water spirits inhabiting lakes, rivers, marshes and coastal waters.
+30	Brollachan					[L]		A shapeless, poorly formed supernatural creature capable of assuming other forms or inhabiting bodies.
+31	Ceasg						[M]		A Scottish mermaid with the tail of a salmon, sometimes believed capable of granting wishes.
+32	Boobrie						[L]		A monstrous aquatic shapeshifter commonly appearing as an enormous, predatory waterbird.
+33	Tarbh Uisge					[L]		A supernatural water bull inhabiting remote lochs and occasionally breeding with ordinary cattle.
+34	Cat Sìth					[M]		An unusually large black fairy cat with a white breast marking, associated with death and stolen souls.
+35	Cù Sìth						[L]		An enormous green fairy hound whose terrifying barks announce supernatural danger.
+36	Croth Sìth (Fairy Cattle)	[L]		Enchanted cattle belonging to fairy communities, often distinguished by unusual colouring and exceptional qualities.
+37	Sluagh						[M]		A terrifying airborne host of restless spirits that sweeps across the countryside and abducts mortals.
+38	Bodach						[M]		A sinister old-man spirit that enters houses, frightens children and sometimes serves as a supernatural warning.
+39	Fachan						[L]		A grotesque, one-eyed, one-armed and one-legged Highland monster possessing tremendous strength.
+40	Each Sìth (Fairy Horse)		[L]		An enchanted horse belonging to the fairy people, used for supernatural journeys, hunts and processions.
+41	Sidhe of Knockma			[M]		Galway fairy folk associated with the court of Finvarra, the legendary fairy king of Connacht.
+42	Sidhe of Knockainey			[M]		Limerick fairy folk associated with Áine, sovereignty, summer, fertility and agricultural prosperity.
+43	Sidhe of Knockfierna		[M]		Fairy inhabitants of a prominent Limerick hill associated with the fairy ruler Donn Fírinne.
+44	Sidhe of Knockgrafton		[S]		Musical and dancing fairies from Tipperary folklore who reward cleverness and punish arrogance.
+45	Sidhe of Brú na Bóinne		[M]		Ancient Otherworld inhabitants associated with Newgrange, the Dagda, Aengus and the Tuatha Dé Danann.
+46	Sidhe of Knocknarea			[M]		Fairy inhabitants associated with the ancient cairns, supernatural traditions and legendary landscape of County Sligo.
+47	Fairies of Tomnahurich		[M]		Scottish hill fairies near Inverness renowned for enchanted feasts, music and supernatural distortions of time.
+48	Fairies of Schiehallion		[M]		Highland fairy inhabitants associated with the hidden Otherworld beneath the famous Perthshire mountain.
+49	Fairies of Dunvegan			[M]		Skye fairy folk connected to Clan MacLeod and the legendary protective powers of the Fairy Flag.
+50	Fairies of Doon Hill		[M]		Aberfoyle fairy inhabitants traditionally believed to have taken the Reverend Robert Kirk into their hidden realm.
+
+Infernal
+#	Name						Size	Brief Description
+1	Hades (Pluto)				[M]	The sovereign god of the underworld who rules over the dead and guards the wealth beneath the earth.
+2	Persephone (Proserpina)		[M]	The queen of the underworld who governs the dead alongside Hades and embodies seasonal renewal.
+3	Hecate (Trivia)				[M]	A goddess of witchcraft, necromancy, crossroads, ghosts and supernatural manifestations.
+4	Thanatos (Mors)				[M]	The winged personification of death who separates mortal souls from their physical bodies.
+5	Charon						[M]	The infernal ferryman who transports the souls of the deceased across the rivers of the underworld.
+6	Cerberus					[L]	A monstrous three-headed hound guarding the entrance to the underworld and preventing the dead from escaping.
+7	Tartarus					[L]	The primordial embodiment of the deepest infernal abyss where divine enemies and condemned beings are imprisoned.
+8	Erebus						[L]	The primordial personification of darkness associated with the shadowy regions of the underworld.
+9	Nyx (Nox)					[M]	The primordial goddess of night and mother of numerous spirits associated with death, suffering and destruction.
+10	Alecto						[M]	One of the three Erinyes who relentlessly punishes moral transgressions and crimes committed against others.
+11	Megaera						[M]	An Erinys associated with jealousy, resentment, marital infidelity and the punishment of wrongdoing.
+12	Tisiphone					[M]	An Erinys particularly associated with murder, blood guilt and the torment of those responsible for unlawful deaths.
+13	Keres						[M]	Winged female spirits of violent death that gather around battlefields and dying mortals.
+14	Empusa						[M]	A shapeshifting female demon associated with Hecate that seduces and preys upon unsuspecting travellers.
+15	Lamia						[M]	A monstrous female being associated with the abduction and consumption of children and the seduction of young men.
+16	Mormo						[M]	A frightening female spirit traditionally invoked to terrify misbehaving children.
+17	Gello						[M]	A malevolent female spirit associated with premature death, infant mortality and the persecution of mothers.
+18	Alastor						[M]	An avenging supernatural spirit that pursues murderers and perpetuates curses within guilty families.
+19	Oneiroi						[M]	Dark-winged spirits of dreams that emerge from the realm of darkness to influence sleeping mortals.
+20	Phobetor (Icelos)			[M]	A dream spirit described by Ovid that assumes animal forms and is associated with frightening dreams.
+21	Melinoë						[M]	An underworld goddess associated with ghosts, nocturnal apparitions, nightmares and supernatural madness.
+22	Macaria						[M]	A daughter of Hades mentioned in later Greek tradition as a personification of blessed death.
+23	Zagreus						[M]	A mysterious chthonic deity associated with the underworld, divine death and rebirth in certain mythological traditions.
+24	Orcus						[L]	A Roman underworld deity associated with the punishment of oath-breakers and the enforcement of infernal justice.
+25	Dis Pater					[M]	A Roman chthonic god associated with subterranean wealth and the realm of the dead, later identified with Pluto.
+26	Lemures						[M]	Restless spirits of the Roman dead that return to haunt the living and require ritual appeasement.
+27	Larvae						[M]	Malevolent or tormented Roman ghosts associated with frightening apparitions and supernatural disturbances.
+28	Maniae						[M]	Spirits associated with madness, frenzy and mental derangement in Greek mythology.
+29	Lyssa						[M]	The personification of uncontrollable rage, madness and rabid fury capable of overwhelming mortals.
+30	Oizys						[M]	The personification of misery, distress, anxiety and the suffering inherent in mortal existence.
+31	Moros						[M]	The personification of inevitable doom and the inescapable fate awaiting mortal beings.
+32	Achlys						[M]	A primordial or personified spirit associated with misery and the deathly mist that obscures mortal vision.
+33	Ate							[M]	The personification of ruin, delusion and reckless folly that leads mortals and gods toward destruction.
+34	Apate (Fraus)				[M]	The personification of deceit, fraud and treachery that corrupts judgement and encourages wrongdoing.
+35	Eris (Discordia)			[M]	The goddess of discord and strife whose influence provokes conflict, rivalry and destruction.
+36	Ponos						[M]	The personification of hardship, exhausting labour and the suffering endured through relentless toil.
+37	Limos (Fames)				[M]	The personification of hunger and starvation, traditionally depicted as an emaciated and insatiable being.
+38	Nosoi						[S]	Spirits embodying diseases, plagues and physical afflictions that spread suffering among mortals.
+39	Algea						[M]	Spirits personifying physical pain, emotional suffering, grief and sorrow.
+40	Hysminai					[M]	Female spirits personifying combat, fighting and violent confrontation.
+41	Phonoi						[M]	Malevolent personifications of murder and slaughter associated with unlawful bloodshed.
+42	Androktasiai				[M]	Female spirits personifying manslaughter and the killing of human beings.
+43	Neikea						[M]	Spirits embodying quarrels, grievances and interpersonal conflicts that undermine peace and harmony.
+44	Amphillogiai				[M]	Spirits personifying disputes, contentious arguments and destructive verbal confrontations.
+45	Dysnomia					[M]	The personification of lawlessness, civil disorder and the breakdown of established social order.
+46	Horkos						[M]	The personification of oaths who brings punishment and misfortune upon those who swear falsely.
+47	Echidna						[L]	A monstrous half-woman, half-serpent being regarded as the mother of numerous destructive mythological creatures.
+48	Typhon						[L]	A colossal serpentine monster associated with catastrophic storms, divine rebellion and imprisonment beneath the earth.
+49	Campe						[L]	A monstrous female guardian appointed by Cronus to imprison the Cyclopes and Hecatoncheires within Tartarus.
+50	Orthrus						[L]	A monstrous two-headed hound born of Typhon and Echidna that guarded the supernatural cattle of Geryon.

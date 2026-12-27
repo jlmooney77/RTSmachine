@@ -1,4 +1,6 @@
 #include "RTSModel.h"
+#include "RTSCampaign.h"
+#include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
 #include "RTSReference.h"
 #include "RTSMission.h"
@@ -7,6 +9,7 @@
 #include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
+#include "RTSSharedPlayback.h"
 #include <cassert>
 #include <fstream>
 #include <sstream>
@@ -1487,6 +1490,14 @@ static void missionOutcomeTests() {
     d.timers.clear();
     d.outcomes={{"Loss",1,W::EntityLost,R::Victory,"scout","","East"}};
     d.slots.push_back({"East","Other",1,{600,0,0}});
+    MissionRuntime returning;
+    Model fresh=base;
+    assert(returning.initialize(d,fresh,d.map).empty());
+    assert(!returning.admit(7,fresh,"Unknown") && returning.admit(7,fresh,"east"));
+    assert(!returning.admit(8,fresh,"East") && !returning.admit(7,fresh,"West"));
+    assert(returning.waiting() && fresh.state().empty() && returning.admit(8,fresh,"West"));
+    assert(returning.owner(0)==8 && returning.owner(1)==7 && fresh.state().size()==2);
+    assert(!returning.admit(9,fresh,"West") && fresh.state().size()==2);
     MissionRuntime duel;
     Model model=base;
     assert(duel.initialize(d,model,d.map).empty() && duel.admit(90,model) && duel.waiting());
@@ -1974,7 +1985,384 @@ static void gamepadTests() {
     assert(p::intent(&unit,&target,false)==p::Intent::Rally);
 }
 
+static void sharedPlaybackTests() {
+    using namespace rts;
+    assert(std::abs(SharedPlayback::localStart(1,100,100.35,0)-1.35)<1e-6);
+    assert(std::abs(SharedPlayback::localStart(1,101,100.35,0)-1.35)<.026);
+    assert(std::abs(SharedPlayback::localStart(1,99,100.35,100)-1.30)<.026);
+    SharedPlayback group;
+    assert(group.status(0)==CameraState::Idle && !group.begin(0,0,1) && !group.begin(9,0,1));
+    assert(!group.begin(2,0,61) && !group.begin(2,0,std::numeric_limits<double>::quiet_NaN()));
+    assert(group.begin(2,10,6) && !group.begin(2,10,6));
+    assert(!group.prepare(-1,11) && !group.prepare(2,11) && group.prepare(1,11));
+    assert(!group.prepare(1,12) && !group.vote(1,12) && group.start()<0);
+    auto stalled=group;
+    assert(!stalled.prepare(0,18) && stalled.status(18)==CameraState::Interrupted);
+    assert(group.prepare(0,13) && group.start()>13 && !group.vote(1,13));
+    const double start=group.start();
+    assert(!group.vote(-1,start) && !group.vote(2,start));
+    assert(group.vote(0,start) && !group.vote(0,start+1) && group.voted()==1);
+    auto partial=group;
+    assert(partial.status(start+5)==CameraState::Playing && !partial.vote(1,start+6));
+    assert(partial.status(start+6)==CameraState::Completed);
+    assert(group.vote(1,start+2) && group.status(start+2)==CameraState::Skipped);
+    assert(!group.prepare(0,start+3) && group.voted()==2);
+}
+
+static void campaignTests() {
+    using namespace rts;
+    CampaignDefinition d{1,"NorthernFront","Northern Front","", "IndustrialExpansion",
+        {"IndustrialExpansion","HoldTheLine","OperationNorthernPass"}};
+    auto resolve=[](const std::string& id)->std::string { return id=="Missing" ? "Unknown mission" : ""; };
+    CampaignRuntime run;
+    assert(run.phase()==CampaignPhase::Empty && !run.abort() && !run.start(d.entry));
+    assert(run.load(d,resolve).empty() && run.phase()==CampaignPhase::Loaded);
+    auto reject=[&](const CampaignDefinition& bad) {
+        assert(!run.load(bad,resolve).empty());
+        assert(run.phase()==CampaignPhase::Loaded && run.definition().missions==d.missions);
+    };
+    CameraRig rig;
+    rig.reset({120,-90,17});
+    rig.yaw=72; rig.pitch=-62; rig.distance=1340;
+    CameraOverride mode;
+    bool visible=false;
+    CameraShot shot{4,45,-30,2800,55};
+    assert(!mode.release(rig,visible) && !mode.acquire(rig,true,{}));
+    assert(mode.acquire(rig,true,shot) && !mode.acquire(rig,false,shot));
+    assert(mode.view(rig).yaw==45 && mode.view(rig).pitch==-30 && mode.fov()==55);
+    assert(mode.view(rig).distance==2800 && mode.view(rig).focus.z==17);
+    rig.reset({});
+    assert(!mode.advance(std::numeric_limits<double>::quiet_NaN(),rig,visible));
+    assert(!mode.advance(3.9,rig,visible) && mode.active());
+    assert(mode.advance(.2,rig,visible) && !mode.active() && visible);
+    assert(mode.fov()==75 && rig.yaw==72 && rig.pitch==-62 && rig.distance==1340);
+    assert(rig.focus.x==120 && rig.focus.y==-90 && rig.focus.z==17);
+    assert(mode.acquire(rig,false,shot) && mode.release(rig,visible) && !visible);
+    assert(!mode.release(rig,visible));
+    CameraSequence cuts{{1,45,-50,3000,70},{2,90,-20,1000,45},{3,-45,-55,2000,65}};
+    CameraOverride playback;
+    assert(playback.status()==CameraState::Idle && playback.number()==0);
+    assert(!playback.play(rig,true,{}) && playback.play(rig,true,cuts));
+    assert(!playback.play(rig,false,cuts) && playback.number()==1);
+    assert(!playback.advance(-1,rig,visible) && playback.number()==1);
+    assert(!playback.advance(1,rig,visible) && playback.number()==2);
+    assert(playback.view(rig).yaw==90 && playback.fov()==45);
+    assert(!playback.advance(2.5,rig,visible) && playback.number()==3);
+    assert(playback.view(rig).yaw==-45 && playback.fov()==65);
+    assert(playback.advance(2.5,rig,visible) && playback.status()==CameraState::Completed);
+    assert(visible && rig.yaw==72 && rig.focus.z==17 && !playback.advance(1,rig,visible));
+    for (auto stop:{CameraState::Cancelled,CameraState::Skipped,CameraState::Interrupted}) {
+        assert(playback.play(rig,false,cuts));
+        assert(!playback.advance(3.5,rig,visible) && playback.number()==3);
+        rig.reset({});
+        assert(playback.release(rig,visible,stop) && !visible && rig.yaw==72);
+        assert(!playback.release(rig,visible) && playback.status()==stop);
+    }
+    assert(playback.play(rig,true,cuts) && playback.advance(100,rig,visible));
+    assert(validSequence(CameraSequence(16,CameraShot{1})));
+    assert(!validSequence(CameraSequence(17,CameraShot{1})));
+    assert(validSequence({{30},{30}}) && !validSequence({{30},{30},{.25}}));
+    auto briefed=d;
+    briefed.briefings.push_back({"industrialexpansion","Title","Orders","Won","Lost","Draw"});
+    assert(validateCampaign(briefed,resolve).empty() && briefed.briefing("IndustrialExpansion"));
+    assert(!briefed.briefing("HoldTheLine"));
+    auto badBrief=briefed;
+    badBrief.briefings.front().mission="Other"; reject(badBrief);
+    badBrief=briefed; badBrief.briefings.push_back(briefed.briefings.front()); reject(badBrief);
+    badBrief=briefed; badBrief.briefings.front().title.assign(65,'x'); reject(badBrief);
+    badBrief=briefed; badBrief.briefings.front().orders.assign(241,'x'); reject(badBrief);
+    badBrief=briefed; badBrief.briefings.front().draw="   "; reject(badBrief);
+    badBrief=briefed; badBrief.briefings.front().defeat="a\nb"; reject(badBrief);
+    assert(briefResult(1,-1,false)==BriefResult::Draw && briefResult(1,-1,true)==BriefResult::Defeat);
+    assert(briefResult(1,1,true)==BriefResult::Victory && briefResult(2,1,true)==BriefResult::Defeat);
+    auto filmed=d;
+    filmed.cameras={{"industrialexpansion",shot}};
+    assert(validateCampaign(filmed,resolve).empty());
+    auto& dialogue=filmed.cameras.front().dialogue;
+    dialogue={{0,1,"Scout","On station."},{1,2,"HQ","Copy."},{3,4,"Scout","Ready."}};
+    assert(validateCampaign(filmed,resolve).empty());
+    assert(dialogueAt(dialogue,0)==0 && dialogueAt(dialogue,1)==1);
+    assert(dialogueAt(dialogue,2)==-1 && dialogueAt(dialogue,3.9)==2);
+    assert(dialogueAt(dialogue,4)==-1 && dialogueAt(dialogue,0)==0);
+    for (auto cue:DialogueTrack{{-1,1,"A","B"},{1,1,"A","B"},{0,4.1,"A","B"},
+         {0,1," ","B"},{0,1,"A",""},{0,1,"A","Bad\nline"},{0,1,"A",std::string(241,'x')},
+         {0,1,std::string(49,'A'),"B"},{0,std::numeric_limits<double>::quiet_NaN(),"A","B"}}) {
+        dialogue={cue};
+        reject(filmed);
+    }
+    dialogue={{0,2,"Scout","Hello"},{1,4,"HQ","Copy"}};
+    reject(filmed);
+    dialogue.clear();
+    for (int i=0;i<32;++i) dialogue.push_back({i*.125,(i+1)*.125,"A","B"});
+    assert(validDialogue(dialogue,5));
+    dialogue.push_back({4,5,"A","B"});
+    assert(!validDialogue(dialogue,5));
+    dialogue.clear();
+    filmed.cameras.front().sequenceId="Approach";
+    assert(validateCampaign(filmed,resolve).empty());
+    for (const auto& id:{"../Approach","/Game/Cinematics/Approach","A.B","1invalid","bad name"}) {
+        filmed.cameras.front().sequenceId=id;
+        reject(filmed);
+    }
+    filmed.cameras.front().sequenceId.clear();
+    filmed.cameras.front().shots=cuts;
+    assert(validateCampaign(filmed,resolve).empty());
+    filmed.cameras.front().shots.back().seconds=0;
+    reject(filmed);
+    filmed.cameras.front().shots=cuts;
+    filmed.cameras.push_back({"IndustrialExpansion",shot}); reject(filmed);
+    filmed.cameras={{"Unknown",shot}}; reject(filmed);
+    for (auto invalid:std::vector<CameraShot>{{31},{1,181},{1,0,-9},{1,0,-55,299},
+         {1,0,-55,300,111},{1,0,-55,300,std::numeric_limits<double>::infinity()}}) {
+        filmed.cameras={{d.entry,invalid}};
+        reject(filmed);
+    }
+    auto bad=d; bad.schema=2; reject(bad);
+    bad=d; bad.id="../bad"; reject(bad);
+    bad=d; bad.title="   "; reject(bad);
+    bad=d; bad.entry="HoldTheLine"; reject(bad);
+    bad=d; bad.missions.clear(); reject(bad);
+    bad=d; bad.missions.resize(65); reject(bad);
+    bad=d; bad.missions.back()="holdtheline"; reject(bad);
+    bad=d; bad.missions.back()="Missing"; reject(bad);
+    bad=d; bad.missions.back()="../Escape"; reject(bad);
+    assert(!run.start("HoldTheLine") && run.start("industrialexpansion"));
+    assert(!run.start(d.entry) && !run.load(d,resolve).empty() && run.next().empty());
+    assert(!run.finish("Other","IndustryOnline",1,7,7));
+    assert(!run.finish(d.entry,"IndustryOnline",0,7,7));
+    assert(!run.finish(d.entry,"",381,7,7));
+    assert(!run.finish(d.entry,"IndustryOnline",381,-1,-1));
+    assert(run.finish(d.entry,"IndustryOnline",381,7,7));
+    assert(!run.finish(d.entry,"ContractExpired",400,-1,7));
+    assert(run.phase()==CampaignPhase::BetweenMissions && run.next()=="HoldTheLine");
+    assert(run.endTick()==381 && run.winnerId()==7 && run.rule()=="IndustryOnline");
+    assert(run.abort() && run.next().empty() && !run.abort());
+    d.missions.resize(1);
+    for (int winner:{-1,8,7}) {
+        assert(run.load(d,resolve).empty() && !run.endTick() && run.rule().empty());
+        assert(run.start(d.entry) && run.finish(d.entry,"Finish",42,winner,7));
+        assert(run.phase()==(winner==7 ? CampaignPhase::Completed : CampaignPhase::Failed));
+        assert(run.next().empty() && !run.abort());
+    }
+    assert(run.load(d,resolve).empty() && run.abort() && !run.start(d.entry));
+    assert(run.load(d,resolve).empty() && run.start(d.entry) && run.abort());
+    assert(!run.finish(d.entry,"Finish",42,7,7));
+    CampaignDefinition fork{2,"ForkedPass","Forked Pass","","FinalStand",
+        {"FinalStand","HoldTheLine","OperationNorthernPass"},
+        {{"FinalStand","Captured","OperationNorthernPass"},{"FinalStand","Timeout","HoldTheLine"},
+         {"HoldTheLine","LineHeld","OperationNorthernPass"}}};
+    assert(!run.retry() && !run.advance());
+    assert(run.load(fork,resolve).empty() && !run.advance() && !run.retry());
+    auto invalid=[&](CampaignDefinition candidate) {
+        assert(!run.load(candidate,resolve).empty() && run.definition().id==fork.id);
+        assert(run.phase()==CampaignPhase::Loaded);
+    };
+    bad=fork; bad.schema=1; invalid(bad);
+    bad=fork; bad.links[1].source="Missing"; invalid(bad);
+    bad=fork; bad.links[0].target="Missing"; invalid(bad);
+    bad=fork; bad.links[0].rule=""; invalid(bad);
+    bad=fork; bad.links.push_back({"finalstand","CAPTURED","HoldTheLine"}); invalid(bad);
+    bad=fork; bad.links[2].target="HoldTheLine"; invalid(bad);
+    bad=fork; bad.links[2].target="FinalStand"; invalid(bad);
+    bad=fork; bad.links.erase(bad.links.begin()+1); invalid(bad);
+    assert(run.start(fork.entry) && !run.advance() && run.retry());
+    assert(run.finish("finalstand","TIMEOUT",601,-1,4) && run.next()=="HoldTheLine");
+    assert(run.retry() && run.history().empty() && run.next().empty());
+    assert(run.finish("FinalStand","Captured",2,4,4) && run.next()=="OperationNorthernPass");
+    assert(run.advance() && !run.advance() && run.current()=="OperationNorthernPass");
+    assert(run.history().size()==1 && run.history().front().rule=="Captured");
+    assert(!run.finish("FinalStand","Timeout",601,-1,4) && !run.endTick() && run.rule().empty());
+    assert(run.finish(run.current(),"Lost",31,-1,4) && run.phase()==CampaignPhase::Failed);
+    assert(!run.advance() && run.retry() && run.history().size()==1);
+    assert(run.finish(run.current(),"PassSecured",43,5,5) && run.phase()==CampaignPhase::Completed);
+    assert(run.history().size()==2 && !run.advance());
+    std::reverse(fork.links.begin(),fork.links.end());
+    assert(run.load(fork,resolve).empty() && run.history().empty() && run.start(fork.entry));
+    assert(run.finish(run.current(),"Timeout",601,-1,4) && run.advance());
+    assert(run.current()=="HoldTheLine" && run.finish(run.current(),"LineHeld",400,5,5));
+    assert(run.advance() && run.current()=="OperationNorthernPass" && run.history().size()==2);
+    assert(run.abort() && !run.advance() && !run.retry());
+    d.missions=fork.missions;
+    d.entry=d.missions.front();
+    assert(run.load(d,resolve).empty() && run.start(d.entry));
+    for (size_t i=0;i<3;++i) {
+        assert(run.current()==d.missions[i] && run.finish(run.current(),"Won",2,7,7));
+        assert(run.advance()==(i<2));
+    }
+    assert(run.phase()==CampaignPhase::Completed && run.history().size()==3);
+    std::puts("RTS campaign tests passed");
+}
+
+static void checkpointTests() {
+    using namespace rts;
+    CampaignDefinition d{2,"ReliefWatch","Relief Watch","","FinalStand",
+        {"FinalStand","IndustrialExpansion","HoldTheLine"},
+        {{"FinalStand","Captured","HoldTheLine"},{"FinalStand","Timeout","IndustrialExpansion"},
+         {"IndustrialExpansion","IndustryOnline","HoldTheLine"}}};
+    auto resolve=[](const std::string&)->std::string { return {}; };
+    auto rule=[](const CampaignResult& row) {
+        return (row.rule=="Timeout" && row.winner==-1) || (row.rule=="Captured" && row.winner>=0) ||
+               (row.rule=="IndustryOnline" && row.winner>=0) || (row.rule=="Lost" && row.winner==-1);
+    };
+    CampaignRuntime run;
+    assert(encodeCheckpoint(run).empty());
+    assert(run.load(d,resolve).empty() && encodeCheckpoint(run).empty() && run.start(d.entry));
+    auto roundTrip=[&]() {
+        CampaignCheckpoint saved;
+        const auto bytes=encodeCheckpoint(run);
+        assert(!bytes.empty() && decodeCheckpoint(bytes,saved).empty());
+        CampaignRuntime copy;
+        assert(copy.load(d,resolve).empty() && restoreCheckpoint(saved,copy,rule).empty());
+        assert(encodeCheckpoint(copy)==bytes && copy.next()==run.next());
+        return saved;
+    };
+    roundTrip();
+    assert(run.finish("FinalStand","Timeout",601,-1,5));
+    const auto good=roundTrip();
+    const auto bytes=encodeCheckpoint(run);
+    auto broken=bytes;
+    broken[20]^=1;
+    CampaignCheckpoint scratch=good;
+    auto wrap=[](const std::string& body) { return body+"#"+std::to_string(campaignChecksum(body)); };
+    for (const auto& bad:std::vector<std::string>{"",broken,bytes+"x",bytes.substr(0,20),
+        std::string(campaignSaveLimit+1,'a'),wrap("RTSCampaign 3 X 1 Y Active 0"),
+        wrap("RTSCampaign 1 X 1 Y Active 65"),wrap("RTSCampaign 1 X 1 Y Active 0 extra"),
+        wrap("RTSCampaign 1 ../X 1 Y Active 0"),wrap("RTSCampaign 1 X 1 Y Active 1 Y R 0 1"),
+        wrap("RTSCampaign 1 X 1 Y Active 1 Y R 18446744073709551616 1")}) {
+        assert(!decodeCheckpoint(bad,scratch).empty() && scratch.campaign==good.campaign);
+    }
+    auto rejected=[&](const CampaignCheckpoint& saved,const CampaignDefinition& def) {
+        CampaignRuntime copy;
+        assert(copy.load(def,resolve).empty());
+        assert(!restoreCheckpoint(saved,copy,rule).empty());
+        assert(copy.phase()==CampaignPhase::Loaded && copy.history().empty());
+    };
+    auto changed=d; changed.revision++; rejected(good,changed);
+    changed=d; changed.links[0].target="IndustrialExpansion"; rejected(good,changed);
+    changed=d; changed.title="Translated"; std::reverse(changed.links.begin(),changed.links.end());
+    assert(campaignLayout(changed)==good.layout);
+    changed.revision=0; assert(!validateCampaign(changed,resolve).empty());
+    auto bad=good; bad.campaign="Missing"; rejected(bad,d);
+    bad=good; bad.current="HoldTheLine"; rejected(bad,d);
+    bad=good; bad.phase="Completed"; rejected(bad,d);
+    bad=good; bad.history.front().rule="Retired"; rejected(bad,d);
+    bad=good; bad.history.front().winner=2; rejected(bad,d);
+    bad=good; bad.history.push_back(bad.history.front()); rejected(bad,d);
+    assert(run.advance()); roundTrip();
+    assert(run.finish("IndustrialExpansion","IndustryOnline",391,7,7) && run.advance());
+    assert(roundTrip().history.size()==2);
+    assert(run.finish("HoldTheLine","Lost",12,-1,8)); roundTrip();
+    assert(run.retry() && run.finish("HoldTheLine","Captured",21,9,9));
+    assert(roundTrip().phase=="Completed");
+    assert(run.retry() && run.abort() && encodeCheckpoint(run).empty());
+    auto routes=d;
+    routes.briefings.push_back({"FinalStand","Pass","Orders","Won","Lost","Draw"});
+    routes.links[0].choice="Defend";
+    routes.links[0].label="Hold the line";
+    routes.links.push_back({"FinalStand","Captured","IndustrialExpansion","Supply","Build a factory"});
+    auto invalidRoute=[&](const CampaignDefinition& input){ assert(!validateCampaign(input,resolve).empty()); };
+    auto wrong=routes; wrong.briefings.clear(); invalidRoute(wrong);
+    wrong=routes; wrong.links.pop_back(); invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice="DEFEND"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().target="HoldTheLine"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().label=" "; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().label.assign(65,'x'); invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice="Bad ID"; invalidRoute(wrong);
+    wrong=routes; wrong.links.back().choice.clear(); wrong.links.back().label.clear(); invalidRoute(wrong);
+    std::reverse(wrong.links.begin(),wrong.links.end()); invalidRoute(wrong);
+    wrong=routes;
+    for (const char* id:{"Third","Fourth","Fifth"}) {
+        wrong.missions.push_back(id);
+        wrong.links.push_back({"FinalStand","Captured",id,id,id});
+        assert(validateCampaign(wrong,resolve).empty()==(wrong.missions.size()<=5));
+    }
+    for (bool transfer:{false,true}) {
+        CampaignRuntime choice;
+        CampaignGrants funds;
+        if (transfer) {
+            routes.seats={"West"};
+            routes.metalCap=100;
+            funds["west"]={75,0};
+        }
+        assert(choice.load(routes,resolve).empty() && choice.start(routes.entry));
+        assert(!choice.choose("Supply") && choice.finish(routes.entry,"Captured",2,7,7,funds));
+        assert(choice.phase()==CampaignPhase::AwaitingChoice && choice.options().size()==2);
+        assert(choice.next().empty() && !choice.advance() && !choice.choose("Unknown"));
+        auto replay=[&]() {
+            CampaignCheckpoint slot;
+            auto data=encodeCheckpoint(choice);
+            assert(decodeCheckpoint(data,slot).empty() && slot.decisions && slot.transfers==transfer);
+            CampaignRuntime restored;
+            assert(restored.load(routes,resolve).empty() && restoreCheckpoint(slot,restored,rule).empty());
+            assert(encodeCheckpoint(restored)==data && restored.next()==choice.next());
+            return slot;
+        };
+        auto pending=replay();
+        auto retry=choice;
+        assert(retry.retry() && retry.history().empty() && retry.options().empty());
+        assert(retry.finish(routes.entry,"Timeout",3,-1,7,funds) && !retry.choose("Defend"));
+        assert(retry.next()=="IndustrialExpansion");
+        assert(choice.choose("sUPPLy") && !choice.choose("Defend") && !choice.choose("Supply"));
+        assert(choice.history().size()==1 && choice.history()[0].choice=="Supply");
+        auto selected=replay();
+        pending.history[0].choice="Supply"; rejected(pending,routes);
+        selected.history[0].choice="Missing"; rejected(selected,routes);
+        selected.history[0].choice.clear(); rejected(selected,routes);
+        wrong=routes; wrong.links.back().label="Translated"; std::reverse(wrong.links.begin(),wrong.links.end());
+        assert(campaignLayout(wrong)==campaignLayout(routes));
+        wrong.links[0].choice="Build"; rejected(replay(),wrong);
+        assert(choice.advance() && choice.current()=="IndustrialExpansion" && !choice.advance());
+        assert(choice.retry() && !choice.choose("Defend") && replay().history.size()==1);
+        if (transfer) assert(choice.incoming()->at("west").metal==75);
+        assert(choice.finish(choice.current(),"IndustryOnline",4,7,7,funds));
+        assert(replay().history.size()==2 && choice.advance() && choice.current()=="HoldTheLine");
+    }
+    CampaignDefinition convoy{1,"Convoy","Convoy","","A",{"A","B","C"}};
+    convoy.metalCap=150;
+    convoy.energyCap=60;
+    convoy.seats={"West"};
+    auto grant=campaignGrant(convoy,87,900);
+    assert(grant.metal==87 && grant.energy==60);
+    assert(campaignOpening(1950,grant.metal,2000)==2000);
+    assert(campaignOpening(300,grant.energy,1000)==360);
+    CampaignRuntime trip;
+    auto invalidPolicy=convoy;
+    invalidPolicy.energyCap=-1;
+    assert(!trip.load(invalidPolicy,resolve).empty());
+    invalidPolicy=convoy; invalidPolicy.seats.push_back("WEST");
+    assert(!trip.load(invalidPolicy,resolve).empty());
+    assert(trip.load(convoy,resolve).empty() && trip.start("A") && !trip.incoming());
+    assert(!trip.finish("A","Captured",2,7,7));
+    assert(!trip.finish("A","Captured",2,7,7,{{"east",grant}}));
+    assert(!trip.finish("A","Captured",2,7,7,{{"west",{151,2}}}));
+    assert(trip.finish("A","Captured",2,7,7,{{"west",grant}}));
+    assert(!trip.finish("A","Captured",3,7,7,{{"west",grant}}));
+    CampaignCheckpoint carry;
+    assert(decodeCheckpoint(encodeCheckpoint(trip),carry).empty() && carry.transfers);
+    auto forged=carry;
+    forged.history.front().grants.at("west").energy=61;
+    rejected(forged,convoy);
+    invalidPolicy=convoy; invalidPolicy.metalCap=155;
+    rejected(carry,invalidPolicy);
+    CampaignRuntime resumed;
+    assert(resumed.load(convoy,resolve).empty() && restoreCheckpoint(carry,resumed,rule).empty());
+    assert(resumed.advance() && resumed.incoming()->at("west").metal==87);
+    assert(resumed.finish("B","Lost",5,-1,9,{{"west",{1,2}}}) && resumed.retry());
+    assert(resumed.incoming()->at("west").metal==87 && resumed.history().size()==1);
+    assert(resumed.retry() && resumed.incoming()->at("west").energy==60);
+    assert(resumed.finish("B","Captured",5,9,9,{{"west",{4,5}}}) && resumed.advance());
+    assert(resumed.incoming()->at("west").metal==4 && resumed.incoming()->at("west").energy==5);
+    convoy.seats.push_back("east");
+    assert(validGrants(convoy,{{"west",grant},{"east",{2,3}}}));
+    assert(!validGrants(convoy,{{"west",grant}}));
+    std::puts("RTS carryover tests passed");
+    std::puts("RTS checkpoint tests passed");
+}
+
 int main() {
+    checkpointTests();
+    sharedPlaybackTests();
+    campaignTests();
     gamepadTests();
     missionViewTests();
     missionOutcomeTests();

@@ -2,6 +2,54 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Start a campaign
+
+With `UE_ROOT` configured, run `bash build.sh` and `bash play.sh campaign NorthernFront`. Open the console, enter `RTSRun IndustrialExpansion` and wait for victory. Use `RTSCampaignNext` to play HoldTheLine. Try `bash play.sh campaign ForkedPass` for a route that changes when you miss a deadline. See the [campaign examples](docs/Campaigns.md) and [Phase 5 roadmap](docs/Phase5.md).
+
+## Play a complete multiplayer campaign
+
+Run `bash play.sh host-campaign SignalChain` and join from a second terminal with `bash play.sh join`. Follow the [campaign walkthrough](docs/CampaignIntegration.md) to test all three openings and travel through the ford to the ridge. For a solo checkpoint and alternate routes, launch `bash play.sh campaign PassageOfDawn`.
+
+## Author a campaign
+
+Open **Window → RTS Campaign Authoring** in Unreal Editor. Select ConvoyRoad, click **Validate & Preview** and inspect the two routes. Follow the [authoring guide](docs/CampaignAuthoring.md) to duplicate and play it.
+
+## Watch an opening together
+
+Run `bash play.sh host-campaign SharedApproach` and launch `bash play.sh join 127.0.0.1` in another terminal. Press Space on both peers to skip. See [multiplayer cinematics](docs/MultiplayerCinematics.md).
+
+## Choose a campaign route
+
+Run `bash play.sh campaign Crossroads`, press Enter and use `RTSRun FinalStand` to capture the checkpoint. Choose a route with Up or Down, confirm with Enter, then press Enter again to travel. See [campaign decisions](docs/CampaignDecisions.md).
+
+## Try a mission briefing
+
+Run `bash play.sh campaign FrontierOrders`. Press Enter to begin and move the scout to the checkpoint or run `RTSRun FinalStand`. Read the result and press Enter to continue. See [both routes and the multiplayer example](docs/Briefings.md).
+
+## Try dialogue and subtitles
+
+Run `bash play.sh campaign CheckpointRadio`. Watch the Scout and Command exchange, then enter `RTSCinematicPlay` to replay. Use `RTSSubtitles` to toggle the text. See [dialogue and subtitles](docs/Dialogue.md).
+
+## Try Unreal Sequencer
+
+Run `bash play.sh campaign HighApproach` for a six-second camera move. Try `bash play.sh campaign SafeLanding` to see recovery when the sequence is unavailable. See [Sequencer integration](docs/Sequencer.md).
+
+## Play a cinematic sequence
+
+Run `bash play.sh campaign SignalHeights` for a three-shot opening. Use `RTSCinematicPlay` to replay or `RTSCinematicCancel` to return early. See the [cinematic runtime guide](docs/CinematicRuntime.md).
+
+## Try a cinematic opening
+
+Run `bash play.sh campaign Ridgeline`. The camera frames the checkpoint for four seconds. Press Space or Xbox A to return early. See [cinematic cameras](docs/CinematicCameras.md).
+
+## Carry resources between missions
+
+Try `bash play.sh campaign SupplyConvoy` for standalone carryover or `bash play.sh host-campaign BorderRelay` for two-player travel. See the [transition walkthroughs](docs/MissionTransitions.md).
+
+## Resume a campaign
+
+Use `RTSCampaignSave Trail` in a standalone campaign and run `bash play.sh resume Trail` after exiting. Use `bash play.sh resume Auto` for the latest automatic checkpoint. See [save slots and recovery](docs/CampaignPersistence.md).
+
 ## Load a mission
 
 Start a full base with `bash play.sh mission Frontier` or a two-player match with `bash play.sh host-mission TwinBases` and `bash play.sh join`. The [roster guide](docs/MissionRosters.md) covers camera focus, human and passive players, units, deposits and starting balances.

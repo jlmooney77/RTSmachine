@@ -8,6 +8,103 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.12
+
+Phase 5.12 — Campaign integration
+
+- Add [SignalChain and PassageOfDawn](docs/CampaignIntegration.md) with mission orders, scripted openings, decisions and resource carryover.
+- Transfer campaign seats during seamless travel so retired controllers cannot interrupt the next shared opening.
+- Verify multiplayer completion and pending checkpoint recovery in editor and packaged games.
+
+## v0.5.11
+
+Phase 5.11 — Campaign authoring
+
+- Create, duplicate, validate, preview and launch campaigns in [RTS Campaign Authoring](docs/CampaignAuthoring.md).
+- Add ConvoyRoad and RiverPatrol, editor automation and a standalone launch check.
+- Include the shared playback header first to satisfy Unreal build checks.
+
+## v0.5.10
+
+Phase 5.10 — Multiplayer cinematic playback
+
+- Add optional server-coordinated openings with a readiness timeout, shared clock, unanimous skip voting and interruption cleanup.
+- Add [SharedApproach and JointWatch](docs/MultiplayerCinematics.md) plus portable, Unreal, multiplayer and packaged tests.
+
+## v0.5.9
+
+Phase 5.9 — Campaign decisions
+
+- Offer two to four routes for an outcome, record one choice and restore pending or selected routes from checkpoints.
+- Add [Crossroads and ScoutCouncil](docs/CampaignDecisions.md), the RidgeGuard mission and automated validation, save, multiplayer and packaged tests.
+
+## v0.5.8
+
+Phase 5.8 — Mission briefings and debriefings
+
+- Add optional orders, player-specific results and host continuation controls. Multiplayer briefings leave the shared clock running.
+- Add [FrontierOrders and ScoutOrders](docs/Briefings.md) with validation, standalone, two-player and packaged regression coverage.
+
+## v0.5.7
+
+Phase 5.7 — Dialogue and subtitles
+
+- Present timed speaker captions during Sequencer and fallback playback. Clear them on skip, cancellation, interruption and travel.
+- Add [CheckpointRadio and SilentRelay](docs/Dialogue.md), local subtitle controls and automated timing, multiplayer and packaging checks.
+
+## v0.5.6
+
+Phase 5.6 — Sequencer integration
+
+- Play camera transform tracks from cooked Level Sequences. Restore tactical controls after completion, cancellation, interruption or timeout.
+- Add [HighApproach, RelayApproach and SafeLanding](docs/Sequencer.md), the Approach sequence and automated playback, recovery and multiplayer checks.
+
+## v0.5.5
+
+Phase 5.5 — Cinematic runtime
+
+- Play bounded camera sequences and restore the tactical view on completion, skip, cancellation or interruption.
+- Add [SignalHeights and TwinVigil](docs/CinematicRuntime.md), playback commands and standalone and multiplayer regression coverage.
+
+## v0.5.4
+
+Phase 5.4 — Cinematic cameras
+
+- Add optional campaign opening shots and restore tactical view, cursor and controls on timeout or local skip.
+- Add [Ridgeline and CrossingWatch](docs/CinematicCameras.md), camera commands, validation and regression tests.
+
+## v0.5.3
+
+Phase 5.3 — Mission transitions and state carryover
+
+- Coordinate campaign travel for listen and dedicated servers and preserve connected players’ assigned seats.
+- Carry capped available Metal and Energy into fresh mission openings. Restore grants on retry and standalone checkpoint resume.
+- Add [SupplyConvoy and BorderRelay](docs/MissionTransitions.md), the CrossingGuard mission, automated transition tests and authoring instructions.
+
+## v0.5.2
+
+Phase 5.2 — Campaign persistence
+
+- Add versioned [campaign checkpoints](docs/CampaignPersistence.md), automatic and named saves, a controller menu and a resume launcher.
+- Replay saved history against the installed campaign and reject damaged or incompatible slots before travel.
+- Add CheckpointTrail and ReliefWatch, portable tests, cross-process resume checks and multiplayer permission checks.
+
+## v0.5.1
+
+Phase 5.1 — Campaign progression and branching
+
+- Advance through linear campaigns or follow named outcomes in ForkedPass and FactoryRelief. Validate every route before deployment.
+- Continue or retry the current mission in standalone using the console or gamepad. Retain earlier results and publish current progress.
+- Add portable, editor, multiplayer and packaged regression coverage and [branching examples](docs/Campaigns.md#play-a-branch).
+
+## v0.5.0
+
+Phase 5.0 — Campaign definitions and runtime foundation
+
+- Add [campaign assets](docs/Campaigns.md), validation of all mission references and three playable examples.
+- Launch the entry mission from the shell, standalone console or controller menu. Record the authoritative result and replicate a next-mission preview.
+- Cover lifecycle, invalid launches, standalone play, multiplayer authority and cooked assets in regression tests.
+
 ## v0.4.11
 
 Phase 4.11 — Cross-platform Compatibility

@@ -85,6 +85,7 @@ public:
         auto it=prices.find(type);
         return it==prices.end()?nullptr:&it->second;
     }
+    const Amounts& opening() const { return initial; }
     const Amounts& caps() const { return limits; }
     bool affordable(int player,int type) const {
         const auto* wallet=find(player);

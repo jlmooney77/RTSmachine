@@ -538,11 +538,14 @@ public:
         epoch=model.time();
         return {};
     }
-    const MissionSlot* admit(int player,Model& model) {
+    const MissionSlot* admit(int player,Model& model,const std::string& seat={}) {
         if (!active() || player<0 || occupied()>=data.slots.size() || model.outcome().started ||
             std::find(players.begin(),players.end(),player)!=players.end()) return nullptr;
         if (data.schema==2) {
-            const auto index=std::find(players.begin(),players.end(),-1)-players.begin();
+            size_t index=0;
+            for (;index<players.size();++index)
+                if (players[index]==-1 && (seat.empty() || missionKey(data.slots[index].id)==missionKey(seat))) break;
+            if (index==players.size()) return nullptr;
             auto owners=players;
             owners[index]=player;
             if (std::find(owners.begin(),owners.end(),-1)==owners.end() && !deploy(model,owners)) return nullptr;

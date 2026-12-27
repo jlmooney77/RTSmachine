@@ -1,5 +1,11 @@
 # Controls and console quick reference
 
+**[Network campaign travel](MissionTransitions.md).** The listen host uses `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay. A dedicated server advances after an eligible result.
+
+**[Save commands](CampaignPersistence.md).** Enter `RTSCampaignSave Trail`, `RTSCampaignSaves` or `RTSCampaignResume Trail`. Resume the latest automatic checkpoint with `RTSCampaignResume Auto`.
+
+**[Campaign commands](Campaigns.md#inspect-or-start-from-the-console).** Use `RTSCampaigns` to list assets, `RTSCampaignStart NorthernFront` in an ordinary standalone game to start over, and `RTSCampaignStatus` to inspect the host's result. In standalone, use `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay the current stage. Inspect retained outcomes with `RTSCampaignHistory` on the authority.
+
 **Gamepad controls.** Press Menu / Options in a standalone game to choose a mission or edit controller settings. See [Xbox and PlayStation bindings](Gamepad.md#default-bindings).
 
 Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.
@@ -139,6 +145,20 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSBriefing` / `RTSDebrief` | Local | Read [orders or results](Briefings.md). |
+| `RTSReportPanel` / I | Local | Toggle the current report after starting. |
+| `RTSCampaignChoices` | Local | Show available [decision IDs and destinations](CampaignDecisions.md). |
+| `RTSCampaignChoose id` | Host | Confirm one route. Use Up / Down and Enter, or D-pad and A / Cross. |
+| `RTSBeginMission` | Standalone | Start after reading orders. Enter or A / Cross also starts and can continue a resolved branch as host. |
+| `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
+| `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
+| `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |
+| `RTSCinematicSkip` | Local or vote | Skip locally or vote once in a [shared opening](MultiplayerCinematics.md). Space and A / Cross do the same. |
+| `RTSCinematicPlay` | Local | Replay an [independent opening](CinematicRuntime.md) from the current focus when idle. |
+| `RTSCinematicCancel` | Local | Cancel local playback or vote to skip shared playback. |
+| `RTSCinematicStatus` | Local | Show state, shot and shared vote progress. |
+| `RTSCameraShot seconds yaw pitch distance fov` | Local | Preview a [cinematic camera](CinematicCameras.md) at the current focus. |
+| `RTSCameraReturn` | Local | Return from a local shot or vote to skip a shared opening. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |
 | `RTSResetCamera` | Local | Restore initial pose. |

@@ -29,6 +29,7 @@ void ARTSCommander::ClearView()
 
 void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 {
+    StopCinematic(rts::CameraState::Interrupted);
     ReleasePad();
     ClearView();
     Super::EndPlay(Reason);
@@ -38,6 +39,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
 {
     if (PadInjecting) InjectPad(DeltaTime);
     Super::PlayerTick(DeltaTime);
+    TickCinematic(DeltaTime);
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS

@@ -2,6 +2,20 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Campaign integration](CampaignIntegration.md).** The package suite checks a complete three-mission SignalChain run with a listen server and rendered client. It also tests both PassageOfDawn choices across profiles. See [focused verification](CampaignIntegration.md#regression-coverage) for an existing archive.
+
+**[Multiplayer cinematics](MultiplayerCinematics.md).** The package suite launches a loopback SharedApproach listen host and rendered client. A single host vote should leave both cameras playing through the second caption and normal release.
+
+**[Campaign decisions](CampaignDecisions.md).** Rebuild after editing links. Launch `RTSmachine.exe -RTSCampaign=Crossroads` from a Windows archive. Package checks capture pending and confirmed debriefs.
+
+**[Mission reports](Briefings.md).** Launch `RTSmachine.exe -RTSCampaign=FrontierOrders` from a rebuilt Windows archive. The standalone package tests check the initial pause and the captured checkpoint debrief.
+
+**[Dialogue](Dialogue.md).** Cues are stored in campaign assets. Rebuild after editing lines. The package checks launch CheckpointRadio twice to test native playback and travel to the factory.
+
+**[Sequencer](Sequencer.md).** The cook includes `/Game/Cinematics` through DefaultGame.ini. Rebuild the archive after editing a sequence. The packaged regression launches HighApproach and SafeLanding and checks movement, completion and missing-asset recovery.
+
+**Campaign assets.** The cook includes `/Game/Campaigns`. Rebuild the archive after changing definitions. With `RTS_ARCHIVE` set, run `bash play.sh campaign TrainingCampaign` and promptly enter `RTSRun FinalStand`. Check `RTSCampaignStatus` for Completed. See [campaign launches](Campaigns.md).
+
 For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on each target machine. The Windows branch uses `package.cmd`. The native Mac and Linux branches invoke RunUAT.sh.
 
 For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It covers packaging through Unreal Editor or RunUAT.sh and finding the resulting app bundle.
@@ -33,7 +47,7 @@ bash regression.sh package
 ./.out/Packages/Windows/RTSmachine.exe -windowed -ResX=1600 -ResY=900
 ```
 
-The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default packaging limit is one hour. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
+The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default build limit is one hour. The packaged game checks get another 20 minutes. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
 
 The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and thirty script files including [Opening and Reference](Reference.md). To use the packaged launcher set `RTS_ARCHIVE` to the directory containing `Windows` and run `bash play.sh practice`. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP, remote attacks and lethal damage cleanup.
 

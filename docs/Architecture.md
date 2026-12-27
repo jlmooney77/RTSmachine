@@ -1,5 +1,51 @@
 # Simulation architecture
 
+## Campaign integration
+
+During seamless travel Unreal can expose both the retiring controller and its replacement in the world iterator. The match moves the seat reservation out of the previous controller before the engine swaps controllers. Only valid, connected commanders with seats enter the shared playback audience. Each mission starts its own clock and vote count. The [SignalChain regression](CampaignIntegration.md) checks for a fresh token and two participants after each transition.
+
+## Campaign authoring
+
+The editor tab holds a strong reference to the selected definition and binds a Details view to it. The editor checks package location and ID collisions. Both the editor and game call `URTSCampaignDefinition::BuildRuntime` to resolve missions, human seats and outcome links. The preview uses a temporary runtime and leaves gameplay and checkpoints untouched. Save & Test launches a separate process with the validated ID and chooses listen mode by human seat count.
+
+## Shared openings
+
+[Shared playback](MultiplayerCinematics.md) captures seated controllers at deployment. A fresh GUID identifies each opening. Reliable controller RPCs carry preparation, readiness, scheduled start, aggregate votes and termination. Server-side controller identity determines the seat. The [portable coordinator](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSharedPlayback.h) rejects duplicate, premature and out-of-range input. One clock drives cuts, native transform evaluation and captions. The authority releases all cameras on completion, unanimous skip, timeout, disconnect or campaign termination. Local previews and existing campaigns keep their original clocks.
+
+## Campaign decisions
+
+The authority groups schema 2 links by source and outcome. A selectable group puts the result in AwaitingChoice with an empty destination. Confirmation stores the canonical choice ID on that result and moves the run to BetweenMissions. [Campaign decisions](CampaignDecisions.md) travel through the existing report and campaign summary. The controller owns only its local cursor and any pending standalone restore preview. Replay validates each choice against the installed graph before advancing. Carryover still reads the preceding result exactly once per deployment.
+
+## Campaign reports
+
+[Briefings](Briefings.md) belong to the campaign asset. The server sends orders to seated commanders after camera setup. Standalone deployment holds the simulation clock until acknowledgment. The server refreshes filtered mission views and derives each debrief from the recorded outcome, player ID and selected destination. The owning controller receives the selected summary through a reliable client RPC. Visibility stays local. Camera setup clears prior reports on travel and campaign abort releases a pending start.
+
+## Opening dialogue
+
+The authority validates the [dialogue track](Dialogue.md) with the campaign and sends bounded UTF-8 text converted to Unreal strings alongside the existing opening RPC. Clients sample the current cue by absolute local play time. Sequencer uses its native frame time relative to the playback start. Tactical shots accumulate the same delta used for cuts. The subtitle toggle affects only local drawing. Replay restarts the clock and camera release clears active text. Dialogue does not alter snapshots, checkpoints, orders or match results.
+
+## Sequencer integration
+
+The authority sends an optional Level Sequence identifier alongside validated fallback shots. The [local controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSequencer.cpp) resolves the packaged asset, verifies its track layout and overrides its binding with a transient camera. The RTS camera manager reads that camera while the native sequence player advances. The existing tactical snapshot and input lock span playback. Completion, cancellation, skip, result, teardown and timeout share cleanup. The server neither waits for playback nor accepts simulation changes from the sequence.
+
+## Cinematic playback
+
+The authority validates [opening sequences](CinematicRuntime.md) as campaign data. After roster deployment it sends the bounded shot list to each seated controller by reliable client RPC. The local controller caches the opening for replay. Its camera override holds one tactical snapshot and consumes player tick time across cuts. A campaign result or abort clears replay and interrupts multi-shot playback. Camera setup clears the prior timeline. Playback state stays outside simulation snapshots, order processing and campaign saves.
+
+## Campaign checkpoints
+
+The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 24 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
+
+## Campaign ownership
+
+[Campaign definitions](Campaigns.md) are versioned Data Assets. The authority resolves the complete list through the same mission reader as standalone play. `ARTSMatch` stages a value copy and commits it to `URTSCampaignSubsystem` only after mission configuration succeeds. Each game instance owns its own session. No world pointers are retained.
+
+Only a campaign world forwards a terminal simulation result. The [portable runtime](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaign.h) accepts it once for the active mission, using the first human slot as the campaign player. `ARTSSnapshotState` replicates a public summary to clients. Simulation ownership and per-player victory displays stay with the mission.
+
+Schema 1 advances in list order on victory. Schema 2 maps a mission and outcome rule to an automatic destination or a group of decision options. Requiring every non-entry mission to have an incoming link from an earlier row makes the graph reachable and acyclic. The retained path contains one result per resolved stage. A retry removes only the current record.
+
+For standalone travel the commander stages a copy of the run in the game instance. The destination comes from the validated definition. The next world consumes the staged copy and commits it after mission configuration. Units and timers start fresh. [Carryover](MissionTransitions.md) augments the authored opening balances before the mission deploys. The server snapshots grants by human slot ID at the terminal tick. Seamless travel preserves each returning controller’s seat and the roster accepts each reserved ID only once. Clients receive the current mission and result count in the public summary and cannot advance the server.
+
 [Mission actions](MissionActions.md#script-an-attack) dispatch named attacks through the simulation combat resolver. The server projects checkpoint markers only from permitted integer fields. [Integration examples](MissionIntegration.md) use schema 2 without changing existing asset defaults.
 
 The server projects [mission UI state](MissionView.md) by seat using `MissionRuntime::visitView`. `ARTSMatch::RefreshMissionViews` updates the owning commander. The HUD reads only that projection.

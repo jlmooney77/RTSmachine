@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
 
 void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
 {
@@ -66,8 +67,32 @@ void ARTSCommander::CheckOutcome()
     const auto* Row=State ? State->View().Header() : nullptr;
     const auto* PS=GetPlayerState<APlayerState>();
     if (!Row || !Row->StartedAt || !PS) return;
-    if (SmokeStage==0 && !Row->EndedAt && Remote.visible.count(2) && CanSelect(Remote.visible.at(2)))
+    // Integration games must see a shared opening before conceding each mission.
+    // The normal outcome smoke still exercises interruption during playback.
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSWaitForOpening")))
     {
+        if (PlaybackToken.IsValid())
+        {
+            SmokeStage=-1;
+            return;
+        }
+        if (SmokeStage==0) return;
+    }
+    if ((SmokeStage==0 || SmokeStage==-1) && !Row->EndedAt && Remote.visible.count(2) && CanSelect(Remote.visible.at(2)))
+    {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCampaignSmoke")))
+        {
+            // Wait for the campaign replica before testing authority on the connected client.
+            if (State->CampaignStatus().IsEmpty()) return;
+            RTSCampaignLoad(TEXT("NorthernFront"));
+            RTSCampaignSave(TEXT("Client"));
+            RTSCampaignResume(TEXT("Auto"));
+            RTSCampaignChoose(TEXT("Ridge"));
+            RTSCampaignNext();
+            RTSCampaignRetry();
+            RTSCampaignAbort();
+            RTSCampaignStart(TEXT("NorthernFront"));
+        }
         RTSRemove(2);
         SmokeStage=1;
     }
