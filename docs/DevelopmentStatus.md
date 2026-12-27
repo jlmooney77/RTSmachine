@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (unreleased).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
+**[Phase 6.3 — Active and passive abilities](Abilities.md) (unreleased).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
+
+Windows UE 5.9 verification passed 29 portable test groups, the regression framework self-tests and 41 Unreal automation tests. AbilityTrials passed in editor practice, a two-process listen match and the Windows Development package. The previous FieldTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
+
+**[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (v0.6.2).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
 
 Windows UE 5.9 verification passed 28 portable test groups, regression framework self-tests and 40 Unreal automation tests. FieldTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier ArmsRace scenario also passed. Verification was limited to targeted regression stages on Windows.
 

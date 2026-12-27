@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try active and passive abilities
+
+With UE_ROOT set and the editor built, run `bash play.sh strategy AbilityTrials`. After deployment, enter `RTSRun AbilityTrials` in the console to try ranged damage, automatic recovery and worker healing. See [Abilities](docs/Abilities.md) for manual controls and asset authoring.
+
 ## Upgrade your soldiers
 
 With UE_ROOT set and the editor built, launch `bash play.sh strategy FieldTrials`. Enter `RTSRun FieldTrials` in the console on a fresh map. See the [upgrade guide](docs/Upgrades.md) for stacking rules, manual commands and example assets.

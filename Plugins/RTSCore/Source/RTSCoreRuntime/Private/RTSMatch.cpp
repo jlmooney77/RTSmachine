@@ -407,7 +407,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
-    for (const auto& Notice:Simulation.drainResearch())
+    for (const auto& Notice:Simulation.drainNotices())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {

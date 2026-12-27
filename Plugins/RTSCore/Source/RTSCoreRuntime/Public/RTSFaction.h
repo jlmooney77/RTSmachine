@@ -18,6 +18,7 @@ struct Faction {
     std::vector<std::string> technologies{}, abilities{};
 
     TechTree tree{};
+    AbilityBook book{};
 
     std::string resolve(const TechnologyCatalog& catalog) {
         const auto problem=catalog.validate();
@@ -68,6 +69,12 @@ struct Faction {
             for (const auto& ref:*refs)
                 if (!missionName(ref) || !seen.insert(missionKey(ref)).second) return "Invalid or duplicate reference "+ref;
         }
+        if (book.size()!=abilities.size()) return "Unresolved abilities";
+        for (const auto& ref:abilities) {
+            const auto it=book.find(missionKey(ref));
+            if (it==book.end() || missionKey(it->second.id)!=it->first || !mobile.count(it->second.unit) ||
+                !it->second.valid(model.economy())) return "Invalid faction ability "+ref;
+        }
         if (tree.size()!=technologies.size()) return "Unresolved technology tree";
         std::set<int> gated;
         std::set<std::string> grants;
@@ -91,6 +98,7 @@ struct Faction {
         if (!validate(model).empty()) return false;
         FactionAccess access;
         access.research.tree=tree;
+        access.book=book;
         access.entities.insert(units.begin(),units.end());
         access.entities.insert(buildings.begin(),buildings.end());
         access.builds.insert(builds.begin(),builds.end());

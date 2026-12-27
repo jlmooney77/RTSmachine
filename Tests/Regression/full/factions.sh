@@ -13,6 +13,10 @@ elif [[ ${1:-} == upgrades ]]; then
   strategy=FieldTrials
   west=Vanguard
   client_flags=(-RTSUpgradeSmoke)
+elif [[ ${1:-} == abilities ]]; then
+  strategy=AbilityTrials
+  west=Wardens
+  client_flags=(-RTSAbilitySmoke)
 fi
 peer() {
   local name=$1
@@ -32,6 +36,19 @@ grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == AbilityTrials ]]; then
+  grep -F 'Faction seat=East id=Wardens' "$logs/client.txt"
+  grep -F 'Ability forbidden #4' "$logs/client.txt"
+  grep -F 'Ability interrupted ArcShot #12' "$logs/client.txt"
+  grep -F 'Ability completed ArcShot #12 | Metal 500/2000 (0 held) | Energy 210/1000 (0 held)' "$logs/client.txt"
+  grep -F 'Health #4 HP 75/150' "$logs/client.txt"
+  grep -F 'Health #12 HP 150/150' "$logs/client.txt"
+  grep -F 'Ability cooldown ArcShot #12' "$logs/client.txt"
+  grep -F 'Ability triggered SecondWind #4' "$logs/host.txt"
+  if grep -F 'Ability completed ArcShot #12' "$logs/host.txt"; then exit 1; fi
+  if grep -F 'Ability triggered SecondWind #4' "$logs/client.txt"; then exit 1; fi
+  exit 0
+fi
 if [[ $strategy == FieldTrials ]]; then
   grep -F 'Faction seat=East id=Vanguard' "$logs/client.txt"
   grep -F 'Upgrade unavailable SteelKit' "$logs/client.txt"

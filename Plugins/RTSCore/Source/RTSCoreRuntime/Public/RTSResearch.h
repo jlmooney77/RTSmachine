@@ -60,7 +60,7 @@ struct TechnologyCatalog {
 };
 
 struct ResearchOrder { int player; std::string id; bool cancel; };
-struct ResearchNotice { int player; std::string text; };
+struct PlayerNotice { int player; std::string text; };
 struct ResearchState {
     TechTree tree;
     std::set<std::string> completed;

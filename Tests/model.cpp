@@ -1228,6 +1228,118 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void abilityTests() {
+    using namespace rts;
+    using Effect=AbilityEffect;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Wardens";
+    side.abilities={"Shot","Wind","Mend"};
+    side.book={{"shot",{"Shot",5,Effect::EnemyDamage,90,500,3,5,{{1,20},{2,40}}}},
+               {"wind",{"Wind",5,Effect::PassiveHeal,15,0,0,10,{},50}},
+               {"mend",{"Mend",3,Effect::FriendlyHeal,30,500,1,3,{{2,20}}}}};
+    auto reject=[&](auto change){
+        auto bad=side;
+        change(bad.book);
+        assert(!bad.assign(m,0) && !m.economy().find(0));
+    };
+    reject([](auto& b){b.erase("shot");});
+    reject([](auto& b){b.at("wind").threshold=101;});
+    reject([](auto& b){b.at("wind").costs={{2,1}};});
+    reject([](auto& b){b.at("mend").unit=9;});
+    reject([](auto& b){b.at("shot").castTicks=0;});
+    reject([](auto& b){b.at("shot").amount=0;});
+    reject([](auto& b){b.at("shot").rangeCm=-1;});
+    reject([](auto& b){b.at("shot").cooldownTicks=0;});
+    reject([](auto& b){b.at("shot").costs={{2,1001}};});
+    assert(side.assign(m,0) && side.assign(m,1));
+    m.setPaused(true);
+    auto spawn=[&](int owner,int key,double x){
+        assert(m.submit({Action::SpawnAt,owner,key,0,{{x,0,0},{}}}));
+    };
+    spawn(0,5,0); spawn(1,5,500); spawn(1,3,450); spawn(0,5,-800); spawn(1,6,100);
+    assert(m.step());
+    auto wallet=m.economy().find(0);
+    auto cast=[&](int player,Id id,const std::string& name,Id target){
+        assert(m.requestAbility(player,id,name,target));
+    };
+    auto receipt=[&](const std::string& text) {
+        const auto notices=m.drainNotices();
+        assert(std::any_of(notices.begin(),notices.end(),[&](const auto& n){return n.text==text;}));
+    };
+    assert(!m.requestAbility(2,1,"Shot",2) && !m.requestAbility(0,1,"Shot",0));
+    cast(1,1,"Shot",2); cast(0,1,"Shot",4); cast(0,1,"Shot",5); cast(0,1,"Mend",1);
+    cast(0,1,"Wind",1); cast(0,4,"Shot",2); cast(1,3,"Mend",2); cast(0,1,"Missing",2);
+    assert(m.step() && !m.casting(1) && wallet->available==side.resources);
+    auto invalid=m.drainNotices();
+    assert(invalid.size()==8 && invalid[0].text=="Ability forbidden #1" &&
+        invalid[1].text=="Ability invalid target Shot #1" && invalid[2].text==invalid[1].text &&
+        invalid[3].text=="Ability unavailable #1" && invalid[4].text=="Ability passive Wind #1" &&
+        invalid[5].text=="Ability out of range Shot #4" && invalid[6].text=="Ability full health Mend #3");
+    cast(0,1,"SHOT",2); cast(0,1,"Shot",2);
+    assert(m.step() && m.casting(1) && wallet->held.at(1)==20 && wallet->held.at(2)==40);
+    receipt("Ability busy Shot #1");
+    m.advance(10);
+    assert(m.casting(1)->finish==m.time()+2);
+    cast(1,1,"",0);
+    assert(m.step() && m.casting(1));
+    cast(0,1,"",0);
+    assert(m.step() && !m.casting(1) && wallet->available==side.resources && !m.cooldown(1,"shot"));
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.damage(1,1) && m.step() && !m.casting(1));
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.submit({Action::Move,1,0,2,{{900,0,0},{}}}) && m.step());
+    assert(!m.casting(1) && wallet->available==side.resources);
+    assert(m.submit({Action::Teleport,1,0,2,{{500,0,0},{}}}) && m.step());
+    cast(0,1,"Shot",2); cast(1,2,"Shot",1);
+    assert(m.step() && m.step() && m.step());
+    // Lower entity ID completes first, interrupting the other cast and triggering its passive.
+    assert(m.state().at(2).health==75 && m.state().at(1).health==149);
+    assert(m.cooldown(1,"Shot")==5 && m.cooldown(2,"Wind")==10 && !m.cooldown(2,"Shot"));
+    assert(wallet->available.at(2)==210 && wallet->held.at(2)==0 && m.economy().find(1)->available==side.resources);
+    cast(0,1,"Shot",2);
+    assert(m.damage(2,10) && m.step() && m.state().at(2).health==65);
+    receipt("Ability cooldown Shot #1");
+    cast(1,3,"Mend",2);
+    assert(m.step() && m.state().at(2).health==95);
+    assert(m.step() && m.step() && m.cooldown(1,"Shot")==1);
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.casting(1) && m.damage(2,95) && m.step());
+    assert(!m.casting(1) && !m.state().count(2) && !m.cooldown(2,"wind") && wallet->available.at(2)==210);
+    assert(m.economy().adjust(0,2,-200));
+    cast(0,1,"Shot",3);
+    assert(m.step() && wallet->available.at(1)==480 && !m.casting(1));
+    receipt("Ability unaffordable Shot #1");
+    assert(m.economy().credit(0,2,40));
+    cast(0,1,"Shot",3);
+    assert(m.step() && m.damage(1,999) && m.step() && !m.casting(1) && wallet->available.at(2)==50);
+    Model end;
+    assert(end.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(end.economy()) && side.assign(end,0) && side.assign(end,1));
+    end.setPaused(true);
+    assert(end.submit({Action::SpawnAt,0,headquarters,0,{{-900,0,0},{}}}));
+    assert(end.submit({Action::SpawnAt,1,headquarters,0,{{900,0,0},{}}}));
+    assert(end.submit({Action::SpawnAt,0,5,0}));
+    assert(end.submit({Action::SpawnAt,1,5,0,{{400,0,301},{}}}) && end.step());
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && !end.casting(3));
+    assert(end.drainNotices().back().text=="Ability out of range Shot #3");
+    assert(end.submit({Action::Teleport,1,0,4,{{400,0,300},{}}}));
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && end.casting(3));
+    assert(end.submit({Action::Stop,0,0,3}) && end.step() && !end.casting(3));
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && end.casting(3));
+    assert(end.damage(2,999) && end.step() && end.outcome().ended && !end.casting(3));
+    assert(end.economy().find(0)->available==side.resources && !end.requestAbility(0,3,"Shot",4));
+    Script script;
+    for (const auto* bad:{"RTSCast Shot 0","RTSCast ../x 2","RTSCast Shot 2 extra","RTSCast Shot"})
+        assert(!compileScript(bad,script.code).empty());
+    std::ifstream input("Scripts/AbilityTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS ability tests passed");
+}
+
 static void upgradeTests() {
     using namespace rts;
     Model m;
@@ -1366,7 +1478,7 @@ static void researchTests() {
     assert(m.submit({Action::SpawnAt,0,4,0,{{-800,-1150,0},{}}}));
     assert(m.submit({Action::SpawnAt,0,5,0}));
     assert(m.step() && m.state().size()==17);
-    auto notices=m.drainResearch();
+    auto notices=m.drainNotices();
     assert(notices.size()==3 && notices[0].text=="Research unknown Unknown" &&
         notices[1].text=="Research prerequisites missing Armaments" && notices[2].text=="Research unaffordable Metallurgy");
     auto wallet=m.economy().find(0);
@@ -1374,7 +1486,7 @@ static void researchTests() {
     assert(m.requestResearch(0,"metallurgy") && m.requestResearch(0,"Metallurgy"));
     assert(m.submit({Action::Produce,0,0,17}) && m.step());
     assert(m.state().at(17).production.orders.empty() && wallet->held.at(1)==50 && wallet->held.at(2)==25);
-    assert(m.drainResearch().back().text=="Research busy Metallurgy");
+    assert(m.drainNotices().back().text=="Research busy Metallurgy");
     m.advance(10);
     assert(m.research(0)->progress==1 && m.requestResearch(0,"",true) && m.step());
     assert(wallet->available.at(1)==500 && wallet->held.at(2)==0 && m.research(0)->completed.empty());
@@ -2618,6 +2730,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    abilityTests();
     upgradeTests();
     researchTests();
     factionTests();

@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.3 abilities
+
+- [ ] Launch `bash play.sh strategy AbilityTrials`. Select West soldier 4. Check `RTSAbilities` for ArcShot and SecondWind. Try `RTSCast ArcShot 2` and verify friendly-target rejection without a charge.
+- [ ] Pause, cast ArcShot at 12 and step once. Expect 40 Energy held and 19 cast ticks remaining. Use `RTSCancelCast`, step again and confirm 250 Energy available and zero held.
+- [ ] Resume. Fire at 12 and observe 75/150 HP after the hit and passive heal. Immediately retry and verify cooldown rejection. The remaining balance should be 210 Energy.
+- [ ] On a fresh practice map run `RTSRun AbilityTrials`. Expect soldier 4 at 105/150 HP after Mend, soldier 12 at 75/150 and 190 Energy available.
+- [ ] Host `bash play.sh host-strategy AbilityTrials` and join with `bash play.sh join`. On East select 12 and cast ArcShot at 4. Both peers should see 75/150 on soldier 4. Only East pays 40 Energy. Only West receives the SecondWind notice.
+
 ## Phase 6.2 upgrades
 
 - [ ] Start `bash play.sh strategy FieldTrials`. Confirm Vanguard. Enter `RTSAttributes 5` for 150 maximum HP, 15 damage and 500 cm/s. Attempt `RTSEnableUpgrade SteelKit` before research and verify rejection.

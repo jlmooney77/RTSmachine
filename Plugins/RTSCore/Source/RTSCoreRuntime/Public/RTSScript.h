@@ -59,7 +59,12 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
         ScriptLine op;
         op.line=line;
         if (!(input>>op.name) || op.name.front()=='#') continue;
-        if (op.name=="RTSResearch" || op.name=="RTSEnableUpgrade" || op.name=="RTSDisableUpgrade") {
+        if (op.name=="RTSCast") {
+            std::string target,extra;
+            if (!(input>>op.message>>target) || !missionName(op.message) ||
+                !scriptNumber(target,'i',op.args[0]) || op.args[0]<=0 || (input>>extra))
+                return error("Expected ability ID and positive target ID");
+        } else if (op.name=="RTSResearch" || op.name=="RTSEnableUpgrade" || op.name=="RTSDisableUpgrade") {
             std::string extra;
             if (!(input>>op.message) || !missionName(op.message) || (input>>extra))
                 return error("Expected one technology or upgrade ID");
@@ -110,7 +115,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSStep",""},
                 {"RTSRemove","i"},
                 {"RTSStartMatch","i"},{"RTSOutcome",""},
-                {"RTSAttack","i"},{"RTSCombat",""},{"RTSSpawnEnemy","iddd"},
+                {"RTSAttack","i"},{"RTSAbilities",""},{"RTSCancelCast",""},{"RTSCombat",""},{"RTSSpawnEnemy","iddd"},
                 {"RTSHealth","i"},{"RTSDamage","ii"},{"RTSHeal","ii"},
                 {"RTSSpawnAt","iddd"},
                 {"RTSTeleport","iddd"},

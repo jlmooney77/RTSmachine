@@ -16,7 +16,7 @@ struct Wallet {
 enum class TradeResult { Reserved, Refunded, Insufficient, Missing };
 struct Receipt { int player, type; std::uint64_t request; TradeResult result; };
 
-enum class JobKind { Construction, Production, Research };
+enum class JobKind { Construction, Production, Research, Ability };
 class Economy {
     struct Order { int player, type; std::uint64_t request; bool refund; };
     Amounts initial, limits;

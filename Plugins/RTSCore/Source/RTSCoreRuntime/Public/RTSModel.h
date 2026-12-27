@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "RTSNavigation.h"
 #include "RTSResearch.h"
+#include "RTSAbility.h"
 #include <map>
 #include <set>
 #include <string>
@@ -155,6 +156,7 @@ struct SpatialDelta {
 struct FactionAccess {
     std::set<int> entities, builds, products;
     ResearchState research{};
+    AbilityBook book{};
     std::map<std::string,Upgrade> activeUpgrades;
     std::map<int,Definition> effective;
 };
@@ -180,11 +182,90 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder>> pending;
-    std::vector<ResearchNotice> researchNotices;
+    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder>> pending;
+    std::vector<PlayerNotice> playerNotices;
+    std::map<Id,Cast> casts;
+    std::map<Id,std::map<std::string,Id>> cooldowns;
+    void abilityNotice(int player,Id caster,const std::string& message) {
+        playerNotices.push_back({player,"Ability "+message+" #"+std::to_string(caster)});
+    }
+    void interrupt(Id caster) {
+        const auto it=casts.find(caster);
+        if (it==casts.end()) return;
+        const auto& order=it->second.order;
+        const auto& spec=factions.at(order.player).book.at(order.key);
+        if (!spec.costs.empty()) ledger.settleJob(JobKind::Ability,caster,true);
+        abilityNotice(order.player,caster,"interrupted "+spec.id);
+        casts.erase(it);
+    }
+    const char* targetError(const AbilityOrder& order,const Ability& spec) const {
+        const auto target=entities.find(order.target);
+        if (target==entities.end() || target->second.harvest.depositKey || target->second.site.builder)
+            return "invalid target";
+        const auto& dest=target->second;
+        const bool healing=spec.effect==AbilityEffect::FriendlyHeal;
+        if ((dest.owner==order.player)!=healing) return "invalid target";
+        if (healing && dest.health==dest.maxHealth) return "full health";
+        if (pathLength(entities.at(order.caster).transform.position,dest.transform.position)>spec.rangeCm)
+            return "out of range";
+        return nullptr;
+    }
+    void apply(const AbilityOrder& order) {
+        const auto id=order.caster;
+        auto report=[&](const std::string& text){ abilityNotice(order.player,id,text); };
+        const auto unit=entities.find(id);
+        if (unit==entities.end() || unit->second.owner!=order.player) return report("forbidden");
+        if (order.key.empty()) {
+            if (!casts.count(id)) return report("idle");
+            return interrupt(id);
+        }
+        const auto& book=factions.at(order.player).book;
+        const auto it=book.find(order.key);
+        if (it==book.end() || it->second.unit!=unit->second.key) return report("unavailable");
+        const auto& spec=it->second;
+        if (spec.passive()) return report("passive "+spec.id);
+        if (casts.count(id) || jobs.count(id) || gathering.count(id) || routes.count(id) || attackers.count(id))
+            return report("busy "+spec.id);
+        if (cooldown(id,order.key)) return report("cooldown "+spec.id);
+        if (const auto* error=targetError(order,spec)) return report(std::string(error)+" "+spec.id);
+        if (!spec.costs.empty() && !ledger.reserveCosts(JobKind::Ability,id,order.player,spec.costs))
+            return report("unaffordable "+spec.id);
+        casts.emplace(id,Cast{order,tick+spec.castTicks-1});
+        report("started "+spec.id);
+    }
+    void abilityTick() {
+        // Earlier hits may interrupt or kill later casters. Resolve by entity ID.
+        for (auto it=casts.begin();it!=casts.end();) {
+            const auto id=it->first;
+            const auto order=it->second.order;
+            const auto& spec=factions.at(order.player).book.at(order.key);
+            if (!entities.count(id) || targetError(order,spec)) interrupt(id);
+            else if (tick>=it->second.finish) {
+                casts.erase(it);
+                if (!spec.costs.empty()) ledger.settleJob(JobKind::Ability,id,false);
+                cooldowns[id][order.key]=tick+spec.cooldownTicks;
+                abilityNotice(order.player,id,"completed "+spec.id);
+                apply(HealthChange{order.target,spec.amount,spec.effect==AbilityEffect::FriendlyHeal});
+            }
+            it=casts.upper_bound(id);
+        }
+    }
+    void afterDamage(Id id,Entity& entity) {
+        interrupt(id);
+        const auto* access=accessFor(entity.owner);
+        if (!access) return;
+        for (const auto& pair:access->book) {
+            const auto& spec=pair.second;
+            if (!spec.passive() || spec.unit!=entity.key || cooldown(id,pair.first) ||
+                100LL*entity.health>static_cast<std::int64_t>(entity.maxHealth)*spec.threshold) continue;
+            cooldowns[id][pair.first]=tick+spec.cooldownTicks;
+            abilityNotice(entity.owner,id,"triggered "+spec.id);
+            apply(HealthChange{id,spec.amount,true});
+        }
+    }
     void apply(const ResearchOrder& order) {
         auto& state=factions.at(order.player).research;
-        researchNotices.push_back({order.player,state.apply(ledger,order)});
+        playerNotices.push_back({order.player,state.apply(ledger,order)});
     }
     const Definition& stats(const Entity& entity) const {
         return *effectiveDefinition(entity.owner,entity.key);
@@ -232,11 +313,11 @@ class Model {
                 if (changed) refreshStats(order.player,upgrade.unit);
                 const char* status=!changed ? "Upgrade unchanged " :
                     order.enable ? "Upgrade enabled " : "Upgrade disabled ";
-                researchNotices.push_back({order.player,status+upgrade.id});
+                playerNotices.push_back({order.player,status+upgrade.id});
                 return;
             }
         }
-        researchNotices.push_back({order.player,"Upgrade unavailable "+order.id});
+        playerNotices.push_back({order.player,"Upgrade unavailable "+order.id});
     }
     void researchTick() {
         for (auto& pair:factions) {
@@ -245,7 +326,7 @@ class Model {
             const bool refund=!canPlay(pair.first);
             if (!refund && ++state.progress<state.tree.at(state.active).ticks) continue;
             const auto source=state.active;
-            researchNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
+            playerNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
             if (state.completed.count(source))
                 for (const auto& upgrade:state.tree.at(source).upgrades)
                     apply(UpgradeOrder{pair.first,upgrade.id,true});
@@ -357,6 +438,7 @@ class Model {
     }
 
     void cancel(Id id) {
+        interrupt(id);
         clearAttack(id);
         routes.erase(id);
         gathering.erase(id);
@@ -828,6 +910,7 @@ class Model {
                 cancel(it->first);
                 releaseOrders(it->first,e);
                 recordMotion(SpatialChange::Remove,it->first,e);
+                cooldowns.erase(it->first);
                 it=entities.erase(it);
             } else ++it;
         }
@@ -838,7 +921,10 @@ class Model {
         harvestTick();
         combatTick();
         advanceRoutes();
+        abilityTick();
         resolveOutcome();
+        if (outcomeState.ended)
+            while (!casts.empty()) interrupt(casts.begin()->first);
         researchTick();
     }
     void apply(HealthChange change) {
@@ -856,7 +942,8 @@ class Model {
         }
         if (change.amount<e.health) {
             e.health-=change.amount;
-            return report(Result::Damaged);
+            report(Result::Damaged);
+            return afterDamage(change.target,e);
         }
         // Killed is informational. Removed or Cancelled performs cleanup once.
         report(Result::Killed);
@@ -868,7 +955,11 @@ class Model {
         return true;
     }
     void apply(Command c) {
-        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer,c.request}); };
+        auto report=[&](Result r, Id id){
+            if (r==Result::Moving || r==Result::Queued || r==Result::Gathering || r==Result::Delivering)
+                interrupt(id);
+            events.push_back({tick,r,id,c.issuer,c.request});
+        };
         if (c.issuer<0) return report(Result::Invalid,c.target);
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
@@ -1013,6 +1104,7 @@ class Model {
         releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
         recordMotion(SpatialChange::Remove,c.target,entity);
+        cooldowns.erase(c.target);
         entities.erase(it);
         if (building) rebuildNavigation();
         report(Result::Removed,c.target);
@@ -1110,11 +1202,32 @@ public:
         pending.emplace_back(UpgradeOrder{player,id,enable});
         return true;
     }
+    const AbilityBook* abilities(int player) const {
+        const auto* a=accessFor(player);
+        return a ? &a->book : nullptr;
+    }
+    Id cooldown(Id id,const std::string& key) const {
+        const auto unit=cooldowns.find(id);
+        if (unit==cooldowns.end()) return 0;
+        const auto it=unit->second.find(missionKey(key));
+        return it!=unit->second.end() && it->second>tick ? it->second-tick : 0;
+    }
+    const Cast* casting(Id id) const {
+        auto it=casts.find(id);
+        return it==casts.end()?nullptr:&it->second;
+    }
+    bool requestAbility(int player,Id caster,const std::string& name,Id target) {
+        const auto* book=abilities(player);
+        if (!book || book->empty() || !caster || !canPlay(player) || pending.size()>=commandLimit ||
+            (name.empty() ? target!=0 : !missionName(name) || !target)) return false;
+        pending.emplace_back(AbilityOrder{player,caster,target,missionKey(name)});
+        return true;
+    }
     const ResearchState* research(int player) const {
         const auto* access=accessFor(player);
         return access ? &access->research : nullptr;
     }
-    auto drainResearch() { return std::exchange(researchNotices,std::vector<ResearchNotice>{}); }
+    auto drainNotices() { return std::exchange(playerNotices,std::vector<PlayerNotice>{}); }
     bool requestResearch(int player,const std::string& id,bool cancel=false) {
         const auto* state=research(player);
         if (!state || state->tree.empty() || !canPlay(player) || pending.size()>=commandLimit ||

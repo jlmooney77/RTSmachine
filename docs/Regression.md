@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Abilities](Abilities.md).** Portable tests cover eligibility, resource holds, cancellation, range, simultaneous casts, damage, death, passive activation and cooldown boundaries. `RTS.Foundation.Abilities` loads the examples. [Quick](../Tests/Regression/quick/abilities.sh) runs AbilityTrials. [Full](../Tests/Regression/full/abilities.sh) checks cross-owner rejection, interruption, private feedback and health on a remote client. The package test repeats the practice script with cooked assets.
+
 **[Upgrades](Upgrades.md).** Portable cases check invalid modifiers, reverse research order, cancellation, health limits, combat damage and travel distance. `RTS.Foundation.Upgrades` validates saved examples. [Quick](../Tests/Regression/quick/upgrades.sh) compares existing and trained soldiers. [Full](../Tests/Regression/full/upgrades.sh) checks remote activation, snapshots and isolation. Package smoke runs the FieldTrials script against cooked assets.
 
 **[Research](Research.md).** Portable checks exercise graph errors, resource holds, cancellation, defeat and isolated unlocks. `RTS.Foundation.Research` loads both saved technologies. [Quick](../Tests/Regression/quick/research.sh) checks a complete factory run. [Full](../Tests/Regression/full/research.sh) sends requests from the remote Academy and checks private feedback. Package smoke runs the same practice script against cooked assets.

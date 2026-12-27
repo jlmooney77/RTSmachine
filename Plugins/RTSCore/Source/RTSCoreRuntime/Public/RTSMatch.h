@@ -286,6 +286,16 @@ public:
     UFUNCTION(Exec)
     void RTSAttack(int32 EnemyId);
     UFUNCTION(Exec)
+    void RTSAbilities();
+    UFUNCTION(Exec)
+    void RTSCast(const FString& Id,int32 TargetId);
+    UFUNCTION(Exec)
+    void RTSCancelCast();
+    UFUNCTION(Server,Reliable)
+    void ServerAbility(uint64 Sequence,uint64 Caster,const FString& Id,uint64 Target);
+    UFUNCTION(Server,Reliable)
+    void ServerAbilityStatus(uint64 Caster);
+    UFUNCTION(Exec)
     void RTSCombat();
     UFUNCTION(Exec)
     void RTSSpawnEnemy(int32 TypeKey,double X,double Y,double Z);

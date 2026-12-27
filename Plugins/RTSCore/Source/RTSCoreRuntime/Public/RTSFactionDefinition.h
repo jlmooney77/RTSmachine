@@ -4,6 +4,38 @@
 #include "RTSFactionDefinition.generated.h"
 
 UENUM(BlueprintType)
+enum class ERTSAbilityEffect : uint8 { EnemyDamage, FriendlyHeal, PassiveHeal };
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSAbilityDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Ability")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Ability",AssetRegistrySearchable)
+    FString AbilityId;
+    UPROPERTY(EditAnywhere,Category="Ability")
+    int32 UnitKey=5;
+    UPROPERTY(EditAnywhere,Category="Ability")
+    ERTSAbilityEffect Effect=ERTSAbilityEffect::EnemyDamage;
+    UPROPERTY(EditAnywhere,Category="Ability",meta=(ClampMin="1"))
+    int32 Amount=1;
+    UPROPERTY(EditAnywhere,Category="Ability",meta=(ClampMin="1"))
+    int32 CooldownTicks=60;
+    UPROPERTY(EditAnywhere,Category="Active",meta=(ClampMin="0"))
+    int32 RangeCm=0;
+    UPROPERTY(EditAnywhere,Category="Active",meta=(ClampMin="0"))
+    int32 CastTicks=0;
+    UPROPERTY(EditAnywhere,Category="Active",meta=(ClampMin="0"))
+    int32 Metal=0;
+    UPROPERTY(EditAnywhere,Category="Active",meta=(ClampMin="0"))
+    int32 Energy=0;
+    UPROPERTY(EditAnywhere,Category="Passive",meta=(ClampMin="0",ClampMax="100"))
+    int32 ThresholdPercent=0;
+};
+
+UENUM(BlueprintType)
 enum class ERTSUpgradeStat : uint8 { MaxHealth, Damage, Speed, GatherRate, BuildRate };
 
 USTRUCT(BlueprintType)

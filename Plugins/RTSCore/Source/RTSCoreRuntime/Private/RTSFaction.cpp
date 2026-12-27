@@ -53,6 +53,21 @@ struct FactionLibrary
     TMap<FString,FString> Descriptions;
     FString Load(const rts::Model& Model)
     {
+        rts::AbilityBook Abilities;
+        for (const auto& Row:FactionAssets(TEXT("/Game/Abilities"),URTSAbilityDefinition::StaticClass()))
+        {
+            const auto* Asset=Cast<URTSAbilityDefinition>(Row.GetAsset());
+            if (!Asset) return TEXT("Unreadable ability ")+Row.PackageName.ToString();
+            rts::Ability Data{TCHAR_TO_UTF8(*Asset->AbilityId),Asset->UnitKey,
+                static_cast<rts::AbilityEffect>(Asset->Effect),Asset->Amount,Asset->RangeCm,
+                Asset->CastTicks,Asset->CooldownTicks,{},Asset->ThresholdPercent,Asset->SchemaVersion};
+            if (Asset->Metal) Data.costs[1]=Asset->Metal;
+            if (Asset->Energy) Data.costs[2]=Asset->Energy;
+            const auto* Type=Model.definition(Data.unit);
+            if (!Type || Type->spatial.stationary || Type->lifetime || !Data.valid(Model.economy()) ||
+                !Abilities.emplace(rts::missionKey(Data.id),Data).second)
+                return TEXT("Invalid or duplicate ability ")+Asset->AbilityId;
+        }
         std::map<std::string,rts::Upgrade> Upgrades;
         for (const auto& Row:FactionAssets(TEXT("/Game/Upgrades"),URTSUpgradeDefinition::StaticClass()))
         {
@@ -103,6 +118,12 @@ struct FactionLibrary
             const auto* Asset=Cast<URTSFactionDefinition>(Row.GetAsset());
             if (!Asset) return TEXT("Unreadable faction ")+Row.PackageName.ToString();
             auto Data=ReadFaction(*Asset);
+            for (const auto& Ref:Data.abilities)
+            {
+                const auto It=Abilities.find(rts::missionKey(Ref));
+                if (It==Abilities.end()) return Asset->FactionId+TEXT(": unknown ability ")+UTF8_TO_TCHAR(Ref.c_str());
+                Data.book.insert(*It);
+            }
             const auto Problem=Data.resolve(Techs);
             if (!Problem.empty()) return Asset->FactionId+TEXT(": ")+UTF8_TO_TCHAR(Problem.c_str());
             const auto Error=Catalog.add(Model,Data);
@@ -347,6 +368,78 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSAbilitiesTest,"RTS.Foundation.Abilities",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSAbilitiesTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateAbilityExamples")))
+    {
+        TestTrue(TEXT("Save ArcShot"),SaveFactionAsset<URTSAbilityDefinition>(TEXT("/Game/Abilities/ArcShot"),
+            [](URTSAbilityDefinition& A)
+            {
+                A.AbilityId=TEXT("ArcShot");
+                A.Amount=90;
+                A.RangeCm=4200;
+                A.CastTicks=20;
+                A.Energy=40;
+            }));
+        TestTrue(TEXT("Save Mend"),SaveFactionAsset<URTSAbilityDefinition>(TEXT("/Game/Abilities/Mend"),
+            [](URTSAbilityDefinition& A)
+            {
+                A.AbilityId=TEXT("Mend");
+                A.UnitKey=3;
+                A.Effect=ERTSAbilityEffect::FriendlyHeal;
+                A.Amount=30;
+                A.RangeCm=1200;
+                A.CastTicks=10;
+                A.Energy=20;
+                A.CooldownTicks=40;
+            }));
+        TestTrue(TEXT("Save SecondWind"),SaveFactionAsset<URTSAbilityDefinition>(TEXT("/Game/Abilities/SecondWind"),
+            [](URTSAbilityDefinition& A)
+            {
+                A.AbilityId=TEXT("SecondWind");
+                A.Effect=ERTSAbilityEffect::PassiveHeal;
+                A.Amount=15;
+                A.ThresholdPercent=50;
+                A.CooldownTicks=100;
+            }));
+        TestTrue(TEXT("Save Wardens"),SaveFactionAsset<URTSFactionDefinition>(TEXT("/Game/Factions/Wardens"),
+            [](URTSFactionDefinition& A)
+            {
+                A.FactionId=TEXT("Wardens");
+                A.DisplayName=FText::FromString(A.FactionId);
+                A.Description=FText::FromString(TEXT("Soldiers fire ArcShot and recover with SecondWind. Workers cast Mend."));
+                A.Loadout.StartingUnits={3,3,5};
+                A.Abilities={TEXT("ArcShot"),TEXT("Mend"),TEXT("SecondWind")};
+            }));
+        TestTrue(TEXT("Save AbilityTrials"),SaveFactionAsset<URTSStrategyDefinition>(TEXT("/Game/Strategies/AbilityTrials"),
+            [](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=TEXT("AbilityTrials");
+                A.WestFaction=TEXT("Wardens");
+                A.EastFaction=TEXT("Wardens");
+            }));
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Ability catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    if (!Library.Strategy(TEXT("AbilityTrials"),West,East).IsEmpty() || West!=TEXT("Wardens") || East!=West) return false;
+    const auto* Side=Library.Catalog.find("Wardens");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes()) || !rts::configureNativeEconomy(Model.economy()) ||
+        !Side->assign(Model,1) || !Side->assign(Model,2) ||
+        !rts::deployBases(Model,1,2,Side->starters,Side->starters)) return false;
+    Model.setPaused(true);
+    Model.step();
+    TestTrue(TEXT("Cast"),Model.requestAbility(1,4,"ArcShot",12));
+    for (int I=0;I<20;++I) Model.step();
+    TestEqual(TEXT("Damage and passive"),Model.state().at(12).health,75);
+    TestEqual(TEXT("Energy"),Model.economy().find(1)->available.at(2),210);
+    TestTrue(TEXT("Cooldown"),Model.cooldown(4,"ArcShot")==60);
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSUpgradesTest,"RTS.Foundation.Upgrades",

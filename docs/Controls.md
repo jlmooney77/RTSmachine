@@ -46,6 +46,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Abilities
+
+Select one owned unit. Use `RTSAbilities` to inspect cast and cooldown ticks, `RTSCast ArcShot 12` to target entity 12 or `RTSCancelCast` to interrupt. A worker can use `RTSCast Mend 4` on a wounded friendly. SecondWind activates automatically. See [AbilityTrials](Abilities.md).
+
 ## Attributes and upgrades
 
 Use `RTSAttributes 5` for your effective soldier stats and `RTSTechTree` for grant sources and activation state. After Tempering completes, use `RTSDisableUpgrade SteelKit` and `RTSEnableUpgrade SteelKit`. See [FieldTrials](Upgrades.md).

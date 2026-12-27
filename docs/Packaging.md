@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Abilities](Abilities.md).** Cook `/Game/Abilities` alongside factions and strategies. Development packages stage `Scripts/AbilityTrials.rts`. Follow the [archive procedure](CampaignIntegration.md#regression-coverage) with `abilities` as the argument to packaged.py.
+
 **[Upgrade definitions](Upgrades.md).** The cook includes `/Game/Upgrades`. Development packages stage `Scripts/FieldTrials.rts`. Follow the [archive testing procedure](CampaignIntegration.md#regression-coverage) using `upgrades` as the argument to packaged.py.
 
 **[Technology definitions](Research.md).** Cook `/Game/Technologies` with the faction and strategy directories. Development builds stage `Scripts/ArmsRace.rts`. Test a fresh package with `bash play.sh strategy ArmsRace` after setting `RTS_ARCHIVE` to the archive root.

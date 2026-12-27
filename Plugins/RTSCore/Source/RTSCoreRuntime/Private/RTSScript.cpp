@@ -133,6 +133,9 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSStep") RTSStep();
         else if (Op.name=="RTSStartMatch") RTSStartMatch(static_cast<int32>(A[0]));
         else if (Op.name=="RTSOutcome") RTSOutcome();
+        else if (Op.name=="RTSCast") RTSCast(UTF8_TO_TCHAR(Op.message.c_str()),static_cast<int32>(A[0]));
+        else if (Op.name=="RTSCancelCast") RTSCancelCast();
+        else if (Op.name=="RTSAbilities") RTSAbilities();
         else if (Op.name=="RTSAttack") RTSAttack(static_cast<int32>(A[0]));
         else if (Op.name=="RTSCombat") RTSCombat();
         else if (Op.name=="RTSSpawnEnemy") RTSSpawnEnemy(static_cast<int32>(A[0]),A[1],A[2],A[3]);

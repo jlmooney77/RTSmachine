@@ -1,5 +1,11 @@
 # Simulation architecture
 
+## Active and passive abilities
+
+The [ability schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAbility.h) defines fixed damage, targeted healing and reactive self-healing. The faction catalog resolves IDs and validates mobile caster keys and prices. The [controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSAbility.cpp) derives the player ID from the connection, checks the shared order sequence and submits a typed request. Only the server chooses effect parameters.
+
+The model validates ownership and targets at execution. Each caster has at most one hold under its entity ID. After movement and ordinary combat, the model rechecks 3D range and target validity and resolves due casts by entity ID. Damage interrupts casting before a surviving unit checks its passives. Existing health events update snapshots. Cast receipts and cooldown queries go to the owner. Destroying a unit drops its cooldowns and refunds active work. See [rules and timing](Abilities.md#rules-and-timing).
+
 ## Attributes and upgrades
 
 The [modifier types](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSUpgrade.h) separate signed flat and percent changes. The authority resolves upgrade IDs when it loads the technology catalog. On research completion or a validated toggle it recomputes the affected player and type from base values and active sources. Movement, combat, harvesting, construction and spawning use the effective definition. A maximum HP change clamps current health and emits AttributesChanged so idle units also reach the existing snapshot and presentation code. No controller can supply another owner or an arbitrary modifier value. See the [stacking rules](Upgrades.md#how-stacking-works).
