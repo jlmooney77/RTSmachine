@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "Camera/CameraActor.h"
 #include "Engine/Canvas.h"
 #include "Engine/Console.h"
 #include "Engine/GameViewportClient.h"
@@ -32,6 +33,7 @@ void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper
 {
     StopCinematic(rts::CameraState::Interrupted);
     OpeningSequence.clear();
+    OpeningAsset.Reset();
     Cinematic={};
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
@@ -45,6 +47,11 @@ void ARTSCameraManager::UpdateViewTargetInternal(FTViewTarget& OutVT,float Delta
     if (!PC || !PC->IsLocalController())
     {
         Super::UpdateViewTargetInternal(OutVT,DeltaTime);
+        return;
+    }
+    if (IsValid(PC->SequenceCamera))
+    {
+        PC->SequenceCamera->CalcCamera(DeltaTime,OutVT.POV);
         return;
     }
     const auto& View=PC->Cinematic.view(PC->Rig);
@@ -121,12 +128,13 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     Rig.update(Input,DeltaTime);
 }
 
-void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinematicShot>& Shots)
+void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId)
 {
     rts::CameraSequence Sequence;
     for (const auto& Cut:Shots) Sequence.push_back(Cut.ToShot());
     if (!rts::validSequence(Sequence)) return;
     StopCinematic(rts::CameraState::Interrupted);
+    OpeningAsset=SequenceId;
     OpeningSequence=std::move(Sequence);
     RTSCinematicPlay();
 }
@@ -134,18 +142,25 @@ void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinemati
 void ARTSCommander::ClientEndOpening_Implementation()
 {
     // Keep legacy single-shot previews independent of mission outcomes.
-    if (Cinematic.count()>1) StopCinematic(rts::CameraState::Interrupted);
+    if (SequenceActor || !OpeningAsset.IsEmpty() || Cinematic.count()>1) StopCinematic(rts::CameraState::Interrupted);
     OpeningSequence.clear();
+    OpeningAsset.Reset();
 }
 
 void ARTSCommander::RTSCinematicPlay()
 {
     if (OpeningSequence.empty()) return SpatialMessage(TEXT("No cinematic opening available"));
+    if (!OpeningAsset.IsEmpty() && !Cinematic.active())
+    {
+        if (PlaySequence(OpeningAsset)) return;
+        SpatialMessage(TEXT("Sequencer fallback id=")+OpeningAsset);
+    }
     StartCinematic(OpeningSequence);
 }
 
 void ARTSCommander::RTSCinematicStatus()
 {
+    if (SequenceActor) SpatialMessage(TEXT("Sequencer playback active"));
     SpatialMessage(FString::Printf(TEXT("Cinematic state=%s shot=%d/%d"),
         UTF8_TO_TCHAR(rts::cameraStateName(Cinematic.status())),int32(Cinematic.number()),int32(Cinematic.count())));
 }
@@ -161,6 +176,7 @@ void ARTSCommander::StopCinematic(rts::CameraState Reason)
 void ARTSCommander::TickCinematic(float DeltaTime)
 {
     if (!Cinematic.active()) return;
+    if (SequenceTimeout>0) return TickSequence(DeltaTime);
     const auto Before=Cinematic.number();
     bool Visible=false;
     if (Cinematic.advance(DeltaTime,Rig,Visible)) RestoreCamera(Visible);
@@ -186,6 +202,7 @@ void ARTSCommander::StartCinematic(const rts::CameraSequence& Shots)
 
 void ARTSCommander::RestoreCamera(bool Visible)
 {
+    ReleaseSequence();
     if (Cinematic.count()>1) RTSCinematicStatus();
     bShowMouseCursor=Visible;
     bDraggingView=bPicking=false;

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Sequencer](Sequencer.md).** The cook includes `/Game/Cinematics` through DefaultGame.ini. Rebuild the archive after editing a sequence. The packaged regression launches HighApproach and SafeLanding and checks movement, completion and missing-asset recovery.
+
 **Campaign assets.** The cook includes `/Game/Campaigns`. Rebuild the archive after changing definitions. With `RTS_ARCHIVE` set, run `bash play.sh campaign TrainingCampaign` and promptly enter `RTSRun FinalStand`. Check `RTSCampaignStatus` for Completed. See [campaign launches](Campaigns.md).
 
 For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on each target machine. The Windows branch uses `package.cmd`. The native Mac and Linux branches invoke RunUAT.sh.

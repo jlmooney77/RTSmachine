@@ -52,6 +52,9 @@ struct RTSCORERUNTIME_API FRTSOpeningCamera
     double FieldOfView=60;
     UPROPERTY(EditAnywhere,Category="Camera")
     TArray<FRTSCinematicShot> FollowUpShots;
+    // Optional /Game/Cinematics asset name. The authored shots remain the fallback.
+    UPROPERTY(EditAnywhere,Category="Camera")
+    FString LevelSequenceId;
 };
 
 UCLASS(BlueprintType)

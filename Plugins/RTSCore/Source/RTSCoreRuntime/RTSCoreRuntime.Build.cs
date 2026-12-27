@@ -5,6 +5,7 @@ public class RTSCoreRuntime : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] {
+            "LevelSequence", "MovieScene", "MovieSceneTracks",
             "Core", "CoreUObject", "Engine", "InputCore", "NetCore", "AssetRegistry", "EnhancedInput", "ApplicationCore"
         });
     }

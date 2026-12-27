@@ -1,5 +1,7 @@
 # Phase 5.1 — Campaign progression and branching
 
+[Sequencer examples](Sequencer.md) include HighApproach for a moving camera, RelayApproach for two players and SafeLanding for missing-asset recovery.
+
 [Cinematic openings](CinematicCameras.md) are optional. Try Ridgeline or CrossingWatch for a single view per opening. [SignalHeights and TwinVigil](CinematicRuntime.md) demonstrate multi-shot playback.
 
 A campaign links [existing missions](MissionIntegration.md). The authority resolves the route from the mission outcome. In standalone, use **Continue** or `RTSCampaignNext` to accept the result and enter the next mission. There is no automatic travel. Use [campaign checkpoints](CampaignPersistence.md) to retain history across launches. Starting with `bash play.sh mission ID` still plays an independent mission.

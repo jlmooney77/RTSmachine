@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 5.6 Sequencer integration
+
+- [ ] Start [HighApproach](Sequencer.md). Observe continuous movement toward the checkpoint for six seconds. Check that tactical input and the HUD return once.
+- [ ] Change focus, note `RTSCamera`, replay with `RTSCinematicPlay` and press Space. Repeat with Xbox A or PlayStation Cross. Compare focus, distance, field of view, cursor and selection.
+- [ ] Preview `RTSSequencePreview MissingApproach` while idle. Verify the camera stays usable. Start SafeLanding and check both fallback views play before tactical control returns.
+- [ ] In RelayApproach, connect both seats. Skip on just one player. Replay on both, finish LastScout during playback and check that the result ends both sequences. Advance and check the new mission has no stale camera.
+- [ ] Repeat HighApproach and SafeLanding from a fresh Development archive with the editor closed. Review the screenshots and logs from the packaged checks.
+
 ## Phase 5.5 cinematic runtime
 
 - [ ] Launch [SignalHeights](CinematicRuntime.md). Watch three shots for seven seconds. Check the HUD stays hidden between cuts and returns once.

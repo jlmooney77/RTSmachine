@@ -280,7 +280,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
                         TArray<FRTSCinematicShot> Shots;
                         for (const auto& Shot:Opening.shots)
                             Shots.Add(FRTSCinematicShot{Shot.seconds,Shot.yaw,Shot.pitch,Shot.distance,Shot.fov});
-                        PC->ClientOpeningCamera(Shots);
+                        PC->ClientOpeningCamera(Shots,UTF8_TO_TCHAR(Opening.sequenceId.c_str()));
                         break;
                     }
             }

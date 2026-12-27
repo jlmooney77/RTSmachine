@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Sequencer integration
+
+The authority sends an optional Level Sequence identifier alongside validated fallback shots. The [local controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSequencer.cpp) resolves the packaged asset, verifies its track layout and overrides its binding with a transient camera. The RTS camera manager reads that camera while the native sequence player advances. The existing tactical snapshot and input lock span playback. Completion, cancellation, skip, result, teardown and timeout share cleanup. The server neither waits for playback nor accepts simulation changes from the sequence.
+
 ## Cinematic playback
 
 The authority validates [opening sequences](CinematicRuntime.md) as campaign data. After roster deployment it sends the bounded shot list to each seated controller by reliable client RPC. The local controller caches the opening for replay. Its camera override holds one tactical snapshot and consumes player tick time across cuts. A campaign result or abort clears replay and interrupts multi-shot playback. Camera setup clears the prior timeline. Playback state stays outside simulation snapshots, order processing and campaign saves.

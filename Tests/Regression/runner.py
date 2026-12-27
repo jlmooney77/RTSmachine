@@ -14,11 +14,15 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["actions", "campaign", "cinematic-runtime", "cinematics", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "campaign", "cinematic-runtime", "cinematics", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-sequencer": ["Content/Campaigns/HighApproach.uasset", "Content/Campaigns/SafeLanding.uasset",
+                        "Content/Cinematics/Approach.uasset", "Content/Missions/FinalStand.uasset"],
+    "full-sequencer": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/RelayApproach.uasset",
+                       "Content/Cinematics/Approach.uasset", "Content/Missions/LastScout.uasset"],
     "quick-cinematic-runtime": ["Content/Campaigns/SignalHeights.uasset", "Content/Campaigns/TwinVigil.uasset",
                                 "Scripts/FinalStand.rts", "Content/Missions/IndustrialExpansion.uasset"],
     "full-cinematic-runtime": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/TwinVigil.uasset",

@@ -145,6 +145,7 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |
 | `RTSCinematicPlay` | Local | Replay the [current opening](CinematicRuntime.md) from the current focus when idle. |
 | `RTSCinematicCancel` | Local | End the whole sequence and restore tactical control. |
 | `RTSCinematicStatus` | Local | Show playback state and shot number. |

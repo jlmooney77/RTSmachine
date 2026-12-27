@@ -593,7 +593,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
-    ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicCancel | RTSCinematicStatus"));
+    ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicCancel | RTSCinematicStatus | RTSSequencePreview id"));
     ClientMessage(TEXT("RTSCameraShot seconds yaw pitch distance fov | RTSCameraReturn"));
     ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignHistory | RTSCampaignNext | RTSCampaignRetry | RTSCampaignAbort"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));

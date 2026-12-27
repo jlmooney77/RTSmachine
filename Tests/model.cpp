@@ -2040,6 +2040,13 @@ static void campaignTests() {
     auto filmed=d;
     filmed.cameras={{"industrialexpansion",shot}};
     assert(validateCampaign(filmed,resolve).empty());
+    filmed.cameras.front().sequenceId="Approach";
+    assert(validateCampaign(filmed,resolve).empty());
+    for (const auto& id:{"../Approach","/Game/Cinematics/Approach","A.B","1invalid","bad name"}) {
+        filmed.cameras.front().sequenceId=id;
+        reject(filmed);
+    }
+    filmed.cameras.front().sequenceId.clear();
     filmed.cameras.front().shots=cuts;
     assert(validateCampaign(filmed,resolve).empty());
     filmed.cameras.front().shots.back().seconds=0;

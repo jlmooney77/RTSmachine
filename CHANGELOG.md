@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.6
+
+Phase 5.6 — Sequencer integration
+
+- Play camera transform tracks from cooked Level Sequences. Restore tactical controls after completion, cancellation, interruption or timeout.
+- Add [HighApproach, RelayApproach and SafeLanding](docs/Sequencer.md), the Approach sequence and automated playback, recovery and multiplayer checks.
+
 ## v0.5.5
 
 Phase 5.5 — Cinematic runtime

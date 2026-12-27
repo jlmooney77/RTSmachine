@@ -15,6 +15,7 @@
 #if WITH_EDITOR
 #include "Misc/PackageName.h"
 #include "UObject/SavePackage.h"
+#include "RTSSequencer.h"
 #endif
 
 rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
@@ -36,6 +37,7 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
     {
         Data.cameras.push_back({TCHAR_TO_UTF8(*Camera.Mission),
             {Camera.Seconds,Camera.Yaw,Camera.Pitch,Camera.Distance,Camera.FieldOfView}});
+        Data.cameras.back().sequenceId=TCHAR_TO_UTF8(*Camera.LevelSequenceId);
         for (const auto& Cut:Camera.FollowUpShots)
             Data.cameras.back().shots.push_back(Cut.ToShot());
     }
@@ -557,6 +559,19 @@ bool FRTSCampaignTest::RunTest(const FString&)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
+        TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("SafeLanding"),CreateCampaignExample(TEXT("SafeLanding"),TEXT("Safe Landing"),
+            TEXT("An intentionally absent optional sequence falls back to two tactical shots."),
+            {TEXT("FinalStand")},{},0,0,
+            {{TEXT("FinalStand"),2,30,-60,3200,65,{{2,-45,-40,1900,55}},TEXT("MissingApproach")}}));
+        TestTrue(TEXT("HighApproach"),CreateCampaignExample(TEXT("HighApproach"),TEXT("High Approach"),
+            TEXT("Follow a Sequencer camera down to the checkpoint, then return to tactical play."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
+            {{TEXT("FinalStand"),2,45,-60,3300,65,{{2,0,-45,2100,55}},TEXT("Approach")}}));
+        TestTrue(TEXT("RelayApproach"),CreateCampaignExample(TEXT("RelayApproach"),TEXT("Relay Approach"),
+            TEXT("Two commanders view the crossing through local Sequencer cameras."),
+            {TEXT("LastScout"),TEXT("CrossingGuard")},{},0,0,
+            {{TEXT("LastScout"),3,90,-60,3100,60,{},TEXT("Approach")}}));
         TestTrue(TEXT("SignalHeights"),CreateCampaignExample(TEXT("SignalHeights"),TEXT("Signal Heights"),
             TEXT("Three views of the checkpoint followed by a two-shot factory opening."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
@@ -613,7 +628,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

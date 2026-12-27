@@ -55,6 +55,15 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
+def sequencer_checks(launch, check, video):
+    film = launch("sequencer", *video, "-seconds=13", "-RTSCampaign=HighApproach")
+    check("sequencer", film, [ASSETS, "Sequencer playing id=Approach", "Sequencer camera moved",
+                              "Sequencer release state=Completed", "Camera shot released"])
+    fallback = launch("fallback", *video, "-seconds=10", "-RTSCampaign=SafeLanding")
+    check("fallback", fallback, [ASSETS, "Sequencer fallback id=MissingApproach",
+                                "Cinematic state=Completed shot=2/2", "Camera shot released"])
+
+
 def standalone_checks(launch, check, video):
     game = launch("standalone", *video, "-seconds=7",
                   "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
@@ -72,6 +81,8 @@ def standalone_checks(launch, check, video):
     check("campaign", campaign, [ASSETS, "Campaign asset id=BorderCommand ",
                                  "Campaign validation passed: NorthernFront",
                                  "Campaign id=TrainingCampaign state=Completed entry=FinalStand next=none rule=Captured"])
+
+    sequencer_checks(launch, check, video)
 
     fork = launch("branch", *video, "-seconds=12", "-RTSCampaign=ForkedPass",
                   "-ExecCmds=RTSCampaignValidate FactoryRelief,RTSRun FinalStand,RTSCampaignNext")
@@ -181,7 +192,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode != "package" else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
@@ -245,6 +256,8 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode == "sequencer":
+        return sequencer_checks(launch, check, video)
     if mode == "package":
         standalone_checks(launch, check, video)
 

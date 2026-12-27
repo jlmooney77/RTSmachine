@@ -199,11 +199,13 @@ public:
     UFUNCTION(Exec)
     void RTSCamera();
     UFUNCTION(Client,Reliable)
-    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots);
+    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId);
     UFUNCTION(Client,Reliable)
     void ClientEndOpening();
     UFUNCTION(Exec)
     void RTSCinematicPlay();
+    UFUNCTION(Exec)
+    void RTSSequencePreview(const FString& Id);
     UFUNCTION(Exec)
     void RTSCinematicCancel();
     UFUNCTION(Exec)
@@ -518,6 +520,17 @@ private:
     rts::CameraRig Rig;
     rts::CameraOverride Cinematic;
     rts::CameraSequence OpeningSequence;
+    FString OpeningAsset;
+    UPROPERTY(Transient)
+    TObjectPtr<class ALevelSequenceActor> SequenceActor;
+    UPROPERTY(Transient)
+    TObjectPtr<class ACameraActor> SequenceCamera;
+    double SequenceTimeout=0;
+    FVector SequenceStart=FVector::ZeroVector;
+    bool bSequenceMoved=false;
+    bool PlaySequence(const FString& Id);
+    void TickSequence(float DeltaTime);
+    void ReleaseSequence();
     void StartCinematic(const rts::CameraSequence& Shots);
     void StopCinematic(rts::CameraState Reason);
     void TickCinematic(float DeltaTime);

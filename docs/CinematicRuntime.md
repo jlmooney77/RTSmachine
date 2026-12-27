@@ -36,4 +36,4 @@ Cuts are instantaneous. Time left over at a cut advances the next shot, even acr
 | Cancelled | Player returned through the console |
 | Interrupted | Mission result, abort or camera lifecycle ended the sequence |
 
-Returning restores the original focus, orientation, distance, cursor and tactical input. Single-shot previews retain their previous timeout behavior on match results. Travel and teardown release the view. Checkpoints restart the opening on deployment and do not save playback time. Sequencer asset playback and coordinated multiplayer skip decisions remain later milestones.
+Returning restores the original focus, orientation, distance, cursor and tactical input. Single-shot previews retain their previous timeout behavior on match results. Travel and teardown release the view. Checkpoints restart the opening on deployment and do not save playback time. An optional [Level Sequence](Sequencer.md) can replace the opening shots. Coordinated multiplayer skips remain a later milestone.

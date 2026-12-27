@@ -11,6 +11,7 @@ struct CampaignLink {
 struct OpeningCamera {
     std::string mission;
     CameraSequence shots;
+    std::string sequenceId;
     OpeningCamera(std::string id,CameraShot first):mission(std::move(id)),shots{first} {}
 };
 
@@ -66,6 +67,8 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     }
     std::set<std::string> filmed;
     for (const auto& camera:d.cameras) {
+        if (!camera.sequenceId.empty() && !missionName(camera.sequenceId))
+            return "Invalid Level Sequence ID: "+camera.sequenceId;
         const auto key=missionKey(camera.mission);
         if (!ids.count(key) || !filmed.insert(key).second || !validSequence(camera.shots))
             return "Invalid or duplicate opening camera: "+camera.mission;
