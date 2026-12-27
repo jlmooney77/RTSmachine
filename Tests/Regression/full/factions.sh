@@ -17,6 +17,10 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == status-effects ]]; then
+  strategy=StatusTrials
+  west=Alchemists
+  client_flags=(-RTSStatusSmoke)
 fi
 peer() {
   local name=$1
@@ -36,6 +40,15 @@ grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == StatusTrials ]]; then
+  grep -F 'Faction seat=East id=Alchemists' "$logs/client.txt"
+  grep -F 'Ability completed VenomDart #12' "$logs/client.txt"
+  grep -F 'Status #4 Venom stacks=1' "$logs/client.txt"
+  grep -F 'Status #4 none' "$logs/client.txt"
+  grep -F 'Health #4 HP 135/150' "$logs/client.txt"
+  if grep -F 'Ability completed VenomDart #12' "$logs/host.txt"; then exit 1; fi
+  exit 0
+fi
 if [[ $strategy == AbilityTrials ]]; then
   grep -F 'Faction seat=East id=Wardens' "$logs/client.txt"
   grep -F 'Ability forbidden #4' "$logs/client.txt"

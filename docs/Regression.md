@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Status effects](StatusEffects.md).** Portable cases cover validation, stacking, refresh, pause, cleanse, upgraded movement, protection, lethal pulses and cleanup. `RTS.Foundation.StatusEffects` checks saved assets, initial snapshots, digest changes and removal. [Quick](../Tests/Regression/quick/status-effects.sh) executes the example. [Full](../Tests/Regression/full/status-effects.sh) checks the remote client's cast, visible status, health and expiration. Package smoke repeats the script against cooked assets.
+
 **[Abilities](Abilities.md).** Portable tests cover eligibility, resource holds, cancellation, range, simultaneous casts, damage, death, passive activation and cooldown boundaries. `RTS.Foundation.Abilities` loads the examples. [Quick](../Tests/Regression/quick/abilities.sh) runs AbilityTrials. [Full](../Tests/Regression/full/abilities.sh) checks cross-owner rejection, interruption, private feedback and health on a remote client. The package test repeats the practice script with cooked assets.
 
 **[Upgrades](Upgrades.md).** Portable cases check invalid modifiers, reverse research order, cancellation, health limits, combat damage and travel distance. `RTS.Foundation.Upgrades` validates saved examples. [Quick](../Tests/Regression/quick/upgrades.sh) compares existing and trained soldiers. [Full](../Tests/Regression/full/upgrades.sh) checks remote activation, snapshots and isolation. Package smoke runs the FieldTrials script against cooked assets.

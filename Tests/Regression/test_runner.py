@@ -470,7 +470,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Economy Factions Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial Upgrades Visuals".split()
+        names = "Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Economy Factions Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial StatusEffects Upgrades Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

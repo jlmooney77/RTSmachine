@@ -46,6 +46,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Status effects
+
+Use `RTSStatus 12` to inspect an entity's stacks and expiration ticks. In [StatusTrials](StatusEffects.md), select West soldier 4 and enter `RTSCast VenomDart 12` or `RTSCast FrostBolt 12`. Worker 2 can cast Safeguard or Purify on friendly units.
+
 ## Abilities
 
 Select one owned unit. Use `RTSAbilities` to inspect cast and cooldown ticks, `RTSCast ArcShot 12` to target entity 12 or `RTSCancelCast` to interrupt. A worker can use `RTSCast Mend 4` on a wounded friendly. SecondWind activates automatically. See [AbilityTrials](Abilities.md).

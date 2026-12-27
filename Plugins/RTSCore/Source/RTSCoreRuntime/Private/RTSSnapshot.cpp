@@ -63,6 +63,17 @@ void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)
         Record.NextFire=Entity->nextFire;
         Record.Health=Entity->health;
         Record.MaxHealth=Entity->maxHealth;
+        Record.Statuses.Reset();
+        for (const auto& Active:Entity->statuses)
+        {
+            auto& Status=Record.Statuses.AddDefaulted_GetRef();
+            Status.Id=UTF8_TO_TCHAR(Active.effect.id.c_str());
+            Status.Stacks=Active.stacks;
+            Status.Expires=Active.expires;
+            Status.SpeedPercent=Active.effect.speedPercent;
+            Status.Protection=Active.effect.protection;
+            Status.bHarmful=Active.effect.harmful;
+        }
         Record.Product=Queue.product;
         Record.TrainingDone=Queue.done;
         Record.TrainingRequired=Queue.required;

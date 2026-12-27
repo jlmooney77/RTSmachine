@@ -3,6 +3,20 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 
+void ARTSCommander::RTSStatus(int32 EntityNumber)
+{
+    const auto& Units=LocalEntities();
+    const auto It=Units.find(static_cast<rts::Id>(EntityNumber));
+    if (EntityNumber<=0 || It==Units.end()) return SpatialMessage(TEXT("Status target missing"));
+    const auto& List=It->second.statuses;
+    if (List.empty()) return SpatialMessage(FString::Printf(TEXT("Status #%d none"),EntityNumber));
+    for (const auto& Active:List)
+        SpatialMessage(FString::Printf(TEXT("Status #%d %s stacks=%d expires=%llu speedPercent=%d protection=%d"),
+            EntityNumber,UTF8_TO_TCHAR(Active.effect.id.c_str()),Active.stacks,
+            static_cast<unsigned long long>(Active.expires),Active.stacks*Active.effect.speedPercent,
+            Active.stacks*Active.effect.protection));
+}
+
 void ARTSCommander::RTSAbilities()
 {
     if (Picked.ids().size()!=1) return SpatialMessage(TEXT("Select one owned unit."));
@@ -54,8 +68,12 @@ void ARTSCommander::ServerAbilityStatus_Implementation(uint64 Caster)
             Found=true;
             const auto Cost=[&](int Key){return Spec.costs.count(Key)?Spec.costs.at(Key):0;};
             const auto Remaining=CastState && CastState->order.key==Pair.first ? CastState->finish-Model.time() : 0;
-            const TCHAR* Kind=Spec.passive()?TEXT("PassiveHeal"):
+            const TCHAR* Kind=Spec.appliesStatus()?TEXT("ApplyStatus"):Spec.cleanses()?TEXT("Cleanse"):
+                Spec.passive()?TEXT("PassiveHeal"):
                 Spec.effect==rts::AbilityEffect::EnemyDamage?TEXT("EnemyDamage"):TEXT("FriendlyHeal");
+            if (Spec.appliesStatus())
+                ClientTechTree(FString::Printf(TEXT("%s applies %s duration=%d maxStacks=%d"),
+                    UTF8_TO_TCHAR(Spec.id.c_str()),UTF8_TO_TCHAR(Spec.status.id.c_str()),Spec.status.duration,Spec.status.maxStacks));
             ClientTechTree(FString::Printf(TEXT("Ability %s %s amount=%d range=%d Metal=%d Energy=%d cast=%llu/%d cooldown=%llu/%d threshold=%d"),
                 UTF8_TO_TCHAR(Spec.id.c_str()),Kind,Spec.amount,Spec.rangeCm,Cost(1),Cost(2),
                 static_cast<unsigned long long>(Remaining),Spec.castTicks,

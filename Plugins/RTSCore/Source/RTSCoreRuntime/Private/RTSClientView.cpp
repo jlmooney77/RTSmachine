@@ -43,6 +43,27 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSStatusSmoke")) && Remote.visible.count(4) && Remote.visible.count(12))
+    {
+        const auto& West=Remote.visible.at(4);
+        if (!SmokeStage)
+        {
+            SmokeStage=1;
+            RTSSelect(12);
+            RTSCast(TEXT("VenomDart"),4);
+        }
+        else if (SmokeStage==1 && !West.statuses.empty())
+        {
+            SmokeStage=2;
+            RTSStatus(4);
+        }
+        else if (SmokeStage==2 && West.statuses.empty() && West.health==135)
+        {
+            SmokeStage=3;
+            RTSStatus(4);
+            RTSHealth(4);
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSAbilitySmoke")) && Remote.visible.count(4) && Remote.visible.count(12))
     {
         if (!SmokeStage)
@@ -176,6 +197,15 @@ void ARTSCommander::RefreshView(float DeltaTime)
             E.nextFire=Row.NextFire;
             E.health=Row.Health;
             E.maxHealth=Row.MaxHealth;
+            for (const auto& Status:Row.Statuses)
+            {
+                rts::StatusEffect Effect;
+                Effect.id=TCHAR_TO_UTF8(*Status.Id);
+                Effect.speedPercent=Status.SpeedPercent;
+                Effect.protection=Status.Protection;
+                Effect.harmful=Status.bHarmful;
+                E.statuses.push_back({Effect,Status.Stacks,Status.Expires,0});
+            }
             Queue.product=Row.Product;
             Queue.done=Row.TrainingDone;
             Queue.required=Row.TrainingRequired;
@@ -235,6 +265,12 @@ uint32 FRTSNetSnapshot::Digest() const
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
         Mix(Row.AttackTarget); Mix(Row.NextFire);
         Mix(Row.Health); Mix(Row.MaxHealth);
+        for (const auto& Status:Row.Statuses)
+        {
+            for (TCHAR Letter:Status.Id) Mix(static_cast<uint32>(Letter));
+            Mix(Status.Stacks); Mix(Status.Expires); Mix(Status.SpeedPercent);
+            Mix(Status.Protection); Mix(Status.bHarmful);
+        }
         Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
         Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
         for (uint64 Order:Row.ProductionOrders) Mix(Order);

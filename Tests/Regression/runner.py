@@ -14,10 +14,15 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "triggers", "upgrades"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated", "upgrades"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades"],
 }
 FACTION_ASSETS = ["Content/Factions/Reference.uasset", "Content/Factions/Fey.uasset",
+                  "Content/Factions/Alchemists.uasset", "Content/Strategies/StatusTrials.uasset",
+                  "Content/StatusEffects/Venom.uasset", "Content/StatusEffects/Chill.uasset",
+                  "Content/StatusEffects/Sanctuary.uasset", "Content/Abilities/VenomDart.uasset",
+                  "Content/Abilities/FrostBolt.uasset", "Content/Abilities/Safeguard.uasset",
+                  "Content/Abilities/Purify.uasset",
                   "Content/Factions/Wardens.uasset", "Content/Strategies/AbilityTrials.uasset",
                   "Content/Abilities/ArcShot.uasset", "Content/Abilities/Mend.uasset", "Content/Abilities/SecondWind.uasset",
                   "Content/Factions/Vanguard.uasset", "Content/Strategies/FieldTrials.uasset",
@@ -27,6 +32,8 @@ FACTION_ASSETS = ["Content/Factions/Reference.uasset", "Content/Factions/Fey.uas
                   "Content/Technologies/Metallurgy.uasset", "Content/Technologies/Armaments.uasset",
                   "Content/Factions/Infernal.uasset", "Content/Strategies/BorderClash.uasset"]
 FIXTURES = {
+    "quick-status-effects": FACTION_ASSETS + ["Scripts/StatusTrials.rts"],
+    "full-status-effects": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-abilities": FACTION_ASSETS + ["Scripts/AbilityTrials.rts"],
     "full-abilities": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-upgrades": FACTION_ASSETS + ["Scripts/FieldTrials.rts"],

@@ -288,6 +288,8 @@ public:
     UFUNCTION(Exec)
     void RTSAbilities();
     UFUNCTION(Exec)
+    void RTSStatus(int32 EntityNumber);
+    UFUNCTION(Exec)
     void RTSCast(const FString& Id,int32 TargetId);
     UFUNCTION(Exec)
     void RTSCancelCast();

@@ -6,6 +6,18 @@
 #include "RTSSnapshot.generated.h"
 
 USTRUCT()
+struct FRTSNetStatus
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Id;
+    UPROPERTY() int32 Stacks=0;
+    UPROPERTY() uint64 Expires=0;
+    UPROPERTY() int32 SpeedPercent=0;
+    UPROPERTY() int32 Protection=0;
+    UPROPERTY() bool bHarmful=false;
+};
+
+USTRUCT()
 struct FRTSNetEntity : public FFastArraySerializerItem
 {
     GENERATED_BODY()
@@ -39,6 +51,7 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() uint64 NextFire=0;
     UPROPERTY() int32 Health=0;
     UPROPERTY() int32 MaxHealth=0;
+    UPROPERTY() TArray<FRTSNetStatus> Statuses;
     UPROPERTY() int32 Product=0;
     UPROPERTY() int32 TrainingDone=0;
     UPROPERTY() int32 TrainingRequired=0;

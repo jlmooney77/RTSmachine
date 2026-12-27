@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.4 status effects
+
+- [ ] Launch `bash play.sh strategy StatusTrials` and run `RTSRun StatusTrials` after deployment. Verify Venom reaches two stacks and the third cast extends its expiration. Check that Chill disappears first.
+- [ ] Check the West soldier at 120/150 after the protected hit and 140/150 after regeneration. East should finish at 110/150. Verify both lists clear and West has 200 Energy available.
+- [ ] On a fresh map cast FrostBolt at 12, then pause. Verify `RTSStatus 12` reports the same expiry while paused. Advance 40 ticks and check that the effect clears.
+- [ ] Host `bash play.sh host-strategy StatusTrials` and join with `bash play.sh join`. East casts VenomDart at West soldier 4. Check the selected-unit title and `RTSStatus 4` on West. With no intervention the effect expires after three hits at 135/150 HP.
+- [ ] Repeat the attack. West selects worker 2 and casts Safeguard then Purify at 4. Confirm both peers retain Sanctuary and lose Venom.
+
 ## Phase 6.3 abilities
 
 - [ ] Launch `bash play.sh strategy AbilityTrials`. Select West soldier 4. Check `RTSAbilities` for ArcShot and SecondWind. Try `RTSCast ArcShot 2` and verify friendly-target rejection without a charge.

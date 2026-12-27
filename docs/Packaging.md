@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Status effects](StatusEffects.md).** The cook includes `/Game/StatusEffects` and Development packages stage `Scripts/StatusTrials.rts`. For an existing archive follow the [focused verification procedure](CampaignIntegration.md#regression-coverage) with `status-effects` as the argument to packaged.py.
+
 **[Abilities](Abilities.md).** Cook `/Game/Abilities` alongside factions and strategies. Development packages stage `Scripts/AbilityTrials.rts`. Follow the [archive procedure](CampaignIntegration.md#regression-coverage) with `abilities` as the argument to packaged.py.
 
 **[Upgrade definitions](Upgrades.md).** The cook includes `/Game/Upgrades`. Development packages stage `Scripts/FieldTrials.rts`. Follow the [archive testing procedure](CampaignIntegration.md#regression-coverage) using `upgrades` as the argument to packaged.py.

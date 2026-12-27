@@ -26,11 +26,12 @@ For a LAN client replace the address with the host's address. The first commande
 | [Reference](../Content/Factions/Reference.uasset) | 500 | 250 | Three workers | Factory, outpost |
 | [Fey](../Content/Factions/Fey.uasset) | 650 | 350 | Two workers and a scout | Factory |
 | [Infernal](../Content/Factions/Infernal.uasset) | 700 | 250 | Two workers and a soldier | Factory, outpost |
+| [Alchemists](../Content/Factions/Alchemists.uasset) | 500 | 250 | Two workers and a soldier | Factory, outpost |
 | [Wardens](../Content/Factions/Wardens.uasset) | 500 | 250 | Two workers and a soldier | Factory, outpost |
 | [Vanguard](../Content/Factions/Vanguard.uasset) | 1100 | 400 | Two workers and a soldier | Factory, outpost |
 | [Academy](../Content/Factions/Academy.uasset) | 1100 | 400 | Three workers | Factory, outpost |
 
-[BorderClash](../Content/Strategies/BorderClash.uasset) uses Fey in the west and Infernal in the east. Both sides retain the headquarters, depot, two Metal nodes and one Energy node from the reference map. Reference, Fey, Infernal, Wardens and Vanguard can train soldiers immediately. Vanguard can [upgrade soldiers](Upgrades.md). [Academy](../Content/Factions/Academy.uasset) requires research. The scout is the existing mobile type 1. The examples use prototype visuals and provisional costs. They do not establish final faction lore or balance.
+[BorderClash](../Content/Strategies/BorderClash.uasset) uses Fey in the west and Infernal in the east. Both sides retain the headquarters, depot, two Metal nodes and one Energy node from the reference map. Reference, Fey, Infernal, Alchemists, Wardens and Vanguard can train soldiers immediately. Vanguard can [upgrade soldiers](Upgrades.md). [Academy](../Content/Factions/Academy.uasset) requires research. The scout is the existing mobile type 1. The examples use prototype visuals and provisional costs. They do not establish final faction lore or balance.
 
 ### See a restriction in action
 
@@ -53,7 +54,7 @@ Supply either one strategy ID or individual seat IDs. Commands are case-insensit
 2. Set the loadout to 0–2,000 Metal and 0–1,000 Energy. List one to three starting mobile units in deployment order, including at least one worker. Repeated starting types are allowed. The arena supplies the fixed infrastructure. Unit count changes subsequent entity IDs, so check `RTSStats` before reusing scripts.
 3. Set Units and Buildings to distinct native type keys. Units can include scout 1, worker 3 and soldier 5. Buildings must include depot 8 and headquarters 12. Add factory 4 or outpost 11 if needed. Deposits are map resources.
 4. Construction must be a subset of priced buildable buildings. Production must list priced units that an allowed factory can train. Empty permission lists deny the corresponding action. Listing a type in the catalog alone does not grant a build or training order.
-5. List [technology IDs](Research.md) including every prerequisite. A gated unit must be a permitted product and cannot start on the map. List [ability IDs](Abilities.md) once each. The corresponding caster types must appear in Units.
+5. List [technology IDs](Research.md) including every prerequisite. A gated unit must be a permitted product and cannot start on the map. List [ability IDs](Abilities.md) once each. The corresponding caster types must appear in Units. [Status effects](StatusEffects.md) are granted through the referenced abilities.
 6. Duplicate **Content → Strategies → BorderClash**, or create an **RTS Strategy Definition**. Set schema 1, a unique Strategy Id and both faction IDs. Save all assets and launch a new game. Use the asset IDs rather than file paths.
 
 Every opted-in match validates the faction catalog before opening either account. Correct invalid or duplicate assets reported in the log. The editor automation test `RTS.Foundation.Factions` with startup flag `-RTSCreateFactionExamples` restores missing example packages and preserves existing ones.

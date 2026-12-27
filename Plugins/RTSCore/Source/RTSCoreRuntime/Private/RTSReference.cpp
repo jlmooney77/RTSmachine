@@ -285,6 +285,12 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
         {
             const auto& Unit=It->second;
             Title=FString::Printf(TEXT("%s    %d / %d HP"),UnitName(Unit.key),Unit.health,Unit.maxHealth);
+            if (!Unit.statuses.empty())
+            {
+                const auto& First=Unit.statuses.front();
+                Title+=FString::Printf(TEXT("   %.16s x%d"),UTF8_TO_TCHAR(First.effect.id.c_str()),First.stacks);
+                if (Unit.statuses.size()>1) Title+=FString::Printf(TEXT(" +%d"),static_cast<int32>(Unit.statuses.size()-1));
+            }
             if (Unit.key==3)
             {
                 Primary=PC.bPreviewValid && PC.PreviewWidth>0 && PC.PreviewWorker==It->first ? TEXT("Confirm") : TEXT("Factory");

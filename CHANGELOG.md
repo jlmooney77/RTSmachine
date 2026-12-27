@@ -2,16 +2,23 @@
 
 ## Unreleased
 
-### Phase 6.3 — Active and passive abilities
+### Phase 6.4 — Status effects
 
-- Validate server-owned casts, costs, targets, cooldowns, interruption refunds and automatic healing.
-- Add [Wardens and AbilityTrials](docs/Abilities.md), three ability assets, script and console controls, automated simulation, editor, multiplayer and packaged checks.
+- Add temporary movement changes, damage prevention, periodic damage and healing, capped stacking, refresh, cleansing and expiration.
+- Replicate status changes, add [Alchemists and StatusTrials](docs/StatusEffects.md) and cover simulation, editor, multiplayer and packaged gameplay.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.3
+
+### Phase 6.3 — Active and passive abilities
+
+- Validate server-owned casts, costs, targets, cooldowns, interruption refunds and automatic healing.
+- Add [Wardens and AbilityTrials](docs/Abilities.md), three ability assets, script and console controls, automated simulation, editor, multiplayer and packaged checks.
 
 ## v0.6.2
 

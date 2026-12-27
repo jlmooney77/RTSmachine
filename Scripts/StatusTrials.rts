@@ -1,0 +1,32 @@
+# Fresh StatusTrials practice game after deployment.
+RTSPause
+RTSSelect 4
+RTSAbilities
+RTSCast VenomDart 12
+RTSStep
+RTSStatus 12
+RTSResume
+RTSWait 4
+RTSCast VenomDart 12
+RTSWait 5
+RTSCast VenomDart 12
+RTSWait 1
+RTSStatus 12
+RTSCast FrostBolt 12
+RTSWait 1
+RTSStatus 12
+RTSSelect 2
+RTSCast Safeguard 4
+RTSWait 1
+RTSStatus 4
+RTSDamage 4 60
+RTSWait 1
+RTSHealth 4
+RTSWait 40
+RTSHealth 4
+RTSStatus 12
+RTSWait 40
+RTSStatus 4
+RTSStatus 12
+RTSHealth 12
+RTSResources

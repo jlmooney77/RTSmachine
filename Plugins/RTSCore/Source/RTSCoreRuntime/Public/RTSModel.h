@@ -125,6 +125,7 @@ struct Production {
 };
 struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; int health=100, maxHealth=100;
     Id attackTarget=0, nextFire=0;
+    StatusList statuses{};
 };
 enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally, Attack };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
@@ -198,13 +199,74 @@ class Model {
         abilityNotice(order.player,caster,"interrupted "+spec.id);
         casts.erase(it);
     }
+    std::set<Id> affected;
+    void statusChanged(Id id,Entity& unit) {
+        if (unit.statuses.empty()) affected.erase(id);
+        else affected.insert(id);
+        events.push_back({tick,Result::AttributesChanged,id,unit.owner});
+    }
+    void applyStatus(Id id,const Ability& spec) {
+        auto& unit=entities.at(id);
+        auto& list=unit.statuses;
+        if (spec.cleanses()) {
+            list.erase(std::remove_if(list.begin(),list.end(),[](const auto& s){return s.effect.harmful;}),list.end());
+        } else {
+            const auto& effect=spec.status;
+            const auto key=missionKey(effect.id);
+            auto it=std::lower_bound(list.begin(),list.end(),key,
+                [](const auto& s,const auto& k){return missionKey(s.effect.id)<k;});
+            if (it==list.end() || missionKey(it->effect.id)!=key)
+                list.insert(it,ActiveStatus{effect,1,tick+effect.duration,effect.interval ? tick+effect.interval : 0});
+            else {
+                it->stacks=std::min(it->stacks+1,effect.maxStacks);
+                it->expires=tick+effect.duration; // Refresh never delays a pending pulse.
+            }
+        }
+        statusChanged(id,unit);
+    }
+    void statusTick() {
+        for (auto it=affected.begin();it!=affected.end();) {
+            const auto id=*it++;
+            auto& unit=entities.at(id);
+            auto& list=unit.statuses;
+            const auto size=list.size();
+            list.erase(std::remove_if(list.begin(),list.end(),[&](const auto& s){return s.expires<=tick;}),list.end());
+            if (size!=list.size()) statusChanged(id,unit);
+            // A lethal pulse destroys the unit and its list immediately.
+            for (auto& s:list) {
+                if (!s.nextPulse || tick<s.nextPulse) continue;
+                s.nextPulse+=s.effect.interval;
+                const int amount=s.effect.pulse*s.stacks;
+                apply(HealthChange{id,std::abs(amount),amount>0});
+                if (!entities.count(id)) break;
+            }
+        }
+    }
+    void clearStatuses() {
+        while (!affected.empty()) {
+            const auto id=*affected.begin();
+            auto& unit=entities.at(id);
+            unit.statuses.clear();
+            statusChanged(id,unit);
+        }
+    }
     const char* targetError(const AbilityOrder& order,const Ability& spec) const {
         const auto target=entities.find(order.target);
         if (target==entities.end() || target->second.harvest.depositKey || target->second.site.builder)
             return "invalid target";
         const auto& dest=target->second;
+        if (spec.appliesStatus() || spec.cleanses()) {
+            if (types.at(dest.key).spatial.stationary ||
+                (dest.owner==order.player)==spec.status.harmful) return "invalid target";
+            if (spec.cleanses() && std::none_of(dest.statuses.begin(),dest.statuses.end(),
+                [](const auto& s){return s.effect.harmful;})) return "nothing to cleanse";
+            if (spec.appliesStatus() && dest.statuses.size()>=16 &&
+                std::none_of(dest.statuses.begin(),dest.statuses.end(),[&](const auto& s){
+                    return missionKey(s.effect.id)==missionKey(spec.status.id);
+                })) return "status limit";
+        }
         const bool healing=spec.effect==AbilityEffect::FriendlyHeal;
-        if ((dest.owner==order.player)!=healing) return "invalid target";
+        if (!spec.appliesStatus() && !spec.cleanses() && (dest.owner==order.player)!=healing) return "invalid target";
         if (healing && dest.health==dest.maxHealth) return "full health";
         if (pathLength(entities.at(order.caster).transform.position,dest.transform.position)>spec.rangeCm)
             return "out of range";
@@ -245,7 +307,8 @@ class Model {
                 if (!spec.costs.empty()) ledger.settleJob(JobKind::Ability,id,false);
                 cooldowns[id][order.key]=tick+spec.cooldownTicks;
                 abilityNotice(order.player,id,"completed "+spec.id);
-                apply(HealthChange{order.target,spec.amount,spec.effect==AbilityEffect::FriendlyHeal});
+                if (spec.appliesStatus() || spec.cleanses()) applyStatus(order.target,spec);
+                else apply(HealthChange{order.target,spec.amount,spec.effect==AbilityEffect::FriendlyHeal});
             }
             it=casts.upper_bound(id);
         }
@@ -567,7 +630,7 @@ class Model {
             auto& e=entities.at(id);
             auto& p=e.transform.position;
             auto& path=it->second;
-            double remaining=stats(e).speed/hz;
+            double remaining=statusSpeed(e.statuses,stats(e).speed)/hz;
             bool moved=false;
             while (!path.empty() && remaining>0) {
                 const auto goal=path.front();
@@ -910,10 +973,12 @@ class Model {
                 cancel(it->first);
                 releaseOrders(it->first,e);
                 recordMotion(SpatialChange::Remove,it->first,e);
+                affected.erase(it->first);
                 cooldowns.erase(it->first);
                 it=entities.erase(it);
             } else ++it;
         }
+        statusTick();
         for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry);
         pending.clear();
         buildTick();
@@ -923,8 +988,10 @@ class Model {
         advanceRoutes();
         abilityTick();
         resolveOutcome();
-        if (outcomeState.ended)
+        if (outcomeState.ended) {
             while (!casts.empty()) interrupt(casts.begin()->first);
+            clearStatuses();
+        }
         researchTick();
     }
     void apply(HealthChange change) {
@@ -940,6 +1007,9 @@ class Model {
             e.health+=restored;
             return report(restored ? Result::Healed : Result::FullHealth);
         }
+        const int reduction=protectionPercent(e.statuses);
+        if (reduction==100) return;
+        change.amount-=static_cast<int>(static_cast<std::int64_t>(change.amount)*reduction/100);
         if (change.amount<e.health) {
             e.health-=change.amount;
             report(Result::Damaged);
@@ -1104,6 +1174,7 @@ class Model {
         releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
         recordMotion(SpatialChange::Remove,c.target,entity);
+        affected.erase(c.target);
         cooldowns.erase(c.target);
         entities.erase(it);
         if (building) rebuildNavigation();

@@ -30,11 +30,11 @@ For multiplayer run `bash play.sh host-strategy AbilityTrials` and `bash play.sh
 - Orders enter the simulation queue. The first accepted tick reserves the full cost and counts toward cast time. Pausing freezes the clock. Completion spends the hold and starts the cooldown for that unit and ability. Readiness returns on the completion tick plus the cooldown duration.
 - Cancellation, damage to the caster, replacing the order with movement or work, losing the caster, a target failing validation or ending the match interrupts pending work. The hold is refunded without starting a cooldown. A rejected order leaves the existing cast intact.
 - After ordinary combat and movement, casts resolve in ascending caster ID. A hit from an earlier caster can interrupt a later one. Passives check remaining health immediately after each nonlethal hit. Multiple eligible passives are considered in case-insensitive ID order. A passive cannot revive a destroyed unit.
-- These effects use fixed amounts. Soldier weapon damage modifiers do not change ArcShot. Timed status effects belong to Phase 6.4.
+- These effects use fixed amounts. Soldier weapon damage modifiers do not change ArcShot. For timed modifiers, periodic health changes and cleansing see [Status effects](StatusEffects.md).
 
 ## Author an ability
 
-1. Duplicate an example in **Content → Abilities** or create an **RTS Ability Definition** Data Asset there. Set schema 1, a unique [identifier](Factions.md#author-a-faction), a permanent mobile unit key, positive amount and positive cooldown ticks.
+1. Duplicate an example in **Content → Abilities** or create an **RTS Ability Definition** Data Asset there. Set schema 1, a unique [identifier](Factions.md#author-a-faction), a permanent mobile unit key, positive cooldown ticks and a positive amount for damage or healing. For ApplyStatus and Cleanse set Amount to zero and follow the [status authoring guide](StatusEffects.md#author-a-status).
 2. Choose EnemyDamage or FriendlyHeal for an active. Set positive Range Cm and Cast Ticks, nonnegative Metal and Energy within their storage limits, and zero Threshold Percent. Both prices may be zero.
 3. For PassiveHeal set Threshold Percent from 1 through 100 and set range, cast ticks and prices to zero.
 4. Add the ID once to the faction's Abilities list. Its caster key must appear in Units. Save and check the catalog with `RTSFactionValidate Wardens` or your faction ID. Missing IDs, duplicate references and invalid assets reject opted-in launches before deployment.

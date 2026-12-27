@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.3 — Active and passive abilities](Abilities.md) (unreleased).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
+**[Phase 6.4 — Status effects](StatusEffects.md) (unreleased).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
+
+Windows UE 5.9 verification passed 30 portable test groups, regression framework self-tests and 42 Unreal automation tests. StatusTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier AbilityTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
+
+**[Phase 6.3 — Active and passive abilities](Abilities.md) (v0.6.3).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
 
 Windows UE 5.9 verification passed 29 portable test groups, the regression framework self-tests and 41 Unreal automation tests. AbilityTrials passed in editor practice, a two-process listen match and the Windows Development package. The previous FieldTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
 

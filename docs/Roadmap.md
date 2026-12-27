@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.3 — Active and passive abilities](Abilities.md) (unreleased).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
+**[Phase 6.4 — Status effects](StatusEffects.md) (unreleased).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
+
+**[Phase 6.3 — Active and passive abilities](Abilities.md) (v0.6.3).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
 
 **[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (v0.6.2).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
 

@@ -1,5 +1,11 @@
 # Simulation architecture
 
+## Status effects
+
+The [status schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSStatus.h) defines duration, stack cap, health pulses, speed and damage reduction. The authority tracks affected IDs in sorted order. At each tick it removes expired entries before processing due pulses and queued orders. Health changes use the existing damage and healing path. Movement applies temporary percentages to the current owner-specific speed. Clearing the entry immediately restores the current upgraded value.
+
+Each entity carries its own sorted list. Changes publish an AttributesChanged event. Initial and incremental snapshots carry IDs, stack counts, absolute expiration ticks, polarity, speed and protection contributions. Only the authority schedules pulses. A client uses the replicated list for inspection and the selected-unit title. See [timing and stacking](StatusEffects.md#timing-and-stacking).
+
 ## Active and passive abilities
 
 The [ability schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAbility.h) defines fixed damage, targeted healing and reactive self-healing. The faction catalog resolves IDs and validates mobile caster keys and prices. The [controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSAbility.cpp) derives the player ID from the connection, checks the shared order sequence and submits a typed request. Only the server chooses effect parameters.

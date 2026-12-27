@@ -3,8 +3,33 @@
 #include "Engine/DataAsset.h"
 #include "RTSFactionDefinition.generated.h"
 
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSStatusEffectDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Status")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Status",AssetRegistrySearchable)
+    FString StatusId;
+    UPROPERTY(EditAnywhere,Category="Status")
+    bool bHarmful=false;
+    UPROPERTY(EditAnywhere,Category="Status",meta=(ClampMin="1"))
+    int32 DurationTicks=60;
+    UPROPERTY(EditAnywhere,Category="Status",meta=(ClampMin="1",ClampMax="32"))
+    int32 MaxStacks=1;
+    UPROPERTY(EditAnywhere,Category="Status",meta=(ClampMin="0"))
+    int32 PulseInterval=0;
+    UPROPERTY(EditAnywhere,Category="Status")
+    int32 HealthPerPulse=0;
+    UPROPERTY(EditAnywhere,Category="Status")
+    int32 SpeedPercent=0;
+    UPROPERTY(EditAnywhere,Category="Status",meta=(ClampMin="0",ClampMax="100"))
+    int32 ProtectionPercent=0;
+};
+
 UENUM(BlueprintType)
-enum class ERTSAbilityEffect : uint8 { EnemyDamage, FriendlyHeal, PassiveHeal };
+enum class ERTSAbilityEffect : uint8 { EnemyDamage, FriendlyHeal, PassiveHeal, ApplyStatus, Cleanse };
 
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSAbilityDefinition : public UDataAsset
@@ -19,7 +44,9 @@ public:
     int32 UnitKey=5;
     UPROPERTY(EditAnywhere,Category="Ability")
     ERTSAbilityEffect Effect=ERTSAbilityEffect::EnemyDamage;
-    UPROPERTY(EditAnywhere,Category="Ability",meta=(ClampMin="1"))
+    UPROPERTY(EditAnywhere,Category="Ability")
+    FString StatusId;
+    UPROPERTY(EditAnywhere,Category="Ability",meta=(ClampMin="0"))
     int32 Amount=1;
     UPROPERTY(EditAnywhere,Category="Ability",meta=(ClampMin="1"))
     int32 CooldownTicks=60;

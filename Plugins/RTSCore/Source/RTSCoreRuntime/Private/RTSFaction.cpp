@@ -1,6 +1,7 @@
 #include "RTSFaction.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMatch.h"
+#include "RTSSnapshot.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -53,6 +54,17 @@ struct FactionLibrary
     TMap<FString,FString> Descriptions;
     FString Load(const rts::Model& Model)
     {
+        std::map<std::string,rts::StatusEffect> Effects;
+        for (const auto& Row:FactionAssets(TEXT("/Game/StatusEffects"),URTSStatusEffectDefinition::StaticClass()))
+        {
+            const auto* Asset=Cast<URTSStatusEffectDefinition>(Row.GetAsset());
+            if (!Asset) return TEXT("Unreadable status ")+Row.PackageName.ToString();
+            rts::StatusEffect Data{TCHAR_TO_UTF8(*Asset->StatusId),Asset->DurationTicks,Asset->MaxStacks,
+                Asset->PulseInterval,Asset->HealthPerPulse,Asset->SpeedPercent,Asset->ProtectionPercent,
+                Asset->bHarmful,Asset->SchemaVersion};
+            if (!Data.valid() || !Effects.emplace(rts::missionKey(Data.id),Data).second)
+                return TEXT("Invalid or duplicate status ")+Asset->StatusId;
+        }
         rts::AbilityBook Abilities;
         for (const auto& Row:FactionAssets(TEXT("/Game/Abilities"),URTSAbilityDefinition::StaticClass()))
         {
@@ -61,6 +73,12 @@ struct FactionLibrary
             rts::Ability Data{TCHAR_TO_UTF8(*Asset->AbilityId),Asset->UnitKey,
                 static_cast<rts::AbilityEffect>(Asset->Effect),Asset->Amount,Asset->RangeCm,
                 Asset->CastTicks,Asset->CooldownTicks,{},Asset->ThresholdPercent,Asset->SchemaVersion};
+            if (!Asset->StatusId.IsEmpty())
+            {
+                const auto It=Effects.find(rts::missionKey(TCHAR_TO_UTF8(*Asset->StatusId)));
+                if (It==Effects.end()) return TEXT("Unknown status ")+Asset->StatusId;
+                Data.status=It->second;
+            }
             if (Asset->Metal) Data.costs[1]=Asset->Metal;
             if (Asset->Energy) Data.costs[2]=Asset->Energy;
             const auto* Type=Model.definition(Data.unit);
@@ -368,6 +386,103 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStatusEffectsTest,"RTS.Foundation.StatusEffects",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSStatusEffectsTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateStatusExamples")))
+    {
+        TestTrue(TEXT("Save Venom"),SaveFactionAsset<URTSStatusEffectDefinition>(TEXT("/Game/StatusEffects/Venom"),
+            [](URTSStatusEffectDefinition& A)
+            {
+                A.StatusId=TEXT("Venom");
+                A.bHarmful=true;
+                A.DurationTicks=80;
+                A.MaxStacks=2;
+                A.PulseInterval=20;
+                A.HealthPerPulse=-5;
+            }));
+        TestTrue(TEXT("Save Chill"),SaveFactionAsset<URTSStatusEffectDefinition>(TEXT("/Game/StatusEffects/Chill"),
+            [](URTSStatusEffectDefinition& A)
+            {
+                A.StatusId=TEXT("Chill");
+                A.bHarmful=true;
+                A.DurationTicks=40;
+                A.SpeedPercent=-50;
+            }));
+        TestTrue(TEXT("Save Sanctuary"),SaveFactionAsset<URTSStatusEffectDefinition>(TEXT("/Game/StatusEffects/Sanctuary"),
+            [](URTSStatusEffectDefinition& A)
+            {
+                A.StatusId=TEXT("Sanctuary");
+                A.DurationTicks=60;
+                A.ProtectionPercent=50;
+                A.PulseInterval=20;
+                A.HealthPerPulse=10;
+            }));
+        auto SaveAbility=[this](FString Name,FString Status,int32 Unit)
+        {
+            TestTrue(TEXT("Save ability"),SaveFactionAsset<URTSAbilityDefinition>(TEXT("/Game/Abilities/")+Name,
+                [&](URTSAbilityDefinition& A)
+                {
+                    A.AbilityId=Name;
+                    A.UnitKey=Unit;
+                    A.Effect=Status.IsEmpty()?ERTSAbilityEffect::Cleanse:ERTSAbilityEffect::ApplyStatus;
+                    A.StatusId=Status;
+                    A.Amount=0;
+                    A.RangeCm=Unit==5?4200:1200;
+                    A.CastTicks=1;
+                    A.CooldownTicks=5;
+                    A.Energy=10;
+                }));
+        };
+        SaveAbility(TEXT("VenomDart"),TEXT("Venom"),5);
+        SaveAbility(TEXT("FrostBolt"),TEXT("Chill"),5);
+        SaveAbility(TEXT("Safeguard"),TEXT("Sanctuary"),3);
+        SaveAbility(TEXT("Purify"),FString(),3);
+        TestTrue(TEXT("Save Alchemists"),SaveFactionAsset<URTSFactionDefinition>(TEXT("/Game/Factions/Alchemists"),
+            [](URTSFactionDefinition& A)
+            {
+                A.FactionId=TEXT("Alchemists");
+                A.DisplayName=FText::FromString(A.FactionId);
+                A.Description=FText::FromString(TEXT("Soldiers poison and slow. Workers protect and cleanse."));
+                A.Loadout.StartingUnits={3,3,5};
+                A.Abilities={TEXT("VenomDart"),TEXT("FrostBolt"),TEXT("Safeguard"),TEXT("Purify")};
+                A.Technologies={TEXT("Tempering"),TEXT("Drill")};
+            }));
+        TestTrue(TEXT("Save StatusTrials"),SaveFactionAsset<URTSStrategyDefinition>(TEXT("/Game/Strategies/StatusTrials"),
+            [](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=TEXT("StatusTrials");
+                A.WestFaction=TEXT("Alchemists");
+                A.EastFaction=TEXT("Alchemists");
+            }));
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Status catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    if (!Library.Strategy(TEXT("StatusTrials"),West,East).IsEmpty() || West!=TEXT("Alchemists") || East!=West) return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes()) || !rts::configureNativeEconomy(Model.economy()) ||
+        !Side->assign(Model,1) || !Side->assign(Model,2) ||
+        !rts::deployBases(Model,1,2,Side->starters,Side->starters)) return false;
+    Model.setPaused(true);
+    Model.step();
+    Model.requestAbility(1,4,"VenomDart",12);
+    Model.step();
+    FRTSNetSnapshot View;
+    View.Seed(Model);
+    if (!TestEqual(TEXT("Initial status snapshot"),View.Items[12].Statuses.Num(),1)) return false;
+    const auto Before=View.Digest();
+    View.Items[12].Statuses[0].Stacks++;
+    TestTrue(TEXT("Digest includes stacks"),Before!=View.Digest());
+    for (int I=0;I<80;++I) Model.step();
+    TestEqual(TEXT("Three poison pulses"),Model.state().at(12).health,135);
+    View.Apply(Model.time(),12,&Model.state().at(12));
+    TestTrue(TEXT("Removal delta"),View.Items[12].Statuses.IsEmpty());
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSAbilitiesTest,"RTS.Foundation.Abilities",

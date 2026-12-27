@@ -1228,6 +1228,115 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void statusTests() {
+    using namespace rts;
+    using Effect=AbilityEffect;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    StatusEffect poison{"Venom",8,2,2,-5,0,0,true};
+    StatusEffect slow{"Chill",4,1,0,0,-50,0,true};
+    StatusEffect ward{"Sanctuary",6,1,2,10,0,50,false};
+    assert(poison.valid() && slow.valid() && ward.valid());
+    auto reject=[&](auto fn){auto invalid=poison;fn(invalid);assert(!invalid.valid());};
+    reject([](auto& s){s.duration=0;});
+    reject([](auto& s){s.maxStacks=33;});
+    reject([](auto& s){s.maxStacks=0;});
+    reject([](auto& s){s.interval=s.duration;});
+    reject([](auto& s){s.interval=0;});
+    reject([](auto& s){s.pulse=5;});
+    reject([](auto& s){s.speedPercent=-101;});
+    reject([](auto& s){s.protection=50;});
+    reject([](auto& s){s.id="bad id";});
+    reject([](auto& s){s.schema=2;});
+    Faction side;
+    side.id=side.title="Alchemists";
+    side.abilities={"Dart","Frost","Guard","Clean"};
+    side.book={{"dart",{"Dart",5,Effect::ApplyStatus,0,2000,1,1,{{2,1}},0,1,poison}},
+               {"frost",{"Frost",5,Effect::ApplyStatus,0,2000,1,1,{},0,1,slow}},
+               {"guard",{"Guard",3,Effect::ApplyStatus,0,2000,1,1,{},0,1,ward}},
+               {"clean",{"Clean",3,Effect::Cleanse,0,2000,1,1,{{2,1}}}}};
+    auto bad=side;
+    bad.book.at("guard").status={};
+    assert(!bad.assign(m,0));
+    bad=side;
+    bad.book.at("clean").status=ward;
+    assert(!bad.assign(m,0));
+    Technology tech{"Drill",{{1,20}},1};
+    tech.upgrades={{"Training",5,{{Stat::Speed,0,10}}}};
+    side.technologies={"Drill"};
+    side.tree.emplace("drill",tech);
+    assert(side.assign(m,0) && side.assign(m,1));
+    m.setPaused(true);
+    for (int player:{0,1}) {
+        assert(m.submit({Action::SpawnAt,player,5,0,{{500.*player,0,0},{}}}));
+        assert(m.submit({Action::SpawnAt,player,3,0,{{500.*player,100,0},{}}}));
+    }
+    assert(m.step());
+    auto cast=[&](Id caster,const char* ability,Id target) {
+        assert(m.requestAbility(m.state().at(caster).owner,caster,ability,target));
+    };
+    auto step=[&](int count=1){while (count-->0) assert(m.step());};
+    const auto& unit=m.state().at(3);
+    cast(1,"Dart",1); cast(2,"Guard",3); cast(4,"Clean",3);
+    step();
+    assert(unit.statuses.empty() && m.economy().find(0)->available.at(2)==250 &&
+           m.economy().find(1)->available.at(2)==250);
+    cast(1,"Dart",3); step();
+    const auto first=m.time();
+    m.advance(8);
+    assert(m.time()==first && unit.statuses.at(0).expires==first+8);
+    cast(1,"Dart",3); step();
+    assert(unit.statuses.at(0).stacks==2 && unit.statuses.at(0).nextPulse==first+2);
+    cast(1,"Dart",3); step();
+    assert(unit.health==140 && unit.statuses.at(0).stacks==2 && unit.statuses.at(0).expires==first+10);
+    step(7);
+    assert(unit.health==110 && unit.statuses.size()==1);
+    step();
+    assert(unit.health==110 && unit.statuses.empty());
+    cast(1,"Frost",3); step();
+    assert(m.requestResearch(1,"Drill"));
+    assert(m.submit({Action::Move,1,0,3,{{500,1000,0},{}}}));
+    step();
+    assert(unit.transform.position.y==12.5);
+    step(2);
+    assert(unit.transform.position.y==40 && m.effectiveDefinition(1,5)->speed==550);
+    step();
+    assert(unit.statuses.empty() && unit.transform.position.y==67.5);
+    cast(1,"Dart",3); cast(4,"Guard",3); step();
+    assert(unit.statuses.size()==2 && protectionPercent(unit.statuses)==50);
+    assert(m.damage(3,20));
+    cast(4,"Clean",3); step();
+    assert(unit.health==100 && unit.statuses.size()==1 && unit.statuses.front().effect.id=="Sanctuary");
+    step(5);
+    assert(unit.health==120 && unit.statuses.empty());
+    // A lethal pulse removes the record safely even while other targets remain active.
+    assert(m.submit({Action::Stop,1,0,3}) && m.damage(3,119));
+    cast(1,"Dart",3); cast(3,"Dart",1); step();
+    cast(1,"Dart",4); step(2);
+    assert(!m.state().count(3) && m.state().at(1).health==145 && m.state().at(4).statuses.size()==1);
+    step(10);
+    assert(m.state().at(1).health==135 && m.state().at(4).statuses.empty());
+    assert(m.startMatch(0));
+    cast(2,"Guard",1);
+    step();
+    assert(m.outcome().started && m.state().at(1).statuses.size()==1);
+    assert(m.damage(4,999));
+    step();
+    assert(m.outcome().ended && m.outcome().winner==0 && m.state().at(1).statuses.empty());
+    ClientView view;
+    Entity sample=m.state().at(1);
+    sample.statuses.push_back({slow,1,100,0});
+    assert(view.receive(1,1,sample) && view.visible.at(1).statuses.size()==1);
+    sample.statuses.clear();
+    assert(view.receive(1,2,sample) && view.visible.at(1).statuses.empty());
+    Script script;
+    std::ifstream input("Scripts/StatusTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS status effect tests passed");
+}
+
 static void abilityTests() {
     using namespace rts;
     using Effect=AbilityEffect;
@@ -2730,6 +2839,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    statusTests();
     abilityTests();
     upgradeTests();
     researchTests();
