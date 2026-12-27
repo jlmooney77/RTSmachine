@@ -145,6 +145,9 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSCinematicPlay` | Local | Replay the [current opening](CinematicRuntime.md) from the current focus when idle. |
+| `RTSCinematicCancel` | Local | End the whole sequence and restore tactical control. |
+| `RTSCinematicStatus` | Local | Show playback state and shot number. |
 | `RTSCameraShot seconds yaw pitch distance fov` | Local | Preview a [cinematic camera](CinematicCameras.md) at the current focus. |
 | `RTSCameraReturn` | Local | End the shot early. Space or the bottom face button also works with the console closed. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |

@@ -18,6 +18,23 @@ struct RTSCORERUNTIME_API FRTSCampaignLink
 };
 
 USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCinematicShot
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="0.25",ClampMax="30"))
+    double Seconds=2;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="-180",ClampMax="180"))
+    double Yaw=0;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="-85",ClampMax="-10"))
+    double Pitch=-40;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="300",ClampMax="12000"))
+    double Distance=3000;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="25",ClampMax="110"))
+    double FieldOfView=60;
+    rts::CameraShot ToShot() const { return {Seconds,Yaw,Pitch,Distance,FieldOfView}; }
+};
+
+USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSOpeningCamera
 {
     GENERATED_BODY()
@@ -33,6 +50,8 @@ struct RTSCORERUNTIME_API FRTSOpeningCamera
     double Distance=3000;
     UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="25",ClampMax="110"))
     double FieldOfView=60;
+    UPROPERTY(EditAnywhere,Category="Camera")
+    TArray<FRTSCinematicShot> FollowUpShots;
 };
 
 UCLASS(BlueprintType)

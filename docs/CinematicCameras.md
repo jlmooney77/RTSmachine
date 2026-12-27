@@ -32,4 +32,4 @@ Save the asset and run `RTSCampaignValidate ID`. A duplicate, unknown mission or
 
 The server sends the opening parameters to seated controllers after roster deployment. Each local camera manager renders a separate static view. Tactical mouse, keyboard and gamepad input is suppressed during the shot. The simulation, console and network continue running, so keep shots short for time-sensitive openings. A simulation pause does not pause the local camera.
 
-Release restores focus, yaw, pitch, zoom, tactical field of view and cursor visibility. Selection is retained. Partial drags and gamepad tool gestures are canceled. New camera setup and controller teardown also release ownership. There is no shared skip vote, timeline playback or Sequencer dependency in this phase.
+Release restores focus, yaw, pitch, zoom, tactical field of view and cursor visibility. Selection is retained. Partial drags and gamepad tool gestures are canceled. New camera setup and controller teardown also release ownership. For multiple shots, add [Follow Up Shots](CinematicRuntime.md) to the opening. Leave the list empty to retain single-shot behavior.

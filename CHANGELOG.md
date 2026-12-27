@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.5
+
+Phase 5.5 — Cinematic runtime
+
+- Play bounded camera sequences and restore the tactical view on completion, skip, cancellation or interruption.
+- Add [SignalHeights and TwinVigil](docs/CinematicRuntime.md), playback commands and standalone and multiplayer regression coverage.
+
 ## v0.5.4
 
 Phase 5.4 — Cinematic cameras

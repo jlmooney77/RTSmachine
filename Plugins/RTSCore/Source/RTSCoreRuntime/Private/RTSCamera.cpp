@@ -30,7 +30,9 @@ void ARTSCommander::BeginPlay()
 
 void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start,URTSmachineDefinition* Definition)
 {
-    RTSCameraReturn();
+    StopCinematic(rts::CameraState::Interrupted);
+    OpeningSequence.clear();
+    Cinematic={};
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
@@ -69,7 +71,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     if (Cinematic.active())
     {
         if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
-            RTSCameraReturn();
+            StopCinematic(rts::CameraState::Skipped);
         return;
     }
     if (ProcessPad(DeltaTime)) return;
@@ -119,24 +121,72 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     Rig.update(Input,DeltaTime);
 }
 
-void ARTSCommander::ClientOpeningCamera_Implementation(double Seconds,double Yaw,double Pitch,double Distance,double Lens)
+void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinematicShot>& Shots)
 {
-    RTSCameraShot(Seconds,Yaw,Pitch,Distance,Lens);
+    rts::CameraSequence Sequence;
+    for (const auto& Cut:Shots) Sequence.push_back(Cut.ToShot());
+    if (!rts::validSequence(Sequence)) return;
+    StopCinematic(rts::CameraState::Interrupted);
+    OpeningSequence=std::move(Sequence);
+    RTSCinematicPlay();
+}
+
+void ARTSCommander::ClientEndOpening_Implementation()
+{
+    // Keep legacy single-shot previews independent of mission outcomes.
+    if (Cinematic.count()>1) StopCinematic(rts::CameraState::Interrupted);
+    OpeningSequence.clear();
+}
+
+void ARTSCommander::RTSCinematicPlay()
+{
+    if (OpeningSequence.empty()) return SpatialMessage(TEXT("No cinematic opening available"));
+    StartCinematic(OpeningSequence);
+}
+
+void ARTSCommander::RTSCinematicStatus()
+{
+    SpatialMessage(FString::Printf(TEXT("Cinematic state=%s shot=%d/%d"),
+        UTF8_TO_TCHAR(rts::cameraStateName(Cinematic.status())),int32(Cinematic.number()),int32(Cinematic.count())));
+}
+
+void ARTSCommander::RTSCinematicCancel() { StopCinematic(rts::CameraState::Cancelled); }
+
+void ARTSCommander::StopCinematic(rts::CameraState Reason)
+{
+    bool Visible=false;
+    if (Cinematic.release(Rig,Visible,Reason)) RestoreCamera(Visible);
+}
+
+void ARTSCommander::TickCinematic(float DeltaTime)
+{
+    if (!Cinematic.active()) return;
+    const auto Before=Cinematic.number();
+    bool Visible=false;
+    if (Cinematic.advance(DeltaTime,Rig,Visible)) RestoreCamera(Visible);
+    else if (Before!=Cinematic.number()) RTSCinematicStatus();
 }
 
 void ARTSCommander::RTSCameraShot(double Seconds,double Yaw,double Pitch,double Distance,double Lens)
 {
-    if (!IsLocalController() || !Cinematic.acquire(Rig,bShowMouseCursor,{Seconds,Yaw,Pitch,Distance,Lens}))
+    StartCinematic({{Seconds,Yaw,Pitch,Distance,Lens}});
+}
+
+void ARTSCommander::StartCinematic(const rts::CameraSequence& Shots)
+{
+    if (!IsLocalController() || !Cinematic.play(Rig,bShowMouseCursor,Shots))
         return SpatialMessage(TEXT("Camera shot rejected"));
+    if (Shots.size()>1) RTSCinematicStatus();
     ResetPad();
     bShowMouseCursor=false;
     bDraggingView=bPicking=false;
     UE_LOG(LogRTSCamera,Display,TEXT("Camera shot acquired seconds=%.2f yaw=%.1f pitch=%.1f range=%.1f fov=%.1f"),
-        Seconds,Yaw,Pitch,Distance,Lens);
+        Shots.front().seconds,Shots.front().yaw,Shots.front().pitch,Shots.front().distance,Shots.front().fov);
 }
 
 void ARTSCommander::RestoreCamera(bool Visible)
 {
+    if (Cinematic.count()>1) RTSCinematicStatus();
     bShowMouseCursor=Visible;
     bDraggingView=bPicking=false;
     ResetPad();
@@ -146,8 +196,7 @@ void ARTSCommander::RestoreCamera(bool Visible)
 
 void ARTSCommander::RTSCameraReturn()
 {
-    bool Visible=false;
-    if (Cinematic.release(Rig,Visible)) RestoreCamera(Visible);
+    RTSCinematicCancel();
 }
 
 void ARTSCommander::RTSCamera()

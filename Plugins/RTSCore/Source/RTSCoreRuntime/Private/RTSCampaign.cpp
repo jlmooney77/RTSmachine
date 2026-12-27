@@ -33,8 +33,12 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
         Data.links.push_back({TCHAR_TO_UTF8(*Link.SourceMission),TCHAR_TO_UTF8(*Link.OutcomeRule),
                               TCHAR_TO_UTF8(*Link.TargetMission)});
     for (const auto& Camera:OpeningCameras)
+    {
         Data.cameras.push_back({TCHAR_TO_UTF8(*Camera.Mission),
             {Camera.Seconds,Camera.Yaw,Camera.Pitch,Camera.Distance,Camera.FieldOfView}});
+        for (const auto& Cut:Camera.FollowUpShots)
+            Data.cameras.back().shots.push_back(Cut.ToShot());
+    }
     return Data;
 }
 
@@ -312,6 +316,9 @@ void ARTSMatch::PublishCampaign()
         }
         bCheckpointTravel=false;
     }
+    if (bCampaignWorld && Run.phase()!=rts::CampaignPhase::Active)
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if (auto* PC=Cast<ARTSCommander>(It->Get())) PC->ClientEndOpening();
     State->CampaignSummary=DescribeCampaign(Run);
     State->ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("%s"),*State->CampaignSummary);
@@ -550,6 +557,15 @@ bool FRTSCampaignTest::RunTest(const FString&)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
+        TestTrue(TEXT("SignalHeights"),CreateCampaignExample(TEXT("SignalHeights"),TEXT("Signal Heights"),
+            TEXT("Three views of the checkpoint followed by a two-shot factory opening."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
+            {{TEXT("FinalStand"),3,45,-65,4400,75,{{2,-30,-35,2600,60},{2,0,-45,1700,50}}},
+             {TEXT("IndustrialExpansion"),2,90,-50,3600,65,{{2,-45,-35,2100,55}}}}));
+        TestTrue(TEXT("TwinVigil"),CreateCampaignExample(TEXT("TwinVigil"),TEXT("Twin Vigil"),
+            TEXT("Observe the crossing while both commanders remain in the live match."),
+            {TEXT("LastScout"),TEXT("CrossingGuard")},{},0,0,
+            {{TEXT("LastScout"),4,60,-70,3800,70,{{3,-60,-30,2000,50}}}}));
         TestTrue(TEXT("Ridgeline"),CreateCampaignExample(TEXT("Ridgeline"),TEXT("Ridgeline"),
             TEXT("Survey the checkpoint and the factory from two different angles."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
@@ -597,7 +613,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

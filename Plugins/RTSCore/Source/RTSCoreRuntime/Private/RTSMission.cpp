@@ -277,8 +277,10 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
                 for (const auto& Opening:Run.definition().cameras)
                     if (rts::missionKey(Opening.mission)==rts::missionKey(Definition.id))
                     {
-                        const auto& Shot=Opening.shot;
-                        PC->ClientOpeningCamera(Shot.seconds,Shot.yaw,Shot.pitch,Shot.distance,Shot.fov);
+                        TArray<FRTSCinematicShot> Shots;
+                        for (const auto& Shot:Opening.shots)
+                            Shots.Add(FRTSCinematicShot{Shot.seconds,Shot.yaw,Shot.pitch,Shot.distance,Shot.fov});
+                        PC->ClientOpeningCamera(Shots);
                         break;
                     }
             }

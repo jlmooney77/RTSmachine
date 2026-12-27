@@ -2014,9 +2014,37 @@ static void campaignTests() {
     assert(rig.focus.x==120 && rig.focus.y==-90 && rig.focus.z==17);
     assert(mode.acquire(rig,false,shot) && mode.release(rig,visible) && !visible);
     assert(!mode.release(rig,visible));
+    CameraSequence cuts{{1,45,-50,3000,70},{2,90,-20,1000,45},{3,-45,-55,2000,65}};
+    CameraOverride playback;
+    assert(playback.status()==CameraState::Idle && playback.number()==0);
+    assert(!playback.play(rig,true,{}) && playback.play(rig,true,cuts));
+    assert(!playback.play(rig,false,cuts) && playback.number()==1);
+    assert(!playback.advance(-1,rig,visible) && playback.number()==1);
+    assert(!playback.advance(1,rig,visible) && playback.number()==2);
+    assert(playback.view(rig).yaw==90 && playback.fov()==45);
+    assert(!playback.advance(2.5,rig,visible) && playback.number()==3);
+    assert(playback.view(rig).yaw==-45 && playback.fov()==65);
+    assert(playback.advance(2.5,rig,visible) && playback.status()==CameraState::Completed);
+    assert(visible && rig.yaw==72 && rig.focus.z==17 && !playback.advance(1,rig,visible));
+    for (auto stop:{CameraState::Cancelled,CameraState::Skipped,CameraState::Interrupted}) {
+        assert(playback.play(rig,false,cuts));
+        assert(!playback.advance(3.5,rig,visible) && playback.number()==3);
+        rig.reset({});
+        assert(playback.release(rig,visible,stop) && !visible && rig.yaw==72);
+        assert(!playback.release(rig,visible) && playback.status()==stop);
+    }
+    assert(playback.play(rig,true,cuts) && playback.advance(100,rig,visible));
+    assert(validSequence(CameraSequence(16,CameraShot{1})));
+    assert(!validSequence(CameraSequence(17,CameraShot{1})));
+    assert(validSequence({{30},{30}}) && !validSequence({{30},{30},{.25}}));
     auto filmed=d;
     filmed.cameras={{"industrialexpansion",shot}};
     assert(validateCampaign(filmed,resolve).empty());
+    filmed.cameras.front().shots=cuts;
+    assert(validateCampaign(filmed,resolve).empty());
+    filmed.cameras.front().shots.back().seconds=0;
+    reject(filmed);
+    filmed.cameras.front().shots=cuts;
     filmed.cameras.push_back({"IndustrialExpansion",shot}); reject(filmed);
     filmed.cameras={{"Unknown",shot}}; reject(filmed);
     for (auto invalid:std::vector<CameraShot>{{31},{1,181},{1,0,-9},{1,0,-55,299},

@@ -11,6 +11,8 @@ if [[ ${1:-} == campaign ]]; then
   client_args+=(-RTSCampaignSmoke)
 elif [[ ${1:-} == cinematics ]]; then
   option=RTSCampaign=CrossingWatch
+elif [[ ${1:-} == cinematic-runtime ]]; then
+  option=RTSCampaign=TwinVigil
 fi
 MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "/Engine/Maps/Entry?listen?$option" "${common[@]}" \
   -port="$port" -MULTIHOME=127.0.0.1 -seconds=50 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &

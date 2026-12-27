@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 5.5 cinematic runtime
+
+- [ ] Launch [SignalHeights](CinematicRuntime.md). Watch three shots for seven seconds. Check the HUD stays hidden between cuts and returns once.
+- [ ] Select a unit, move the camera and record `RTSCamera`. Replay with `RTSCinematicPlay`, cancel during the second shot and compare view, cursor and selection. Verify orders work again.
+- [ ] Replay and skip with Space, then repeat with Xbox A or PlayStation Cross. Check `RTSCinematicStatus` reports Skipped and no held button issues an order.
+- [ ] Run `RTSCinematicPlay` followed by `RTSRun FinalStand`. Expect Interrupted and one result. Advance and verify the two-shot factory opening completes. In a fresh run try `RTSCampaignAbort` during playback.
+- [ ] Host TwinVigil with two players. Skip locally and verify the other player continues. Replay on both peers, remove East's last unit and verify both views return with matching victory and defeat reports.
+
 ## Phase 5.4 cinematic cameras
 
 - [ ] Launch [Ridgeline](CinematicCameras.md). Check that the cursor and tactical HUD disappear for four seconds. Try WASD, wheel, mouse orders, Home and both sticks. Confirm no camera movement or order leaks through.

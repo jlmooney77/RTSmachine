@@ -6,7 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
 #include "RTSMission.h"
-#include "RTSCampaign.h"
+#include "RTSCampaignDefinition.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -199,7 +199,15 @@ public:
     UFUNCTION(Exec)
     void RTSCamera();
     UFUNCTION(Client,Reliable)
-    void ClientOpeningCamera(double Seconds,double Yaw,double Pitch,double Distance,double Lens);
+    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots);
+    UFUNCTION(Client,Reliable)
+    void ClientEndOpening();
+    UFUNCTION(Exec)
+    void RTSCinematicPlay();
+    UFUNCTION(Exec)
+    void RTSCinematicCancel();
+    UFUNCTION(Exec)
+    void RTSCinematicStatus();
     UFUNCTION(Exec)
     void RTSCameraShot(double Seconds,double Yaw,double Pitch,double Distance,double Lens);
     UFUNCTION(Exec)
@@ -509,6 +517,10 @@ private:
     void ScheduleSelectionCheck();
     rts::CameraRig Rig;
     rts::CameraOverride Cinematic;
+    rts::CameraSequence OpeningSequence;
+    void StartCinematic(const rts::CameraSequence& Shots);
+    void StopCinematic(rts::CameraState Reason);
+    void TickCinematic(float DeltaTime);
     void RestoreCamera(bool Visible);
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};

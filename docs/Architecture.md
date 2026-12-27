@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Cinematic playback
+
+The authority validates [opening sequences](CinematicRuntime.md) as campaign data. After roster deployment it sends the bounded shot list to each seated controller by reliable client RPC. The local controller caches the opening for replay. Its camera override holds one tactical snapshot and consumes player tick time across cuts. A campaign result or abort clears replay and interrupts multi-shot playback. Camera setup clears the prior timeline. Playback state stays outside simulation snapshots, order processing and campaign saves.
+
 ## Campaign checkpoints
 
 The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 16 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
