@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.10 — Multiplayer cinematic playback](MultiplayerCinematics.md) (v0.5.10).** Coordinate starts, synchronize shots and dialogue, and require unanimous votes to skip shared openings.
+
 **[Phase 5.9 — Campaign decisions](CampaignDecisions.md) (v0.5.9).** Select a route from the debrief, preserve the choice through checkpoints and follow the host's decision across network travel.
 
 **[Phase 5.8 — Mission briefings and debriefings](Briefings.md) (v0.5.8).** Read orders before a standalone deadline begins, review personal results and follow the selected campaign route.

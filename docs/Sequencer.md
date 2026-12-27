@@ -2,6 +2,8 @@
 
 [Campaign guide](Campaigns.md) · [Playback controls](CinematicRuntime.md) · [Packaging](Packaging.md) · [Acceptance checklist](Testing.md#phase-56-sequencer-integration)
 
+For [shared multiplayer openings](MultiplayerCinematics.md), match the sequence duration to the total shot duration within 1 ms. Each viewer samples the paused transform track from the common timeline. A missing or mismatched asset uses the authored shots.
+
 Optional [dialogue and subtitles](Dialogue.md) follow campaign playback. Direct camera and sequence previews run without campaign text.
 
 ## Run the examples

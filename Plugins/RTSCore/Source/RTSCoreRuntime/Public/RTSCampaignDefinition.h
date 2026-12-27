@@ -80,6 +80,8 @@ struct RTSCORERUNTIME_API FRTSOpeningCamera
     FString LevelSequenceId;
     UPROPERTY(EditAnywhere,Category="Dialogue",meta=(TitleProperty="Speaker"))
     TArray<FRTSDialogueCue> Dialogue;
+    UPROPERTY(EditAnywhere,Category="Cinematics")
+    bool bSharedPlayback=false;
 };
 
 USTRUCT(BlueprintType)

@@ -368,6 +368,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bSimulationReady) return;
+    if (SharedToken.IsValid()) TickShared();
     if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
     {
         CampaignAdvanceDelay=-1;
@@ -596,7 +597,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
     ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
     ClientMessage(TEXT("RTSSubtitles | RTSDialogueStatus"));
-    ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicCancel | RTSCinematicStatus | RTSSequencePreview id"));
+    ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicSkip | RTSCinematicCancel | RTSCinematicStatus | RTSSequencePreview id"));
     ClientMessage(TEXT("RTSCameraShot seconds yaw pitch distance fov | RTSCameraReturn"));
     ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignHistory | RTSCampaignNext | RTSCampaignRetry | RTSCampaignAbort"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
@@ -722,7 +723,7 @@ void ARTSDebugHUD::DrawHUD()
     if (const auto* PC=Cast<ARTSCommander>(GetOwningPlayerController()); PC && PC->Cinematic.active())
     {
         if (Canvas) DrawSubtitle(*PC);
-        if (Canvas) DrawText(TEXT("Space / A / Cross   Return to command"),FLinearColor::White,20,Canvas->ClipY-42);
+        if (Canvas) DrawText(PC->PlaybackPrompt(),FLinearColor::White,20,Canvas->ClipY-42);
         return;
     }
     Super::DrawHUD();

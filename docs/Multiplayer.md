@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+See [shared cinematic playback](MultiplayerCinematics.md) for the two-process setup, dedicated-server behavior and skip rules.
+
 Use the [two-machine regression procedure](CrossPlatform.md#windowsmac-match) to verify packaged clients across desktop platforms.
 
 [BorderRelay](MissionTransitions.md#two-player-walkthrough) uses two separate games to test listen-server campaign travel, returning seats and resource carryover.

@@ -32,6 +32,7 @@ void ARTSCommander::BeginPlay()
 void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start,URTSmachineDefinition* Definition)
 {
     StopCinematic(rts::CameraState::Interrupted);
+    ResetSharedCamera();
     OpeningSequence.clear();
     OpeningAsset.Reset();
     OpeningDialogue.clear();
@@ -82,7 +83,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     if (Cinematic.active())
     {
         if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
-            StopCinematic(rts::CameraState::Skipped);
+            RTSCinematicSkip();
         return;
     }
     if (ReportInput()) return;
@@ -134,7 +135,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
 }
 
 void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId,
-    const TArray<FRTSDialogueCue>& Lines)
+    const TArray<FRTSDialogueCue>& Lines,FGuid Token)
 {
     rts::CameraSequence Sequence;
     for (const auto& Cut:Shots) Sequence.push_back(Cut.ToShot());
@@ -144,11 +145,21 @@ void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinemati
     for (const auto& Cue:Lines) OpeningDialogue.push_back(Cue.ToCue());
     OpeningAsset=SequenceId;
     OpeningSequence=std::move(Sequence);
-    RTSCinematicPlay();
+    ResetSharedCamera();
+    PlaybackToken=Token;
+    for (const auto& Shot:OpeningSequence) PlaybackDuration+=Shot.seconds;
+    PlayOpening();
+    if (Token.IsValid() && Cinematic.active())
+    {
+        UE_LOG(LogTemp,Display,TEXT("Shared opening prepared token=%s"),*Token.ToString());
+        ServerPlaybackReady(Token);
+    }
 }
 
 void ARTSCommander::ClientEndOpening_Implementation()
 {
+    if (PlaybackToken.IsValid()) StopCinematic(rts::CameraState::Interrupted);
+    ResetSharedCamera();
     // Keep legacy single-shot previews independent of mission outcomes.
     if (bDialoguePlaying || SequenceActor || !OpeningAsset.IsEmpty() || Cinematic.count()>1) StopCinematic(rts::CameraState::Interrupted);
     OpeningSequence.clear();
@@ -157,6 +168,12 @@ void ARTSCommander::ClientEndOpening_Implementation()
 }
 
 void ARTSCommander::RTSCinematicPlay()
+{
+    if (PlaybackToken.IsValid()) return SpatialMessage(TEXT("Shared opening controlled by server"));
+    PlayOpening();
+}
+
+void ARTSCommander::PlayOpening()
 {
     if (OpeningSequence.empty()) return SpatialMessage(TEXT("No cinematic opening available"));
     if (Cinematic.active()) return SpatialMessage(TEXT("Camera shot rejected"));
@@ -172,12 +189,17 @@ void ARTSCommander::RTSCinematicPlay()
 
 void ARTSCommander::RTSCinematicStatus()
 {
+    if (PlaybackToken.IsValid()) SpatialMessage(PlaybackPrompt());
     if (SequenceActor) SpatialMessage(TEXT("Sequencer playback active"));
     SpatialMessage(FString::Printf(TEXT("Cinematic state=%s shot=%d/%d"),
         UTF8_TO_TCHAR(rts::cameraStateName(Cinematic.status())),int32(Cinematic.number()),int32(Cinematic.count())));
 }
 
-void ARTSCommander::RTSCinematicCancel() { StopCinematic(rts::CameraState::Cancelled); }
+void ARTSCommander::RTSCinematicCancel()
+{
+    if (PlaybackToken.IsValid()) return RTSCinematicSkip();
+    StopCinematic(rts::CameraState::Cancelled);
+}
 
 void ARTSCommander::StopCinematic(rts::CameraState Reason)
 {
@@ -188,6 +210,7 @@ void ARTSCommander::StopCinematic(rts::CameraState Reason)
 void ARTSCommander::TickCinematic(float DeltaTime)
 {
     if (!Cinematic.active()) return;
+    if (PlaybackToken.IsValid()) return TickSharedCamera(DeltaTime);
     if (SequenceTimeout>0) return TickSequence(DeltaTime);
     if (bDialoguePlaying) UpdateDialogue(DialogueTime+DeltaTime);
     const auto Before=Cinematic.number();
@@ -205,7 +228,7 @@ void ARTSCommander::StartCinematic(const rts::CameraSequence& Shots)
 {
     if (!IsLocalController() || !Cinematic.play(Rig,bShowMouseCursor,Shots))
         return SpatialMessage(TEXT("Camera shot rejected"));
-    if (bDialoguePlaying) UpdateDialogue(0);
+    if (bDialoguePlaying && !PlaybackToken.IsValid()) UpdateDialogue(0);
     if (Shots.size()>1) RTSCinematicStatus();
     ResetPad();
     bShowMouseCursor=false;
@@ -233,6 +256,7 @@ void ARTSCommander::RTSCameraReturn()
 
 void ARTSCommander::RTSCamera()
 {
+    if (PlaybackToken.IsValid()) return SpatialMessage(PlaybackPrompt());
     if (Cinematic.active()) return SpatialMessage(TEXT("Camera shot active | Space or gamepad bottom button to return"));
     const auto& F=Rig.focus;
     const auto Eye=Rig.eye();

@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.10
+
+Phase 5.10 — Multiplayer cinematic playback
+
+- Add optional server-coordinated openings with a readiness timeout, shared clock, unanimous skip voting and interruption cleanup.
+- Add [SharedApproach and JointWatch](docs/MultiplayerCinematics.md) plus portable, Unreal, multiplayer and packaged tests.
+
 ## v0.5.9
 
 Phase 5.9 — Campaign decisions

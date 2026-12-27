@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Multiplayer cinematics](MultiplayerCinematics.md).** The package suite launches a loopback SharedApproach listen host and rendered client. A single host vote should leave both cameras playing through the second caption and normal release.
+
 **[Campaign decisions](CampaignDecisions.md).** Rebuild after editing links. Launch `RTSmachine.exe -RTSCampaign=Crossroads` from a Windows archive. Package checks capture pending and confirmed debriefs.
 
 **[Mission reports](Briefings.md).** Launch `RTSmachine.exe -RTSCampaign=FrontierOrders` from a rebuilt Windows archive. The standalone package tests check the initial pause and the captured checkpoint debrief.

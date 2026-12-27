@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Shared openings
+
+[Shared playback](MultiplayerCinematics.md) captures seated controllers at deployment. A fresh GUID identifies each opening. Reliable controller RPCs carry preparation, readiness, scheduled start, aggregate votes and termination. Server-side controller identity determines the seat. The [portable coordinator](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSharedPlayback.h) rejects duplicate, premature and out-of-range input. One clock drives cuts, native transform evaluation and captions. The authority releases all cameras on completion, unanimous skip, timeout, disconnect or campaign termination. Local previews and existing campaigns keep their original clocks.
+
 ## Campaign decisions
 
 The authority groups schema 2 links by source and outcome. A selectable group puts the result in AwaitingChoice with an empty destination. Confirmation stores the canonical choice ID on that result and moves the run to BetweenMissions. [Campaign decisions](CampaignDecisions.md) travel through the existing report and campaign summary. The controller owns only its local cursor and any pending standalone restore preview. Replay validates each choice against the installed graph before advancing. Carryover still reads the preceding result exactly once per deployment.

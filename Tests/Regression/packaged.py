@@ -226,7 +226,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
@@ -280,7 +280,7 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         if process.wait() != 0:
             raise RuntimeError(f"{role} exited with {process.returncode}")
         validate_log(read(role), markers)
-        if role != "host":
+        if role not in ("host", "shared-host"):
             validate_capture(runtime / role, desktop.HOST)
         print(f"{role} passed", flush=True)
 
@@ -290,6 +290,23 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "shared-playback"):
+        # One host vote must leave both peers playing until the shared deadline.
+        host = launch("shared-host", "/Engine/Maps/Entry?listen", "-RTSCampaign=SharedApproach",
+                      "-NullRHI", f"-port={port}", "-MULTIHOME=127.0.0.1",
+                      "-seconds=50", "-RTSVoteSmoke")
+        for _ in range(90):
+            if "Mission waiting for players" in read("shared-host") or host.poll() is not None:
+                break
+            time.sleep(1)
+        validate_log(read("shared-host"), ["Mission waiting for players"])
+        peer = launch("shared", f"127.0.0.1:{port}", *video, "-seconds=15")
+        markers = ["Shared opening prepared", "Sequencer camera moved", "votes=1/2",
+                   "Dialogue cue=2 speaker=East", "Sequencer release state=Completed", "Camera shot released"]
+        check("shared", peer, markers)
+        check("shared-host", host, markers)
+        if mode == "shared-playback":
+            return
     if mode == "decisions":
         return decision_checks(launch, check, video)
     if mode == "briefing":

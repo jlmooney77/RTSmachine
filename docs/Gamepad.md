@@ -1,5 +1,7 @@
 # Phase 4.12 — Gamepad Support
 
+During [shared playback](MultiplayerCinematics.md), A / Cross votes to skip. All seated commanders must vote to end the opening early.
+
 In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up or Down. Use A / Cross to confirm, then press it again to travel. B / Circle dismisses the report.
 
 [Controls](Controls.md) · [Mission walkthroughs](MissionIntegration.md) · [Physical acceptance](Testing.md#phase-412-gamepad-support)

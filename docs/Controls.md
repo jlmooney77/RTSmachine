@@ -153,11 +153,12 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
 | `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
 | `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |
-| `RTSCinematicPlay` | Local | Replay the [current opening](CinematicRuntime.md) from the current focus when idle. |
-| `RTSCinematicCancel` | Local | End the whole sequence and restore tactical control. |
-| `RTSCinematicStatus` | Local | Show playback state and shot number. |
+| `RTSCinematicSkip` | Local or vote | Skip locally or vote once in a [shared opening](MultiplayerCinematics.md). Space and A / Cross do the same. |
+| `RTSCinematicPlay` | Local | Replay an [independent opening](CinematicRuntime.md) from the current focus when idle. |
+| `RTSCinematicCancel` | Local | Cancel local playback or vote to skip shared playback. |
+| `RTSCinematicStatus` | Local | Show state, shot and shared vote progress. |
 | `RTSCameraShot seconds yaw pitch distance fov` | Local | Preview a [cinematic camera](CinematicCameras.md) at the current focus. |
-| `RTSCameraReturn` | Local | End the shot early. Space or the bottom face button also works with the console closed. |
+| `RTSCameraReturn` | Local | Return from a local shot or vote to skip a shared opening. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |
 | `RTSResetCamera` | Local | Restore initial pose. |

@@ -2,6 +2,8 @@
 
 [Campaigns](Campaigns.md) · [Cinematic runtime](CinematicRuntime.md) · [Sequencer](Sequencer.md) · [Acceptance checklist](Testing.md#phase-57-dialogue-and-subtitles)
 
+[Shared openings](MultiplayerCinematics.md) sample all captions from the coordinated clock, even if a player uses fallback shots. Subtitle visibility remains local.
+
 ## Play the examples
 
 Run `bash build.sh` and then `bash play.sh campaign CheckpointRadio`. During the six-second camera approach the Scout reports on the road. After a quarter-second gap, Command replies. The panel shows the speaker above the line and disappears when the opening ends. Dialogue is text only.

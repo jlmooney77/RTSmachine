@@ -15,9 +15,14 @@ from processes import execute
 BASE = Path("Tests/Regression")
 REQUIRED = {
     "quick": ["actions", "authoring", "automation", "briefing", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "briefing", "campaign", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "full": ["actions", "briefing", "campaign", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
+    **{name: ["Content/Campaigns/JointWatch.uasset", "Content/Campaigns/SharedApproach.uasset",
+              "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset",
+              "Content/Missions/RidgeGuard.uasset", "Content/Cinematics/Approach.uasset",
+              "Tests/Regression/full/shared-playback.sh"]
+       for name in ("full-shared-playback", "full-shared-playback-dedicated", "full-shared-playback-disconnect", "full-shared-playback-interrupt")},
     "performance": ["Tests/Regression/performance.py"],
     "quick-decisions": ["Content/Campaigns/Crossroads.uasset", "Scripts/FinalStand.rts",
                         "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",

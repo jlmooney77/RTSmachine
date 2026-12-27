@@ -37,6 +37,7 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
     {
         Data.cameras.push_back({TCHAR_TO_UTF8(*Camera.Mission),
             {Camera.Seconds,Camera.Yaw,Camera.Pitch,Camera.Distance,Camera.FieldOfView}});
+        Data.cameras.back().shared=Camera.bSharedPlayback;
         Data.cameras.back().sequenceId=TCHAR_TO_UTF8(*Camera.LevelSequenceId);
         for (const auto& Cue:Camera.Dialogue) Data.cameras.back().dialogue.push_back(Cue.ToCue());
         for (const auto& Cut:Camera.FollowUpShots)
@@ -340,10 +341,12 @@ void ARTSMatch::PublishCampaign()
         bCheckpointTravel=false;
     }
     if (bCampaignWorld && Run.phase()!=rts::CampaignPhase::Active)
+    {
+        FinishShared(rts::CameraState::Interrupted);
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
             if (auto* PC=Cast<ARTSCommander>(It->Get())) PC->ClientEndOpening();
-    if (bCampaignWorld && Run.phase()!=rts::CampaignPhase::Active)
         PublishDebriefs(Run);
+    }
     State->CampaignSummary=DescribeCampaign(Run);
     State->ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("%s"),*State->CampaignSummary);
@@ -626,6 +629,17 @@ bool FRTSCampaignTest::RunTest(const FString&)
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
         TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("SharedApproach"),CreateCampaignExample(TEXT("SharedApproach"),TEXT("Shared Approach"),
+            TEXT("Two commanders share the approach and vote to skip."),
+            {TEXT("LastScout"),TEXT("CrossingGuard")},{},0,0,
+            {{TEXT("LastScout"),3,45,-60,3300,65,{{3,0,-45,2100,55}},TEXT("Approach"),
+                {{0,3,TEXT("West"),TEXT("Patrols in position.")},{3,6,TEXT("East"),TEXT("Watch the crossing.")}},true},
+             {TEXT("CrossingGuard"),3,90,-60,3100,60,{},TEXT(""),{},true}}));
+        TestTrue(TEXT("JointWatch"),CreateCampaignExample(TEXT("JointWatch"),TEXT("Joint Watch"),
+            TEXT("Coordinate a two-shot patrol even when the optional sequence is missing."),
+            {TEXT("LastScout"),TEXT("RidgeGuard")},{},0,0,
+            {{TEXT("LastScout"),3,60,-70,3800,70,{{3,-60,-30,2000,50}},TEXT("MissingApproach"),
+                {{0,3,TEXT("Patrol"),TEXT("Hold your positions.")},{3,6,TEXT("Patrol"),TEXT("Move to the ridge.")}},true}}));
         TestTrue(TEXT("Crossroads"),CreateCampaignExample(TEXT("Crossroads"),TEXT("Crossroads"),
             TEXT("Decide how to use the captured crossing."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
@@ -751,7 +765,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("Crossroads"),TEXT("ScoutCouncil"),TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("SharedApproach"),TEXT("JointWatch"),TEXT("Crossroads"),TEXT("ScoutCouncil"),TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

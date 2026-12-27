@@ -9,6 +9,7 @@
 #include "RTSSelection.h"
 #include "RTSPresentation.h"
 #include "RTSCameraRig.h"
+#include "RTSSharedPlayback.h"
 #include <cassert>
 #include <fstream>
 #include <sstream>
@@ -1984,6 +1985,30 @@ static void gamepadTests() {
     assert(p::intent(&unit,&target,false)==p::Intent::Rally);
 }
 
+static void sharedPlaybackTests() {
+    using namespace rts;
+    assert(std::abs(SharedPlayback::localStart(1,100,100.35,0)-1.35)<1e-6);
+    assert(std::abs(SharedPlayback::localStart(1,101,100.35,0)-1.35)<.026);
+    assert(std::abs(SharedPlayback::localStart(1,99,100.35,100)-1.30)<.026);
+    SharedPlayback group;
+    assert(group.status(0)==CameraState::Idle && !group.begin(0,0,1) && !group.begin(9,0,1));
+    assert(!group.begin(2,0,61) && !group.begin(2,0,std::numeric_limits<double>::quiet_NaN()));
+    assert(group.begin(2,10,6) && !group.begin(2,10,6));
+    assert(!group.prepare(-1,11) && !group.prepare(2,11) && group.prepare(1,11));
+    assert(!group.prepare(1,12) && !group.vote(1,12) && group.start()<0);
+    auto stalled=group;
+    assert(!stalled.prepare(0,18) && stalled.status(18)==CameraState::Interrupted);
+    assert(group.prepare(0,13) && group.start()>13 && !group.vote(1,13));
+    const double start=group.start();
+    assert(!group.vote(-1,start) && !group.vote(2,start));
+    assert(group.vote(0,start) && !group.vote(0,start+1) && group.voted()==1);
+    auto partial=group;
+    assert(partial.status(start+5)==CameraState::Playing && !partial.vote(1,start+6));
+    assert(partial.status(start+6)==CameraState::Completed);
+    assert(group.vote(1,start+2) && group.status(start+2)==CameraState::Skipped);
+    assert(!group.prepare(0,start+3) && group.voted()==2);
+}
+
 static void campaignTests() {
     using namespace rts;
     CampaignDefinition d{1,"NorthernFront","Northern Front","", "IndustrialExpansion",
@@ -2336,6 +2361,7 @@ static void checkpointTests() {
 
 int main() {
     checkpointTests();
+    sharedPlaybackTests();
     campaignTests();
     gamepadTests();
     missionViewTests();

@@ -2,6 +2,8 @@
 
 [Camera settings](CinematicCameras.md) · [Controls](Controls.md) · [Acceptance checklist](Testing.md#phase-55-cinematic-runtime)
 
+The local controls below apply to independent openings. For [shared openings](MultiplayerCinematics.md), skip and cancel submit one vote per commander. Only the server ends playback.
+
 Optional [dialogue and subtitles](Dialogue.md) follow campaign playback. Direct camera and sequence previews run without campaign text.
 
 ## Play SignalHeights

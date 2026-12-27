@@ -265,6 +265,13 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Display,TEXT("Mission waiting for players"));
         return;
     }
+    if (bCampaignWorld && GetNetMode()!=NM_Standalone)
+    {
+        const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+        for (const auto& Opening:Run.definition().cameras)
+            if (Opening.shared && rts::missionKey(Opening.mission)==rts::missionKey(Definition.id))
+                StartShared(Opening);
+    }
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
     {
         auto* PC=Cast<ARTSCommander>(It->Get());
@@ -285,7 +292,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
                         for (const auto& Cue:Opening.dialogue)
                             Lines.Add(FRTSDialogueCue{Cue.start,Cue.end,UTF8_TO_TCHAR(Cue.speaker.c_str()),
                                                       UTF8_TO_TCHAR(Cue.line.c_str())});
-                        PC->ClientOpeningCamera(Shots,UTF8_TO_TCHAR(Opening.sequenceId.c_str()),Lines);
+                        PC->ClientOpeningCamera(Shots,UTF8_TO_TCHAR(Opening.sequenceId.c_str()),Lines,SharedToken);
                         break;
                     }
             }

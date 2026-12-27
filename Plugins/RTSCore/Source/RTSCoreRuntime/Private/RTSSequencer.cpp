@@ -57,6 +57,7 @@ bool ARTSCommander::PlaySequence(const FString& Id)
     double Duration=0;
     FGuid Binding;
     if (!CameraBinding(Asset,Binding,Duration)) return false;
+    if (PlaybackToken.IsValid() && !FMath::IsNearlyEqual(Duration,PlaybackDuration,0.001)) return false;
     if (bDialoguePlaying && !rts::validDialogue(OpeningDialogue,Duration)) return false;
 
     FMovieSceneSequencePlaybackSettings Settings;
@@ -83,7 +84,8 @@ bool ARTSCommander::PlaySequence(const FString& Id)
         ReleaseSequence();
         return false;
     }
-    // The native player owns time. The tactical override only holds input and
+    if (PlaybackToken.IsValid()) Playback->Pause();
+    // For local playback the native player owns time. The tactical override only holds input and
     // the saved rig until native completion, cancellation or watchdog expiry.
     StartCinematic({{1,Rig.yaw,Rig.pitch,Rig.distance,75}});
     if (!Cinematic.active())
@@ -101,6 +103,17 @@ bool ARTSCommander::PlaySequence(const FString& Id)
 void ARTSCommander::TickSequence(float DeltaTime)
 {
     auto* Playback=IsValid(SequenceActor) ? SequenceActor->GetSequencePlayer() : nullptr;
+    if (PlaybackToken.IsValid() && IsValid(Playback) && IsValid(SequenceCamera))
+    {
+        const float Time=static_cast<float>(Playback->GetStartTime().AsSeconds()+PlaybackElapsed);
+        Playback->SetPlaybackPosition(FMovieSceneSequencePlaybackParams(Time,EUpdatePositionMethod::Jump));
+        if (!bSequenceMoved && FVector::DistSquared(SequenceCamera->GetActorLocation(),SequenceStart)>10000)
+        {
+            bSequenceMoved=true;
+            UE_LOG(LogTemp,Display,TEXT("Sequencer camera moved"));
+        }
+        return;
+    }
     SequenceTimeout-=DeltaTime;
     if (!IsValid(Playback) || !IsValid(SequenceCamera) || SequenceTimeout<=0)
         return StopCinematic(rts::CameraState::Interrupted);

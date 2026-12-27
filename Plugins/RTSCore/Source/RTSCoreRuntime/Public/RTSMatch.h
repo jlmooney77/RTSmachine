@@ -13,6 +13,7 @@
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
+#include "RTSSharedPlayback.h"
 #include "RTSMatch.generated.h"
 
 USTRUCT()
@@ -228,7 +229,17 @@ public:
     void RTSCamera();
     UFUNCTION(Client,Reliable)
     void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId,
-                             const TArray<FRTSDialogueCue>& Lines);
+                             const TArray<FRTSDialogueCue>& Lines,FGuid Token);
+    UFUNCTION(Server,Reliable)
+    void ServerPlaybackReady(FGuid Token);
+    UFUNCTION(Server,Reliable)
+    void ServerSkipVote(FGuid Token);
+    UFUNCTION(Client,Reliable)
+    void ClientPlaybackClock(FGuid Token,double Start,int32 Votes,int32 Total);
+    UFUNCTION(Client,Reliable)
+    void ClientPlaybackEnd(FGuid Token,uint8 Reason);
+    UFUNCTION(Exec)
+    void RTSCinematicSkip();
     UFUNCTION(Exec)
     void RTSSubtitles();
     UFUNCTION(Exec)
@@ -563,6 +574,14 @@ private:
     bool CanSelect(const rts::Entity& E) const;
     void ScheduleSelectionCheck();
     rts::CameraRig Rig;
+    FGuid PlaybackToken;
+    double PlaybackStart=-1,PlaybackElapsed=0,PlaybackDuration=0,PlaybackWait=0;
+    int32 PlaybackVotes=0,PlaybackTotal=0;
+    bool bVoted=false;
+    FString PlaybackPrompt() const;
+    void PlayOpening();
+    void TickSharedCamera(float DeltaTime);
+    void ResetSharedCamera();
     rts::CameraOverride Cinematic;
     rts::CameraSequence OpeningSequence;
     FString OpeningAsset;
@@ -657,6 +676,13 @@ private:
     rts::CampaignRuntime PendingCampaign;
     bool bCampaignWorld=false;
     bool bCheckpointTravel=false;
+    FGuid SharedToken;
+    rts::SharedPlayback Shared;
+    TArray<TWeakObjectPtr<ARTSCommander>> Viewers;
+    void StartShared(const rts::OpeningCamera& Opening);
+    void TickShared();
+    void FinishShared(rts::CameraState Reason);
+    void SendClock();
     double CampaignAdvanceDelay=-1;
     FString BeginCampaignTravel(bool Retry);
     bool ApplyCampaignGrants(rts::MissionDefinition& Input,FString& ErrorMessage);

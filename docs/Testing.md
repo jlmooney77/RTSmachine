@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 5.10 multiplayer cinematic playback
+
+- [ ] Start [SharedApproach](MultiplayerCinematics.md) on two processes. Confirm both cameras wait for deployment, move together and display West followed by East.
+- [ ] Press Space twice on one peer. Check both counters remain at 1/2. Vote on the other peer with A / Cross. Verify both cameras and cursors return to command and captions disappear.
+- [ ] Start JointWatch. Vote on only one peer. Check both patrol captions and both shots play through completion. Repeat with subtitles disabled on one client.
+- [ ] End LastScout during playback or disconnect one player. Confirm the remaining player regains tactical control. Advance a completed SharedApproach victory and check CrossingGuard starts a new opening with zero votes.
+- [ ] Repeat with a dedicated server and two clients. Verify the server has no vote. Check independent skipping still works in TwinVigil.
+
 ## Phase 5.9 campaign decisions
 
 - [ ] Capture FinalStand in [Crossroads](CampaignDecisions.md). Verify both options, no destination and a blocked `RTSCampaignNext`. Save to Pending.

@@ -16,7 +16,7 @@ Move the camera to the desired focus and enter `RTSCameraShot 6 45 -35 3200 55`.
 
 ## Author a campaign
 
-Edit the campaign data asset under Content/Campaigns. In Cinematics → Opening Cameras add at most one row per mission. Mission IDs must belong to the campaign and match without regard to case. Leave the list empty for the normal tactical camera.
+Edit the campaign data asset under Content/Campaigns. In Cinematics → Opening Cameras add at most one row per mission. Mission IDs must belong to the campaign and match without regard to case. Leave the list empty for the normal tactical camera. Enable [Shared Playback](MultiplayerCinematics.md) for server timing and unanimous skip voting in network games.
 
 | Field | Range | Meaning |
 | --- | --- | --- |

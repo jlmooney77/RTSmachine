@@ -42,6 +42,7 @@ struct OpeningCamera {
     CameraSequence shots;
     std::string sequenceId;
     DialogueTrack dialogue;
+    bool shared=false;
     OpeningCamera(std::string id,CameraShot first):mission(std::move(id)),shots{first} {}
 };
 
