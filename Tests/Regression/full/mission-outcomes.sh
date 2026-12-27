@@ -9,6 +9,8 @@ client_args=()
 if [[ ${1:-} == campaign ]]; then
   option=RTSCampaign=BorderCommand
   client_args+=(-RTSCampaignSmoke)
+elif [[ ${1:-} == campaign-authoring ]]; then
+  option=RTSCampaign=RiverPatrol
 elif [[ ${1:-} == cinematics ]]; then
   option=RTSCampaign=CrossingWatch
 elif [[ ${1:-} == cinematic-runtime ]]; then

@@ -87,7 +87,13 @@ FString ReadCampaign(const FString& Id,rts::CampaignRuntime& Candidate,rts::Miss
     }
     if (!Found) return TEXT("Unknown campaign ID ")+Id;
 
-    auto Data=Found->ToCampaign();
+    return Found->BuildRuntime(Candidate,Entry);
+}
+}
+
+FString URTSCampaignDefinition::BuildRuntime(rts::CampaignRuntime& Candidate,rts::MissionDefinition* Entry) const
+{
+    auto Data=ToCampaign();
     rts::Model Catalog;
     if (!Catalog.configure(20,rts::prototypeTypes(),{},{},160) ||
         !Catalog.economy().configure({{1,500,2000},{2,250,1000}},{}))
@@ -125,6 +131,8 @@ FString ReadCampaign(const FString& Id,rts::CampaignRuntime& Candidate,rts::Miss
     return {};
 }
 
+namespace
+{
 FString DescribeCampaign(const rts::CampaignRuntime& Run)
 {
     const auto& Data=Run.definition();

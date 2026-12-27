@@ -83,6 +83,8 @@ For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Ma
 
 ## Author a campaign
 
+Use **Window → RTS Campaign Authoring** for [guided editing and test launches](CampaignAuthoring.md). Try ConvoyRoad for branching or RiverPatrol for shared playback. The same rules apply when editing assets directly.
+
 1. In the Content Browser open **Content → Campaigns**. Duplicate NorthernFront or create a **Data Asset** using **RTS Campaign Definition**.
 2. Set **Schema Version** to 1 for a linear list or 2 for explicit links. Give **Campaign Id** a unique value, a nonblank **Display Name** and an optional **Description**. IDs start with an ASCII letter and contain up to 64 ASCII letters, digits or underscores. Lookup ignores case.
 3. Add 1–64 distinct mission IDs to **Missions** in order. Set **Starting Mission** to the first ID. Use IDs from `RTSMissions`, without file paths or extensions.
@@ -95,7 +97,7 @@ For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Ma
 
 An unmapped outcome is terminal. Victory for the first human completes the campaign. Other results fail it. The order of the mission’s own outcome priorities still selects the single winning rule.
 
-The examples are checked in. Normal tests only read them. To restore CrossingGuard, first run `RTS.Foundation.MissionOutcomes` with `-RTSCreateMissionExamples`. To restore missing campaigns, run the editor automation test `RTS.Foundation.Campaign` with `-RTSCreateCampaignExamples`. Existing packages are skipped.
+The examples are checked in. Normal tests only read them. To restore CrossingGuard, first run `RTS.Foundation.MissionOutcomes` with `-RTSCreateMissionExamples`. For ConvoyRoad and RiverPatrol see [restore examples](CampaignAuthoring.md#restore-examples). To restore the earlier campaigns, run the editor automation test `RTS.Foundation.Campaign` with `-RTSCreateCampaignExamples`. Existing packages are skipped.
 
 ## Lifetime
 

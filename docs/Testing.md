@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 5.11 campaign authoring
+
+- [ ] Open [Campaign Authoring](CampaignAuthoring.md) and preview NorthernFront, Crossroads and RiverPatrol. Check linear victory, selectable choices, briefing text and the shared opening.
+- [ ] Reject a duplicate ID in different case and an ID containing a slash. Create a new campaign with a unique ID and verify FinalStand is the entry.
+- [ ] Duplicate ConvoyRoad. Break Captured and check that Save & Test reports the missing rule without starting a game. Restore it and confirm the original asset is unchanged.
+- [ ] Save, reopen and test the copy. Check the caption and both routes in separate runs. Compare the destination in `RTSCampaignStatus` with the preview.
+- [ ] Launch RiverPatrol from the tab, join with a second client and verify both players see the opening. Concede as East and advance to CrossingGuard.
+
 ## Phase 5.10 multiplayer cinematic playback
 
 - [ ] Start [SharedApproach](MultiplayerCinematics.md) on two processes. Confirm both cameras wait for deployment, move together and display West followed by East.

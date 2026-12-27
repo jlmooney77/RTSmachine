@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.11
+
+Phase 5.11 — Campaign authoring
+
+- Create, duplicate, validate, preview and launch campaigns in [RTS Campaign Authoring](docs/CampaignAuthoring.md).
+- Add ConvoyRoad and RiverPatrol, editor automation and a standalone launch check.
+- Include the shared playback header first to satisfy Unreal build checks.
+
 ## v0.5.10
 
 Phase 5.10 — Multiplayer cinematic playback

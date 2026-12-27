@@ -1,4 +1,6 @@
 #include "CoreMinimal.h"
+#include "RTSCampaignDefinition.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Editor.h"
@@ -435,12 +437,320 @@ bool FRTSAuthoringTest::RunTest(const FString& Parameters)
 #endif
 }
 
+namespace CampaignAuthor
+{
+const FName CampaignTab(TEXT("RTSCampaignAuthoring"));
+const FString CampaignRoot(TEXT("/Game/Campaigns/"));
+
+FString CheckId(const FString& Id,const URTSCampaignDefinition* Current)
+{
+    if (!rts::missionName(TCHAR_TO_UTF8(*Id))) return TEXT("Use 1–64 ASCII letters, digits or underscores, starting with a letter.");
+    auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+    Registry.ScanPathsSynchronous({TEXT("/Game/Campaigns")});
+    TArray<FAssetData> Entries;
+    Registry.GetAssetsByPath(TEXT("/Game/Campaigns"),Entries,true);
+    for (const auto& Entry:Entries)
+    {
+        if (Entry.AssetClassPath!=URTSCampaignDefinition::StaticClass()->GetClassPathName()) continue;
+        const auto* Other=Cast<URTSCampaignDefinition>(Entry.GetAsset());
+        if (!Other) return TEXT("Cannot read ")+Entry.PackageName.ToString();
+        if (Other!=Current && Other->CampaignId.Equals(Id,ESearchCase::IgnoreCase))
+            return TEXT("Campaign ID already used by ")+Entry.PackageName.ToString();
+    }
+    return {};
+}
+
+URTSCampaignDefinition* CreateDraft(const FString& Id,const URTSCampaignDefinition* Source,FString& Error)
+{
+    Error=CheckId(Id,nullptr);
+    if (!Error.IsEmpty()) return nullptr;
+    const FString Path=CampaignRoot+Id;
+    if (!FPackageName::IsValidLongPackageName(Path) || FPackageName::DoesPackageExist(Path) || FindPackage(nullptr,*Path))
+    {
+        Error=TEXT("Package unavailable. Choose a new ID.");
+        return nullptr;
+    }
+    UPackage* Package=CreatePackage(*Path);
+    auto* Asset=Source ? DuplicateObject<URTSCampaignDefinition>(Source,Package,*Id) :
+        NewObject<URTSCampaignDefinition>(Package,*Id,RF_Public|RF_Standalone|RF_Transactional);
+    Asset->SetFlags(RF_Public|RF_Standalone|RF_Transactional);
+    Asset->CampaignId=Id;
+    Asset->DisplayName=FText::FromString(Id);
+    if (!Source)
+    {
+        Asset->SchemaVersion=2;
+        Asset->StartingMission=TEXT("FinalStand");
+        Asset->Missions.Add(Asset->StartingMission);
+    }
+    FAssetRegistryModule::AssetCreated(Asset);
+    Asset->MarkPackageDirty();
+    return Asset;
+}
+
+FString CheckCampaign(const URTSCampaignDefinition& Asset,int32& Humans)
+{
+    Humans=0;
+    if (!Asset.GetOutermost()->GetName().StartsWith(CampaignRoot)) return TEXT("Save under /Game/Campaigns.");
+    const FString Error=CheckId(Asset.CampaignId,&Asset);
+    if (!Error.IsEmpty()) return Error;
+    rts::CampaignRuntime Run;
+    const FString Problem=Asset.BuildRuntime(Run);
+    if (!Problem.IsEmpty()) return Problem;
+    Humans=static_cast<int32>(Run.definition().seats.size());
+    return {};
+}
+
+FString Preview(const URTSCampaignDefinition& Asset,int32 Humans)
+{
+    FString Text=FString::Printf(TEXT("%s  |  revision %d  |  %d player(s)  |  %s\nCarry limits: %d Metal, %d Energy"),
+        *Asset.CampaignId,Asset.ProgressRevision,Humans,Humans>1 ? TEXT("Listen server") : TEXT("Standalone"),
+        Asset.MetalCarryLimit,Asset.EnergyCarryLimit);
+    for (int32 I=0;I<Asset.Missions.Num();++I)
+    {
+        const FString& Id=Asset.Missions[I];
+        Text+=FString::Printf(TEXT("\n\n%d. %s%s"),I+1,*Id,I==0 ? TEXT(" (entry)") : TEXT(""));
+        for (const auto& B:Asset.Briefings)
+            if (Id.Equals(B.Mission,ESearchCase::IgnoreCase))
+                Text+=TEXT("\n    ")+B.Title+TEXT(" — ")+B.Orders+TEXT("\n    Victory: ")+B.Victory+
+                    TEXT("\n    Defeat: ")+B.Defeat+TEXT("\n    Draw: ")+B.Draw;
+        for (const auto& C:Asset.OpeningCameras)
+        {
+            if (!Id.Equals(C.Mission,ESearchCase::IgnoreCase)) continue;
+            double Duration=C.Seconds;
+            for (const auto& Shot:C.FollowUpShots) Duration+=Shot.Seconds;
+            Text+=FString::Printf(TEXT("\n    %s opening: %d shot(s), %.2fs"),
+                C.bSharedPlayback ? TEXT("Shared") : TEXT("Local"),1+C.FollowUpShots.Num(),Duration);
+            if (!C.LevelSequenceId.IsEmpty()) Text+=TEXT(" / Sequence: ")+C.LevelSequenceId;
+            for (const auto& Cue:C.Dialogue)
+                Text+=FString::Printf(TEXT("\n    %.2f–%.2fs  %s: %s"),Cue.StartSeconds,Cue.EndSeconds,*Cue.Speaker,*Cue.Line);
+        }
+        bool HasRoute=false;
+        if (Asset.SchemaVersion==1 && Asset.Missions.IsValidIndex(I+1))
+        {
+            Text+=TEXT("\n    Victory → ")+Asset.Missions[I+1];
+            HasRoute=true;
+        }
+        for (const auto& L:Asset.Links)
+        {
+            if (!Id.Equals(L.SourceMission,ESearchCase::IgnoreCase)) continue;
+            Text+=TEXT("\n    ")+L.OutcomeRule;
+            if (!L.ChoiceId.IsEmpty()) Text+=TEXT(" / ")+L.ChoiceId+TEXT(" (")+L.ChoiceLabel+TEXT(")");
+            Text+=TEXT(" → ")+L.TargetMission;
+            HasRoute=true;
+        }
+        if (!HasRoute) Text+=TEXT("\n    End of route");
+    }
+    return Text;
+}
+
+FString TestArguments(const URTSCampaignDefinition& Asset,int32 Humans)
+{
+    return FString::Printf(TEXT("\"%s\" \"/Engine/Maps/Entry%s\" -game -windowed -ResX=1600 -ResY=900 -RTSCampaign=%s"),
+        *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Humans>1 ? TEXT("?listen") : TEXT(""),*Asset.CampaignId);
+}
+
+class SCampaignAuthor : public SCompoundWidget
+{
+    TStrongObjectPtr<URTSCampaignDefinition> Draft;
+    TSharedPtr<IDetailsView> Details;
+    TSharedPtr<SEditableTextBox> NewId;
+    TSharedPtr<STextBlock> Feedback;
+
+    FReply Report(const FString& Text)
+    {
+        Feedback->SetText(FText::FromString(Text));
+        return FReply::Handled();
+    }
+
+    void Select(URTSCampaignDefinition* Asset)
+    {
+        Draft.Reset(Asset);
+        Details->SetObject(Asset);
+        Report(Asset ? TEXT("Editing ")+Asset->GetPathName() : TEXT("Select a campaign or enter a new ID."));
+    }
+
+    FReply Create(bool Copy)
+    {
+        if (Copy && !Draft.IsValid()) return Report(TEXT("Select a campaign to copy."));
+        FString Error;
+        auto* Asset=CreateDraft(NewId->GetText().ToString().TrimStartAndEnd(),Copy ? Draft.Get() : nullptr,Error);
+        if (!Asset) return Report(Error);
+        Select(Asset);
+        NewId->SetText(FText::GetEmpty());
+        return Report(TEXT("New unsaved campaign: ")+Asset->CampaignId);
+    }
+
+    FReply Check(bool Save,bool Launch)
+    {
+        if (!Draft.IsValid()) return Report(TEXT("Select a campaign first."));
+        int32 Humans=0;
+        const FString Error=CheckCampaign(*Draft.Get(),Humans);
+        if (!Error.IsEmpty()) return Report(Error);
+        if (!Save) return Report(Preview(*Draft.Get(),Humans));
+        UPackage* Package=Draft->GetOutermost();
+        if (!UEditorLoadingAndSavingUtils::SavePackages({Package},true) || Package->IsDirty())
+            return Report(TEXT("Campaign save cancelled or failed."));
+        if (!Launch) return Report(TEXT("Saved ")+Draft->CampaignId);
+        const FString Args=TestArguments(*Draft.Get(),Humans);
+        auto Handle=LaunchGame(Args);
+        if (!Handle.IsValid()) return Report(TEXT("Saved, but the test game could not start."));
+        FPlatformProcess::CloseProc(Handle);
+        return Report(TEXT("Started test game for ")+Draft->CampaignId);
+    }
+
+public:
+    SLATE_BEGIN_ARGS(SCampaignAuthor) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&)
+    {
+        auto& Properties=FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+        FDetailsViewArgs Args;
+        Args.NameAreaSettings=FDetailsViewArgs::HideNameArea;
+        Details=Properties.CreateDetailView(Args);
+        auto Tools=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));
+        auto Button=[&](const TCHAR* Text,TFunction<FReply()> Click)
+        {
+            Tools->AddSlot()[SNew(SButton).Text(FText::FromString(Text)).OnClicked_Lambda(MoveTemp(Click))];
+        };
+        Button(TEXT("Validate & Preview"),[this]{return Check(false,false);});
+        Button(TEXT("Save"),[this]{return Check(true,false);});
+        Button(TEXT("Save & Test"),[this]{return Check(true,true);});
+        ChildSlot.Padding(10)
+        [
+            SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)
+            [
+                SNew(SObjectPropertyEntryBox).AllowedClass(URTSCampaignDefinition::StaticClass())
+                .ObjectPath_Lambda([this](){return Draft.IsValid() ? Draft->GetPathName() : FString();})
+                .OnObjectChanged_Lambda([this](const FAssetData& Data){Select(Cast<URTSCampaignDefinition>(Data.GetAsset()));})
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot()[SAssignNew(NewId,SEditableTextBox).HintText(FText::FromString(TEXT("New campaign ID")))]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("New"))).OnClicked(this,&SCampaignAuthor::Create,false)]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Duplicate"))).OnClicked(this,&SCampaignAuthor::Create,true)]
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5)[Tools]
+            +SVerticalBox::Slot().FillHeight(2)[Details.ToSharedRef()]
+            +SVerticalBox::Slot().FillHeight(1).Padding(0,6)
+            [SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(Feedback,STextBlock).AutoWrapText(true)
+                .Text(FText::FromString(TEXT("Choose a campaign or enter a new ID.")))]]
+        ];
+        Details->OnFinishedChangingProperties().AddLambda([this](const FPropertyChangedEvent&){
+            Report(TEXT("Draft changed. Validate & Preview to refresh."));
+        });
+    }
+};
+
+#if WITH_DEV_AUTOMATION_TESTS
+bool SaveExample(const FString& Id,bool Shared)
+{
+    const FString Path=CampaignRoot+Id;
+    if (FPackageName::DoesPackageExist(Path)) return true;
+    FString Error;
+    auto* Asset=CreateDraft(Id,nullptr,Error);
+    if (!Asset) return false;
+    Asset->StartingMission=Shared ? TEXT("LastScout") : TEXT("FinalStand");
+    Asset->Missions={Asset->StartingMission,Shared ? TEXT("CrossingGuard") : TEXT("IndustrialExpansion")};
+    Asset->Description=FText::FromString(Shared ? TEXT("Escort the patrol to the river.") : TEXT("Open the road to the factory."));
+    Asset->Links.Add({Asset->StartingMission,Shared ? TEXT("EastLost") : TEXT("Captured"),Asset->Missions[1]});
+    if (!Shared)
+    {
+        Asset->Missions.Add(TEXT("HoldTheLine"));
+        Asset->Links.Add({Asset->StartingMission,TEXT("Timeout"),TEXT("HoldTheLine")});
+    }
+    auto& Camera=Asset->OpeningCameras.AddDefaulted_GetRef();
+    Camera.Mission=Asset->StartingMission;
+    Camera.bSharedPlayback=Shared;
+    Camera.Dialogue.Add({0.,3.,TEXT("Command"),Shared ? TEXT("Keep the patrol together.") : TEXT("Secure the crossing before the convoy arrives.")});
+    int32 Humans;
+    Error=CheckCampaign(*Asset,Humans);
+    if (!Error.IsEmpty())
+    {
+        UE_LOG(LogTemp,Error,TEXT("Campaign example: %s"),*Error);
+        return false;
+    }
+    FSavePackageArgs Args;
+    Args.TopLevelFlags=RF_Public|RF_Standalone;
+    const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
+    return UPackage::SavePackage(Asset->GetOutermost(),Asset,*File,Args);
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSCampaignAuthorTest,"RTS.Foundation.CampaignAuthoring",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSCampaignAuthorTest::RunTest(const FString& Parameters)
+{
+    auto Tabs=FGlobalTabmanager::Get();
+    if (!IsRunningCommandlet() && FApp::IsUnattended() && !Tabs->FindExistingLiveTab(FTabId(CampaignTab)))
+    {
+        auto Tab=Tabs->TryInvokeTab(FTabId(CampaignTab));
+        if (!TestTrue(TEXT("Campaign editor opens"),Tab.IsValid())) return false;
+        Tab->RequestCloseTab();
+    }
+    for (bool Shared:{false,true})
+    {
+        const FString Id=Shared ? TEXT("RiverPatrol") : TEXT("ConvoyRoad");
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSGenerateCampaignDrafts")) &&
+            !TestTrue(TEXT("Save example"),SaveExample(Id,Shared))) return false;
+        auto* Asset=LoadObject<URTSCampaignDefinition>(nullptr,*(CampaignRoot+Id+TEXT(".")+Id));
+        if (!TestNotNull(TEXT("Saved campaign"),Asset)) return false;
+        int32 Humans;
+        if (!TestEqual(TEXT("Valid draft"),CheckCampaign(*Asset,Humans),FString())) return false;
+        TestEqual(TEXT("Seat count"),Humans,Shared ? 2 : 1);
+        TestFalse(TEXT("ID collision"),CheckId(Id.ToLower(),nullptr).IsEmpty());
+        const FString Summary=Preview(*Asset,Humans);
+        TestTrue(TEXT("Routes and timed captions"),Summary.Contains(Shared ? TEXT("EastLost → CrossingGuard") :
+            TEXT("Timeout → HoldTheLine")) && Summary.Contains(TEXT("Command:")));
+        TestEqual(TEXT("Listen mode"),TestArguments(*Asset,Humans).Contains(TEXT("?listen")),Shared);
+        TestTrue(TEXT("Campaign argument"),TestArguments(*Asset,Humans).EndsWith(TEXT("-RTSCampaign=")+Id));
+        if (Shared) continue;
+        auto* Copy=DuplicateObject<URTSCampaignDefinition>(Asset,GetTransientPackage());
+        if (!TestTrue(TEXT("Branch exists"),Copy->Links.Num()==2)) return false;
+        Copy->Links[0].OutcomeRule=TEXT("UnknownRule");
+        rts::CampaignRuntime Run;
+        TestTrue(TEXT("Reject bad rule"),Copy->BuildRuntime(Run).Contains(TEXT("Unknown outcome rule")));
+        TestEqual(TEXT("Source intact"),Asset->Links[0].OutcomeRule,FString(TEXT("Captured")));
+        Copy->Missions[1]=TEXT("MissingMission");
+        Copy->Links[0]=Asset->Links[0];
+        TestTrue(TEXT("Reject missing mission"),Copy->BuildRuntime(Run).Contains(TEXT("Unknown mission ID")));
+        if (FApp::IsUnattended() && FParse::Param(FCommandLine::Get(),TEXT("RTSAuthorLaunchSmoke")))
+        {
+            const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("CampaignLaunch"));
+            IFileManager::Get().MakeDirectory(*Folder,true);
+            const FString Log=Folder/TEXT("game.log");
+            auto Handle=LaunchGame(TestArguments(*Asset,Humans)+FString::Printf(
+                TEXT(" -NullRHI -NoSound -NoSplash -NoP4 -Unattended -NoAutoConnect -seconds=8 \"-ExecCmds=RTSCampaignValidate ConvoyRoad\" \"-UserDir=%s\" \"-abslog=%s\""),
+                *Folder,*Log));
+            if (!TestTrue(TEXT("Launch test process"),Handle.IsValid())) return false;
+            const bool Exited=FPlatformProcess::WaitForProcWithTimeout(Handle,90.,.1);
+            int32 Code=-1;
+            if (Exited) FPlatformProcess::GetProcReturnCode(Handle,&Code);
+            FPlatformProcess::CloseProc(Handle);
+            FString Output;
+            TestTrue(TEXT("Test game loads selected asset"),Exited && Code==0 &&
+                FFileHelper::LoadFileToString(Output,*Log) && Output.Contains(TEXT("Campaign id=ConvoyRoad state=Active")) &&
+                Output.Contains(TEXT("Campaign validation passed: ConvoyRoad")));
+        }
+    }
+    TestFalse(TEXT("Reject paths"),CheckId(TEXT("../Bad"),nullptr).IsEmpty());
+    return true;
+}
+#endif
+
+}
+
 class FRTSCoreEditorModule : public IModuleInterface
 {
 public:
     void StartupModule() override
     {
         if (!GIsEditor || IsRunningCommandlet()) return;
+        FGlobalTabmanager::Get()->RegisterNomadTabSpawner(CampaignAuthor::CampaignTab,FOnSpawnTab::CreateLambda(
+            [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(CampaignAuthor::SCampaignAuthor)];}))
+            .SetDisplayName(NSLOCTEXT("RTS","CampaignAuthoring","RTS Campaign Authoring"))
+            .SetGroup(WorkspaceMenu::GetMenuStructure().GetLevelEditorCategory());
         FGlobalTabmanager::Get()->RegisterNomadTabSpawner(AuthorTab,FOnSpawnTab::CreateLambda(
             [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SMissionAuthor)];}))
             .SetDisplayName(NSLOCTEXT("RTS","Authoring","RTS Mission Authoring"))
@@ -449,7 +759,10 @@ public:
     void ShutdownModule() override
     {
         if (GIsEditor && !IsRunningCommandlet() && FSlateApplication::IsInitialized())
+        {
+            FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CampaignAuthor::CampaignTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(AuthorTab);
+        }
     }
 };
 

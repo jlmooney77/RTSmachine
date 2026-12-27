@@ -14,8 +14,8 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "briefing", "campaign", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "briefing", "campaign", "campaign-authoring", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     **{name: ["Content/Campaigns/JointWatch.uasset", "Content/Campaigns/SharedApproach.uasset",
@@ -64,11 +64,17 @@ FIXTURES = {
     "quick-campaign": [f"Content/Campaigns/{name}.uasset" for name in
                        ("NorthernFront", "TrainingCampaign", "BorderCommand")] +
                       ["Scripts/IndustrialExpansion.rts", "Scripts/FinalStand.rts"],
+    "quick-campaign-authoring": ["Content/Campaigns/ConvoyRoad.uasset", "Scripts/FinalStand.rts",
+                                 "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                                 "Content/Missions/HoldTheLine.uasset"],
+    "full-campaign-authoring": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/RiverPatrol.uasset",
+                                "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
     "full-campaign": ["Tests/Regression/full/mission-outcomes.sh",
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-automation": ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+                         "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
     "quick-mission-view": ["Content/Missions/Waypoints.uasset", "Scripts/SupplyLine.rts"],

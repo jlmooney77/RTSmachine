@@ -5,6 +5,8 @@
 #include "RTSCampaign.h"
 #include "RTSCampaignDefinition.generated.h"
 
+namespace rts { struct MissionDefinition; }
+
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSCampaignLink
 {
@@ -135,6 +137,7 @@ public:
     TArray<FRTSMissionBrief> Briefings;
 
     rts::CampaignDefinition ToCampaign() const;
+    FString BuildRuntime(rts::CampaignRuntime& Candidate,rts::MissionDefinition* Entry=nullptr) const;
 };
 
 UCLASS()

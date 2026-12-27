@@ -1,3 +1,4 @@
+#include "RTSSharedPlayback.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
