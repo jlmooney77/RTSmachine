@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.3
+
+Phase 5.3 — Mission transitions and state carryover
+
+- Coordinate campaign travel for listen and dedicated servers and preserve connected players’ assigned seats.
+- Carry capped available Metal and Energy into fresh mission openings. Restore grants on retry and standalone checkpoint resume.
+- Add [SupplyConvoy and BorderRelay](docs/MissionTransitions.md), the CrossingGuard mission, automated transition tests and authoring instructions.
+
 ## v0.5.2
 
 Phase 5.2 — Campaign persistence

@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**Phase 5.2 — Campaign persistence (v0.5.2).** [Save and resume standalone campaigns](CampaignPersistence.md) with the console or controller. Coordinated multiplayer travel and gameplay carryover remain planned for 5.3.
+**Phase 5.3 — Mission transitions and state carryover (v0.5.3).** [Standalone and multiplayer examples](MissionTransitions.md) demonstrate resource limits, reserved seats, retry and checkpoint behavior.
+
+**Phase 5.2 — Campaign persistence (v0.5.2).** [Save and resume standalone campaigns](CampaignPersistence.md) with the console or controller.
 
 **Phase 5.1 — Campaign progression and branching (v0.5.1).** [ForkedPass and FactoryRelief](Campaigns.md#play-a-branch) add outcome-based routes. Standalone progression retains results in memory. Network sessions replicate the route. See Phase 5.2 for persistence.
 

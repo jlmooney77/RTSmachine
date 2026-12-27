@@ -22,6 +22,8 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
     rts::CampaignDefinition Data;
     Data.schema=SchemaVersion;
     Data.revision=ProgressRevision;
+    Data.metalCap=MetalCarryLimit;
+    Data.energyCap=EnergyCarryLimit;
     Data.id=TCHAR_TO_UTF8(*CampaignId);
     Data.title=TCHAR_TO_UTF8(*DisplayName.ToString());
     Data.description=TCHAR_TO_UTF8(*Description.ToString());
@@ -71,12 +73,17 @@ FString ReadCampaign(const FString& Id,rts::CampaignRuntime& Candidate,rts::Miss
     }
     if (!Found) return TEXT("Unknown campaign ID ")+Id;
 
-    const auto Data=Found->ToCampaign();
+    auto Data=Found->ToCampaign();
     rts::Model Catalog;
     if (!Catalog.configure(20,rts::prototypeTypes(),{},{},160) ||
         !Catalog.economy().configure({{1,500,2000},{2,250,1000}},{}))
         return TEXT("Invalid default campaign catalog");
     rts::MissionDefinition First;
+    if (Data.missions.empty()) return TEXT("Empty campaign");
+    const auto FirstError=ReadMission(UTF8_TO_TCHAR(Data.missions.front().c_str()),First);
+    if (!FirstError.IsEmpty()) return FirstError;
+    for (const auto& Seat:First.slots)
+        if (!Seat.passive) Data.seats.push_back(rts::missionKey(Seat.id));
     const auto Problem=Candidate.load(Data,[&](const std::string& Name)->std::string {
         rts::MissionDefinition Mission;
         const auto Error=ReadMission(UTF8_TO_TCHAR(Name.c_str()),Mission);
@@ -85,6 +92,10 @@ FString ReadCampaign(const FString& Id,rts::CampaignRuntime& Candidate,rts::Miss
             return "Expected a schema 2 mission with authored outcomes and the default catalog";
         const auto Issue=rts::validateMission(Mission,Catalog,"/Engine/Maps/Entry");
         if (!Issue.empty()) return Issue;
+        std::vector<std::string> Seats;
+        for (const auto& Seat:Mission.slots)
+            if (!Seat.passive) Seats.push_back(rts::missionKey(Seat.id));
+        if (Seats!=Data.seats) return "Campaign human slots must match in order";
         for (const auto& Link:Data.links)
         {
             if (rts::missionKey(Link.source)!=rts::missionKey(Name)) continue;
@@ -317,8 +328,28 @@ void ARTSMatch::CaptureCampaignOutcome()
     for (size_t I=0;I<Definition.slots.size();++I)
     {
         if (Definition.slots[I].passive) continue;
-        if (Run.finish(Definition.id,Result.rule,Result.ended,Result.winner,Mission.owner(I)))
+        rts::CampaignGrants Grants;
+        if (Run.definition().transfers())
+        {
+            for (size_t J=0;J<Definition.slots.size();++J)
+            {
+                const auto& Seat=Definition.slots[J];
+                if (Seat.passive) continue;
+                const auto* Wallet=Simulation.economy().find(Mission.owner(J));
+                if (!Wallet) return;
+                Grants.emplace(rts::missionKey(Seat.id),rts::campaignGrant(Run.definition(),
+                    Wallet->available.at(1),Wallet->available.at(2)));
+            }
+        }
+        if (Run.finish(Definition.id,Result.rule,Result.ended,Result.winner,Mission.owner(I),Grants))
+        {
             PublishCampaign();
+            bool Automatic=GetNetMode()==NM_DedicatedServer;
+#if WITH_DEV_AUTOMATION_TESTS
+            Automatic|=GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("RTSTransitionSmoke"));
+#endif
+            if (Automatic && !Run.next().empty()) CampaignAdvanceDelay=2.;
+        }
         break;
     }
 }
@@ -370,23 +401,79 @@ void ARTSCommander::RTSCampaignRetry() { TravelCampaign(true); }
 void ARTSCommander::TravelCampaign(bool Retry)
 {
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
-    if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
-        return SpatialMessage(TEXT("Campaign progression requires standalone authority"));
-    if (!Match->bCampaignWorld || !Match->bSimulationReady)
-        return SpatialMessage(TEXT("No running campaign"));
+    if (!Match || !IsLocalController())
+        return SpatialMessage(TEXT("Campaign progression requires host authority"));
+    const auto Error=Match->BeginCampaignTravel(Retry);
+    if (!Error.IsEmpty()) SpatialMessage(Error);
+}
+
+FString ARTSMatch::BeginCampaignTravel(bool Retry)
+{
+    if (!bCampaignWorld || !bSimulationReady || Mission.waiting()) return TEXT("No running campaign");
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
-    if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
+    if (Store->Traveling.IsSet()) return TEXT("Campaign travel pending");
     auto Candidate=Store->Session;
     if (!(Retry ? Candidate.retry() : Candidate.advance()))
-        return SpatialMessage(Retry ? TEXT("No retry available") : TEXT("No eligible next mission"));
+        return Retry ? TEXT("No retry available") : TEXT("No eligible next mission");
     rts::MissionDefinition Target;
     const auto Error=ReadMission(UTF8_TO_TCHAR(Candidate.current().c_str()),Target);
-    if (!Error.IsEmpty()) return SpatialMessage(TEXT("Campaign rejected: ")+Error);
+    if (!Error.IsEmpty()) return TEXT("Campaign rejected: ")+Error;
     const FString Id=UTF8_TO_TCHAR(Candidate.definition().id.c_str());
     const FString Options=FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign="))
         ? FString() : TEXT("RTSCampaign=")+Id;
+    if (GetNetMode()==NM_Standalone)
+    {
+        Store->Traveling.Emplace(std::move(Candidate));
+        UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
+        return {};
+    }
+    // Only live controllers can keep a seat. No name or slot supplied by a client is trusted.
+    TSet<FString> Connected;
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if (const auto* PC=Cast<ARTSCommander>(It->Get()); PC && !PC->CampaignSeat.IsEmpty())
+            Connected.Add(PC->CampaignSeat.ToLower());
+    for (const auto& Slot:Target.slots)
+        if (!Slot.passive && !Connected.Contains(FString(UTF8_TO_TCHAR(Slot.id.c_str())).ToLower()))
+            return TEXT("Campaign transition needs every human player");
+    if (GetWorld()->WorldType==EWorldType::PIE)
+        return TEXT("Use separate game processes for network campaign travel");
+    FString URL=TEXT("/Engine/Maps/Entry?SeamlessTravel");
+    if (GetNetMode()==NM_ListenServer) URL+=TEXT("?listen");
+    if (!Options.IsEmpty()) URL+=TEXT("?")+Options;
     Store->Traveling.Emplace(std::move(Candidate));
-    UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
+    if (!GetWorld()->ServerTravel(URL,true))
+    {
+        Store->Traveling.Reset();
+        return TEXT("Campaign server travel rejected");
+    }
+    UE_LOG(LogTemp,Display,TEXT("Campaign server travel target=%s"),UTF8_TO_TCHAR(Target.id.c_str()));
+    return {};
+}
+
+bool ARTSMatch::ApplyCampaignGrants(rts::MissionDefinition& Input,FString& ErrorMessage)
+{
+    const auto* Grants=PendingCampaign.incoming();
+    if (!Grants) return true;
+    const auto& Ledger=Simulation.economy();
+    for (auto& Slot:Input.slots)
+    {
+        if (Slot.passive) continue;
+        const auto Found=Grants->find(rts::missionKey(Slot.id));
+        if (Found==Grants->end())
+        {
+            ErrorMessage=TEXT("Missing carryover seat");
+            return false;
+        }
+        const auto& Grant=Found->second;
+        for (const int Key:{1,2})
+        {
+            const int Opening=Slot.resources.count(Key)?Slot.resources.at(Key):Ledger.opening().at(Key);
+            Slot.resources[Key]=rts::campaignOpening(Opening,Key==1?Grant.metal:Grant.energy,Ledger.caps().at(Key));
+        }
+        UE_LOG(LogTemp,Display,TEXT("Campaign opening seat=%s metal=%d energy=%d"),
+            UTF8_TO_TCHAR(Slot.id.c_str()),Slot.resources.at(1),Slot.resources.at(2));
+    }
+    return true;
 }
 
 void ARTSCommander::RTSCampaignHistory()
@@ -430,7 +517,7 @@ void ARTSCommander::RTSCampaignAbort()
 namespace
 {
 bool CreateCampaignExample(const FString& Id,const FString& Title,const FString& Summary,const TArray<FString>& List,
-                           const TArray<FRTSCampaignLink>& Links={})
+                           const TArray<FRTSCampaignLink>& Links={},int Metal=0,int Energy=0)
 {
     const FString Path=TEXT("/Game/Campaigns/")+Id;
     if (FPackageName::DoesPackageExist(Path)) return true;
@@ -442,6 +529,8 @@ bool CreateCampaignExample(const FString& Id,const FString& Title,const FString&
     Asset->StartingMission=List[0];
     Asset->Missions=List;
     Asset->Links=Links;
+    Asset->MetalCarryLimit=Metal;
+    Asset->EnergyCarryLimit=Energy;
     if (Links.Num()) Asset->SchemaVersion=2;
     FAssetRegistryModule::AssetCreated(Asset);
     FSavePackageArgs Save;
@@ -457,6 +546,12 @@ bool FRTSCampaignTest::RunTest(const FString&)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
+        TestTrue(TEXT("SupplyConvoy"),CreateCampaignExample(TEXT("SupplyConvoy"),TEXT("Supply Convoy"),
+            TEXT("Bring available supplies from the checkpoint to the industrial base."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},150,60));
+        TestTrue(TEXT("BorderRelay"),CreateCampaignExample(TEXT("BorderRelay"),TEXT("Border Relay"),
+            TEXT("Two commanders travel together to guard the crossing."),
+            {TEXT("LastScout"),TEXT("CrossingGuard")},{},120,40));
         TestTrue(TEXT("CheckpointTrail"),CreateCampaignExample(TEXT("CheckpointTrail"),TEXT("Checkpoint Trail"),
             TEXT("Capture the checkpoint and resume at the industrial contract."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion")}));
@@ -490,7 +585,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

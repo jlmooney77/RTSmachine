@@ -12,7 +12,7 @@ Only a campaign world forwards a terminal simulation result. The [portable runti
 
 Schema 1 advances in list order on victory. Schema 2 resolves a unique (mission, outcome rule) pair. Requiring every non-entry mission to have an incoming link from an earlier row makes the graph reachable and acyclic. The retained path contains one result per resolved stage. A retry removes only the current record.
 
-For standalone travel the commander stages a copy of the run in the game instance. The destination comes from the validated definition. The next world consumes the staged copy and commits it after mission configuration. Units, timers and resources start from the destination definition. Clients receive the current mission and result count in the public summary and cannot advance the server.
+For standalone travel the commander stages a copy of the run in the game instance. The destination comes from the validated definition. The next world consumes the staged copy and commits it after mission configuration. Units and timers start fresh. [Carryover](MissionTransitions.md) augments the authored opening balances before the mission deploys. The server snapshots grants by human slot ID at the terminal tick. Seamless travel preserves each returning controller’s seat and the roster accepts each reserved ID only once. Clients receive the current mission and result count in the public summary and cannot advance the server.
 
 [Mission actions](MissionActions.md#script-an-attack) dispatch named attacks through the simulation combat resolver. The server projects checkpoint markers only from permitted integer fields. [Integration examples](MissionIntegration.md) use schema 2 without changing existing asset defaults.
 

@@ -7,6 +7,7 @@ namespace rts {
 struct CampaignCheckpoint {
     std::string campaign, current, phase;
     std::uint64_t layout=0;
+    bool transfers=false;
     std::vector<CampaignResult> history;
 };
 
@@ -22,6 +23,10 @@ inline std::uint64_t campaignChecksum(const std::string& bytes) {
 inline std::uint64_t campaignLayout(const CampaignDefinition& d) {
     std::string key=std::to_string(d.schema)+"/"+std::to_string(d.revision);
     for (const auto& id:d.missions) key+="/"+missionKey(id);
+    if (d.transfers()) {
+        key+="/caps:"+std::to_string(d.metalCap)+":"+std::to_string(d.energyCap);
+        for (const auto& seat:d.seats) key+="/seat:"+missionKey(seat);
+    }
     std::set<std::string> links;
     for (const auto& link:d.links)
         links.insert(missionKey(link.source+":"+link.rule+":"+link.target));
@@ -37,11 +42,18 @@ inline bool checkpointPhase(CampaignPhase phase) {
 inline std::string encodeCheckpoint(const CampaignRuntime& run) {
     if (!checkpointPhase(run.phase())) return {};
     const auto& d=run.definition();
-    std::string body="RTSCampaign 1 "+d.id+" "+std::to_string(campaignLayout(d))+" "+
+    if (d.transfers() && d.seats.size()!=1) return {};
+    std::string body=std::string(d.transfers()?"RTSCampaign 2 ":"RTSCampaign 1 ")+d.id+" "+std::to_string(campaignLayout(d))+" "+
         run.current()+" "+campaignPhaseName(run.phase())+" "+std::to_string(run.history().size())+"\n";
-    for (const auto& record:run.history())
+    for (const auto& record:run.history()) {
         body+=record.mission+" "+record.rule+" "+std::to_string(record.tick)+" "+
-              std::to_string(record.winner)+"\n";
+              std::to_string(record.winner);
+        if (d.transfers()) {
+            const auto& item=*record.grants.begin();
+            body+=" "+item.first+" "+std::to_string(item.second.metal)+" "+std::to_string(item.second.energy);
+        }
+        body+="\n";
+    }
     return body+"#"+std::to_string(campaignChecksum(body));
 }
 
@@ -62,7 +74,8 @@ inline std::string decodeCheckpoint(const std::string& bytes,CampaignCheckpoint&
     CampaignCheckpoint temp;
     std::string magic,version,layout,count,extra;
     size_t rows=0;
-    if (!(input>>magic>>version) || magic!="RTSCampaign" || version!="1") return "Unsupported save version";
+    if (!(input>>magic>>version) || magic!="RTSCampaign" || (version!="1" && version!="2")) return "Unsupported save version";
+    temp.transfers=version=="2";
     if (!(input>>temp.campaign>>layout>>temp.current>>temp.phase>>count) ||
         !missionName(temp.campaign) || !missionName(temp.current) ||
         !checkpointNumber(layout,temp.layout) || !checkpointNumber(count,rows) || rows>64 ||
@@ -74,6 +87,14 @@ inline std::string decodeCheckpoint(const std::string& bytes,CampaignCheckpoint&
         if (!(input>>row.mission>>row.rule>>tick>>winner) || !missionName(row.mission) ||
             !missionName(row.rule) || !checkpointNumber(tick,row.tick) || !row.tick ||
             !checkpointNumber(winner,row.winner) || row.winner< -1) return "Invalid saved result";
+        if (temp.transfers) {
+            std::string seat,metal,energy;
+            CampaignGrant g;
+            if (!(input>>seat>>metal>>energy) || !missionName(seat) ||
+                !checkpointNumber(metal,g.metal) || !checkpointNumber(energy,g.energy) ||
+                g.metal<0 || g.metal>2000 || g.energy<0 || g.energy>1000) return "Invalid campaign grant";
+            row.grants.emplace(missionKey(seat),g);
+        }
         temp.history.push_back(row);
     }
     if (input>>extra) return "Unexpected save data";
@@ -86,12 +107,12 @@ template<class CheckRule>
 std::string restoreCheckpoint(const CampaignCheckpoint& saved,CampaignRuntime& loaded,CheckRule checkRule) {
     auto candidate=loaded;
     const auto& d=candidate.definition();
-    if (missionKey(saved.campaign)!=missionKey(d.id) || saved.layout!=campaignLayout(d) ||
+    if (saved.transfers!=d.transfers() || missionKey(saved.campaign)!=missionKey(d.id) || saved.layout!=campaignLayout(d) ||
         !candidate.start(d.entry)) return "Incompatible campaign definition";
     for (const auto& record:saved.history) {
         if (candidate.phase()==CampaignPhase::BetweenMissions && !candidate.advance()) return "Invalid route";
         if (missionKey(candidate.current())!=missionKey(record.mission) || !checkRule(record) ||
-            !candidate.finish(record.mission,record.rule,record.tick,record.winner,std::max(0,record.winner)))
+            !candidate.finish(record.mission,record.rule,record.tick,record.winner,std::max(0,record.winner),record.grants))
             return "Incompatible mission history";
     }
     if (saved.phase=="Active" && candidate.phase()==CampaignPhase::BetweenMissions) candidate.advance();

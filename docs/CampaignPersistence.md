@@ -1,6 +1,6 @@
 # Phase 5.2 — Campaign persistence
 
-Save **standalone campaign progress** at a mission boundary. You can close the game, restart and follow the same earned route. Each new mission starts with its authored units, balances, positions and timers. Saving during a battle creates a checkpoint at the beginning of that mission.
+Save **standalone campaign progress** at a mission boundary. You can close the game, restart and follow the same earned route. Each mission starts with authored units, positions and timers. [Carryover limits](MissionTransitions.md) can increase its opening balances. Saving during a battle creates a checkpoint at the beginning of that mission.
 
 ## Try a save across launches
 
@@ -43,7 +43,7 @@ A write stages a temporary file and keeps the previous file as `.rts.bak` when r
 
 ## Compatibility for authors
 
-Save format 1 records the campaign ID, layout fingerprint, phase, current stage and ordered mission results. Each row contains a mission ID, rule, end tick and historical winner. IDs are checked against installed assets. The loader replays the results in order to derive the route. A checksum detects accidental corruption. Local files are unsuitable as network authority.
+Format 2 adds the solo seat and capped Metal and Energy grants for carryover campaigns. Campaigns with both limits at zero keep format 1. Both formats record the campaign ID, layout fingerprint, phase, current stage and ordered mission results. Each row contains a mission ID, rule, end tick and historical winner. IDs are checked against installed assets. The loader replays the results in order to derive the route. A checksum detects accidental corruption. Local files are unsuitable as network authority.
 
 Changing the campaign schema, ordered mission IDs or route mappings invalidates earlier saves. Renaming a display title or reordering equivalent link rows does not. Increase **Progress Revision** on the campaign asset when a mission changes incompatibly without changing its ID or routes. The default is 1. Missing assets, retired outcome rules, incompatible revisions and unsupported save versions block resume. Keep old saves if you plan to restore the matching content.
 

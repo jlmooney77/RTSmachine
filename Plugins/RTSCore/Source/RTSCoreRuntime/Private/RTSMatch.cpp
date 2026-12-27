@@ -232,7 +232,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureMission(Input,ErrorMessage)) return;
+    if (!ApplyCampaignGrants(Input,ErrorMessage) || !ConfigureMission(Input,ErrorMessage)) return;
     auto& Session=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
     if (PendingCampaign.phase()!=rts::CampaignPhase::Empty)
     {
@@ -368,6 +368,13 @@ void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bSimulationReady) return;
+    if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
+    {
+        CampaignAdvanceDelay=-1;
+        const FString Error=BeginCampaignTravel(false);
+        if (!Error.IsEmpty()) UE_LOG(LogRTS,Warning,TEXT("Campaign transition refused: %s"),*Error);
+        return;
+    }
 #if WITH_DEV_AUTOMATION_TESTS
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;

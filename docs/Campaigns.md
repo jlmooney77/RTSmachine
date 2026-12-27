@@ -14,6 +14,8 @@ Build the Development editor with `bash build.sh` and set `UE_ROOT` to your Unre
 | [FactoryRelief](../Content/Campaigns/FactoryRelief.uasset) | `bash play.sh campaign FactoryRelief` | Finish the factory contract or let it expire with the builder alive. |
 | [CheckpointTrail](../Content/Campaigns/CheckpointTrail.uasset) | `bash play.sh campaign CheckpointTrail` | Capture FinalStand and resume at IndustrialExpansion. |
 | [ReliefWatch](../Content/Campaigns/ReliefWatch.uasset) | `bash play.sh campaign ReliefWatch` | Save after a capture or timeout to test the earned route. |
+| [SupplyConvoy](../Content/Campaigns/SupplyConvoy.uasset) | `bash play.sh campaign SupplyConvoy` | Take Metal and Energy from FinalStand to IndustrialExpansion. |
+| [BorderRelay](../Content/Campaigns/BorderRelay.uasset) | `bash play.sh host-campaign BorderRelay` | Travel from LastScout to CrossingGuard with both players. |
 | [BorderCommand](../Content/Campaigns/BorderCommand.uasset) | `bash play.sh host-campaign BorderCommand` | In a second shell run `bash play.sh join`. On East's client enter `RTSRemove 2` to concede [LastScout](MissionOutcomes.md). |
 
 Enter `RTSCampaignStatus` after the result. For NorthernFront expect `state=BetweenMissions entry=IndustrialExpansion next=HoldTheLine rule=IndustryOnline`. Use `RTSCampaignNext`, run `RTSRun HoldTheLine`, wait for LineHeld, then advance again and run `RTSRun OperationNorthernPass`. Wait for PassSecured and check `RTSCampaignHistory` for the three results. The resolved rule, simulation tick and winner come from the authoritative mission result. Compare with `RTSOutcome`.
@@ -58,12 +60,12 @@ Start an ordinary standalone game without a mission, campaign or special match a
 | `RTSCampaignMissions` | List the retained session's ordered IDs on the authority. |
 | `RTSCampaignStart NorthernFront` | Validate again and reload Entry in standalone. Loading first is optional. This replaces the current game. |
 | `RTSCampaignStatus` | Show the current world's public summary, including on remote clients. |
-| `RTSCampaignNext` | Standalone only. Continue to the resolved destination. No target argument is required or used. |
-| `RTSCampaignRetry` | Standalone only. Restart the current stage during play or after a result. This discards that stage’s result and any pending route. |
+| `RTSCampaignNext` | Standalone or listen host. Continue to the resolved destination. No target argument is required or used. |
+| `RTSCampaignRetry` | Standalone or listen host. Restart the current stage during play or after a result. This discards that stage’s result and any pending route. |
 | `RTSCampaignHistory` | Inspect the retained results in play order on the authority. Each includes the mission, rule, tick and winner. |
 | `RTSCampaignAbort` | Stop tracking a loaded, active or between-missions run on the authority. The underlying mission can still finish. |
 
-In the public summary, `entry` is the original start, `current` identifies the stage being played, and `results` counts retained outcomes. BetweenMissions means a destination is ready. An active stage starts with no current result. After an abort you must start a new run. Network peers see the server’s route and result. Coordinated multiplayer travel and gameplay carryover are deferred to Phase 5.3.
+In the public summary, `entry` is the original start, `current` identifies the stage being played, and `results` counts retained outcomes. BetweenMissions means a destination is ready. An active stage starts with no current result. After an abort you must start a new run. Network peers see the server’s route and result. See [network travel and carryover](MissionTransitions.md) for host controls and roster requirements.
 
 For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Maps/Entry?RTSCampaign=ID`. For a listen server use `/Engine/Maps/Entry?listen?RTSCampaign=BorderCommand`. Only the host chooses the campaign. Avoid mixing mission, reference, worker, depot, player-count or objective startup overrides. Invalid startup blocks gameplay before roster deployment.
 
@@ -72,7 +74,7 @@ For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Ma
 1. In the Content Browser open **Content → Campaigns**. Duplicate NorthernFront or create a **Data Asset** using **RTS Campaign Definition**.
 2. Set **Schema Version** to 1 for a linear list or 2 for explicit links. Give **Campaign Id** a unique value, a nonblank **Display Name** and an optional **Description**. IDs start with an ASCII letter and contain up to 64 ASCII letters, digits or underscores. Lookup ignores case.
 3. Add 1–64 distinct mission IDs to **Missions** in order. Set **Starting Mission** to the first ID. Use IDs from `RTSMissions`, without file paths or extensions.
-4. Use schema 2 missions with [authored outcomes](MissionOutcomes.md), the default catalog, Entry map and headquarters mode disabled. Check the first human slot carefully. Its victory determines campaign success when no route applies.
+4. Use schema 2 missions with [authored outcomes](MissionOutcomes.md), the default catalog, Entry map and headquarters mode disabled. Keep human slot IDs and order consistent. Check the first human slot carefully. Its victory determines campaign success when no route applies.
 5. Save under `/Game/Campaigns`, launch a fresh game and run `RTSCampaignValidate YourId`. An unresolved later mission also prevents startup. Repackage to include changes in cooked builds.
 
 **Schema 1** follows the list on victory and stops on defeat or draw. Leave Links empty. Winning the final mission completes the campaign.
@@ -81,7 +83,7 @@ For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Ma
 
 An unmapped outcome is terminal. Victory for the first human completes the campaign. Other results fail it. The order of the mission’s own outcome priorities still selects the single winning rule.
 
-The examples are checked in. Normal tests only read them. To restore missing examples from code, run the editor automation test `RTS.Foundation.Campaign` with `-RTSCreateCampaignExamples`. Existing packages are skipped.
+The examples are checked in. Normal tests only read them. To restore CrossingGuard, first run `RTS.Foundation.MissionOutcomes` with `-RTSCreateMissionExamples`. To restore missing campaigns, run the editor automation test `RTS.Foundation.Campaign` with `-RTSCreateCampaignExamples`. Existing packages are skipped.
 
 ## Lifetime
 

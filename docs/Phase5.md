@@ -1,8 +1,8 @@
 # Phase 5 — Cinematics and campaigns
 
-[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-52-campaign-persistence)
+[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-53-mission-transitions)
 
-Phases 5.0, [5.1](Campaigns.md#play-a-branch) and [5.2](CampaignPersistence.md) are implemented. Later rows describe planned milestones.
+Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md) and [5.3](MissionTransitions.md) are implemented. Later rows describe planned milestones.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |

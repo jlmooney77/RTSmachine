@@ -217,10 +217,28 @@ APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,con
     return Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
 }
 
+void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
+{
+    const auto* Previous=Cast<ARTSCommander>(Controller);
+    const FString Seat=Previous ? Previous->CampaignSeat : FString();
+    Super::HandleSeamlessTravelPlayer(Controller);
+    auto* PC=Cast<ARTSCommander>(Controller);
+    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel) return;
+    if (const auto* PS=PC->GetPlayerState<APlayerState>())
+    {
+        PC->CampaignSeat=Seat;
+        JoinRoster(PC,PS->GetPlayerId());
+    }
+}
+
 void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
 {
     const auto* PS=Controller->GetPlayerState<APlayerState>();
-    const auto* Slot=PS && !PS->IsOnlyASpectator() ? Mission.admit(Player,Simulation) : nullptr;
+    auto* Commander=Cast<ARTSCommander>(Controller);
+    const bool Returning=bCampaignWorld && bCheckpointTravel && GetNetMode()!=NM_Standalone;
+    const bool Reserved=Returning && Commander && !Commander->CampaignSeat.IsEmpty();
+    const auto* Slot=PS && !PS->IsOnlyASpectator() && (!Returning || Reserved)
+        ? Mission.admit(Player,Simulation,Reserved?TCHAR_TO_UTF8(*Commander->CampaignSeat):"") : nullptr;
     const auto& Definition=Mission.definition();
     if (!Slot)
     {
@@ -229,6 +247,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
         return;
     }
+    if (Commander && bCampaignWorld) Commander->CampaignSeat=UTF8_TO_TCHAR(Slot->id.c_str());
     const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
     if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);
     else if (auto* PC=Cast<ARTSCommander>(Controller))
@@ -720,7 +739,14 @@ bool CreateMissionExample(const FString& Id,const FString& Title,const FString& 
         Add(ERTSTriggerOp::QueueMove,Group.Id).Destination=FVector(400,400,0);
         Add(ERTSTriggerOp::Notify,Recipient,TEXT("Escort dispatched. Received 100 Metal."));
     }
-    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout"))
+    if (Id==TEXT("CrossingGuard"))
+    {
+        Asset->PlayerSlots[0].StartingResources.Add(1,100);
+        Asset->PlayerSlots[0].StartingResources.Add(2,50);
+        Asset->PlayerSlots[1].StartingResources.Add(1,200);
+        Asset->PlayerSlots[1].StartingResources.Add(2,75);
+    }
+    if (Id==TEXT("FinalStand") || Id==TEXT("LastScout") || Id==TEXT("CrossingGuard"))
     {
         Asset->SchemaVersion=2;
         auto Outcome=[&](const TCHAR* Name,int Priority,ERTSOutcomeWhen When,const TCHAR* Source,
@@ -998,6 +1024,8 @@ bool FRTSMissionOutcomesTest::RunTest(const FString& Parameters)
     {
         TestTrue(TEXT("Save FinalStand"),CreateMissionExample(TEXT("FinalStand"),TEXT("Final Stand"),
             TEXT("Reach the checkpoint at (300,0,0) before time runs out."),1,1));
+        TestTrue(TEXT("Save CrossingGuard"),CreateMissionExample(TEXT("CrossingGuard"),TEXT("Crossing Guard"),
+            TEXT("Hold the crossing with your returning scout team."),1,2));
         TestTrue(TEXT("Save LastScout"),CreateMissionExample(TEXT("LastScout"),TEXT("Last Scout"),
             TEXT("Keep your scout alive. East loses simultaneous losses."),1,2));
     }

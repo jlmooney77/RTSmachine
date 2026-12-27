@@ -35,7 +35,7 @@ if [[ ${1:-} == campaign ]]; then
   grep -F 'Campaign save requires standalone authority' "$logs/client.txt"
   grep -F 'Campaign resume requires standalone authority' "$logs/client.txt"
   grep -F 'Campaign load requires authority' "$logs/client.txt"
-  [[ $(grep -Fc 'Campaign progression requires standalone authority' "$logs/client.txt") == 2 ]]
+  [[ $(grep -Fc 'Campaign progression requires host authority' "$logs/client.txt") == 2 ]]
   grep -F 'Campaign abort requires authority' "$logs/client.txt"
   grep -F 'Campaign start requires standalone authority' "$logs/client.txt"
   status=$(grep -Eo 'Campaign id=BorderCommand state=Completed entry=LastScout next=none rule=EastLost tick=[0-9]+ winner=[0-9]+' "$logs/host.txt")

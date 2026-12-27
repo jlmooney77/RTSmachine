@@ -1489,6 +1489,14 @@ static void missionOutcomeTests() {
     d.timers.clear();
     d.outcomes={{"Loss",1,W::EntityLost,R::Victory,"scout","","East"}};
     d.slots.push_back({"East","Other",1,{600,0,0}});
+    MissionRuntime returning;
+    Model fresh=base;
+    assert(returning.initialize(d,fresh,d.map).empty());
+    assert(!returning.admit(7,fresh,"Unknown") && returning.admit(7,fresh,"east"));
+    assert(!returning.admit(8,fresh,"East") && !returning.admit(7,fresh,"West"));
+    assert(returning.waiting() && fresh.state().empty() && returning.admit(8,fresh,"West"));
+    assert(returning.owner(0)==8 && returning.owner(1)==7 && fresh.state().size()==2);
+    assert(!returning.admit(9,fresh,"West") && fresh.state().size()==2);
     MissionRuntime duel;
     Model model=base;
     assert(duel.initialize(d,model,d.map).empty() && duel.admit(90,model) && duel.waiting());
@@ -2096,7 +2104,7 @@ static void checkpointTests() {
     CampaignCheckpoint scratch=good;
     auto wrap=[](const std::string& body) { return body+"#"+std::to_string(campaignChecksum(body)); };
     for (const auto& bad:std::vector<std::string>{"",broken,bytes+"x",bytes.substr(0,20),
-        std::string(campaignSaveLimit+1,'a'),wrap("RTSCampaign 2 X 1 Y Active 0"),
+        std::string(campaignSaveLimit+1,'a'),wrap("RTSCampaign 3 X 1 Y Active 0"),
         wrap("RTSCampaign 1 X 1 Y Active 65"),wrap("RTSCampaign 1 X 1 Y Active 0 extra"),
         wrap("RTSCampaign 1 ../X 1 Y Active 0"),wrap("RTSCampaign 1 X 1 Y Active 1 Y R 0 1"),
         wrap("RTSCampaign 1 X 1 Y Active 1 Y R 18446744073709551616 1")}) {
@@ -2126,6 +2134,45 @@ static void checkpointTests() {
     assert(run.retry() && run.finish("HoldTheLine","Captured",21,9,9));
     assert(roundTrip().phase=="Completed");
     assert(run.retry() && run.abort() && encodeCheckpoint(run).empty());
+    CampaignDefinition convoy{1,"Convoy","Convoy","","A",{"A","B","C"}};
+    convoy.metalCap=150;
+    convoy.energyCap=60;
+    convoy.seats={"West"};
+    auto grant=campaignGrant(convoy,87,900);
+    assert(grant.metal==87 && grant.energy==60);
+    assert(campaignOpening(1950,grant.metal,2000)==2000);
+    assert(campaignOpening(300,grant.energy,1000)==360);
+    CampaignRuntime trip;
+    auto invalidPolicy=convoy;
+    invalidPolicy.energyCap=-1;
+    assert(!trip.load(invalidPolicy,resolve).empty());
+    invalidPolicy=convoy; invalidPolicy.seats.push_back("WEST");
+    assert(!trip.load(invalidPolicy,resolve).empty());
+    assert(trip.load(convoy,resolve).empty() && trip.start("A") && !trip.incoming());
+    assert(!trip.finish("A","Captured",2,7,7));
+    assert(!trip.finish("A","Captured",2,7,7,{{"east",grant}}));
+    assert(!trip.finish("A","Captured",2,7,7,{{"west",{151,2}}}));
+    assert(trip.finish("A","Captured",2,7,7,{{"west",grant}}));
+    assert(!trip.finish("A","Captured",3,7,7,{{"west",grant}}));
+    CampaignCheckpoint carry;
+    assert(decodeCheckpoint(encodeCheckpoint(trip),carry).empty() && carry.transfers);
+    auto forged=carry;
+    forged.history.front().grants.at("west").energy=61;
+    rejected(forged,convoy);
+    invalidPolicy=convoy; invalidPolicy.metalCap=155;
+    rejected(carry,invalidPolicy);
+    CampaignRuntime resumed;
+    assert(resumed.load(convoy,resolve).empty() && restoreCheckpoint(carry,resumed,rule).empty());
+    assert(resumed.advance() && resumed.incoming()->at("west").metal==87);
+    assert(resumed.finish("B","Lost",5,-1,9,{{"west",{1,2}}}) && resumed.retry());
+    assert(resumed.incoming()->at("west").metal==87 && resumed.history().size()==1);
+    assert(resumed.retry() && resumed.incoming()->at("west").energy==60);
+    assert(resumed.finish("B","Captured",5,9,9,{{"west",{4,5}}}) && resumed.advance());
+    assert(resumed.incoming()->at("west").metal==4 && resumed.incoming()->at("west").energy==5);
+    convoy.seats.push_back("east");
+    assert(validGrants(convoy,{{"west",grant},{"east",{2,3}}}));
+    assert(!validGrants(convoy,{{"west",grant}}));
+    std::puts("RTS carryover tests passed");
     std::puts("RTS checkpoint tests passed");
 }
 

@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 5.3 mission transitions
+
+Use the [transition walkthroughs](MissionTransitions.md) and an isolated profile for checkpoint tests.
+
+- [ ] Advance SupplyConvoy and check 950 Metal and 360 Energy. Retry and resume from Convoy. Both must reproduce the same opening balance.
+- [ ] Compare CheckpointTrail with its unchanged 800 Metal and 300 Energy opening.
+- [ ] In BorderRelay, try Next and Retry from East. Confirm no travel until West advances. Verify one West and one East seat, two scouts and separate wallet amounts after travel.
+- [ ] Repeat with a dedicated server. Wait for automatic travel. Confirm East can still command its own unit and both peers report the same second result.
+- [ ] On Xbox use Menu, D-pad and A to continue SupplyConvoy, then retry. Check the previous selection and orders have cleared.
+
 ## Phase 5.2 campaign persistence
 
 Use a separate test profile or preserve your Quick and Auto slots before [testing checkpoints](CampaignPersistence.md).

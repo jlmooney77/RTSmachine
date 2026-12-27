@@ -88,6 +88,13 @@ def standalone_checks(launch, check, video):
     check("resume", resume, ["Resuming campaign slot=Test id=CheckpointTrail",
                              "current=IndustrialExpansion results=1"])
 
+    convoy = launch("convoy", *video, "-seconds=12", "-RTSCampaign=SupplyConvoy",
+                    "-ExecCmds=RTSCampaignValidate BorderRelay,RTSRun FinalStand,RTSCampaignNext")
+    check("convoy", convoy, ["Campaign validation passed: BorderRelay",
+                             "Campaign opening seat=West metal=950 energy=360",
+                             "Base online | Metal 950/2000 (0 held) | Energy 360/1000 (0 held)",
+                             "current=IndustrialExpansion results=1"])
+
     roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
                     "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
     check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",

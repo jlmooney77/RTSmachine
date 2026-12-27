@@ -13,6 +13,9 @@ struct CampaignDefinition {
     std::vector<std::string> missions;
     std::vector<CampaignLink> links{};
     int revision=1;
+    int metalCap=0,energyCap=0;
+    std::vector<std::string> seats{};
+    bool transfers() const { return metalCap || energyCap; }
 };
 
 enum class CampaignPhase { Empty, Loaded, Active, BetweenMissions, Completed, Failed, Aborted };
@@ -34,6 +37,12 @@ inline const char* campaignPhaseName(CampaignPhase phase) {
 template<class Resolve>
 std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     if (d.schema!=1 && d.schema!=2) return "Unsupported campaign schema";
+    if (d.metalCap<0 || d.metalCap>2000 || d.energyCap<0 || d.energyCap>1000)
+        return "Invalid campaign resource caps";
+    if (d.transfers() && (d.seats.empty() || d.seats.size()>8)) return "Expected campaign seats";
+    std::set<std::string> uniqueSeats;
+    for (const auto& seat:d.seats)
+        if (!missionName(seat) || !uniqueSeats.insert(missionKey(seat)).second) return "Invalid campaign seat";
     if (d.revision<1) return "Invalid progress revision";
     if (!missionName(d.id)) return "Invalid campaign ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing campaign title";
@@ -67,10 +76,34 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     return {};
 }
 
+struct CampaignGrant { int metal=0,energy=0; };
+using CampaignGrants=std::map<std::string,CampaignGrant>;
+
+inline CampaignGrant campaignGrant(const CampaignDefinition& d,int metal,int energy) {
+    return {std::clamp(metal,0,d.metalCap),std::clamp(energy,0,d.energyCap)};
+}
+
+inline bool validGrants(const CampaignDefinition& d,const CampaignGrants& grants) {
+    if (!d.transfers()) return grants.empty();
+    if (grants.size()!=d.seats.size()) return false;
+    for (const auto& seat:d.seats) {
+        auto it=grants.find(missionKey(seat));
+        if (it==grants.end()) return false;
+        const auto& g=it->second;
+        if (g.metal<0 || g.energy<0 || g.metal>d.metalCap || g.energy>d.energyCap) return false;
+    }
+    return true;
+}
+
+inline int campaignOpening(int initial,int grant,int limit) {
+    return initial+std::min(grant,limit-initial);
+}
+
 struct CampaignResult {
     std::string mission, rule;
     std::uint64_t tick;
     int winner;
+    CampaignGrants grants{};
 };
 
 // Value data only. A world can go away without invalidating the last outcome.
@@ -94,6 +127,10 @@ public:
     std::uint64_t endTick() const { return last() ? last()->tick : 0; }
     int winnerId() const { return last() ? last()->winner : -1; }
     const std::string& next() const { return destination; }
+    // A fresh destination always starts from its authored balances and the preceding result.
+    const CampaignGrants* incoming() const {
+        return state==CampaignPhase::Active && !records.empty() && data.transfers() ? &records.back().grants : nullptr;
+    }
     bool advance() {
         if (state!=CampaignPhase::BetweenMissions) return false;
         for (size_t i=index+1;i<data.missions.size();++i) {
@@ -131,10 +168,11 @@ public:
         return true;
     }
     bool finish(const std::string& mission,const std::string& outcome,std::uint64_t tick,
-                int victor,int campaignPlayer) {
+                int victor,int campaignPlayer,const CampaignGrants& grants={}) {
         if (state!=CampaignPhase::Active || !tick || !missionName(outcome) || campaignPlayer<0 ||
             missionKey(mission)!=missionKey(current())) return false;
-        records.push_back({current(),outcome,tick,victor});
+        if (!validGrants(data,grants)) return false;
+        records.push_back({current(),outcome,tick,victor,grants});
         if (data.schema==1 && victor==campaignPlayer && index+1<data.missions.size())
             destination=data.missions[index+1];
         for (const auto& link:data.links) {

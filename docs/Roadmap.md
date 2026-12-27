@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 5.3 — Mission transitions and state carryover](MissionTransitions.md) (v0.5.3).** Transfer limited available resources and coordinate network travel between missions.
+
 **[Phase 5.2 — Campaign persistence](CampaignPersistence.md) (v0.5.2).** Resume a standalone mission checkpoint across launches. Verify the installed route and retained results before loading.
 
 **[Phase 5.1 — Campaign progression and branching](Campaigns.md#play-a-branch) (v0.5.1).** Continue linear campaigns, retry the current stage or take a recovery branch after a loss.

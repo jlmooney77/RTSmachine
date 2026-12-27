@@ -26,6 +26,10 @@ public:
     int32 SchemaVersion=1;
     UPROPERTY(EditAnywhere,Category="Campaign",meta=(ClampMin="1"))
     int32 ProgressRevision=1;
+    UPROPERTY(EditAnywhere,Category="Carryover",meta=(ClampMin="0",ClampMax="2000"))
+    int32 MetalCarryLimit=0;
+    UPROPERTY(EditAnywhere,Category="Carryover",meta=(ClampMin="0",ClampMax="1000"))
+    int32 EnergyCarryLimit=0;
     UPROPERTY(EditAnywhere,Category="Campaign",AssetRegistrySearchable)
     FString CampaignId;
     UPROPERTY(EditAnywhere,Category="Campaign")

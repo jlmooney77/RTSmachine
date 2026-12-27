@@ -2,6 +2,8 @@
 
 Use the [two-machine regression procedure](CrossPlatform.md#windowsmac-match) to verify packaged clients across desktop platforms.
 
+[BorderRelay](MissionTransitions.md#two-player-walkthrough) uses two separate games to test listen-server campaign travel, returning seats and resource carryover.
+
 [SplitOrders](MissionView.md#compare-three-views) demonstrates the owner-only mission snapshot and a public spectator joining after deployment.
 
 For two commanders with full bases and a headquarters objective, use [host and join](Reference.md). The vehicle setup below applies to default sandbox sessions.

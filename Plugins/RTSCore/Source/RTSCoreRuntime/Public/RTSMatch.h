@@ -419,6 +419,7 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    FString CampaignSeat;
     UPROPERTY(Transient)
     TObjectPtr<class UInputMappingContext> PadContext;
     UPROPERTY(Transient)
@@ -542,6 +543,7 @@ public:
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
+    virtual void HandleSeamlessTravelPlayer(AController*& Controller) override;
     virtual void Tick(float DeltaSeconds) override;
     void RequestRemoval(ARTSCommander* Caller, int32 Number);
 private:
@@ -568,6 +570,9 @@ private:
     rts::CampaignRuntime PendingCampaign;
     bool bCampaignWorld=false;
     bool bCheckpointTravel=false;
+    double CampaignAdvanceDelay=-1;
+    FString BeginCampaignTravel(bool Retry);
+    bool ApplyCampaignGrants(rts::MissionDefinition& Input,FString& ErrorMessage);
     bool PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage);
     void PublishCampaign();
     void CaptureCampaignOutcome();

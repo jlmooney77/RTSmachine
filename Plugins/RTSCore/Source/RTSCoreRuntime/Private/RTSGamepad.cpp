@@ -202,6 +202,7 @@ TArray<FString> ARTSCommander::PadItems() const
                 Rows.Add(TEXT("Campaign: FactoryRelief"));
                 Rows.Add(TEXT("Campaign: CheckpointTrail"));
                 Rows.Add(TEXT("Campaign: ReliefWatch"));
+                Rows.Add(TEXT("Campaign: SupplyConvoy"));
             }
             if (!Args.Contains(TEXT("-RTSMission="))) Rows.Add(TEXT("Campaign saves"));
         }

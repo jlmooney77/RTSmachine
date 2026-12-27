@@ -14,11 +14,16 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
+    "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-carryover": ["Content/Campaigns/SupplyConvoy.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                        "Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
+    **{name: ["Content/Campaigns/BorderRelay.uasset", "Content/Missions/CrossingGuard.uasset",
+              "Content/Missions/LastScout.uasset", "Tests/Regression/full/transitions.sh"]
+       for name in ("full-transitions", "full-transitions-dedicated")},
     "quick-persistence": ["Content/Campaigns/CheckpointTrail.uasset", "Content/Campaigns/ReliefWatch.uasset"],
     "quick-progression": ["Content/Campaigns/ForkedPass.uasset", "Content/Campaigns/FactoryRelief.uasset",
                           "Scripts/FinalStand.rts"],

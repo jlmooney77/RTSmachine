@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Network campaign travel](MissionTransitions.md).** The listen host uses `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay. A dedicated server advances after an eligible result.
+
 **[Save commands](CampaignPersistence.md).** Enter `RTSCampaignSave Trail`, `RTSCampaignSaves` or `RTSCampaignResume Trail`. Resume the latest automatic checkpoint with `RTSCampaignResume Auto`.
 
 **[Campaign commands](Campaigns.md#inspect-or-start-from-the-console).** Use `RTSCampaigns` to list assets, `RTSCampaignStart NorthernFront` in an ordinary standalone game to start over, and `RTSCampaignStatus` to inspect the host's result. In standalone, use `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay the current stage. Inspect retained outcomes with `RTSCampaignHistory` on the authority.
