@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Visibility](Visibility.md).** The strategy cook includes ScoutWatch and HighPass. Development packages stage `Scripts/ScoutWatch.rts`. Use `visibility` for the [focused package check](CampaignIntegration.md#regression-coverage).
+
 **[Diplomacy](Diplomacy.md).** Both strategies cook under `/Game/Strategies`. Development builds stage `Scripts/TreatyTrials.rts`. Use `diplomacy` in the [focused package check](CampaignIntegration.md#regression-coverage).
 
 **[Status effects](StatusEffects.md).** The cook includes `/Game/StatusEffects` and Development packages stage `Scripts/StatusTrials.rts`. For an existing archive follow the [focused verification procedure](CampaignIntegration.md#regression-coverage) with `status-effects` as the argument to packaged.py.

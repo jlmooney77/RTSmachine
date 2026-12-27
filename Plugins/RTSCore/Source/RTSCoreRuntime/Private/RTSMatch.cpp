@@ -450,7 +450,8 @@ void ARTSMatch::PublishEvents()
         }
     }
 #endif
-    if (!Events.empty())
+    const bool SightChanged=PublishedSight!=Simulation.sightChanged();
+    if (SightChanged || !Events.empty())
     {
         if (!Presenter && GetNetMode()!=NM_DedicatedServer)
         {
@@ -462,9 +463,37 @@ void ARTSMatch::PublishEvents()
         const auto* PC=GetWorld()->GetFirstPlayerController();
         const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
         const int32 LocalId=PS ? PS->GetPlayerId() : -1;
-        rts::presentChanges(Simulation,Events,[this,State,LocalId](rts::Id Id,const rts::Entity* Entity)
+        const auto* Sight=Simulation.sight(LocalId);
+        if (SightChanged && State)
+        {
+            State->Snapshot.PublishSight(Simulation);
+            PublishedSight=Simulation.sightChanged();
+        }
+        if (Sight && SightChanged)
+        {
+            // An idle entity can enter or leave sight when only a scout moved.
+            for (auto It=LocalSight.begin();It!=LocalSight.end();)
+            {
+                if (Sight->live.count(It->first)) { ++It; continue; }
+                if (Presenter) Presenter->Sync(It->first,nullptr,LocalId);
+                It=LocalSight.erase(It);
+            }
+            for (auto Id:Sight->live)
+            {
+                if (LocalSight.count(Id)) continue;
+                const auto& Unit=Simulation.state().at(Id);
+                LocalSight.emplace(Id,Unit);
+                if (Presenter) Presenter->Sync(Id,&Unit,LocalId);
+            }
+        }
+        rts::presentChanges(Simulation,Events,[this,State,LocalId,Sight](rts::Id Id,const rts::Entity* Entity)
         {
             if (State) State->Snapshot.Apply(Simulation.time(),Id,Entity);
+            if (Sight)
+            {
+                if (!Entity || !Sight->live.count(Id)) return;
+                LocalSight.insert_or_assign(Id,*Entity);
+            }
             if (Presenter) Presenter->Sync(Id,Entity,LocalId);
         });
     }

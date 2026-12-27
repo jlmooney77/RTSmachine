@@ -2,16 +2,24 @@
 
 ## Unreleased
 
-### Phase 6.5 — Diplomacy and teams
+### Phase 6.6 — Visibility and fog of war
 
-- Add opt-in team definitions, bilateral offers, allied support and joint victory to two-seat strategy games.
-- Replicate treaty state and outcomes. Add [TreatyTrials and BorderTruce](docs/Diplomacy.md), a script and automated simulation, editor, multiplayer and packaged checks.
+- Add height-aware sight, last sightings, explored terrain, optional allied vision and server validation of visible targets.
+- Filter local meshes and interactions and draw the reference sight map. The wire snapshot remains shared until Phase 6.7.
+- Add [ScoutWatch and HighPass](docs/Visibility.md), an example script and simulation, editor, multiplayer and packaged checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.5
+
+### Phase 6.5 — Diplomacy and teams
+
+- Add opt-in team definitions, bilateral offers, allied support and joint victory to two-seat strategy games.
+- Replicate treaty state and outcomes. Add [TreatyTrials and BorderTruce](docs/Diplomacy.md), a script and automated simulation, editor, multiplayer and packaged checks.
 
 ## v0.6.4
 

@@ -151,7 +151,7 @@ struct FactionLibrary
         }
         return {};
     }
-    FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr) const
+    FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -172,6 +172,16 @@ struct FactionLibrary
                 static_cast<int>(D.Initial),D.bSharedVictory};
             if (!Teams.valid()) return TEXT("Invalid team definitions in ")+Id;
         }
+        const auto& V=Match->Visibility;
+        rts::SightRules Vision;
+        if (V.bEnabled)
+        {
+            Vision={V.MobileRangeCm,V.BuildingRangeCm,V.MemoryTicks,V.bShareAlliedSight};
+            for (const auto& Wall:V.Walls)
+                Vision.walls.push_back({{Wall.Lower.X,Wall.Lower.Y,Wall.Upper.X,Wall.Upper.Y},Wall.TopCm});
+            if (!Vision.valid() || (Vision.share && !D.bEnabled)) return TEXT("Invalid visibility in ")+Id;
+        }
+        if (Sight) *Sight=Vision;
         if (Rules) *Rules=Teams;
         West=Match->WestFaction;
         East=Match->EastFaction;
@@ -244,7 +254,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     FString West=TEXT("Reference"),East=West;
     if (const FString* Id=Args.Find(TEXT("-RTSStrategy")))
     {
-        Error=Library.Strategy(*Id,West,East,&TeamRules);
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules);
         if (!Error.IsEmpty()) return false;
     }
     else
@@ -395,6 +405,79 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSVisibilityTest,"RTS.Foundation.Visibility",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSVisibilityTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateVisibilityExamples")))
+    {
+        for (bool Shared:{false,true})
+        {
+            const FString Name=Shared ? TEXT("ScoutWatch") : TEXT("HighPass");
+            TestTrue(TEXT("Save sight strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                A.Diplomacy.bEnabled=true;
+                A.Diplomacy.West.TeamId=TEXT("Dawn");
+                A.Diplomacy.East.TeamId=TEXT("Dusk");
+                auto& V=A.Visibility;
+                V.bEnabled=true;
+                V.bShareAlliedSight=Shared;
+                if (!Shared)
+                {
+                    V.MobileRangeCm=3000;
+                    V.MemoryTicks=0;
+                    auto& Wall=V.Walls.AddDefaulted_GetRef();
+                    Wall.Lower=FVector2D(-900,-100);
+                    Wall.Upper=FVector2D(900,100);
+                    Wall.TopCm=350;
+                }
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Visibility catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    rts::TeamRules Teams;
+    rts::SightRules Rules;
+    if (!Library.Strategy(TEXT("HighPass"),West,East,&Teams,&Rules).IsEmpty() ||
+        Rules.walls.size()!=1 || Rules.memory || Rules.share) return false;
+    TestFalse(TEXT("Low crossing blocked"),Rules.reaches({0,-900,0},{0,900,0},Rules.mobile));
+    TestTrue(TEXT("High crossing clear"),Rules.reaches({0,-900,300},{0,900,300},Rules.mobile));
+    if (!Library.Strategy(TEXT("ScoutWatch"),West,East,&Teams,&Rules).IsEmpty() ||
+        !Rules.share || Rules.memory!=40 || !Rules.walls.empty()) return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes(),{},{},0,2,rts::headquarters) ||
+        !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+        !Model.bindTeams(Teams,7,2) || !Model.bindSight(Rules,7,2) ||
+        !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+    Model.setPaused(true);
+    Model.step();
+    FRTSNetSnapshot View;
+    View.Seed(Model);
+    if (!View.SightFor(7) || !View.SightFor(2)) return false;
+    TestTrue(TEXT("Independent initial sight"),View.SightFor(7)->Has(4) && !View.SightFor(7)->Has(12) &&
+        View.SightFor(2)->Has(12) && !View.SightFor(2)->Has(4) && !View.SightFor(3));
+    const auto Before=View.Digest();
+    Model.submit({rts::Action::Teleport,7,0,4,{{0,850,0},{}}});
+    Model.step();
+    View.PublishSight(Model);
+    TestTrue(TEXT("Reveal idle target"),View.SightFor(7)->Has(12) && View.Digest()!=Before);
+    Model.submit({rts::Action::Teleport,7,0,4,{{0,-2050,0},{}}});
+    Model.step();
+    FRTSNetSnapshot Late;
+    Late.Seed(Model);
+    TestTrue(TEXT("Remembered contact"),!Late.SightFor(7)->Has(12) &&
+        Late.SightFor(7)->Memory.ContainsByPredicate([](const auto& Item){return Item.Id==12 && Item.Seen==2;}));
+    for (int I=0;I<40;++I) Model.step();
+    Late.PublishSight(Model);
+    TestTrue(TEXT("Expiry without entity movement"),Late.SightFor(7)->Memory.IsEmpty());
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSDiplomacyTest,"RTS.Foundation.Diplomacy",

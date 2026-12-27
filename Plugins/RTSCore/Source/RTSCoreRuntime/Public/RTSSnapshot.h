@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Algo/BinarySearch.h"
 #include "GameFramework/GameStateBase.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "RTSModel.h"
@@ -18,6 +19,27 @@ struct FRTSNetStatus
 };
 
 USTRUCT()
+struct FRTSLastContact
+{
+    GENERATED_BODY()
+    UPROPERTY() uint64 Id=0;
+    UPROPERTY() uint64 Seen=0;
+    UPROPERTY() int32 Key=0;
+    UPROPERTY() FVector Point=FVector::ZeroVector;
+};
+
+USTRUCT()
+struct FRTSNetSight
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Viewer=-1;
+    UPROPERTY() TArray<uint64> Live;
+    UPROPERTY() TArray<FRTSLastContact> Memory;
+    UPROPERTY() TArray<uint8> Ground;
+    bool Has(uint64 Id) const { return Algo::BinarySearch(Live,Id)!=INDEX_NONE; }
+};
+
+USTRUCT()
 struct FRTSNetEntity : public FFastArraySerializerItem
 {
     GENERATED_BODY()
@@ -32,6 +54,7 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 WinnerId=-1;
     UPROPERTY() int32 CoWinnerId=-1;
     UPROPERTY() FString DiplomacyText;
+    UPROPERTY() TArray<FRTSNetSight> Sight;
     UPROPERTY() FString OutcomeRule;
     UPROPERTY() TArray<int32> Participants;
     UPROPERTY() TArray<int32> DefeatedPlayers;
@@ -78,6 +101,8 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 
     void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
     void Seed(const rts::Model& Model);
+    void PublishSight(const rts::Model& Model);
+    const FRTSNetSight* SightFor(int32 Player) const;
     void PublishOutcome(const rts::Model& Model);
     FString OutcomeText(int32 LocalId) const;
     void Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity);

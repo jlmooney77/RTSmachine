@@ -2,7 +2,7 @@
 
 [Phase 6](Phase6.md) · [Reference match](Reference.md) · [Acceptance tests](Testing.md#phase-60-factions)
 
-A faction describes which native entities a commander can use and what they start with. A strategy pairs two faction IDs with the West and East headquarters seats. An optional [diplomacy definition](Diplomacy.md#author-a-strategy) names each team, sets the opening relationship and controls eligibility for shared victory. The host chooses the matchup before play. An observer has no faction or resource account.
+A faction describes which native entities a commander can use and what they start with. A strategy pairs two faction IDs with the West and East headquarters seats. An optional [diplomacy definition](Diplomacy.md#author-a-strategy) names each team, sets the opening relationship and controls eligibility for shared victory. An optional [visibility definition](Visibility.md#author-a-strategy) sets sight ranges, memory, barriers and allied sharing. The host chooses the matchup before play. An observer has no faction or resource account.
 
 ## Start BorderClash
 

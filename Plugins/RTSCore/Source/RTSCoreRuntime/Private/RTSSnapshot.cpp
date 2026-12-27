@@ -18,7 +18,41 @@ void FRTSNetSnapshot::Seed(const rts::Model& Model)
     auto& Marker=Items.AddDefaulted_GetRef();
     Marker.ChangedAt=Model.time();
     PublishOutcome(Model);
+    PublishSight(Model);
     for (const auto& Pair:Model.state()) Apply(Model.time(),Pair.first,&Pair.second);
+}
+
+const FRTSNetSight* FRTSNetSnapshot::SightFor(int32 Player) const
+{
+    const auto* Row=Header();
+    return Row ? Row->Sight.FindByPredicate([Player](const auto& View){return View.Viewer==Player;}) : nullptr;
+}
+
+void FRTSNetSnapshot::PublishSight(const rts::Model& Model)
+{
+    auto& Row=Items[0];
+    if (Model.sightViews().empty() && Row.Sight.IsEmpty()) return;
+    Row.Sight.Reset();
+    for (const auto& Pair:Model.sightViews())
+    {
+        auto& View=Row.Sight.AddDefaulted_GetRef();
+        View.Viewer=Pair.first;
+        const auto& Source=Pair.second;
+        View.Ground.Append(Source.ground.data(),static_cast<int32>(Source.ground.size()));
+        for (auto Id:Source.live) View.Live.Add(Id);
+        for (const auto& Contact:Source.contacts)
+        {
+            if (Source.live.count(Contact.first)) continue;
+            const auto& Last=Contact.second;
+            auto& Marker=View.Memory.AddDefaulted_GetRef();
+            Marker.Id=Contact.first;
+            Marker.Seen=Last.seen;
+            Marker.Key=Last.key;
+            Marker.Point=FVector(Last.point.x,Last.point.y,Last.point.z);
+        }
+    }
+    Row.ChangedAt=Model.time();
+    MarkItemDirty(Row);
 }
 
 void FRTSNetSnapshot::Apply(uint64 Tick,uint64 Id,const rts::Entity* Entity)

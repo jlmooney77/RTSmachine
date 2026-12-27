@@ -288,6 +288,8 @@ public:
     UFUNCTION(Exec)
     void RTSAbilities();
     UFUNCTION(Exec)
+    void RTSVisibility(int32 EntityNumber);
+    UFUNCTION(Exec)
     void RTSTreaty(int32 Offer);
     UFUNCTION(Exec)
     void RTSDiplomacy();
@@ -760,6 +762,9 @@ private:
     };
     TArray<FactionSeat> FactionSeats;
     rts::TeamRules TeamRules;
+    rts::SightRules SightRules;
+    uint64 PublishedSight=0;
+    std::map<rts::Id,rts::Entity> LocalSight;
     bool ConfigureFactions(FString& Error);
     bool OpenReferenceSeat(int32 Index,int32 Player,ARTSCommander* PC);
     int32 FirstOwner=-1;

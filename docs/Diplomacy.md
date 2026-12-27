@@ -21,10 +21,10 @@ The lower of the two offers determines the agreement. For example, West offers 3
 
 ## Rules and scope
 
-- Each reference seat leads one named team. The two teams can use the same faction. Orders, unit selection, storage, research and resources stay with the owner. An alliance grants support targeting only. Spectators can inspect the agreement.
+- Each reference seat leads one named team. The two teams can use the same faction. Orders, unit selection, storage, research and resources stay with the owner. An alliance grants support targeting. [Visibility strategies](Visibility.md) may also share sight. Spectators can inspect the agreement.
 - A truce stops hostile pursuit before the next shot. A cast that loses its legal target is interrupted and its reservation refunded. Effects already applied continue until expiry or cleansing. Diagnostic damage commands bypass ordinary targeting.
 - Both headquarters must survive the ratification tick. Losing one still awards the other side a solo win. Losing both produces a draw. Alliance alone never awards victory. A joint win freezes the match just like elimination.
-- Existing strategies default to diplomacy disabled. Missions, campaigns and ordinary sandbox launches retain their existing rules. Larger teams, shared command, map vision and a negotiation panel are outside this milestone.
+- Existing strategies default to diplomacy disabled. Missions, campaigns and ordinary sandbox launches retain their existing rules. Larger teams, shared command and a negotiation panel are outside this milestone.
 
 ## Author a strategy
 

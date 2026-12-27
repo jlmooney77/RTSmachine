@@ -18,6 +18,10 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == visibility ]]; then
+  strategy=ScoutWatch
+  west=Alchemists
+  client_flags=(-RTSVisibilitySmoke)
 elif [[ ${1:-} == diplomacy ]]; then
   strategy=TreatyTrials
   west=Alchemists
@@ -46,6 +50,13 @@ grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == ScoutWatch ]]; then
+  grep -F 'Ability invalid target VenomDart #12' "$logs/client.txt"
+  grep -F 'Visibility #4 remembered K5 at 0 -2050 0' "$logs/client.txt"
+  awk '/Visibility #4 / {sub(/^.*Visibility #4 /,""); split($0,word," "); states=states " " word[1]}
+       END {exit !(states ~ /^ hidden visible remembered hidden$/)}' "$logs/client.txt"
+  exit 0
+fi
 if [[ $strategy == TreatyTrials ]]; then
   grep -F 'Diplomacy Hostile West=Dawn' "$logs/client.txt"
   grep -F 'Treaty rejected' "$logs/client.txt"

@@ -3,7 +3,7 @@
 #include "RTSNavigation.h"
 #include "RTSResearch.h"
 #include "RTSAbility.h"
-#include "RTSDiplomacy.h"
+#include "RTSVisibility.h"
 #include <map>
 #include <set>
 #include <string>
@@ -252,6 +252,38 @@ class Model {
         }
     }
     Diplomacy diplomacyState;
+    SightRules sightRules;
+    std::map<int,SightView> views;
+    Id sightRevision=0;
+    struct Sensors {
+        const Model& model;
+        int player;
+        std::vector<std::pair<Vector3,int>> eyes;
+        bool friendly(int owner) const {
+            return owner==player || (model.sightRules.share &&
+                model.diplomacyState.between(player,owner)==Relation::Allied);
+        }
+        Sensors(const Model& m,int viewer):model(m),player(viewer) {
+            for (const auto& pair:m.entities) {
+                const auto& e=pair.second;
+                if (!friendly(e.owner) || e.harvest.depositKey || e.site.builder) continue;
+                eyes.emplace_back(e.transform.position,m.types.at(e.key).spatial.stationary ?
+                    m.sightRules.building : m.sightRules.mobile);
+            }
+        }
+        bool sees(Vector3 point) const {
+            for (const auto& eye:eyes)
+                if (model.sightRules.reaches(eye.first,point,eye.second)) return true;
+            return false;
+        }
+        bool knows(const Entity& e) const {
+            return (!e.harvest.depositKey && friendly(e.owner)) || sees(e.transform.position);
+        }
+    };
+    // Orders can follow movement, destruction or a treaty in the same tick.
+    bool targetVisible(int player,const Entity& target) const {
+        return views.empty() || (views.count(player) && Sensors(*this,player).knows(target));
+    }
     void apply(TreatyOrder order) {
         if (diplomacyState.change(order))
             events.push_back({tick,Result::TreatyChanged,0,order.player});
@@ -261,6 +293,7 @@ class Model {
         if (target==entities.end() || target->second.harvest.depositKey || target->second.site.builder)
             return "invalid target";
         const auto& dest=target->second;
+        if (!targetVisible(order.player,dest)) return "invalid target";
         const auto relation=diplomacyState.between(order.player,dest.owner);
         if (relation==Relation::Neutral) return "invalid target";
         if (spec.appliesStatus() || spec.cleanses()) {
@@ -463,7 +496,7 @@ class Model {
         if (!types.at(unit.key).supports(Capability::Attack) || unit.site.builder || unit.harvest.depositKey)
             return Result::Restricted;
         const auto enemy=entities.find(c.source);
-        if (enemy==entities.end()) return Result::Missing;
+        if (enemy==entities.end() || !targetVisible(unit.owner,enemy->second)) return Result::Missing;
         if (diplomacyState.between(unit.owner,enemy->second.owner)!=Relation::Hostile || enemy->second.harvest.depositKey) return Result::InvalidTarget;
         Route path;
         if (!approachEnemy(unit,enemy->second,path)) return Result::Blocked;
@@ -482,7 +515,8 @@ class Model {
             if (!attackers.count(id)) continue;
             auto& unit=entities.at(id);
             const auto target=entities.find(unit.attackTarget);
-            if (target==entities.end() || diplomacyState.between(unit.owner,target->second.owner)!=Relation::Hostile) {
+            if (target==entities.end() || !targetVisible(unit.owner,target->second) ||
+                diplomacyState.between(unit.owner,target->second.owner)!=Relation::Hostile) {
                 cancel(id);
                 continue;
             }
@@ -1014,6 +1048,9 @@ class Model {
             clearStatuses();
         }
         researchTick();
+        for (auto& pair:views)
+            if (pair.second.update(entities,Sensors(*this,pair.first),tick,sightRules.memory))
+                sightRevision=tick;
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -1116,7 +1153,7 @@ class Model {
             const auto& type=types.at(entity.key);
             if (!type.supports(Capability::Gather)) return report(Result::Restricted,c.target);
             const auto node=entities.find(c.source);
-            if (node==entities.end()) return report(Result::Missing,c.target);
+            if (node==entities.end() || !targetVisible(c.issuer,node->second)) return report(Result::Missing,c.target);
             const auto& stock=node->second.harvest;
             auto& load=entity.harvest;
             if (c.action==Action::Deliver) {
@@ -1202,6 +1239,22 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    bool bindSight(const SightRules& rules,int west,int east) {
+        if (!ready || !views.empty() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !rules.valid() ||
+            !accessFor(west) || !accessFor(east) || (rules.share &&
+            (diplomacyState.west!=west || diplomacyState.east!=east))) return false;
+        sightRules=rules;
+        views.try_emplace(west);
+        views.try_emplace(east);
+        return true;
+    }
+    const auto& sightViews() const { return views; }
+    Id sightChanged() const { return sightRevision; }
+    const SightView* sight(int player) const {
+        const auto it=views.find(player);
+        return it==views.end() ? nullptr : &it->second;
+    }
     const Diplomacy& diplomacy() const { return diplomacyState; }
     bool bindTeams(const TeamRules& rules,int west,int east,bool practice=false) {
         if (!ready || diplomacyState.enabled() || outcomeState.started || outcomeState.missionControlled ||

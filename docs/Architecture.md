@@ -1,5 +1,11 @@
 # Simulation architecture
 
+## Visibility and fog of war
+
+The simulation samples [sight](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSVisibility.h) for each participating seat after each fixed tick. Exact target checks use current positions and relationships during order processing. The map samples terrain separately. The model preserves a last observation until rediscovery, inspection of its former location or timeout.
+
+A visibility revision publishes sorted live IDs, remembered points and terrain samples on the shared snapshot header, including expiry on an otherwise idle tick. The host updates its filtered entity map and mesh instances. Remote clients filter rows before presentation and discard interpolation tracks on loss of sight. The wire still carries the full entity list and both sight views. See [visibility scope](Visibility.md#read-the-sight-map) and the [Phase 6.7 roadmap](Phase6.md).
+
 ## Diplomacy and teams
 
 The authority binds [team rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSDiplomacy.h) to the two faction owners before deployment. The controller derives the player from its connection. The simulation queues offers alongside other commands, rechecks combat and ability targets, then resolves joint victory against the final headquarters set. TreatyChanged publishes the snapshot header even when no entity changed. The header carries a public treaty summary and a second winner ID for [joint outcomes](Diplomacy.md#rules-and-scope).

@@ -8,7 +8,11 @@
 
 const std::map<rts::Id,rts::Entity>& ARTSCommander::LocalEntities() const
 {
-    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match->Simulation.state();
+    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
+    {
+        const auto* PS=GetPlayerState<APlayerState>();
+        return PS && Match->Simulation.sight(PS->GetPlayerId()) ? Match->LocalSight : Match->Simulation.state();
+    }
     return Remote.visible;
 }
 
@@ -43,6 +47,35 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisibilitySmoke")) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Sight=State ? State->View().SightFor(ViewPlayer) : nullptr;
+        if (Sight && !SmokeStage && !Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            RTSSelect(12);
+            RTSCast(TEXT("VenomDart"),4);
+            RTSMove(0,-900,0);
+            SmokeStage=1;
+        }
+        else if (Sight && SmokeStage==1 && Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            RTSMove(0,2050,0);
+            SmokeStage=2;
+        }
+        else if (Sight && SmokeStage==2 && !Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            SmokeStage=3;
+        }
+        else if (Sight && SmokeStage==3 && Sight->Memory.IsEmpty())
+        {
+            RTSVisibility(4);
+            SmokeStage=4;
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDiplomacySmoke")) && Remote.visible.count(12))
     {
         const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
@@ -199,10 +232,11 @@ void ARTSCommander::RefreshView(float DeltaTime)
     if (LastDelivery!=View.Received)
     {
         LastDelivery=View.Received;
+        const auto* Sight=View.SightFor(ViewPlayer);
         TSet<uint64> Live;
         for (const auto& Row:View.Items)
         {
-            if (!Row.EntityId) continue;
+            if (!Row.EntityId || (Sight && !Sight->Has(Row.EntityId))) continue;
             Live.Add(Row.EntityId);
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
@@ -248,6 +282,21 @@ void ARTSCommander::RefreshView(float DeltaTime)
     });
 }
 
+void ARTSCommander::RTSVisibility(int32 EntityNumber)
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    const auto* Sight=State && PS ? State->View().SightFor(PS->GetPlayerId()) : nullptr;
+    if (!Sight || EntityNumber<=0) return SpatialMessage(TEXT("Visibility unavailable"));
+    const uint64 Id=static_cast<uint64>(EntityNumber);
+    const auto* Last=Sight->Memory.FindByPredicate([Id](const auto& Item){return Item.Id==Id;});
+    if (Last)
+        return SpatialMessage(FString::Printf(TEXT("Visibility #%d remembered K%d at %.0f %.0f %.0f tick=%llu"),
+            EntityNumber,Last->Key,Last->Point.X,Last->Point.Y,Last->Point.Z,static_cast<unsigned long long>(Last->Seen)));
+    SpatialMessage(FString::Printf(TEXT("Visibility #%d %s"),EntityNumber,
+        Sight->Has(Id) ? TEXT("visible") : TEXT("hidden")));
+}
+
 void ARTSCommander::RTSNetOverlay()
 {
     bNetOverlay=!bNetOverlay;
@@ -275,6 +324,17 @@ uint32 FRTSNetSnapshot::Digest() const
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
             for (TCHAR Letter:Row.DiplomacyText) Mix(static_cast<uint32>(Letter));
             for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
+            for (const auto& Vision:Row.Sight)
+            {
+                Mix(Vision.Viewer);
+                for (auto Id:Vision.Live) Mix(Id);
+                for (auto Cell:Vision.Ground) Mix(Cell);
+                for (const auto& Last:Vision.Memory)
+                {
+                    Mix(Last.Id); Mix(Last.Seen); Mix(Last.Key);
+                    Mix(Last.Point.X); Mix(Last.Point.Y); Mix(Last.Point.Z);
+                }
+            }
             Mix(Row.Participants.Num());
             for (int32 Player:Row.Participants) Mix(Player);
             Mix(Row.DefeatedPlayers.Num());

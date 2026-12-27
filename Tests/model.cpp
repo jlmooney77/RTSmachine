@@ -1228,6 +1228,77 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void visibilityTests() {
+    using namespace rts;
+    SightRules rules{1400,1000,3,true};
+    assert(rules.valid() && !SightRules{}.valid());
+    auto bad=rules;
+    bad.memory=-1;
+    assert(!bad.valid());
+    bad=rules;
+    bad.walls={{{0,0,0,1},200}};
+    assert(!bad.valid());
+    assert(rules.reaches({},{300,400,0},500) && !rules.reaches({},{300,400,1},500));
+    SightRules ridge{3000,800,0,false,{{{-100,-10,100,10},200}}};
+    assert(ridge.valid() && !ridge.reaches({0,-500,100},{0,500,100},3000));
+    assert(ridge.reaches({0,-500,101},{0,500,101},3000));
+    assert(ridge.reaches({0,-500,0},{0,500,300},3000));
+    assert(!ridge.reaches({0,500,200},{0,-500,0},3000));
+    assert(ridge.reaches({101,-500,0},{101,500,0},3000));
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Scouts";
+    side.abilities={"Shot"};
+    side.book={{"shot",{"Shot",5,AbilityEffect::EnemyDamage,10,5000,5,1,{{2,10}}}}};
+    assert(side.assign(m,0) && side.assign(m,1));
+    assert(!m.bindSight(rules,0,1) && m.bindTeams({"A","B"},0,1));
+    assert(!m.bindSight(bad,0,1) && m.bindSight(rules,0,1) && !m.bindSight(rules,0,1));
+    assert(deployBases(m,0,1,{3,3,5},{3,3,5}));
+    m.setPaused(true);
+    assert(m.step());
+    const auto& west=*m.sight(0);
+    const auto& east=*m.sight(1);
+    assert(!m.sight(3) && west.live.count(4) && !west.live.count(12) && !east.live.count(4));
+    assert(!west.live.count(14) && !east.live.count(6));
+    const int tile=18*SightView::width+12;
+    assert(!west.ground[tile] && east.ground[tile]==2);
+    Command attack{Action::Attack,0,0,4,{},false,0,12};
+    assert(m.submit(attack) && m.requestAbility(0,4,"Shot",12) && m.step());
+    assert(!m.state().at(4).attackTarget && !m.casting(4));
+    auto jump=[&](int player,Id id,double y){assert(m.submit({Action::Teleport,player,0,id,{{0,y,0},{}}}));};
+    jump(0,2,850);
+    assert(m.requestAbility(0,4,"Shot",12) && m.step() && m.casting(4));
+    assert(west.live.count(12) && west.ground[tile]==2);
+    jump(0,2,-1150);
+    assert(m.step() && !m.casting(4) && m.economy().find(0)->available.at(2)==250);
+    assert(!west.live.count(12) && west.ground[tile]==1 && west.contacts.at(12).seen==3);
+    jump(1,12,2700);
+    assert(m.step() && west.contacts.at(12).point.y==2050);
+    m.advance(5);
+    assert(m.time()==5 && m.step() && west.contacts.count(12));
+    assert(m.step() && !west.contacts.count(12) && m.sightChanged()==7);
+    assert(m.requestTreaty(0,2) && m.requestTreaty(1,2) && m.step());
+    assert(west.live.count(12) && east.live.count(4));
+    assert(m.requestTreaty(1,0) && m.step() && !west.live.count(12));
+    jump(0,2,1400);
+    assert(m.submit(attack) && m.step() && m.state().at(4).attackTarget==12);
+    jump(0,2,-1150);
+    assert(m.step() && !m.state().at(4).attackTarget && !m.route(4));
+    assert(m.damage(12,999) && m.step() && west.contacts.count(12));
+    jump(0,2,1400);
+    assert(m.step() && !west.contacts.count(12));
+    Script script;
+    std::ifstream input("Scripts/ScoutWatch.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    jump(0,4,-8000);
+    assert(m.step() && west.live.count(4));
+    assert(m.damage(4,999) && m.step() && !west.contacts.count(4));
+    std::puts("RTS visibility tests passed");
+}
+
 static void diplomacyTests() {
     using namespace rts;
     TeamRules rules{"Dawn","Dusk",0,true};
@@ -2896,6 +2967,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    visibilityTests();
     diplomacyTests();
     statusTests();
     abilityTests();

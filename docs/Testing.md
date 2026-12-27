@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.6 visibility and fog of war
+
+- [ ] Run `bash play.sh strategy ScoutWatch` and enter `RTSRun ScoutWatch`. Check the [expected sequence](Visibility.md#scout-a-base), rejected blind VenomDart and the missing health result after withdrawal.
+- [ ] On a fresh launch use `RTSTeleport 4 0 850 0`. Confirm East soldier 12 appears, then return with `RTSTeleport 4 0 -2050 0`. Verify its mesh and label disappear and a hollow contact replaces its map dot. Verify explored ground remains after the marker expires.
+- [ ] Repeat withdrawal while paused. Step once and inspect `RTSVisibility 12`. Confirm the tick stays fixed until more steps or resume.
+- [ ] In HighPass raise and lower worker 2 using the [height test](Visibility.md#example-definitions). Expect hidden, visible and hidden for worker 10.
+- [ ] Host `bash play.sh host-strategy ScoutWatch` and join using `bash play.sh join`. Have East select 12 and move to (0, −900, 0). Check `RTSVisibility 4` on East, then return to (0, 2050, 0). Confirm memory expires after two seconds. Both offer `RTSTreaty 2` and verify shared vision. Break the alliance with offer 0 and check that sight separates.
+
 ## Phase 6.5 diplomacy and teams
 
 - [ ] In a fresh `bash play.sh strategy TreatyTrials` session run `RTSRun TreatyTrials`. Check neutral rejection of VenomDart, allied Sanctuary on 12 and two winners.

@@ -41,6 +41,11 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Error,TEXT("Invalid team assignment"));
         return;
     }
+    if (SightRules.mobile && !Simulation.bindSight(SightRules,FirstOwner,Player))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Invalid visibility assignment"));
+        return;
+    }
     const bool Deployed=FactionSeats.IsEmpty() ? rts::deployBases(Simulation,FirstOwner,Player) :
         rts::deployBases(Simulation,FirstOwner,Player,FactionSeats[0].Data.starters,FactionSeats[1].Data.starters);
     if (!Deployed)
@@ -209,6 +214,8 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
         Box(X,Y,Width,H,Soft);
         if (Total>0 && Value>0) Box(X,Y,Width*FMath::Clamp(float(Value)/Total,0.f,1.f),H,Color);
     };
+    const auto* Sight=State ? State->View().SightFor(LocalId) : nullptr;
+    bool EnemyKnown=!Sight;
     int32 HomeHP=0,EnemyHP=0,Workers=0;
     TArray<FBox2D> Labels;
     FVector Eye;
@@ -219,7 +226,11 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
         const auto& E=Pair.second;
         const bool Mine=E.owner==LocalId;
         const bool Deposit=E.harvest.depositKey!=0;
-        if (E.key==rts::headquarters) (Mine ? HomeHP : EnemyHP)=E.health;
+        if (E.key==rts::headquarters)
+        {
+            (Mine ? HomeHP : EnemyHP)=E.health;
+            if (!Mine) EnemyKnown=true;
+        }
         if (Mine && E.key==3) ++Workers;
         const auto& P=E.transform.position;
         const FVector WorldPoint(P.x,P.y,P.z+(E.key==4 || E.key==12 ? 340. : 190.));
@@ -266,6 +277,34 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
         }
     }
 
+    if (Sight && Sight->Ground.Num()==rts::SightView::width*rts::SightView::width)
+    {
+        constexpr int N=rts::SightView::width;
+        const float X=L+8*S,Y=B-166*S;
+        Box(X-5*S,Y-5*S,154,165,Panel);
+        for (int I=0;I<N*N;++I)
+        {
+            const auto Value=Sight->Ground[I];
+            Box(X+6*(I%N)*S,Y+6*(N-1-I/N)*S,6,6,
+                Value==2 ? FLinearColor(.085f,.24f,.29f) : Value==1 ? Soft : Panel);
+        }
+        auto Mark=[&](double PX,double PY,FLinearColor Color,bool Old)
+        {
+            const double U=N/2+PX/rts::SightView::cell,V=N/2-PY/rts::SightView::cell;
+            if (U<0 || V<0 || U>=N || V>=N) return;
+            const float A=X+(6*U-2)*S,D=Y+(6*V-2)*S;
+            Box(A,D,5,5,Color);
+            if (Old) Box(A+S,D+S,3,3,Panel);
+        };
+        for (const auto& Last:Sight->Memory) Mark(Last.Point.X,Last.Point.Y,Muted,true);
+        for (const auto& Pair:Entities)
+        {
+            const auto& Unit=Pair.second;
+            const auto& Point=Unit.transform.position;
+            Mark(Point.x,Point.y,Unit.harvest.depositKey ? Ice : Unit.owner==LocalId ? Mint : Amber,false);
+        }
+        Text(TEXT("SIGHT   /   +Y UP"),X,Y+145*S,142,.82f,Ice);
+    }
     Box(L,T,1232,55,Panel);
     Box(L,T,4,55,Mint);
     Text(PC.LocalFaction.IsEmpty()?FString(TEXT("RTS  /  COMMAND")):PC.LocalFaction,
@@ -273,7 +312,7 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     Text(PC.Funds.IsEmpty()?FString(TEXT("Observing")):PC.Funds,L+210*S,T+16*S,500,1.24f,Mint);
     Text(FString::Printf(TEXT("CREW   %d"),Workers),L+734*S,T+17*S,96,1.12f,Ice);
     Text(FString::Printf(TEXT("YOUR HQ    %d"),HomeHP),L+862*S,T+8*S,150,1.1f,Mint);
-    Text(FString::Printf(TEXT("ENEMY HQ    %d"),EnemyHP),L+1048*S,T+8*S,158,1.1f,Amber);
+    Text(EnemyKnown ? FString::Printf(TEXT("ENEMY HQ    %d"),EnemyHP) : FString(TEXT("ENEMY HQ    ?")),L+1048*S,T+8*S,158,1.1f,Amber);
     Bar(L+862*S,T+34*S,150,6,HomeHP,150,Mint);
     Bar(L+1048*S,T+34*S,158,6,EnemyHP,150,Amber);
 
@@ -318,7 +357,7 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
                     Q.done,Q.required,Q.blocked ? TEXT("Exit blocked") : TEXT("Right-click to set rally"));
                 Secondary=Q.orders.empty()?TEXT("Clear rally"):TEXT("Refund last");
             }
-            else if (Unit.key==5) Hint=TEXT("View enemy, then right-click their headquarters to attack");
+            else if (Unit.key==5) Hint=Sight ? TEXT("Scout ahead and right-click a visible enemy") : TEXT("View enemy, then right-click their headquarters to attack");
             else Hint=TEXT("Protect your headquarters. Use workers to build a factory.");
         }
         Text(Title,L+20*S,B+10*S,514,1.4f,Ice);

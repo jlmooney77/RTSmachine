@@ -185,6 +185,36 @@ struct FRTSDiplomacyDefinition
     bool bSharedVictory=true;
 };
 
+USTRUCT(BlueprintType)
+struct FRTSSightWall
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Sight")
+    FVector2D Lower=FVector2D::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    FVector2D Upper=FVector2D::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    double TopCm=200;
+};
+
+USTRUCT(BlueprintType)
+struct FRTSVisibilityDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Sight")
+    bool bEnabled=false;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    int32 MobileRangeCm=1400;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    int32 BuildingRangeCm=1000;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    int32 MemoryTicks=40;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    bool bShareAlliedSight=false;
+    UPROPERTY(EditAnywhere,Category="Sight")
+    TArray<FRTSSightWall> Walls;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -200,4 +230,6 @@ public:
     FString EastFaction=TEXT("Reference");
     UPROPERTY(EditAnywhere,Category="Strategy")
     FRTSDiplomacyDefinition Diplomacy;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FRTSVisibilityDefinition Visibility;
 };
