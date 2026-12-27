@@ -28,15 +28,162 @@ Use the [desktop guide](CrossPlatform.md) and record the project commit, dirty f
 
 ## Phase 4.12 gamepad support
 
-Use the [default bindings](Gamepad.md#default-bindings) and [mission walkthroughs](MissionIntegration.md). Record build, OS, controller model, connection, input driver or translation layer and result for each run. Leave untested combinations open.
+Use a physical controller and a packaged Development build containing Phase 4.12. Automated input tests skip saving settings and cannot verify the device, launcher or reconnection behavior. Keep these boxes open until you observe the expected behavior. Copy the [results template](#physical-gamepad-results-template) for each configuration.
 
-- [ ] Launch the packaged game from a controller-accessible launcher. Navigate settings, choose missions, restart and exit without touching the keyboard or mouse. Do not use console commands or scripts.
-- [ ] In Industrial Expansion, gather and deliver Metal, place the factory and train a soldier. Verify IndustryOnline.
-- [ ] In Hold the Line, target a different raider with each guard and protect the factory until LineHeld.
-- [ ] In Operation Northern Pass, visit Extraction early, then follow Ridge, Beacon and Extraction. Verify PassSecured.
-- [ ] Check group selection, type filtering, camera speed, aim assistance, remapping and saved settings. Confirm menus work with both stick and D-pad and show the active layout.
-- [ ] Disconnect during a held order, reconnect and switch to mouse and back. Check for drift, duplicate commands, stuck input and lost focus.
-- [ ] Join a dedicated match with one gamepad player and one mouse player. Check ownership, matching outcomes and continued simulation while a remote menu is open.
+### Prepare the device and game
+
+Start with a wired Xbox controller on Windows if available. Repeat with Bluetooth and PlayStation hardware where available. Record the exact model, including Xbox One, Xbox Series, DualShock 4, DualSense or a third-party pad. Track Windows and macOS separately. Mark unavailable combinations **Not tested**.
+
+1. Connect the controller before launching. Use a driver or input layer that exposes standard Unreal gamepad inputs. Avoid simultaneous native and translated inputs from the same device.
+2. Launch the [packaged game](Packaging.md) without arguments. Omit `-RTSMission=` so the mission picker is available. For preliminary checks, set `RTS_ARCHIVE` to the archive root and run the appropriate command in Bash.
+
+   ```bash
+   # Windows (Git Bash or MSYS)
+   "$RTS_ARCHIVE/Windows/RTSmachine.exe"
+
+   # macOS
+   open "$RTS_ARCHIVE/Mac/RTSmachine.app"
+   ```
+
+3. Give the game focus and press **Menu / Options** for Mission Control. Under **Controller settings → Labels**, select the appropriate prompts. PlayStation labels change the names shown on screen. Verify that the physical buttons work, especially Touchpad click.
+4. Configure the controller before starting a timed mission. **Mission Control leaves the simulation running.** Use a fresh mission for each attempt. Keep the keyboard, mouse, console and scripted orders out of the mission playthroughs and the controller-only test.
+
+### Default controller reference
+
+Move the battlefield under the center reticle. A gold ring highlights the assisted target. Check the target ID and contextual order before pressing Order. See the [binding guide](Gamepad.md#default-bindings) for details.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Pan or navigate menus | Left stick | Left stick |
+| Rotate horizontally, zoom vertically | Right stick | Right stick |
+| Select on release, hold to group, confirm | A | Cross |
+| Back, cancel placement or clear selection | B | Circle |
+| Contextual order | X | Square |
+| Stop | Y | Triangle |
+| Select all eligible owned entities / those in view | LB / RB | L1 / R1 |
+| Accelerate panning / cycle selected types | LT / RT | L2 / R2 |
+| Reset camera / focus selection | Left / right stick click | L3 / R3 |
+| Mission Control / cycle mission panel | Menu / View | Options / Touchpad click |
+| Open radial menu / cycle workers | D-pad up / down | D-pad up / down |
+| Cycle factories and headquarters / recall notice | D-pad left / right | D-pad left / right |
+
+### A — Basic operation (5–10 minutes)
+
+- [ ] Open and close Mission Control. Navigate with both the left stick and D-pad. Confirm, back out and verify the active button labels.
+- [ ] Pan in every direction, accelerate, rotate, zoom and reset the camera. Release both sticks and check for drift.
+- [ ] Tap Select on an owned unit. Hold Select until the teal circle expands, then release over a group. Focus the selection and verify the camera centers on it.
+- [ ] Compare Select All with Select Visible while some units are off screen. Cycle types in a mixed group, then clear the selection.
+- [ ] Order a move to clear ground and stop the unit before arrival. Check that each press produces one intended action.
+- [ ] Open the radial menu, highlight entries with the stick and D-pad, confirm an action and test cancellation. Check worker and building cycling, mission panel toggling and notice recall when available.
+
+### B — Three controller-only victories (10–20 minutes)
+
+Use Mission Control to select each mission. Follow the [mission walkthroughs](MissionIntegration.md) for the objectives. Wait for the outcome banner and record each result separately.
+
+#### Industrial Expansion — 90 seconds
+
+1. Select worker **#1**, target Metal deposit **#2** and issue **Gather**. Wait for two deliveries to unlock Workshop. The 125 Metal objective is optional.
+2. With the worker selected, press D-pad up and choose **Factory**. Move to open ground and press Select to request a placement preview. Retry a red site and confirm a green site.
+3. Wait for construction to finish. Select the completed factory, open the radial menu and choose **Train**. Keep the worker alive until the soldier finishes training.
+
+- [ ] Verify victory with `IndustryOnline`. A queued soldier alone does not complete the objective.
+
+#### Hold the Line — 30 seconds
+
+1. Select guard **#1**, target raider **#4** and issue **Attack**. Zoom in if the labels overlap.
+2. Select guard **#2** separately and attack raider **#5**. Check both targets.
+3. Protect factory **#3** for the entire countdown, even if the raiders die early.
+
+- [ ] Verify victory with `LineHeld`.
+
+#### Operation Northern Pass — 60 seconds
+
+1. Select scout **#1**. Move to Extraction early at **(600, −400)** and verify the active objective remains Ridge.
+2. Leave Extraction. Move to Ridge **(−250, 400)**, then Beacon **(600, 400)**. Wait for the marker to advance after each crossing.
+3. Re-enter Extraction **(600, −400)** before the deadline.
+
+- [ ] Verify the early visit gave no credit and the ordered route ends in `PassSecured`.
+
+### C — Settings and persistence (5–10 minutes)
+
+Open **Mission Control → Controller settings**. Use Up / Down to select a row and Left / Right to adjust it. Record existing custom settings before changing them. Use a test profile if the current layout must be preserved.
+
+| Setting | Default | What to check |
+| --- | --- | --- |
+| Per-axis dead zone | 18% | Small deflections and idle drift |
+| Camera sensitivity | 100% | Pan speed at the same stick deflection |
+| Target assistance | 48 pixels at 900p | Target acquisition near the reticle |
+| Group hold | 350 ms | Time before the selection circle grows |
+| Zoom | Normal | Inverted direction |
+| Labels | Xbox | Xbox and PlayStation prompts |
+
+- [ ] Change each setting and verify its effect in play.
+- [ ] Under **Remap buttons**, swap Select and Order. Follow the updated prompts and verify both actions, including menu confirmation.
+- [ ] Exit normally, relaunch the same game under the same OS account and verify the layout and tuning persisted. Settings are stored in `GameUserSettings.ini` under `RTSmachine.Gamepad`.
+- [ ] Choose **Restore defaults** and confirm original behavior. Reapply any personal settings you recorded.
+
+### D — Disconnect, reconnect and switch inputs (5–10 minutes)
+
+Repeat for each available connection type. Unplug USB or disconnect the wireless controller during each action. Release held buttons before reconnecting or restoring focus.
+
+- [ ] Disconnect while panning. Camera movement stops.
+- [ ] Disconnect while holding Select. The pending group selection clears.
+- [ ] Disconnect while holding Order. No duplicate or unintended orders occur.
+- [ ] Disconnect during placement. No building is confirmed unintentionally.
+- [ ] Reconnect without restarting. Verify navigation, selection and a new order work once per press.
+- [ ] Click or scroll with the mouse, then press a controller button or move a stick beyond the dead zone. Verify the active prompts and controls follow each switch.
+- [ ] Move focus away and back. Leave both sticks centered and check for drift, stuck buttons or lost focus.
+
+### E — Controller-only session (5 minutes)
+
+- [ ] Starting from a controller-accessible launcher, launch the packaged game with no arguments. A shell launch alone does not cover this step.
+- [ ] Navigate settings, select and complete a mission, restart it, choose another mission and exit normally. This can include a playthrough from B.
+- [ ] Confirm the entire sequence worked without keyboard, mouse, console or scripts. Record any step that needed another input device. If no suitable launcher is available, leave startup untested.
+
+### F — Mixed-input dedicated multiplayer (10–15 minutes)
+
+Use the [manual dedicated setup](Dedicated.md#manual-local-test) with a Phase 4.12-capable server and two compatible clients. For a local run, start the server and each client in separate terminals. Give each client focus when testing it. Use a gamepad for player 1 and mouse/keyboard for player 2. Record which player owns each starter.
+
+For a [two-player outcome](Outcome.md#start-a-match), append `-RTSMatchPlayers=2 -RTSObjective=0` to the server command before either player joins. This starts the match when both starters exist. The default sandbox can continue indefinitely.
+
+- [ ] Connect both players. Select and move each player's own unit independently. Both clients should see both movements.
+- [ ] Try selecting the other player's unit and issuing a move. Confirm neither player can take control of the other's unit.
+- [ ] Open Mission Control on the gamepad client. Have the mouse player move a unit and confirm the server clock and movement continue.
+- [ ] Disconnect and reconnect the pad. Verify the other player remains connected and can issue orders. Confirm the gamepad player regains control.
+- [ ] Finish the match. For a repeatable finish with only the two starters, have the mouse player enter `RTSRemove <id>` for their own starter in the Development console. Use the entity number after `#`, not the player number after `P`. Compare the winner and final tick on both clients. Expect complementary victory and defeat banners.
+- [ ] Save the server and both client logs with the results. Record any ownership violation, divergent outcome or interruption.
+
+### Physical gamepad results template
+
+Copy this block for each OS, controller and connection combination. Use **Pass**, **Fail**, **Blocked** or **Not tested**. Record functional failures separately from usability feedback. Leave untested hardware open.
+
+```text
+Phase 4.12 physical gamepad acceptance
+Date / tester:
+Build / commit / archive:
+Platform / OS version:
+Controller model / firmware:
+Connection (USB, Bluetooth or other):
+Driver / translation layer:
+Launcher / prompt layout:
+
+A. Basic operation:
+B1. Industrial Expansion / IndustryOnline:
+B2. Hold the Line / LineHeld:
+B3. Operation Northern Pass / PassSecured:
+C. Settings and persistence:
+D. Disconnect, reconnect and input switching:
+E. Controller-only launch through exit:
+F. Mixed-input dedicated multiplayer:
+   Server and client builds / player assignments:
+   Winner and final tick on each client:
+
+Functional issues (steps, expected, actual, frequency):
+Usability observations:
+Blocked or untested checks and reasons:
+Evidence (logs, screenshots or video paths):
+Retest build and result:
+```
 
 ## Phase 4.10 mission integration
 
