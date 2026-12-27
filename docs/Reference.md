@@ -4,6 +4,8 @@
 
 Destroy the opposing headquarters while keeping yours alive. Practice uses a passive second side. A hosted match needs two human commanders. Launching normally keeps the single-vehicle sandbox and its diagnostic HUD.
 
+To change the starting units and construction options, try the [BorderClash faction preset](Factions.md). The commands below keep the original symmetric setup.
+
 ## Start a game
 
 In MSYS or Git Bash, open the project root. Use a Development editor build with the native catalog. Build once after source updates, with the editor closed.

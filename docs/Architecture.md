@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Faction assignment
+
+The [faction library](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSFaction.cpp) reads definitions through the asset registry only for opted-in games and explicit catalog queries. The authority resolves both seats against the native catalog before admitting players. It opens each player's ledger once and installs immutable allowlists in the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h). Placement previews and build orders share the same check. Production checks the factory's configured product. Resource nodes belong to the arena. The owning controller receives its seat, faction ID and HUD accent through a reliable RPC. Existing entity snapshots still identify owners by player ID.
+
 ## Campaign integration
 
 During seamless travel Unreal can expose both the retiring controller and its replacement in the world iterator. The match moves the seat reservation out of the previous controller before the engine swaps controllers. Only valid, connected commanders with seats enter the shared playback audience. Each mission starts its own clock and vote count. The [SignalChain regression](CampaignIntegration.md) checks for a fresh token and two participants after each transition.

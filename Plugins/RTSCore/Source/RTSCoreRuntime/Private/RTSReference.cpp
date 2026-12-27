@@ -25,7 +25,7 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
     auto* PC=Cast<ARTSCommander>(Controller);
     SetupCommandPanel(Controller,FVector(20,Side*rts::baseY,0));
     if (Spectator) return;
-    Simulation.economy().open(Player);
+    if (!OpenReferenceSeat(NativeJoinIndex,Player,PC)) return;
     if (PC) PC->ClientFunds(BalanceFor(Player),TEXT("Base online"));
     ++NativeJoinIndex;
     if (NativeJoinIndex==1)
@@ -33,10 +33,12 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         FirstOwner=Player;
         if (!bPractice) return;
         Player=MAX_int32;
-        Simulation.economy().open(Player);
+        if (!OpenReferenceSeat(1,Player,nullptr)) return;
         NativeJoinIndex=2;
     }
-    if (!rts::deployBases(Simulation,FirstOwner,Player))
+    const bool Deployed=FactionSeats.IsEmpty() ? rts::deployBases(Simulation,FirstOwner,Player) :
+        rts::deployBases(Simulation,FirstOwner,Player,FactionSeats[0].Data.starters,FactionSeats[1].Data.starters);
+    if (!Deployed)
         UE_LOG(LogTemp,Error,TEXT("Reference deployment failed"));
 }
 
@@ -261,7 +263,8 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
 
     Box(L,T,1232,55,Panel);
     Box(L,T,4,55,Mint);
-    Text(TEXT("RTS  /  COMMAND"),L+18*S,T+16*S,166,1.35f,Ice);
+    Text(PC.LocalFaction.IsEmpty()?FString(TEXT("RTS  /  COMMAND")):PC.LocalFaction,
+        L+18*S,T+16*S,166,1.35f,PC.LocalFaction.IsEmpty()?Ice:PC.FactionAccent);
     Text(PC.Funds.IsEmpty()?FString(TEXT("Observing")):PC.Funds,L+210*S,T+16*S,500,1.24f,Mint);
     Text(FString::Printf(TEXT("CREW   %d"),Workers),L+734*S,T+17*S,96,1.12f,Ice);
     Text(FString::Printf(TEXT("YOUR HQ    %d"),HomeHP),L+862*S,T+8*S,150,1.1f,Mint);

@@ -137,7 +137,16 @@ struct SpatialDelta {
     Vector3 from, to;
 };
 
+struct FactionAccess {
+    std::set<int> entities, builds, products;
+};
+
 class Model {
+    std::map<int,FactionAccess> factions;
+    const FactionAccess* accessFor(int player) const {
+        auto it=factions.find(player);
+        return it==factions.end()?nullptr:&it->second;
+    }
     friend class MissionRuntime;
     friend class MissionActions;
     // Only region missions retain this tick's accepted spatial changes.
@@ -443,6 +452,7 @@ class Model {
         const auto& unit=found->second;
         if (unit.owner!=player) return Result::Forbidden;
         if (!spec || !spec->buildWork || !ledger.price(key) || !point.valid()) return Result::Invalid;
+        if (const auto* access=accessFor(player); access && !access->builds.count(key)) return Result::Restricted;
         const auto& builder=types.at(unit.key);
         if (!builder.supports(Capability::Build) || !builder.spatial.allows(point) ||
             !spec->spatial.allows(point)) return Result::Restricted;
@@ -581,6 +591,8 @@ class Model {
     Result productionCommand(const Command& c,Entity& factory) {
         auto& q=factory.production;
         if (!q.product) return Result::Restricted;
+        if (const auto* access=accessFor(factory.owner); access && c.action==Action::Produce &&
+            !access->products.count(q.product)) return Result::Restricted;
         if (c.action==Action::CancelProduction) {
             auto item=std::find(q.orders.begin(),q.orders.end(),c.source);
             if (item==q.orders.end()) return Result::UnknownOrder;
@@ -771,6 +783,8 @@ class Model {
         if (c.issuer<0) return report(Result::Invalid,c.target);
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
+            if (const auto* access=accessFor(c.issuer); access && !types.at(c.key).depositKey &&
+                !access->entities.count(c.key)) return report(Result::Restricted,0);
             const auto& policy=types.at(c.key).spatial;
             Transform pose=c.action==Action::Spawn ? Transform{policy.spawn,{}} : c.transform;
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
@@ -925,6 +939,11 @@ public:
             return false;
         outcomeState.objective=key;
         startRequested=true;
+        return true;
+    }
+    bool openFaction(int player,const Amounts& resources,FactionAccess access) {
+        if (!ready || outcomeState.started || factions.count(player) || !ledger.open(player,resources)) return false;
+        factions.emplace(player,std::move(access));
         return true;
     }
     Result preview(int player,Id worker,int key,Vector3 point) const {

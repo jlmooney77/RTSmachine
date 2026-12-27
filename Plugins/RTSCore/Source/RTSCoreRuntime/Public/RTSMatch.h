@@ -14,6 +14,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
 #include "RTSSharedPlayback.h"
+#include "RTSFaction.h"
 #include "RTSMatch.generated.h"
 
 USTRUCT()
@@ -347,6 +348,20 @@ public:
     UFUNCTION(Exec)
     void RTSMissions();
     UFUNCTION(Exec)
+    void RTSFactions();
+    UFUNCTION(Exec)
+    void RTSFactionStatus();
+    UFUNCTION(Exec)
+    void RTSFactionInfo(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionValidate(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionUnits(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionBuildings(const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientFaction(const FString& Seat,const FString& Id,FLinearColor Accent);
+    UFUNCTION(Exec)
     void RTSCampaigns();
     UFUNCTION(Exec)
     void RTSCampaignValidate(const FString& Id);
@@ -535,6 +550,8 @@ private:
     int32 MissionPage=0;
     FString MissionNotice;
     double MissionNoticeUntil=0;
+    FString LocalFaction,LocalSeat;
+    FLinearColor FactionAccent=FLinearColor::White;
     bool bReference=false;
     bool bPlacingFactory=false;
     FString BuildPrice,TrainPrice,Feedback;
@@ -701,6 +718,13 @@ private:
     FString MissionMap() const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
+    struct FactionSeat {
+        rts::Faction Data;
+        FLinearColor Accent=FLinearColor::White;
+    };
+    TArray<FactionSeat> FactionSeats;
+    bool ConfigureFactions(FString& Error);
+    bool OpenReferenceSeat(int32 Index,int32 Player,ARTSCommander* PC);
     int32 FirstOwner=-1;
     void JoinReference(APlayerController* Controller,int32 Player);
     int32 NativeJoinIndex = 0;

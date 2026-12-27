@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 6.0 — Faction definitions and strategy foundation
+
+- Add [Reference, Fey and Infernal](docs/Factions.md) plus the BorderClash strategy for headquarters matches.
+- Validate starting resources, mobile forces and catalogs. Enforce player-specific construction and production rights before reserving funds.
+- Add launch options, HUD identity, faction diagnostics, a practice script and portable, editor, multiplayer and package regressions.
+
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.

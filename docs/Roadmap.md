@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 6.0 — Faction definitions and strategy foundation](Factions.md) (unreleased).** Launch BorderClash with Fey and Infernal, choose per-seat loadouts and enforce faction permissions in headquarters matches.
+
 **[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
 
 **[Phase 5.11 — Campaign authoring](CampaignAuthoring.md) (v0.5.11).** Create or duplicate campaigns, validate routes, preview openings and launch standalone or listen-server games from the editor.
@@ -110,7 +112,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [4.11.1 Native Linux verification](Testing.md#phase-4111-native-linux-verification) | Linux x86-64, UE 5.9 and Vulkan | Deferred until hardware is available. Verify the native editor, packaged game and regression suites. |
 | [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | [5 Cinematics and campaigns](Phase5.md) | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
-| 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
+| [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.

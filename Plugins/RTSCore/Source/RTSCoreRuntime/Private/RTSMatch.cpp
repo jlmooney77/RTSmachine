@@ -232,6 +232,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
+    if (!ConfigureFactions(ErrorMessage))
+    {
+        UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);
+        return;
+    }
     if (!ApplyCampaignGrants(Input,ErrorMessage) || !ConfigureMission(Input,ErrorMessage)) return;
     auto& Session=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
     if (PendingCampaign.phase()!=rts::CampaignPhase::Empty)

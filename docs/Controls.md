@@ -46,6 +46,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Factions
+
+Use `RTSFactionStatus` to check your seat. Inspect available definitions with `RTSFactions`, `RTSFactionInfo ID`, `RTSFactionValidate ID`, `RTSFactionUnits ID` and `RTSFactionBuildings ID`. See [launch options](Factions.md#launch-options).
+
 ## Match outcome
 
 [Start a match](Outcome.md) once each side has its objectives. Start a new session after the result.

@@ -1,0 +1,62 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "RTSFactionDefinition.generated.h"
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSFactionLoadout
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Opening",meta=(ClampMin="0",ClampMax="2000"))
+    int32 Metal=500;
+    UPROPERTY(EditAnywhere,Category="Opening",meta=(ClampMin="0",ClampMax="1000"))
+    int32 Energy=250;
+    UPROPERTY(EditAnywhere,Category="Opening")
+    TArray<int32> StartingUnits={3,3,3};
+};
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSFactionDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Faction")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Faction",AssetRegistrySearchable)
+    FString FactionId;
+    UPROPERTY(EditAnywhere,Category="Faction")
+    FText DisplayName;
+    UPROPERTY(EditAnywhere,Category="Faction",meta=(MultiLine="true"))
+    FText Description;
+    UPROPERTY(EditAnywhere,Category="Faction")
+    FLinearColor Accent=FLinearColor::White;
+    UPROPERTY(EditAnywhere,Category="Faction")
+    FRTSFactionLoadout Loadout;
+    UPROPERTY(EditAnywhere,Category="Catalog")
+    TArray<int32> Units={1,3,5};
+    UPROPERTY(EditAnywhere,Category="Catalog")
+    TArray<int32> Buildings={4,8,11,12};
+    UPROPERTY(EditAnywhere,Category="Permissions")
+    TArray<int32> Construction={4,11};
+    UPROPERTY(EditAnywhere,Category="Permissions")
+    TArray<int32> Production={5};
+    UPROPERTY(EditAnywhere,Category="References")
+    TArray<FString> Technologies;
+    UPROPERTY(EditAnywhere,Category="References")
+    TArray<FString> Abilities;
+};
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Strategy",AssetRegistrySearchable)
+    FString StrategyId;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FString WestFaction=TEXT("Reference");
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FString EastFaction=TEXT("Reference");
+};

@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -54,6 +54,14 @@ def validate_log(text, markers):
     for marker in markers:
         if marker not in text:
             raise ValueError(f"Missing game evidence: {marker}")
+
+
+def faction_checks(launch, check, video):
+    game = launch("factions", *video, "-seconds=10", "-RTSPractice", "-RTSStrategy=BorderClash",
+                  "-ExecCmds=RTSPause,RTSStep,RTSFactions,RTSFactionValidate Fey,RTSRun BorderClash")
+    check("factions", game, [ASSETS, "Faction available: Reference", "Faction validation passed: Fey",
+                             "Faction assigned seat=West id=Fey", "Faction assigned seat=East id=Infernal",
+                             "Faction seat=West id=Fey", "Restricted   #2", "Started   #17", "Script complete"])
 
 
 def verify_chain(host, client):
@@ -302,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -376,6 +384,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "factions"):
+        faction_checks(launch, check, video)
+        if mode == "factions":
+            return
     if mode == "editor-chain":
         return campaign_integration(launch, check, read, ["-NullRHI"], port)
     if mode == "editor-dawn":

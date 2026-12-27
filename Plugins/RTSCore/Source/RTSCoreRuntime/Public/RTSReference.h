@@ -18,7 +18,8 @@ inline std::vector<Definition> referenceTypes() {
     return types;
 }
 
-inline bool deployBases(Model& model,int west,int east) {
+inline bool deployBases(Model& model,int west,int east,const std::vector<int>& westUnits={3,3,3},
+                        const std::vector<int>& eastUnits={3,3,3}) {
     if (west<0 || east<0 || west==east || model.queued() || !model.state().empty() ||
         !model.definition(headquarters)) return false;
     for (int owner:{west,east}) {
@@ -26,8 +27,11 @@ inline bool deployBases(Model& model,int west,int east) {
         auto place=[&](int key,double x,double y) {
             return model.submit({Action::SpawnAt,owner,key,0,{{x,y*side,0},{}}});
         };
-        if (!place(headquarters,400,2540) || !place(3,0,1150) || !place(3,0,1600) ||
-            !place(3,0,2050) || !place(8,420,1600) || !place(6,550,920) ||
+        if (!place(headquarters,400,2540)) return false;
+        const auto& units=owner==west ? westUnits : eastUnits;
+        for (size_t i=0;i<units.size();++i)
+            if (!place(units[i],0,1150.+450.*i)) return false;
+        if (!place(8,420,1600) || !place(6,550,920) ||
             !place(6,1080,1450) || !place(7,1030,2140)) return false;
     }
     return true;

@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.0 factions
+
+- [ ] Launch [BorderClash](Factions.md) in practice. Check the Fey label, 650 Metal and 350 Energy. Inspect units 4 and 12 for scout and soldier respectively.
+- [ ] Run `RTSRun BorderClash`. Check the denied outpost, accepted factory and single 600 Metal / 200 Energy reservation.
+- [ ] Launch with `-RTSPractice -RTSWestFaction=Infernal`. Select worker 2 and run `RTSBuild 11 -600 -1150 0`. Confirm construction starts and the unspecified opponent uses Reference.
+- [ ] Host BorderClash and connect a client. Confirm East receives Infernal and 700 Metal / 250 Energy even if its local command line requests Fey.
+- [ ] Verify original practice and a campaign without faction arguments. Rebuild the archive and repeat the faction script in a packaged Development game.
+
 ## Phase 5.12 campaign integration
 
 - [ ] Use [SignalChain](CampaignIntegration.md) in separate editor processes. Confirm three openings, one host choice, two travels and three results. Check that East cannot choose the route.

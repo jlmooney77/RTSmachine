@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Faction presets](Factions.md).** The cook includes `/Game/Factions` and `/Game/Strategies`. Development packages stage `Scripts/BorderClash.rts`. Run `bash play.sh strategy BorderClash` with `RTS_ARCHIVE` set to the rebuilt archive. For a focused check use the [existing archive procedure](CampaignIntegration.md#regression-coverage) with `factions` as the argument to packaged.py.
+
 **[Campaign integration](CampaignIntegration.md).** The package suite checks a complete three-mission SignalChain run with a listen server and rendered client. It also tests both PassageOfDawn choices across profiles. See [focused verification](CampaignIntegration.md#regression-coverage) for an existing archive.
 
 **[Multiplayer cinematics](MultiplayerCinematics.md).** The package suite launches a loopback SharedApproach listen host and rendered client. A single host vote should leave both cameras playing through the second caption and normal release.

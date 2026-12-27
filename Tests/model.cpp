@@ -3,6 +3,7 @@
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
 #include "RTSReference.h"
+#include "RTSFaction.h"
 #include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
@@ -1227,6 +1228,77 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void factionTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(m.economy()));
+    Faction west;
+    west.id="Fey";
+    west.title="Fey";
+    west.starters={3,3,1};
+    west.builds={4};
+    west.buildings={4,8,12};
+    west.resources={{1,650},{2,350}};
+    Faction east;
+    east.id="Infernal";
+    east.title="Infernal";
+    east.units={3,5};
+    east.starters={3,5};
+    east.resources={{1,700},{2,250}};
+    FactionCatalog catalog;
+    assert(catalog.add(m,west).empty() && catalog.add(m,east).empty());
+    assert(catalog.find("FeY")->title=="Fey" && !catalog.find("Unknown"));
+    auto bad=west;
+    bad.id="fey";
+    assert(!catalog.add(m,bad).empty() && catalog.entries.size()==2);
+    auto rejects=[&](auto change) {
+        auto copy=west;
+        change(copy);
+        assert(!copy.validate(m).empty() && !copy.assign(m,3) && !m.economy().find(3));
+    };
+    rejects([](auto& f){f.id="../Bad";});
+    rejects([](auto& f){f.schema=2;});
+    rejects([](auto& f){f.title=" ";});
+    rejects([](auto& f){f.units.push_back(99);});
+    rejects([](auto& f){f.units.push_back(3);});
+    rejects([](auto& f){f.buildings={4,8};});
+    rejects([](auto& f){f.buildings.push_back(6);});
+    rejects([](auto& f){f.starters={5};});
+    rejects([](auto& f){f.starters={3,3,3,3};});
+    rejects([](auto& f){f.resources[1]=2001;});
+    rejects([](auto& f){f.resources[2]=-1;});
+    rejects([](auto& f){f.builds={11};});
+    rejects([](auto& f){f.products={3};});
+    rejects([](auto& f){f.abilities={"Dash","dash"};});
+    rejects([](auto& f){f.technologies={"Bad ID"};});
+    // Disable training independently of catalog membership.
+    west.products.clear();
+    assert(west.assign(m,10) && east.assign(m,20) && !east.assign(m,10));
+    assert(deployBases(m,10,20,west.starters,east.starters));
+    m.setPaused(true);
+    assert(m.step() && m.state().size()==15 && m.state().at(4).key==1 && m.state().at(11).key==5);
+    assert(!west.assign(m,30) && !m.economy().find(30));
+    assert(m.preview(10,2,11,{-600,-1150,0})==Result::Restricted);
+    assert(m.preview(20,2,11,{-600,-1150,0})==Result::Forbidden);
+    assert(m.preview(20,10,11,{-600,1150,0})==Result::Started);
+    m.drain();
+    assert(m.submit({Action::Build,10,11,2,{{-600,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,20,1,0}));
+    assert(m.submit({Action::SpawnAt,10,4,0,{{-800,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,20,4,0,{{-800,1150,0},{}}}));
+    assert(m.step());
+    auto events=m.drain();
+    assert(std::count_if(events.begin(),events.end(),[](const Event& e){return e.result==Result::Restricted;})==2);
+    assert(m.state().size()==17 && m.submit({Action::Produce,10,0,16}) && m.submit({Action::Produce,20,0,17}));
+    assert(m.step());
+    events=m.drain();
+    assert(std::any_of(events.begin(),events.end(),[](const Event& e){return e.id==16 && e.result==Result::Restricted;}));
+    assert(m.state().at(16).production.orders.empty() && m.state().at(17).production.orders.size()==1);
+    assert(m.economy().find(10)->available==west.resources && m.economy().find(10)->held.at(1)==0);
+    assert(m.economy().find(20)->available.at(1)==400 && m.economy().find(20)->held.at(1)==300);
+}
+
 static void referenceTests() {
     using namespace rts;
     for (auto size:{std::pair<int,int>{800,600},{1280,720},{2560,1080},{3840,2160}}) {
@@ -2374,6 +2446,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    factionTests();
     referenceTests();
     outcomeTests();
     combatTests();
