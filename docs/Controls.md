@@ -46,6 +46,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Technology and research
+
+Use `RTSTechTree` for your current tree, `RTSResearch ID` to begin a project and `RTSCancelResearch` for a full refund before completion. All three work in scripts. See [ArmsRace](Research.md).
+
 ## Factions
 
 Use `RTSFactionStatus` to check your seat. Inspect available definitions with `RTSFactions`, `RTSFactionInfo ID`, `RTSFactionValidate ID`, `RTSFactionUnits ID` and `RTSFactionBuildings ID`. See [launch options](Factions.md#launch-options).

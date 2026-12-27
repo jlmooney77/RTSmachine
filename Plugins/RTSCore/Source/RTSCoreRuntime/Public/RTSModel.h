@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 #include "RTSNavigation.h"
-#include "RTSEconomy.h"
+#include "RTSResearch.h"
 #include <map>
 #include <set>
 #include <string>
@@ -139,6 +139,7 @@ struct SpatialDelta {
 
 struct FactionAccess {
     std::set<int> entities, builds, products;
+    ResearchState research{};
 };
 
 class Model {
@@ -162,7 +163,21 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange>> pending;
+    std::vector<std::variant<Command,HealthChange,ResearchOrder>> pending;
+    std::vector<ResearchNotice> researchNotices;
+    void apply(const ResearchOrder& order) {
+        auto& state=factions.at(order.player).research;
+        researchNotices.push_back({order.player,state.apply(ledger,order)});
+    }
+    void researchTick() {
+        for (auto& pair:factions) {
+            auto& state=pair.second.research;
+            if (state.active.empty()) continue;
+            const bool refund=!canPlay(pair.first);
+            if (refund || ++state.progress>=state.tree.at(state.active).ticks)
+                researchNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
+        }
+    }
     std::vector<Event> events;
     Id next=1, tick=0;
     double debt=0;
@@ -592,7 +607,7 @@ class Model {
         auto& q=factory.production;
         if (!q.product) return Result::Restricted;
         if (const auto* access=accessFor(factory.owner); access && c.action==Action::Produce &&
-            !access->products.count(q.product)) return Result::Restricted;
+            (!access->products.count(q.product) || access->research.locked(q.product))) return Result::Restricted;
         if (c.action==Action::CancelProduction) {
             auto item=std::find(q.orders.begin(),q.orders.end(),c.source);
             if (item==q.orders.end()) return Result::UnknownOrder;
@@ -751,6 +766,7 @@ class Model {
         combatTick();
         advanceRoutes();
         resolveOutcome();
+        researchTick();
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -784,7 +800,7 @@ class Model {
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
             if (const auto* access=accessFor(c.issuer); access && !types.at(c.key).depositKey &&
-                !access->entities.count(c.key)) return report(Result::Restricted,0);
+                (!access->entities.count(c.key) || access->research.locked(c.key))) return report(Result::Restricted,0);
             const auto& policy=types.at(c.key).spatial;
             Transform pose=c.action==Action::Spawn ? Transform{policy.spawn,{}} : c.transform;
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
@@ -1004,6 +1020,18 @@ public:
     static constexpr size_t commandLimit=1024;
     bool damage(Id target,int amount) { return enqueueHealth({target,amount,false}); }
     bool heal(Id target,int amount) { return enqueueHealth({target,amount,true}); }
+    const ResearchState* research(int player) const {
+        const auto* access=accessFor(player);
+        return access ? &access->research : nullptr;
+    }
+    auto drainResearch() { return std::exchange(researchNotices,std::vector<ResearchNotice>{}); }
+    bool requestResearch(int player,const std::string& id,bool cancel=false) {
+        const auto* state=research(player);
+        if (!state || state->tree.empty() || !canPlay(player) || pending.size()>=commandLimit ||
+            (cancel ? !id.empty() : !missionName(id))) return false;
+        pending.emplace_back(ResearchOrder{player,id,cancel});
+        return true;
+    }
     bool submit(Command c) {
         if (!ready || !canPlay(c.issuer) || pending.size()>=commandLimit) return false;
         pending.push_back(c);

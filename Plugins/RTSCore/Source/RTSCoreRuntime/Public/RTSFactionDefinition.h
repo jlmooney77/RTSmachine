@@ -3,6 +3,27 @@
 #include "Engine/DataAsset.h"
 #include "RTSFactionDefinition.generated.h"
 
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSTechnologyDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Technology")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Technology",AssetRegistrySearchable)
+    FString TechnologyId;
+    UPROPERTY(EditAnywhere,Category="Technology")
+    TArray<FString> Prerequisites;
+    UPROPERTY(EditAnywhere,Category="Technology",meta=(ClampMin="0"))
+    int32 Metal=0;
+    UPROPERTY(EditAnywhere,Category="Technology",meta=(ClampMin="0"))
+    int32 Energy=0;
+    UPROPERTY(EditAnywhere,Category="Technology",meta=(ClampMin="1"))
+    int32 ResearchTicks=40;
+    UPROPERTY(EditAnywhere,Category="Technology")
+    TArray<int32> UnlockUnits;
+};
+
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSFactionLoadout
 {

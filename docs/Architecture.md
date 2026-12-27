@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Research
+
+The [technology catalog](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSResearch.h) validates dependency order before resolving each faction's subset. The model owns one research state per commander. The server derives the player from the controller and queues research alongside other orders. Production checks the owner's unlocks before reserving funds. Research advances after outcome resolution, so a terminal tick refunds unfinished work and a successful unlock applies to orders on the next tick. The ledger separates research holds from trades, construction and production. Owner-only messages report results and balances. Tree queries read server state on demand.
+
 ## Faction assignment
 
 The [faction library](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSFaction.cpp) reads definitions through the asset registry only for opted-in games and explicit catalog queries. The authority resolves both seats against the native catalog before admitting players. It opens each player's ledger once and installs immutable allowlists in the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h). Placement previews and build orders share the same check. Production checks the factory's configured product. Resource nodes belong to the arena. The owning controller receives its seat, faction ID and HUD accent through a reliable RPC. Existing entity snapshots still identify owners by player ID.

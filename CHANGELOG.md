@@ -2,17 +2,24 @@
 
 ## Unreleased
 
-### Phase 6.0 — Faction definitions and strategy foundation
+### Phase 6.1 — Technology trees and research
 
-- Add [Reference, Fey and Infernal](docs/Factions.md) plus the BorderClash strategy for headquarters matches.
-- Validate starting resources, mobile forces and catalogs. Enforce player-specific construction and production rights before reserving funds.
-- Add launch options, HUD identity, faction diagnostics, a practice script and portable, editor, multiplayer and package regressions.
+- Validate technology graphs and faction unlocks. Reserve resources, refund cancelled work and unlock training on the simulation clock.
+- Add [Academy and ArmsRace](docs/Research.md), two example technologies, console and script commands, portable tests, editor automation, multiplayer checks and packaged coverage.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.0
+
+### Phase 6.0 — Faction definitions and strategy foundation
+
+- Add [Reference, Fey and Infernal](docs/Factions.md) plus the BorderClash strategy for headquarters matches.
+- Validate starting resources, mobile forces and catalogs. Enforce player-specific construction and production rights before reserving funds.
+- Add launch options, HUD identity, faction diagnostics, a practice script and portable, editor, multiplayer and package regressions.
 
 ## v0.5.12
 

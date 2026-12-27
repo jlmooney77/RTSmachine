@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.0 — Faction definitions and strategy foundation](Factions.md) (unreleased).** Launch BorderClash with Fey and Infernal, choose per-seat loadouts and enforce faction permissions in headquarters matches.
+**[Phase 6.1 — Technology trees and research](Research.md) (unreleased).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
+
+**[Phase 6.0 — Faction definitions and strategy foundation](Factions.md) (v0.6.0).** Launch BorderClash with Fey and Infernal, choose per-seat loadouts and enforce faction permissions in headquarters matches.
 
 **[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
 

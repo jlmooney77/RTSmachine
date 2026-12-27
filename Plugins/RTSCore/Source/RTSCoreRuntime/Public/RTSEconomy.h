@@ -16,13 +16,13 @@ struct Wallet {
 enum class TradeResult { Reserved, Refunded, Insufficient, Missing };
 struct Receipt { int player, type; std::uint64_t request; TradeResult result; };
 
-enum class JobKind { Construction, Production };
+enum class JobKind { Construction, Production, Research };
 class Economy {
     struct Order { int player, type; std::uint64_t request; bool refund; };
     Amounts initial, limits;
     std::map<int,Amounts> prices;
     std::map<int,Wallet> accounts;
-    std::map<std::pair<JobKind,std::uint64_t>,std::pair<int,int>> holds;
+    std::map<std::pair<JobKind,std::uint64_t>,std::pair<int,Amounts>> holds;
     bool finished=false;
     std::vector<Order> orders;
     std::vector<Receipt> results;
@@ -97,9 +97,17 @@ public:
     }
     // A site ID owns its hold. General trade refunds cannot release it.
     bool reserveJob(JobKind kind,std::uint64_t id,int player,int type) {
-        if (!id || !affordable(player,type) || !holds.emplace(std::make_pair(kind,id),std::make_pair(player,type)).second) return false;
+        if (!affordable(player,type)) return false;
+        return reserveCosts(kind,id,player,prices.at(type));
+    }
+    bool reserveCosts(JobKind kind,std::uint64_t id,int player,const Amounts& costs) {
+        const auto* account=find(player);
+        if (finished || !id || !account || costs.empty()) return false;
+        for (const auto& item:costs)
+            if (item.second<=0 || !limits.count(item.first) || account->available.at(item.first)<item.second) return false;
+        if (!holds.emplace(std::make_pair(kind,id),std::make_pair(player,costs)).second) return false;
         auto& wallet=accounts.at(player);
-        for (auto item:prices.at(type)) {
+        for (auto item:costs) {
             wallet.available.at(item.first)-=item.second;
             wallet.held.at(item.first)+=item.second;
         }
@@ -109,7 +117,7 @@ public:
         const auto site=holds.find({kind,id});
         if (site==holds.end()) return false;
         auto& wallet=accounts.at(site->second.first);
-        for (auto item:prices.at(site->second.second)) {
+        for (auto item:site->second.second) {
             wallet.held.at(item.first)-=item.second;
             if (refund) wallet.available.at(item.first)+=item.second;
         }

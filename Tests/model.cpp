@@ -1228,6 +1228,84 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void researchTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(m.economy()));
+    TechnologyCatalog catalog;
+    auto add=[&](Technology t){return catalog.add(m.economy(),t).empty();};
+    assert(!add({"Bad ID",{{1,1}},1}) && !add({"Free",{},1}) && !add({"Instant",{{1,1}},0}));
+    assert(!add({"Bad",{{1,2001}},1}) && !add({"Bad",{{2,-1}},1}) && !add({"Bad",{{3,1}},1}));
+    assert(!add({"Bad",{{1,1}},1,{"A","a"}}) && !add({"Bad",{{1,1}},1,{},{5,5}}));
+    assert(add({"Armaments",{{1,100},{2,50}},3,{"metallurgy"},{5}}));
+    assert(!catalog.validate().empty());
+    assert(add({"Metallurgy",{{1,50},{2,25}},2}) && catalog.validate().empty());
+    assert(!add({"METALLURGY",{{1,1}},1}));
+    auto cycle=catalog;
+    cycle.entries.at("metallurgy").prerequisites={"Armaments"};
+    assert(!cycle.validate().empty());
+    Faction academy;
+    academy.id=academy.title="Academy";
+    academy.technologies={"Armaments"};
+    assert(academy.resolve(catalog).empty() && !academy.assign(m,1));
+    academy.technologies={"Missing"};
+    assert(!academy.resolve(catalog).empty());
+    academy.technologies={"Armaments","METALLURGY"};
+    assert(academy.resolve(catalog).empty());
+    auto invalid=academy;
+    invalid.starters={3,5};
+    assert(!invalid.assign(m,1));
+    invalid=academy;
+    invalid.products.clear();
+    assert(!invalid.assign(m,1));
+    invalid=academy;
+    invalid.tree.at("metallurgy").unlocks={5};
+    assert(!invalid.assign(m,1));
+    assert(academy.assign(m,0));
+    academy.resources[2]=24;
+    assert(academy.assign(m,1) && deployBases(m,0,1,academy.starters,academy.starters));
+    m.setPaused(true);
+    assert(m.step() && !m.requestResearch(2,"Metallurgy") && !m.requestResearch(0,".."));
+    assert(m.requestResearch(0,"Unknown") && m.requestResearch(0,"Armaments"));
+    assert(m.requestResearch(1,"Metallurgy"));
+    assert(m.submit({Action::SpawnAt,0,4,0,{{-800,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,0,5,0}));
+    assert(m.step() && m.state().size()==17);
+    auto notices=m.drainResearch();
+    assert(notices.size()==3 && notices[0].text=="Research unknown Unknown" &&
+        notices[1].text=="Research prerequisites missing Armaments" && notices[2].text=="Research unaffordable Metallurgy");
+    auto wallet=m.economy().find(0);
+    assert(m.economy().find(1)->available==academy.resources && wallet->available.at(1)==500);
+    assert(m.requestResearch(0,"metallurgy") && m.requestResearch(0,"Metallurgy"));
+    assert(m.submit({Action::Produce,0,0,17}) && m.step());
+    assert(m.state().at(17).production.orders.empty() && wallet->held.at(1)==50 && wallet->held.at(2)==25);
+    assert(m.drainResearch().back().text=="Research busy Metallurgy");
+    m.advance(10);
+    assert(m.research(0)->progress==1 && m.requestResearch(0,"",true) && m.step());
+    assert(wallet->available.at(1)==500 && wallet->held.at(2)==0 && m.research(0)->completed.empty());
+    assert(m.requestResearch(0,"Metallurgy") && m.step() && m.step());
+    assert(m.requestResearch(0,"Metallurgy") && m.requestResearch(0,"Armaments") && m.step() && m.step());
+    assert(wallet->available.at(1)==350 && wallet->held.at(1)==100 && m.research(0)->locked(5));
+    assert(m.submit({Action::Produce,0,0,17}) && m.step() && m.state().at(17).production.orders.empty());
+    assert(!m.research(0)->locked(5) && m.research(1)->locked(5) && wallet->held.at(1)==0);
+    assert(m.submit({Action::Produce,0,0,17}) && m.step() && m.state().at(17).production.orders.size()==1);
+    for (int i=0;i<40;++i) assert(m.step());
+    assert(m.state().at(18).key==5 && wallet->available.at(1)==50 && wallet->held.at(1)==0);
+    assert(m.economy().credit(1,2,1) && m.requestResearch(1,"Metallurgy"));
+    assert(m.damage(9,1000000) && m.step() && m.outcome().ended);
+    assert(!m.requestResearch(1,"Armaments") && m.economy().find(1)->held.at(1)==0 &&
+        m.economy().find(1)->available.at(2)==25 && m.research(1)->active.empty());
+    Script script;
+    assert(!compileScript("RTSResearch ../x",script.code).empty());
+    assert(!compileScript("RTSResearch X Y",script.code).empty());
+    std::ifstream input("Scripts/ArmsRace.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS research tests passed");
+}
+
 static void factionTests() {
     using namespace rts;
     Model m;
@@ -2446,6 +2524,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    researchTests();
     factionTests();
     referenceTests();
     outcomeTests();

@@ -2,6 +2,14 @@
 set -euo pipefail
 logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17889}
+strategy=BorderClash
+west=Fey
+client_flags=()
+if [[ ${1:-} == research ]]; then
+  strategy=ArmsRace
+  west=Academy
+  client_flags=(-RTSResearchSmoke)
+fi
 peer() {
   local name=$1
   shift
@@ -10,16 +18,24 @@ peer() {
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     >"$logs/$name.txt" 2>&1
 }
-peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy=BorderClash -port="$port" -MULTIHOME=127.0.0.1 -seconds=60 &
+peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 -seconds=60 &
 host=$!
 for ((i=0;i<100;i++)); do
   if grep -Fq 'Base online' "$logs/host.txt" || ! kill -0 "$host"; then break; fi
   sleep 1
 done
-grep -F 'Faction seat=West id=Fey' "$logs/host.txt"
-peer client "127.0.0.1:$port" -RTSEastFaction=Fey -seconds=16
+grep -F "Faction seat=West id=$west" "$logs/host.txt"
+peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == ArmsRace ]]; then
+  grep -F 'Faction seat=East id=Academy' "$logs/client.txt"
+  grep -F 'Tech Armaments Locked' "$logs/client.txt"
+  grep -F 'Research prerequisites missing Armaments' "$logs/client.txt"
+  grep -F 'Research completed Metallurgy | Metal 1050/2000 (0 held) | Energy 375/1000 (0 held)' "$logs/client.txt"
+  if grep -F 'Research completed Metallurgy' "$logs/host.txt"; then exit 1; fi
+  exit 0
+fi
 grep -F 'Faction assigned seat=East id=Infernal' "$logs/host.txt"
 grep -F 'Faction seat=East id=Infernal' "$logs/client.txt"
 grep -F 'Base online | Metal 700/2000 (0 held) | Energy 250/1000 (0 held)' "$logs/client.txt"

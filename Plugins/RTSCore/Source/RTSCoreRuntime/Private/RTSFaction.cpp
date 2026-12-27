@@ -1,6 +1,8 @@
 #include "RTSFaction.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMatch.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -51,11 +53,38 @@ struct FactionLibrary
     TMap<FString,FString> Descriptions;
     FString Load(const rts::Model& Model)
     {
+        rts::TechnologyCatalog Techs;
+        for (const auto& Row:FactionAssets(TEXT("/Game/Technologies"),URTSTechnologyDefinition::StaticClass()))
+        {
+            const auto* Asset=Cast<URTSTechnologyDefinition>(Row.GetAsset());
+            if (!Asset) return TEXT("Unreadable technology ")+Row.PackageName.ToString();
+            rts::Technology Tech;
+            Tech.id=TCHAR_TO_UTF8(*Asset->TechnologyId);
+            Tech.schema=Asset->SchemaVersion;
+            Tech.ticks=Asset->ResearchTicks;
+            if (Asset->Metal) Tech.costs[1]=Asset->Metal;
+            if (Asset->Energy) Tech.costs[2]=Asset->Energy;
+            for (const auto& Dep:Asset->Prerequisites) Tech.prerequisites.emplace_back(TCHAR_TO_UTF8(*Dep));
+            for (int32 Key:Asset->UnlockUnits)
+            {
+                const auto* Type=Model.definition(Key);
+                if (!Type || Type->spatial.stationary || !Model.economy().price(Key))
+                    return TEXT("Invalid technology unit in ")+Asset->TechnologyId;
+                Tech.unlocks.push_back(Key);
+            }
+            const auto Problem=Techs.add(Model.economy(),std::move(Tech));
+            if (!Problem.empty()) return UTF8_TO_TCHAR(Problem.c_str());
+        }
+        const auto GraphError=Techs.validate();
+        if (!GraphError.empty()) return UTF8_TO_TCHAR(GraphError.c_str());
         for (const auto& Row:FactionAssets(TEXT("/Game/Factions"),URTSFactionDefinition::StaticClass()))
         {
             const auto* Asset=Cast<URTSFactionDefinition>(Row.GetAsset());
             if (!Asset) return TEXT("Unreadable faction ")+Row.PackageName.ToString();
-            const auto Error=Catalog.add(Model,ReadFaction(*Asset));
+            auto Data=ReadFaction(*Asset);
+            const auto Problem=Data.resolve(Techs);
+            if (!Problem.empty()) return Asset->FactionId+TEXT(": ")+UTF8_TO_TCHAR(Problem.c_str());
+            const auto Error=Catalog.add(Model,Data);
             if (!Error.empty()) return UTF8_TO_TCHAR(Error.c_str());
             Colors.Add(Asset->FactionId,Asset->Accent);
             Descriptions.Add(Asset->FactionId,Asset->Description.ToString());
@@ -188,7 +217,51 @@ void ARTSCommander::ClientFaction_Implementation(const FString& Seat,const FStri
     LocalFaction=Id;
     FactionAccent=Accent;
     RTSFactionStatus();
+#if WITH_DEV_AUTOMATION_TESTS
+    if (GetNetMode()==NM_Client && FParse::Param(FCommandLine::Get(),TEXT("RTSResearchSmoke")))
+    {
+        RTSTechTree();
+        RTSResearch(TEXT("Armaments"));
+        RTSResearch(TEXT("Metallurgy"));
+    }
+#endif
 }
+void ARTSCommander::RTSTechTree() { ServerResearch(0,FString()); }
+void ARTSCommander::RTSResearch(const FString& Id) { ServerResearch(1,Id); }
+void ARTSCommander::RTSCancelResearch() { ServerResearch(2,FString()); }
+void ARTSCommander::ClientTechTree_Implementation(const FString& Line) { SpatialMessage(Line); }
+
+void ARTSCommander::ServerResearch_Implementation(uint8 Mode,const FString& Id)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Match || !PS || Mode>2 || Id.Len()>64) return;
+    auto& Model=Match->Simulation;
+    const int32 OwnerId=PS->GetPlayerId();
+    const auto* State=Model.research(OwnerId);
+    if (!State || State->tree.empty()) return ClientTechTree(TEXT("No technology tree assigned"));
+    if (Mode)
+    {
+        if (!Model.requestResearch(OwnerId,TCHAR_TO_UTF8(*Id),Mode==2))
+            ClientTechTree(TEXT("Research request rejected"));
+        return;
+    }
+    for (const auto& Pair:State->tree)
+    {
+        const auto& Tech=Pair.second;
+        TArray<FString> Deps;
+        for (const auto& Dep:Tech.prerequisites) Deps.Add(UTF8_TO_TCHAR(Dep.c_str()));
+        const bool Active=State->active==Pair.first;
+        const bool Done=State->completed.count(Pair.first)!=0;
+        const auto Cost=[&](int Key){return Tech.costs.count(Key)?Tech.costs.at(Key):0;};
+        ClientTechTree(FString::Printf(TEXT("Tech %s %s %d/%d Metal=%d Energy=%d requires=[%s] unlocks=[%s]"),
+            UTF8_TO_TCHAR(Tech.id.c_str()),Done?TEXT("Complete"):Active?TEXT("Active"):
+            State->eligible(Tech)?TEXT("Available"):TEXT("Locked"),
+            Done?Tech.ticks:Active?State->progress:0,Tech.ticks,Cost(1),Cost(2),
+            *FString::Join(Deps,TEXT(",")),*Keys(Tech.unlocks)));
+    }
+}
+
 void ARTSCommander::RTSFactionStatus()
 {
     SpatialMessage(LocalFaction.IsEmpty()?FString(TEXT("No faction assigned")):
@@ -223,6 +296,69 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSResearchTest,"RTS.Foundation.Research",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSResearchTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateResearchExamples")))
+    {
+        TestTrue(TEXT("Save Metallurgy"),SaveFactionAsset<URTSTechnologyDefinition>(TEXT("/Game/Technologies/Metallurgy"),
+            [](URTSTechnologyDefinition& A)
+            {
+                A.TechnologyId=TEXT("Metallurgy");
+                A.Metal=50;
+                A.Energy=25;
+                A.ResearchTicks=40;
+            }));
+        TestTrue(TEXT("Save Armaments"),SaveFactionAsset<URTSTechnologyDefinition>(TEXT("/Game/Technologies/Armaments"),
+            [](URTSTechnologyDefinition& A)
+            {
+                A.TechnologyId=TEXT("Armaments");
+                A.Prerequisites={TEXT("Metallurgy")};
+                A.Metal=100;
+                A.Energy=50;
+                A.ResearchTicks=60;
+                A.UnlockUnits={5};
+            }));
+        TestTrue(TEXT("Save Academy"),SaveFactionAsset<URTSFactionDefinition>(TEXT("/Game/Factions/Academy"),
+            [](URTSFactionDefinition& A)
+            {
+                A.FactionId=TEXT("Academy");
+                A.DisplayName=FText::FromString(A.FactionId);
+                A.Description=FText::FromString(TEXT("Research Metallurgy and Armaments to train soldiers."));
+                A.Loadout.Metal=1100;
+                A.Loadout.Energy=400;
+                A.Technologies={TEXT("Metallurgy"),TEXT("Armaments")};
+            }));
+        TestTrue(TEXT("Save ArmsRace"),SaveFactionAsset<URTSStrategyDefinition>(TEXT("/Game/Strategies/ArmsRace"),
+            [](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=TEXT("ArmsRace");
+                A.WestFaction=TEXT("Academy");
+                A.EastFaction=TEXT("Academy");
+            }));
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Technology assets"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    TestEqual(TEXT("Research strategy"),Library.Strategy(TEXT("ArmsRace"),West,East),FString());
+    const auto* Academy=Library.Catalog.find("Academy");
+    if (!Academy || West!=TEXT("Academy") || East!=West) return false;
+    rts::Model Model;
+    if (!Model.configure(20,rts::referenceTypes()) || !rts::configureNativeEconomy(Model.economy()) ||
+        !Academy->assign(Model,1)) return false;
+    Model.setPaused(true);
+    TestTrue(TEXT("Soldier initially locked"),Model.research(1)->locked(5));
+    for (const auto* Name:{"Metallurgy","Armaments"})
+    {
+        TestTrue(TEXT("Request research"),Model.requestResearch(1,Name));
+        for (int I=0;I<Academy->tree.at(rts::missionKey(Name)).ticks;++I) Model.step();
+    }
+    TestFalse(TEXT("Soldier unlocked"),Model.research(1)->locked(5));
+    TestEqual(TEXT("Metal spent"),Model.economy().find(1)->available.at(1),950);
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSFactionTest,"RTS.Foundation.Factions",

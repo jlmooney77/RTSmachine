@@ -17,6 +17,20 @@ struct Faction {
     std::vector<int> units{1,3,5}, buildings{4,8,11,12}, builds{4,11}, products{5};
     std::vector<std::string> technologies{}, abilities{};
 
+    TechTree tree{};
+
+    std::string resolve(const TechnologyCatalog& catalog) {
+        const auto problem=catalog.validate();
+        if (!problem.empty()) return problem;
+        TechTree selected;
+        for (const auto& ref:technologies) {
+            auto it=catalog.entries.find(missionKey(ref));
+            if (it==catalog.entries.end()) return "Unknown technology "+ref;
+            selected.insert(*it);
+        }
+        tree=std::move(selected);
+        return {};
+    }
     std::string validate(const Model& model) const {
         if (schema!=1 || !missionName(id) || title.find_first_not_of(" \t\r\n")==std::string::npos)
             return "Invalid faction schema, ID or title";
@@ -54,11 +68,24 @@ struct Faction {
             for (const auto& ref:*refs)
                 if (!missionName(ref) || !seen.insert(missionKey(ref)).second) return "Invalid or duplicate reference "+ref;
         }
+        if (tree.size()!=technologies.size()) return "Unresolved technology tree";
+        std::set<int> gated;
+        for (const auto& ref:technologies) {
+            auto it=tree.find(missionKey(ref));
+            if (it==tree.end()) return "Unresolved technology "+ref;
+            for (const auto& dep:it->second.prerequisites)
+                if (!tree.count(missionKey(dep))) return "Missing faction prerequisite "+dep;
+            for (int key:it->second.unlocks)
+                if (!trainable.count(key) || !gated.insert(key).second ||
+                    std::find(starters.begin(),starters.end(),key)!=starters.end())
+                    return "Invalid or conflicting unit unlock "+std::to_string(key);
+        }
         return {};
     }
     bool assign(Model& model,int player) const {
         if (!validate(model).empty()) return false;
         FactionAccess access;
+        access.research.tree=tree;
         access.entities.insert(units.begin(),units.end());
         access.entities.insert(buildings.begin(),buildings.end());
         access.builds.insert(builds.begin(),builds.end());

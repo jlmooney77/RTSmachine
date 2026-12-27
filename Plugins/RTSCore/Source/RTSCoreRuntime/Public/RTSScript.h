@@ -1,4 +1,5 @@
 #pragma once
+#include "RTSMissionState.h"
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -58,7 +59,11 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
         ScriptLine op;
         op.line=line;
         if (!(input>>op.name) || op.name.front()=='#') continue;
-        if (op.name=="RTSEcho") {
+        if (op.name=="RTSResearch") {
+            std::string extra;
+            if (!(input>>op.message) || !missionName(op.message) || (input>>extra))
+                return error("Expected one technology ID");
+        } else if (op.name=="RTSEcho") {
             if (!std::getline(input>>std::ws,op.message)) return error("Expected message");
         } else {
             static constexpr struct { const char* name; const char* types; } specs[]={
@@ -76,7 +81,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSBuild","iddd"},
                 {"RTSCancelBuild",""},
                 {"RTSSites",""},
-                {"RTSProduce",""},
+                {"RTSProduce",""},{"RTSTechTree",""},{"RTSCancelResearch",""},
                 {"RTSProduction",""},
                 {"RTSCancelProduction","i"},
                 {"RTSRally","ddd"},

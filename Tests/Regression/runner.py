@@ -14,13 +14,17 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FACTION_ASSETS = ["Content/Factions/Reference.uasset", "Content/Factions/Fey.uasset",
+                  "Content/Factions/Academy.uasset", "Content/Strategies/ArmsRace.uasset",
+                  "Content/Technologies/Metallurgy.uasset", "Content/Technologies/Armaments.uasset",
                   "Content/Factions/Infernal.uasset", "Content/Strategies/BorderClash.uasset"]
 FIXTURES = {
+    "quick-research": FACTION_ASSETS + ["Scripts/ArmsRace.rts"],
     "quick-factions": FACTION_ASSETS + ["Scripts/BorderClash.rts"],
+    "full-research": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "full-factions": FACTION_ASSETS,
     "quick-campaign-integration": ["Tests/Regression/packaged.py", "Content/Campaigns/PassageOfDawn.uasset",
                                    "Scripts/FinalStand.rts", "Content/Missions/IndustrialExpansion.uasset",

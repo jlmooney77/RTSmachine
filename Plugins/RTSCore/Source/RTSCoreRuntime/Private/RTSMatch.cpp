@@ -407,6 +407,16 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    for (const auto& Notice:Simulation.drainResearch())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* PC=Cast<ARTSCommander>(It->Get());
+            const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+            if (PS && PS->GetPlayerId()==Notice.player)
+                PC->ClientFunds(BalanceFor(Notice.player),UTF8_TO_TCHAR(Notice.text.c_str()));
+        }
+    }
     for (const auto& Receipt:Simulation.economy().drain())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)

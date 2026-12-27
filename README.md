@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Research a unit
+
+With UE_ROOT set and the editor target built, run `bash play.sh strategy ArmsRace`. Open the console and enter `RTSRun ArmsRace` on a fresh practice map. The [research guide](docs/Research.md) explains the two technologies, costs and manual commands.
+
 ## Try a faction matchup
 
 Set `UE_ROOT`, build with `bash build.sh` and run `bash play.sh strategy BorderClash`. West plays Fey against passive Infernal units. For multiplayer run `bash play.sh host-strategy BorderClash` and join with `bash play.sh join`. See the [faction guide](docs/Factions.md) and [Phase 6 roadmap](docs/Phase6.md).

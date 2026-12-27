@@ -59,7 +59,7 @@ RTSEnd
 RTSEcho Samples complete
 ```
 
-Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. Script management, RTSNetCompare, RTSNetOverlay, RTSNetReset, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
+Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. For technology orders use one identifier, for example `RTSResearch Metallurgy`. The [ArmsRace script](../Scripts/ArmsRace.rts) also demonstrates `RTSTechTree` and `RTSCancelResearch`. Script management, RTSNetCompare, RTSNetOverlay, RTSNetReset, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
 
 | Script directive | Behavior |
 | --- | --- |

@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 6.1 research
+
+- [ ] Launch `bash play.sh strategy ArmsRace`. Confirm Academy, three workers, 1100 Metal and 400 Energy. Run `RTSTechTree`. Expect Metallurgy available and Armaments locked.
+- [ ] Try `RTSResearch Armaments` first. Check the prerequisite denial and unchanged funds.
+- [ ] Enter `RTSPause`, `RTSResearch Metallurgy`, `RTSStep`, then `RTSTechTree`. Expect progress 1/40 and 50 Metal plus 25 Energy held. Wait without stepping and verify progress stays fixed.
+- [ ] Enter `RTSCancelResearch`, then `RTSStep`. Verify a full refund. Use `RTSResume` to continue.
+- [ ] In a fresh practice game run `RTSRun ArmsRace`. Confirm denied training at factory 17, both completions, one soldier (18) and final balances of 50 Metal and 25 Energy with no holds.
+- [ ] Host `bash play.sh host-strategy ArmsRace` and join from a second process with `bash play.sh join`. Research only on East. Check both trees and balances. West must still require both technologies and retain its opening funds.
+- [ ] Launch BorderClash separately. Check that `RTSTechTree` reports no tree and training needs no research.
+
 ## Phase 6.0 factions
 
 - [ ] Launch [BorderClash](Factions.md) in practice. Check the Fey label, 650 Metal and 350 Energy. Inspect units 4 and 12 for scout and soldier respectively.

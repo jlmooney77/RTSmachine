@@ -350,6 +350,16 @@ public:
     UFUNCTION(Exec)
     void RTSFactions();
     UFUNCTION(Exec)
+    void RTSTechTree();
+    UFUNCTION(Exec)
+    void RTSResearch(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCancelResearch();
+    UFUNCTION(Server,Reliable)
+    void ServerResearch(uint8 Mode,const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientTechTree(const FString& Line);
+    UFUNCTION(Exec)
     void RTSFactionStatus();
     UFUNCTION(Exec)
     void RTSFactionInfo(const FString& Id);
