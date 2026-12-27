@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Campaign reports
+
+[Briefings](Briefings.md) belong to the campaign asset. The server sends orders to seated commanders after camera setup. Standalone deployment holds the simulation clock until acknowledgment. The server refreshes filtered mission views and derives each debrief from the recorded outcome, player ID and selected destination. The owning controller receives the selected summary through a reliable client RPC. Visibility stays local. Camera setup clears prior reports on travel and campaign abort releases a pending start.
+
 ## Opening dialogue
 
 The authority validates the [dialogue track](Dialogue.md) with the campaign and sends bounded UTF-8 text converted to Unreal strings alongside the existing opening RPC. Clients sample the current cue by absolute local play time. Sequencer uses its native frame time relative to the playback start. Tactical shots accumulate the same delta used for cuts. The subtitle toggle affects only local drawing. Replay restarts the clock and camera release clears active text. Dialogue does not alter snapshots, checkpoints, orders or match results.

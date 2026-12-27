@@ -478,7 +478,8 @@ bool ARTSCommander::ProcessPad(float Delta)
     }
     if (Hit(gp::Home)) RTSResetCamera();
     if (Hit(gp::Focus)) RTSFocusSelection();
-    if (Hit(gp::Panel) && !MissionView.MissionId.IsEmpty()) RTSMissionPanel();
+    if (Hit(gp::Panel) && !MissionReport.Mission.IsEmpty()) RTSReportPanel();
+    else if (Hit(gp::Panel) && !MissionView.MissionId.IsEmpty()) RTSMissionPanel();
     if (Hit(gp::Alert))
     {
         MissionNoticeUntil=GetWorld()->GetTimeSeconds()+4;

@@ -256,6 +256,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         const auto& B=Simulation.bounds();
         PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),FVector(B.upper.x,B.upper.y,B.upper.z),Home,Rules);
     }
+    if (Commander && bCampaignWorld) SendBriefing(*Commander);
     UE_LOG(LogTemp,Display,TEXT("Mission human slot=%s player=%d camera=%s"),
         UTF8_TO_TCHAR(Slot->id.c_str()),Player,*Home.ToString());
     if (Mission.waiting())
@@ -293,6 +294,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
     UE_LOG(LogTemp,Display,TEXT("Mission deployed entities=%d"),static_cast<int32>(Simulation.state().size()));
     AdvanceMissionState();
     PublishEvents();
+    if (bCampaignWorld) RefreshMissionViews();
 }
 
 void ARTSCommander::RTSMissionRoster()

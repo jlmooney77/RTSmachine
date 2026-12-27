@@ -1,5 +1,7 @@
 # Phase 5.1 — Campaign progression and branching
 
+[FrontierOrders and ScoutOrders](Briefings.md) demonstrate optional mission orders, branching after a defeat and personal multiplayer debriefs.
+
 [CheckpointRadio and SilentRelay](Dialogue.md) demonstrate timed speaker captions in standalone and two-player openings.
 
 [Sequencer examples](Sequencer.md) include HighApproach for a moving camera, RelayApproach for two players and SafeLanding for missing-asset recovery.

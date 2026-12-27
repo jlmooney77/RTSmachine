@@ -6,6 +6,10 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 With `UE_ROOT` configured, run `bash build.sh` and `bash play.sh campaign NorthernFront`. Open the console, enter `RTSRun IndustrialExpansion` and wait for victory. Use `RTSCampaignNext` to play HoldTheLine. Try `bash play.sh campaign ForkedPass` for a route that changes when you miss a deadline. See the [campaign examples](docs/Campaigns.md) and [Phase 5 roadmap](docs/Phase5.md).
 
+## Try a mission briefing
+
+Run `bash play.sh campaign FrontierOrders`. Press Enter to begin and move the scout to the checkpoint or run `RTSRun FinalStand`. Read the result and press Enter to continue. See [both routes and the multiplayer example](docs/Briefings.md).
+
 ## Try dialogue and subtitles
 
 Run `bash play.sh campaign CheckpointRadio`. Watch the Scout and Command exchange, then enter `RTSCinematicPlay` to replay. Use `RTSSubtitles` to toggle the text. See [dialogue and subtitles](docs/Dialogue.md).

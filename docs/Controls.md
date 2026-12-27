@@ -145,6 +145,9 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSBriefing` / `RTSDebrief` | Local | Read [orders or results](Briefings.md). |
+| `RTSReportPanel` / I | Local | Toggle the current report after starting. |
+| `RTSBeginMission` | Standalone | Start after reading orders. Enter or A / Cross also starts and can continue a resolved branch as host. |
 | `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
 | `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
 | `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |

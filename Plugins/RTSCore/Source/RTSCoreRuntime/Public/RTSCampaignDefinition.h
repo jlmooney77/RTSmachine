@@ -78,6 +78,24 @@ struct RTSCORERUNTIME_API FRTSOpeningCamera
     TArray<FRTSDialogueCue> Dialogue;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMissionBrief
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Briefing")
+    FString Mission;
+    UPROPERTY(EditAnywhere,Category="Briefing")
+    FString Title;
+    UPROPERTY(EditAnywhere,Category="Briefing")
+    FString Orders;
+    UPROPERTY(EditAnywhere,Category="Debrief")
+    FString Victory;
+    UPROPERTY(EditAnywhere,Category="Debrief")
+    FString Defeat;
+    UPROPERTY(EditAnywhere,Category="Debrief")
+    FString Draw=TEXT("Neither side secured the objective.");
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
 {
@@ -106,6 +124,9 @@ public:
 
     UPROPERTY(EditAnywhere,Category="Cinematics")
     TArray<FRTSOpeningCamera> OpeningCameras;
+
+    UPROPERTY(EditAnywhere,Category="Campaign",meta=(TitleProperty="Mission"))
+    TArray<FRTSMissionBrief> Briefings;
 
     rts::CampaignDefinition ToCampaign() const;
 };

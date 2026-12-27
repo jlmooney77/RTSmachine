@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.8
+
+Phase 5.8 — Mission briefings and debriefings
+
+- Add optional orders, player-specific results and host continuation controls. Multiplayer briefings leave the shared clock running.
+- Add [FrontierOrders and ScoutOrders](docs/Briefings.md) with validation, standalone, two-player and packaged regression coverage.
+
 ## v0.5.7
 
 Phase 5.7 — Dialogue and subtitles

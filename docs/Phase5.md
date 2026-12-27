@@ -1,8 +1,8 @@
 # Phase 5 — Cinematics and campaigns
 
-[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-57-dialogue-and-subtitles)
+[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-58-mission-briefings-and-debriefings)
 
-Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5.3](MissionTransitions.md), [5.4](CinematicCameras.md), [5.5](CinematicRuntime.md), [5.6](Sequencer.md) and [5.7](Dialogue.md) are implemented. Later rows describe planned milestones.
+Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5.3](MissionTransitions.md), [5.4](CinematicCameras.md), [5.5](CinematicRuntime.md), [5.6](Sequencer.md), [5.7](Dialogue.md) and [5.8](Briefings.md) are implemented. Later rows describe planned milestones.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5
 | 5.5 | [Cinematic runtime](CinematicRuntime.md) | Play, cancel and interrupt sequences without losing simulation ownership. |
 | 5.6 | [Sequencer](Sequencer.md) | Resolve cooked sequences and recover from unavailable assets. |
 | 5.7 | [Dialogue and subtitles](Dialogue.md) | Present timed dialogue and subtitles. |
-| 5.8 | Briefings | Connect pre-mission goals and debriefs to actual results. |
+| 5.8 | [Mission briefings and debriefings](Briefings.md) | Connect pre-mission goals and debriefs to actual results. |
 | 5.9 | Decisions | Apply validated choices to future missions exactly once. |
 | 5.10 | Multiplayer playback | Coordinate playback and skip decisions under server authority. |
 | 5.11 | Authoring | Give authors validation, preview and launch tools. |

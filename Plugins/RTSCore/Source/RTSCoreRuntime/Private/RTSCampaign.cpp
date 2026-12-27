@@ -42,6 +42,9 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
         for (const auto& Cut:Camera.FollowUpShots)
             Data.cameras.back().shots.push_back(Cut.ToShot());
     }
+    for (const auto& B:Briefings)
+        Data.briefings.push_back({TCHAR_TO_UTF8(*B.Mission),TCHAR_TO_UTF8(*B.Title),TCHAR_TO_UTF8(*B.Orders),
+            TCHAR_TO_UTF8(*B.Victory),TCHAR_TO_UTF8(*B.Defeat),TCHAR_TO_UTF8(*B.Draw)});
     return Data;
 }
 
@@ -322,6 +325,8 @@ void ARTSMatch::PublishCampaign()
     if (bCampaignWorld && Run.phase()!=rts::CampaignPhase::Active)
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
             if (auto* PC=Cast<ARTSCommander>(It->Get())) PC->ClientEndOpening();
+    if (bCampaignWorld && Run.phase()!=rts::CampaignPhase::Active)
+        PublishDebriefs(Run);
     State->CampaignSummary=DescribeCampaign(Run);
     State->ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("%s"),*State->CampaignSummary);
@@ -530,7 +535,8 @@ void ARTSCommander::RTSCampaignAbort()
 namespace
 {
 bool CreateCampaignExample(const FString& Id,const FString& Title,const FString& Summary,const TArray<FString>& List,
-                           const TArray<FRTSCampaignLink>& Links={},int Metal=0,int Energy=0,const TArray<FRTSOpeningCamera>& Cameras={})
+                           const TArray<FRTSCampaignLink>& Links={},int Metal=0,int Energy=0,const TArray<FRTSOpeningCamera>& Cameras={},
+                           const TArray<FRTSMissionBrief>& Briefings={})
 {
     const FString Path=TEXT("/Game/Campaigns/")+Id;
     if (FPackageName::DoesPackageExist(Path)) return true;
@@ -543,6 +549,7 @@ bool CreateCampaignExample(const FString& Id,const FString& Title,const FString&
     Asset->Missions=List;
     Asset->Links=Links;
     Asset->OpeningCameras=Cameras;
+    Asset->Briefings=Briefings;
     Asset->MetalCarryLimit=Metal;
     Asset->EnergyCarryLimit=Energy;
     if (Links.Num()) Asset->SchemaVersion=2;
@@ -561,6 +568,27 @@ bool FRTSCampaignTest::RunTest(const FString&)
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
         TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("FrontierOrders"),CreateCampaignExample(TEXT("FrontierOrders"),TEXT("Frontier Orders"),
+            TEXT("Take the crossing to supply the factory or fall back to defend the line."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
+            {{TEXT("FinalStand"),TEXT("Captured"),TEXT("IndustrialExpansion")},
+             {TEXT("FinalStand"),TEXT("Timeout"),TEXT("HoldTheLine")}},0,0,{},
+            {{TEXT("FinalStand"),TEXT("Secure the crossing"),
+              TEXT("Move the scout to the checkpoint at (300, 0, 0) before the deadline. You have 30 seconds."),
+              TEXT("The road is open. Your convoy can reach the factory."),
+              TEXT("The convoy missed its window. Fall back to the command factory.")},
+             {TEXT("IndustrialExpansion"),TEXT("Supply the front"),
+              TEXT("Keep your worker alive. Deliver Metal twice, build a factory and train a soldier before the contract expires."),
+              TEXT("The first soldier is ready. The supply route is secure."),
+              TEXT("The factory contract failed. Protect your worker and try again.")},
+             {TEXT("HoldTheLine"),TEXT("Defend the line"),
+              TEXT("Use both guards to protect the command factory against the raiders until relief arrives."),
+              TEXT("The line held. Relief has arrived."),TEXT("The defense failed. Regroup and try again.")}}));
+        TestTrue(TEXT("ScoutOrders"),CreateCampaignExample(TEXT("ScoutOrders"),TEXT("Scout Orders"),
+            TEXT("Two scouts contest the border. Each commander receives a personal report."),
+            {TEXT("LastScout")},{},0,0,{},
+            {{TEXT("LastScout"),TEXT("Border watch"),TEXT("Keep your scout alive. The first side to lose its scout loses the mission."),
+              TEXT("Your scout held the border."),TEXT("Your scout was lost. The border is exposed.")}}));
         TestTrue(TEXT("CheckpointRadio"),CreateCampaignExample(TEXT("CheckpointRadio"),TEXT("Checkpoint Radio"),
             TEXT("Hear from the scouts at the checkpoint and the factory."),
             {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
@@ -644,7 +672,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

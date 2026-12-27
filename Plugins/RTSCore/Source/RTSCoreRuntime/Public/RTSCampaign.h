@@ -44,6 +44,21 @@ struct OpeningCamera {
     OpeningCamera(std::string id,CameraShot first):mission(std::move(id)),shots{first} {}
 };
 
+struct MissionBrief {
+    std::string mission,title,orders,victory,defeat,draw;
+};
+
+inline bool validBriefText(const std::string& text,size_t limit) {
+    return text.size()<=limit && text.find_first_not_of(' ')!=std::string::npos &&
+        std::none_of(text.begin(),text.end(),[](unsigned char c){return c<32 || c==127;});
+}
+
+enum class BriefResult { Victory, Defeat, Draw };
+inline BriefResult briefResult(int player,int winner,bool hasDefeats) {
+    if (winner<0 && !hasDefeats) return BriefResult::Draw;
+    return winner>=0 && winner==player ? BriefResult::Victory : BriefResult::Defeat;
+}
+
 struct CampaignDefinition {
     int schema=1;
     std::string id, title, description, entry;
@@ -53,6 +68,12 @@ struct CampaignDefinition {
     int metalCap=0,energyCap=0;
     std::vector<std::string> seats{};
     std::vector<OpeningCamera> cameras{};
+    std::vector<MissionBrief> briefings{};
+    const MissionBrief* briefing(const std::string& mission) const {
+        const auto key=missionKey(mission);
+        for (const auto& item:briefings) if (missionKey(item.mission)==key) return &item;
+        return nullptr;
+    }
     bool transfers() const { return metalCap || energyCap; }
 };
 
@@ -93,6 +114,14 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
             return "Invalid or duplicate campaign mission: "+id;
         const std::string problem=resolve(id);
         if (!problem.empty()) return id+": "+problem;
+    }
+    std::set<std::string> briefed;
+    for (const auto& brief:d.briefings) {
+        const auto key=missionKey(brief.mission);
+        if (!ids.count(key) || !briefed.insert(key).second || !validBriefText(brief.title,64) ||
+            !validBriefText(brief.orders,240) || !validBriefText(brief.victory,240) ||
+            !validBriefText(brief.defeat,240) || !validBriefText(brief.draw,240))
+            return "Invalid or duplicate mission briefing: "+brief.mission;
     }
     std::set<std::string> filmed;
     for (const auto& camera:d.cameras) {

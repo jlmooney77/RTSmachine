@@ -30,7 +30,7 @@ The game consumes standard Unreal gamepad keys. Connect through an OS driver or 
 | Left stick click | L3 | Reset camera to home |
 | Right stick click | R3 | Focus the selected group |
 | Menu | Options | Open or close Mission Control |
-| View | Touchpad click | Cycle the mission panel |
+| View | Touchpad click | Toggle the [campaign report](Briefings.md) when available, otherwise cycle the mission panel |
 | D-pad up | D-pad up | Open the radial command menu |
 | D-pad down | D-pad down | Cycle owned workers |
 | D-pad left | D-pad left | Cycle owned factories and headquarters |

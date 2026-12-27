@@ -36,6 +36,8 @@ void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper
     OpeningAsset.Reset();
     OpeningDialogue.clear();
     Cinematic={};
+    MissionReport={};
+    bReportOpen=bAwaitingStart=false;
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
@@ -82,6 +84,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
             StopCinematic(rts::CameraState::Skipped);
         return;
     }
+    if (ReportInput()) return;
     if (ProcessPad(DeltaTime)) return;
     if (!MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))

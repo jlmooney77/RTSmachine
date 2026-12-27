@@ -14,11 +14,16 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "campaign", "cinematic-runtime", "cinematics", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "briefing", "campaign", "cinematic-runtime", "cinematics", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-briefing": ["Content/Campaigns/FrontierOrders.uasset", "Scripts/FinalStand.rts",
+                       "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                       "Content/Missions/HoldTheLine.uasset"],
+    "full-briefing": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/ScoutOrders.uasset",
+                      "Content/Missions/LastScout.uasset"],
     "quick-dialogue": ["Content/Campaigns/CheckpointRadio.uasset", "Content/Cinematics/Approach.uasset",
                        "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
                        "Scripts/FinalStand.rts"],

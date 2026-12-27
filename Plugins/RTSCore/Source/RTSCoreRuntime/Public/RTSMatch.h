@@ -16,6 +16,21 @@
 #include "RTSMatch.generated.h"
 
 USTRUCT()
+struct FRTSCampaignReport
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Mission;
+    UPROPERTY() FString Title;
+    UPROPERTY() FString Orders;
+    UPROPERTY() FString Result;
+    UPROPERTY() FString Summary;
+    UPROPERTY() FString Rule;
+    UPROPERTY() FString Next;
+    UPROPERTY() FString CampaignState;
+    UPROPERTY() uint64 Tick=0;
+};
+
+USTRUCT()
 struct FRTSMissionLine
 {
     GENERATED_BODY()
@@ -174,6 +189,16 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION(Exec)
     void RTSMissionView();
+    UFUNCTION(Client,Reliable)
+    void ClientCampaignReport(const FRTSCampaignReport& Report);
+    UFUNCTION(Exec)
+    void RTSBriefing();
+    UFUNCTION(Exec)
+    void RTSDebrief();
+    UFUNCTION(Exec)
+    void RTSBeginMission();
+    UFUNCTION(Exec)
+    void RTSReportPanel();
     UFUNCTION(Exec)
     void RTSMissionPanel();
     virtual void BeginPlay() override;
@@ -441,6 +466,10 @@ private:
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
     FString CampaignSeat;
+    FRTSCampaignReport MissionReport;
+    bool bReportOpen=false;
+    bool bAwaitingStart=false;
+    bool ReportInput();
     UPROPERTY(Transient)
     TObjectPtr<class UInputMappingContext> PadContext;
     UPROPERTY(Transient)
@@ -574,6 +603,7 @@ private:
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
+    void DrawReport(const ARTSCommander& PC);
     void DrawSubtitle(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
@@ -621,6 +651,8 @@ private:
     bool ApplyCampaignGrants(rts::MissionDefinition& Input,FString& ErrorMessage);
     bool PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage);
     void PublishCampaign();
+    void PublishDebriefs(const rts::CampaignRuntime& Run);
+    void SendBriefing(ARTSCommander& PC);
     void CaptureCampaignOutcome();
     void AdvanceMissionState();
     float ViewDelay=0;

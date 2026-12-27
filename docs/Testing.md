@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 5.8 mission briefings and debriefings
+
+- [ ] Launch [FrontierOrders](Briefings.md). Wait over 30 seconds before starting. Check that `RTSStats` stays paused, then begin with Enter and confirm the deadline starts counting down.
+- [ ] Toggle orders with I while playing. Confirm the timer continues. Capture the checkpoint and check Victory, Captured and IndustrialExpansion.
+- [ ] Retry before continuing. Let time expire. Check Defeat, Timeout and HoldTheLine. Continue and confirm fresh orders replace the debrief.
+- [ ] Host ScoutOrders and join as East. On the client, remove your own scout with `RTSRemove` and its ID. Compare the two summaries, rule and tick. Check that East cannot advance the campaign.
+- [ ] Repeat on a packaged build. Verify readability at 1280×720 and 1920×1080. Test Xbox A to begin and continue, View to reopen and B to dismiss.
+
 ## Phase 5.7 dialogue and subtitles
 
 - [ ] Start [CheckpointRadio](Dialogue.md). Check the Scout line, a short blank interval and the Command line. Verify text clears before tactical control resumes.

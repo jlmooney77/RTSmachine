@@ -593,6 +593,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
+    ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
     ClientMessage(TEXT("RTSSubtitles | RTSDialogueStatus"));
     ClientMessage(TEXT("RTSCinematicPlay | RTSCinematicCancel | RTSCinematicStatus | RTSSequencePreview id"));
     ClientMessage(TEXT("RTSCameraShot seconds yaw pitch distance fov | RTSCameraReturn"));
@@ -697,6 +698,7 @@ void ARTSCommander::RTSPause()
 
 void ARTSCommander::RTSResume()
 {
+    if (bAwaitingStart) return RTSBeginMission();
     if (auto* M=Diagnostics()) M->Simulation.setPaused(false);
 }
 
@@ -723,7 +725,16 @@ void ARTSDebugHUD::DrawHUD()
         return;
     }
     Super::DrawHUD();
+    const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    const bool Report=Canvas && Commander && Commander->bReportOpen &&
+        Commander->Pad.page==rts::pad::Page::Field;
+    if (Report && (Commander->bAwaitingStart || Commander->MissionReport.Tick))
+    {
+        DrawReport(*Commander);
+        return;
+    }
     DrawSimulation();
+    if (Report) DrawReport(*Commander);
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
             if (Local->Pad.active) DrawPad(*Local);
@@ -765,7 +776,7 @@ void ARTSDebugHUD::DrawSimulation()
         DrawRect(FLinearColor(.015f,.04f,.07f,.9f),Left-12,Top-6,W*NoticeScale+24,H*NoticeScale+12);
         DrawText(Local->MissionNotice,FLinearColor(.6f,1.f,.85f),Left,Top,nullptr,NoticeScale);
     }
-    if (Local) DrawMission(*Local);
+    if (Local && !Local->bReportOpen) DrawMission(*Local);
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {

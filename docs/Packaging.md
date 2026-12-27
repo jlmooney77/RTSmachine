@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Mission reports](Briefings.md).** Launch `RTSmachine.exe -RTSCampaign=FrontierOrders` from a rebuilt Windows archive. The standalone package tests check the initial pause and the captured checkpoint debrief.
+
 **[Dialogue](Dialogue.md).** Cues are stored in campaign assets. Rebuild after editing lines. The package checks launch CheckpointRadio twice to test native playback and travel to the factory.
 
 **[Sequencer](Sequencer.md).** The cook includes `/Game/Cinematics` through DefaultGame.ini. Rebuild the archive after editing a sequence. The packaged regression launches HighApproach and SafeLanding and checks movement, completion and missing-asset recovery.
