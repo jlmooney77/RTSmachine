@@ -48,6 +48,8 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 
 ## Status effects
 
+Use `RTSDiplomacy` to inspect both offers. In [team strategies](Diplomacy.md) use `RTSTreaty 0` for hostility, 1 for neutrality, 2 for alliance or 3 for joint victory. Inspect the result with `RTSOutcome`.
+
 Use `RTSStatus 12` to inspect an entity's stacks and expiration ticks. In [StatusTrials](StatusEffects.md), select West soldier 4 and enter `RTSCast VenomDart 12` or `RTSCast FrostBolt 12`. Worker 2 can cast Safeguard or Purify on friendly units.
 
 ## Abilities

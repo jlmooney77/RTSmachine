@@ -151,7 +151,7 @@ struct FactionLibrary
         }
         return {};
     }
-    FString Strategy(const FString& Id,FString& West,FString& East) const
+    FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -164,6 +164,15 @@ struct FactionLibrary
         }
         if (!Match || Match->SchemaVersion!=1 || !rts::missionName(TCHAR_TO_UTF8(*Id)))
             return TEXT("Unknown or invalid strategy ")+Id;
+        const auto& D=Match->Diplomacy;
+        rts::TeamRules Teams;
+        if (D.bEnabled)
+        {
+            Teams={TCHAR_TO_UTF8(*D.West.TeamId),TCHAR_TO_UTF8(*D.East.TeamId),
+                static_cast<int>(D.Initial),D.bSharedVictory};
+            if (!Teams.valid()) return TEXT("Invalid team definitions in ")+Id;
+        }
+        if (Rules) *Rules=Teams;
         West=Match->WestFaction;
         East=Match->EastFaction;
         for (const auto& Name:{West,East})
@@ -235,7 +244,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     FString West=TEXT("Reference"),East=West;
     if (const FString* Id=Args.Find(TEXT("-RTSStrategy")))
     {
-        Error=Library.Strategy(*Id,West,East);
+        Error=Library.Strategy(*Id,West,East,&TeamRules);
         if (!Error.IsEmpty()) return false;
     }
     else
@@ -386,6 +395,61 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSDiplomacyTest,"RTS.Foundation.Diplomacy",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSDiplomacyTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateDiplomacyExamples")))
+    {
+        for (bool Shared:{false,true})
+        {
+            const FString Name=Shared ? TEXT("TreatyTrials") : TEXT("BorderTruce");
+            TestTrue(TEXT("Save diplomacy strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                auto& D=A.Diplomacy;
+                D.bEnabled=true;
+                D.West.TeamId=Shared ? TEXT("Dawn") : TEXT("River");
+                D.East.TeamId=Shared ? TEXT("Dusk") : TEXT("Hill");
+                D.Initial=Shared ? ERTSRelation::Hostile : ERTSRelation::Neutral;
+                D.bSharedVictory=Shared;
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Diplomacy catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    rts::TeamRules Rules;
+    if (!Library.Strategy(TEXT("BorderTruce"),West,East,&Rules).IsEmpty() ||
+        Rules.initial!=1 || Rules.sharedVictory || Rules.west!="River" || Rules.east!="Hill") return false;
+    if (!Library.Strategy(TEXT("TreatyTrials"),West,East,&Rules).IsEmpty() ||
+        West!=TEXT("Alchemists") || East!=West || !Rules.sharedVictory || Rules.initial!=0) return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes(),{},{},0,2,rts::headquarters) ||
+        !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+        !Model.bindTeams(Rules,7,2) || !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+    Model.setPaused(true);
+    Model.step();
+    FRTSNetSnapshot View;
+    View.Seed(Model);
+    const auto Before=View.Digest();
+    TestTrue(TEXT("West proposes"),Model.requestTreaty(7,3));
+    Model.step();
+    View.PublishOutcome(Model);
+    TestTrue(TEXT("Pending offer replicates"),Before!=View.Digest() &&
+        View.Header()->DiplomacyText.Contains(TEXT("Hostile West=Dawn(P7):3 East=Dusk(P2):0")));
+    TestTrue(TEXT("East accepts"),Model.requestTreaty(2,3));
+    Model.step();
+    FRTSNetSnapshot Late;
+    Late.Seed(Model);
+    TestTrue(TEXT("Both players win"),Late.OutcomeText(2).StartsWith(TEXT("Victory")) &&
+        Late.OutcomeText(7).StartsWith(TEXT("Victory")) && Late.OutcomeText(5).StartsWith(TEXT("Observer")));
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStatusEffectsTest,"RTS.Foundation.StatusEffects",

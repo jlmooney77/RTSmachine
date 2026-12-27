@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Diplomacy](Diplomacy.md).** Portable tests exercise rule validation, consent, ownership, cast refunds, pursuit and victory precedence. `RTS.Foundation.Diplomacy` checks both assets and initial, changed and late snapshots. [Quick](../Tests/Regression/quick/diplomacy.sh) runs both strategies. The packaged check runs TreatyTrials. [Full](../Tests/Regression/full/diplomacy.sh) checks rejection of an invalid remote offer and acceptance by the listen host.
+
 **[Status effects](StatusEffects.md).** Portable cases cover validation, stacking, refresh, pause, cleanse, upgraded movement, protection, lethal pulses and cleanup. `RTS.Foundation.StatusEffects` checks saved assets, initial snapshots, digest changes and removal. [Quick](../Tests/Regression/quick/status-effects.sh) executes the example. [Full](../Tests/Regression/full/status-effects.sh) checks the remote client's cast, visible status, health and expiration. Package smoke repeats the script against cooked assets.
 
 **[Abilities](Abilities.md).** Portable tests cover eligibility, resource holds, cancellation, range, simultaneous casts, damage, death, passive activation and cooldown boundaries. `RTS.Foundation.Abilities` loads the examples. [Quick](../Tests/Regression/quick/abilities.sh) runs AbilityTrials. [Full](../Tests/Regression/full/abilities.sh) checks cross-owner rejection, interruption, private feedback and health on a remote client. The package test repeats the practice script with cooked assets.

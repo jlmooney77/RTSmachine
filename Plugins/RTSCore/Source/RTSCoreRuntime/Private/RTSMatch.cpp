@@ -471,11 +471,16 @@ void ARTSMatch::PublishEvents()
     // A result can change with no changed entity (for example, manual start).
     for (const auto& E:Events)
     {
-        if (E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
+        if (E.result!=rts::Result::TreatyChanged && E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
             E.result!=rts::Result::Victory && E.result!=rts::Result::Draw) continue;
         if (auto* State=GetGameState<ARTSSnapshotState>())
         {
             State->Snapshot.PublishOutcome(Simulation);
+#if WITH_DEV_AUTOMATION_TESTS
+            if (E.result==rts::Result::TreatyChanged && Simulation.diplomacy().eastOffer==3 &&
+                !Simulation.outcome().ended && FParse::Param(FCommandLine::Get(),TEXT("RTSAcceptTreatySmoke")))
+                Simulation.requestTreaty(Simulation.diplomacy().west,3);
+#endif
             CaptureCampaignOutcome();
             const auto* Host=GetWorld()->GetFirstPlayerController();
             const auto* HostState=Host && Host->IsLocalController() ? Host->GetPlayerState<APlayerState>() : nullptr;
@@ -532,7 +537,7 @@ void ARTSMatch::PublishEvents()
             TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared"),
             TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed"),
             TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget"),
-            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw"),TEXT("AttributesChanged")};
+            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw"),TEXT("AttributesChanged"),TEXT("TreatyChanged")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);

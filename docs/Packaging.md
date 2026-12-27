@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Diplomacy](Diplomacy.md).** Both strategies cook under `/Game/Strategies`. Development builds stage `Scripts/TreatyTrials.rts`. Use `diplomacy` in the [focused package check](CampaignIntegration.md#regression-coverage).
+
 **[Status effects](StatusEffects.md).** The cook includes `/Game/StatusEffects` and Development packages stage `Scripts/StatusTrials.rts`. For an existing archive follow the [focused verification procedure](CampaignIntegration.md#regression-coverage) with `status-effects` as the argument to packaged.py.
 
 **[Abilities](Abilities.md).** Cook `/Game/Abilities` alongside factions and strategies. Development packages stage `Scripts/AbilityTrials.rts`. Follow the [archive procedure](CampaignIntegration.md#regression-coverage) with `abilities` as the argument to packaged.py.

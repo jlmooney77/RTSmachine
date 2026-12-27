@@ -1228,6 +1228,63 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void diplomacyTests() {
+    using namespace rts;
+    TeamRules rules{"Dawn","Dusk",0,true};
+    assert(rules.valid());
+    assert((!TeamRules{"A","a"}.valid() && !TeamRules{"","B"}.valid() &&
+            !TeamRules{"A","B",3}.valid()));
+    auto setup=[&](Model& m,bool practice=false) {
+        assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Envoys";
+        side.abilities={"Heal","Shot"};
+        side.book={{"heal",{"Heal",3,AbilityEffect::FriendlyHeal,10,5000,1,1,{{2,1}}}},
+                   {"shot",{"Shot",5,AbilityEffect::EnemyDamage,10,5000,5,1,{{2,10}}}}};
+        assert(side.assign(m,7) && side.assign(m,0));
+        assert(!m.bindTeams(rules,7,7) && !m.bindTeams(rules,7,3));
+        assert(m.bindTeams(rules,7,0,practice) && !m.bindTeams(rules,7,0));
+        assert(!m.requestTreaty(7,2));
+        assert(deployBases(m,7,0,{3,3,5},{3,3,5}));
+        m.setPaused(true);
+        assert(m.step() && m.outcome().started);
+    };
+    Model m;
+    setup(m);
+    assert(!m.requestTreaty(9,2) && !m.requestTreaty(7,-1) && !m.requestTreaty(0,4));
+    Command attack{Action::Attack,7,0,4,{},false,0,12};
+    assert(m.submit(attack) && m.requestTreaty(7,2) && m.step());
+    assert(m.diplomacy().agreement()==0 && m.state().at(4).attackTarget==12);
+    assert(m.requestAbility(0,12,"Shot",4) && m.step() && m.casting(12));
+    assert(m.requestTreaty(0,1) && m.diplomacy().agreement()==0 && m.step());
+    assert(m.diplomacy().agreement()==1 && !m.state().at(4).attackTarget && !m.route(4));
+    assert(!m.casting(12) && m.economy().find(0)->available.at(2)==250);
+    assert(m.damage(12,40) && m.requestAbility(7,2,"Heal",12) && m.step());
+    assert(m.state().at(12).health==110);
+    assert(m.requestTreaty(0,2) && m.submit(attack) && m.requestAbility(7,2,"Heal",12));
+    assert(m.submit({Action::Destroy,7,0,12}) && m.step());
+    assert(m.state().at(12).health==120 && !m.state().at(4).attackTarget && !m.outcome().ended);
+    assert(m.requestTreaty(7,0) && m.step() && m.diplomacy().eastOffer==0);
+    assert(m.requestTreaty(7,3) && m.step() && !m.outcome().ended);
+    assert(m.requestTreaty(0,3) && m.step() && m.outcome().ended);
+    assert(m.outcome().winner==7 && m.outcome().coWinner==0 && !m.requestTreaty(0,0));
+    Model loss;
+    setup(loss,true);
+    assert(!loss.requestTreaty(0,3) && loss.requestTreaty(7,3) && loss.damage(1,999) && loss.step());
+    assert(loss.outcome().ended && loss.outcome().winner==0 && loss.outcome().coWinner==-1);
+    rules={"River","Hill",1,false};
+    Model truce;
+    setup(truce);
+    assert(!truce.requestTreaty(0,3) && truce.diplomacy().between(7,0)==Relation::Neutral);
+    Script script;
+    std::ifstream input("Scripts/TreatyTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    assert(!compileScript("RTSTreaty 4",script.code).empty());
+    std::puts("RTS diplomacy tests passed");
+}
+
 static void statusTests() {
     using namespace rts;
     using Effect=AbilityEffect;
@@ -2839,6 +2896,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    diplomacyTests();
     statusTests();
     abilityTests();
     upgradeTests();

@@ -68,6 +68,8 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
 
+[TreatyTrials](../Scripts/TreatyTrials.rts) uses `RTSDiplomacy` and `RTSTreaty 0` through `RTSTreaty 3`. Run in fresh [TreatyTrials practice](Diplomacy.md). In multiplayer the other player must make their own offer.
+
 [StatusTrials](../Scripts/StatusTrials.rts) uses `RTSStatus 12` to inspect effects on an entity. Use `RTSWait` or a paused step to advance the simulation after casting. Reapplying the same effect resets its expiration and preserves the next pulse.
 
 [AbilityTrials](../Scripts/AbilityTrials.rts) uses `RTSSelect 4`, `RTSAbilities`, `RTSCast ArcShot 12` and `RTSCancelCast`. Supply one ability ID and a positive target entity ID. Wait the cast duration before inspecting the result.

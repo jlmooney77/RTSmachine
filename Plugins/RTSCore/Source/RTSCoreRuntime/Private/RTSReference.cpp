@@ -36,6 +36,11 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         if (!OpenReferenceSeat(1,Player,nullptr)) return;
         NativeJoinIndex=2;
     }
+    if (!TeamRules.west.empty() && !Simulation.bindTeams(TeamRules,FirstOwner,Player,bPractice))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Invalid team assignment"));
+        return;
+    }
     const bool Deployed=FactionSeats.IsEmpty() ? rts::deployBases(Simulation,FirstOwner,Player) :
         rts::deployBases(Simulation,FirstOwner,Player,FactionSeats[0].Data.starters,FactionSeats[1].Data.starters);
     if (!Deployed)
@@ -349,7 +354,7 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
 #endif
         const float X=Canvas->ClipX*.5f-290*S,Y=T+72*S;
         Box(X,Y,580,58,Panel);
-        Box(X,Y,5,58,Row && Row->WinnerId==LocalId?Mint:Amber);
+        Box(X,Y,5,58,Row && LocalId>=0 && (Row->WinnerId==LocalId || Row->CoWinnerId==LocalId)?Mint:Amber);
         Text(Message,X+20*S,Y+15*S,540,1.52f,Ice);
     }
 }

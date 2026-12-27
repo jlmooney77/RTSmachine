@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Diplomacy and teams
+
+The authority binds [team rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSDiplomacy.h) to the two faction owners before deployment. The controller derives the player from its connection. The simulation queues offers alongside other commands, rechecks combat and ability targets, then resolves joint victory against the final headquarters set. TreatyChanged publishes the snapshot header even when no entity changed. The header carries a public treaty summary and a second winner ID for [joint outcomes](Diplomacy.md#rules-and-scope).
+
 ## Status effects
 
 The [status schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSStatus.h) defines duration, stack cap, health pulses, speed and damage reduction. The authority tracks affected IDs in sorted order. At each tick it removes expired entries before processing due pulses and queued orders. Health changes use the existing damage and healing path. Movement applies temporary percentages to the current owner-specific speed. Clearing the entry immediately restores the current upgraded value.

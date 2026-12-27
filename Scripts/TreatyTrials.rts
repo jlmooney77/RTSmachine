@@ -1,0 +1,22 @@
+# Start in TreatyTrials practice after both bases deploy.
+RTSDiplomacy
+RTSResume
+RTSTreaty 1
+RTSWait 2
+RTSDiplomacy
+RTSSelect 4
+RTSCast VenomDart 12
+RTSWait 2
+RTSTreaty 2
+RTSWait 2
+RTSDiplomacy
+RTSTeleport 2 -300 1900 0
+RTSWait 2
+RTSSelect 2
+RTSCast Safeguard 12
+RTSWait 2
+RTSStatus 12
+RTSTreaty 0
+RTSWait 2
+RTSDiplomacy
+RTSTreaty 3

@@ -288,6 +288,12 @@ public:
     UFUNCTION(Exec)
     void RTSAbilities();
     UFUNCTION(Exec)
+    void RTSTreaty(int32 Offer);
+    UFUNCTION(Exec)
+    void RTSDiplomacy();
+    UFUNCTION(Server,Reliable)
+    void ServerTreaty(uint64 Sequence,int32 Offer);
+    UFUNCTION(Exec)
     void RTSStatus(int32 EntityNumber);
     UFUNCTION(Exec)
     void RTSCast(const FString& Id,int32 TargetId);
@@ -753,6 +759,7 @@ private:
         FLinearColor Accent=FLinearColor::White;
     };
     TArray<FactionSeat> FactionSeats;
+    rts::TeamRules TeamRules;
     bool ConfigureFactions(FString& Error);
     bool OpenReferenceSeat(int32 Index,int32 Player,ARTSCommander* PC);
     int32 FirstOwner=-1;

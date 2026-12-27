@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.5 diplomacy and teams
+
+- [ ] In a fresh `bash play.sh strategy TreatyTrials` session run `RTSRun TreatyTrials`. Check neutral rejection of VenomDart, allied Sanctuary on 12 and two winners.
+- [ ] [Start two players](Diplomacy.md#try-a-treaty). West offers `RTSTreaty 2`. Both inspect `RTSDiplomacy`. Confirm Hostile until East offers `RTSTreaty 1`. Verify Neutral, then Allied after East offers 2.
+- [ ] Confirm West cannot select East soldier 12 or attack it with soldier 4. Move worker 2 within 1,200 cm of 12 and cast `RTSCast Safeguard 12`. Both clients should see Sanctuary via `RTSStatus 12`.
+- [ ] Have East enter `RTSTreaty 0`. Both offers reset to zero. Have West offer 3, verify play continues, then East offer 3. Both should see Victory and the same two IDs in `RTSOutcome`.
+- [ ] Start `bash play.sh strategy BorderTruce`. Verify neutral teams River and Hill, rejection of offer 3 and successful withdrawal with offer 0.
+
 ## Phase 6.4 status effects
 
 - [ ] Launch `bash play.sh strategy StatusTrials` and run `RTSRun StatusTrials` after deployment. Verify Venom reaches two stacks and the third cast extends its expiration. Check that Chill disappears first.

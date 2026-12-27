@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.4 — Status effects](StatusEffects.md) (unreleased).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
+**[Phase 6.5 — Diplomacy and teams](Diplomacy.md) (unreleased).** Negotiate a truce or alliance, support allies and agree on a shared victory in TreatyTrials. Try BorderTruce for a neutral opening with elimination victory.
+
+**[Phase 6.4 — Status effects](StatusEffects.md) (v0.6.4).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
 
 **[Phase 6.3 — Active and passive abilities](Abilities.md) (v0.6.3).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
 

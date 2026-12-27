@@ -5,6 +5,7 @@ port=${RTS_TEST_PORT:-17889}
 strategy=BorderClash
 west=Fey
 client_flags=()
+host_flags=()
 if [[ ${1:-} == research ]]; then
   strategy=ArmsRace
   west=Academy
@@ -17,6 +18,11 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == diplomacy ]]; then
+  strategy=TreatyTrials
+  west=Alchemists
+  client_flags=(-RTSDiplomacySmoke)
+  host_flags=(-RTSAcceptTreatySmoke)
 elif [[ ${1:-} == status-effects ]]; then
   strategy=StatusTrials
   west=Alchemists
@@ -30,7 +36,7 @@ peer() {
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     >"$logs/$name.txt" 2>&1
 }
-peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 -seconds=60 &
+peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 "${host_flags[@]}" -seconds=60 &
 host=$!
 for ((i=0;i<100;i++)); do
   if grep -Fq 'Base online' "$logs/host.txt" || ! kill -0 "$host"; then break; fi
@@ -40,6 +46,15 @@ grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == TreatyTrials ]]; then
+  grep -F 'Diplomacy Hostile West=Dawn' "$logs/client.txt"
+  grep -F 'Treaty rejected' "$logs/client.txt"
+  grep -F 'Diplomacy JointVictory West=Dawn' "$logs/client.txt"
+  for file in host client; do
+    grep -E 'Victory [|] Match ended winner=P[0-9]+[+]P[0-9]+' "$logs/$file.txt"
+  done
+  exit 0
+fi
 if [[ $strategy == StatusTrials ]]; then
   grep -F 'Faction seat=East id=Alchemists' "$logs/client.txt"
   grep -F 'Ability completed VenomDart #12' "$logs/client.txt"

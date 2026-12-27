@@ -114,7 +114,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSResume",""},
                 {"RTSStep",""},
                 {"RTSRemove","i"},
-                {"RTSStartMatch","i"},{"RTSOutcome",""},
+                {"RTSStartMatch","i"},{"RTSOutcome",""},{"RTSDiplomacy",""},{"RTSTreaty","i"},
                 {"RTSAttack","i"},{"RTSAbilities",""},{"RTSCancelCast",""},{"RTSCombat",""},{"RTSSpawnEnemy","iddd"},
                 {"RTSStatus","i"},{"RTSHealth","i"},{"RTSDamage","ii"},{"RTSHeal","ii"},
                 {"RTSSpawnAt","iddd"},
@@ -134,6 +134,8 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 if (!(input>>token) || !scriptNumber(token,types[i],op.args[i]))
                     return error("Missing or invalid number");
             if (input>>token) return error("Unexpected argument");
+            if (op.name=="RTSTreaty" && (op.args[0]<0 || op.args[0]>3))
+                return error("Treaty must be 0 to 3");
             if (op.name=="RTSWait" && (op.args[0]<1 || op.args[0]>1000000))
                 return error("Wait must be 1 to 1000000 ticks");
             if (op.name=="RTSRepeat") {

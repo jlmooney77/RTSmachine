@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.4 — Status effects](StatusEffects.md) (unreleased).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
+**[Phase 6.5 — Diplomacy and teams](Diplomacy.md) (unreleased).** Negotiate a truce or alliance, support allies and agree on a shared victory in TreatyTrials. Try BorderTruce for a neutral opening with elimination victory.
+
+Windows UE 5.9 verification passed 31 portable test groups, the regression framework self-tests and all 43 Unreal automation tests. Both strategies passed in editor practice. TreatyTrials passed in a two-process listen match and a Windows Development package. The earlier StatusTrials practice scenario also passed. These were targeted regression stages on Windows.
+
+**[Phase 6.4 — Status effects](StatusEffects.md) (v0.6.4).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
 
 Windows UE 5.9 verification passed 30 portable test groups, regression framework self-tests and 42 Unreal automation tests. StatusTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier AbilityTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
 

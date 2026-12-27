@@ -3,6 +3,7 @@
 #include "RTSNavigation.h"
 #include "RTSResearch.h"
 #include "RTSAbility.h"
+#include "RTSDiplomacy.h"
 #include <map>
 #include <set>
 #include <string>
@@ -135,11 +136,11 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
     Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
-    MatchStarted, MatchNotReady, Defeated, Victory, Draw, AttributesChanged };
+    MatchStarted, MatchNotReady, Defeated, Victory, Draw, AttributesChanged, TreatyChanged };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; int subject=0, amount=0; };
 
 struct Outcome {
-    int objective=0, winner=-1;
+    int objective=0, winner=-1, coWinner=-1;
     Id started=0, ended=0;
     std::set<int> players,defeated;
     bool missionControlled=false;
@@ -183,7 +184,7 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder>> pending;
+    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder,TreatyOrder>> pending;
     std::vector<PlayerNotice> playerNotices;
     std::map<Id,Cast> casts;
     std::map<Id,std::map<std::string,Id>> cooldowns;
@@ -250,14 +251,21 @@ class Model {
             statusChanged(id,unit);
         }
     }
+    Diplomacy diplomacyState;
+    void apply(TreatyOrder order) {
+        if (diplomacyState.change(order))
+            events.push_back({tick,Result::TreatyChanged,0,order.player});
+    }
     const char* targetError(const AbilityOrder& order,const Ability& spec) const {
         const auto target=entities.find(order.target);
         if (target==entities.end() || target->second.harvest.depositKey || target->second.site.builder)
             return "invalid target";
         const auto& dest=target->second;
+        const auto relation=diplomacyState.between(order.player,dest.owner);
+        if (relation==Relation::Neutral) return "invalid target";
         if (spec.appliesStatus() || spec.cleanses()) {
             if (types.at(dest.key).spatial.stationary ||
-                (dest.owner==order.player)==spec.status.harmful) return "invalid target";
+                (relation==Relation::Allied)==spec.status.harmful) return "invalid target";
             if (spec.cleanses() && std::none_of(dest.statuses.begin(),dest.statuses.end(),
                 [](const auto& s){return s.effect.harmful;})) return "nothing to cleanse";
             if (spec.appliesStatus() && dest.statuses.size()>=16 &&
@@ -266,7 +274,7 @@ class Model {
                 })) return "status limit";
         }
         const bool healing=spec.effect==AbilityEffect::FriendlyHeal;
-        if (!spec.appliesStatus() && !spec.cleanses() && (dest.owner==order.player)!=healing) return "invalid target";
+        if (!spec.appliesStatus() && !spec.cleanses() && (relation==Relation::Allied)!=healing) return "invalid target";
         if (healing && dest.health==dest.maxHealth) return "full health";
         if (pathLength(entities.at(order.caster).transform.position,dest.transform.position)>spec.rangeCm)
             return "out of range";
@@ -456,7 +464,7 @@ class Model {
             return Result::Restricted;
         const auto enemy=entities.find(c.source);
         if (enemy==entities.end()) return Result::Missing;
-        if (enemy->second.owner==unit.owner || enemy->second.harvest.depositKey) return Result::InvalidTarget;
+        if (diplomacyState.between(unit.owner,enemy->second.owner)!=Relation::Hostile || enemy->second.harvest.depositKey) return Result::InvalidTarget;
         Route path;
         if (!approachEnemy(unit,enemy->second,path)) return Result::Blocked;
         cancel(c.target);
@@ -474,7 +482,10 @@ class Model {
             if (!attackers.count(id)) continue;
             auto& unit=entities.at(id);
             const auto target=entities.find(unit.attackTarget);
-            if (target==entities.end()) { cancel(id); continue; }
+            if (target==entities.end() || diplomacyState.between(unit.owner,target->second.owner)!=Relation::Hostile) {
+                cancel(id);
+                continue;
+            }
             const auto a=unit.transform.position,b=target->second.transform.position;
             const auto& weapon=stats(unit).attributes;
             if (pathLength(a,b)>weapon.rangeCm) {
@@ -939,6 +950,16 @@ class Model {
             events.push_back({tick,Result::MatchStarted,0,-1});
             return;
         }
+        // HQ loss on the ratification tick takes priority over a treaty.
+        if (diplomacyState.agreement()==static_cast<int>(Relation::JointVictory) &&
+            survivors.size()==2 && survivors.count(diplomacyState.west) && survivors.count(diplomacyState.east)) {
+            state.ended=tick;
+            state.winner=diplomacyState.west;
+            state.coWinner=diplomacyState.east;
+            ledger.finish();
+            for (int player:survivors) events.push_back({tick,Result::Victory,0,player});
+            return;
+        }
         if (state.players.size()-state.defeated.size()==survivors.size()) return;
         for (int player:state.players) {
             if (survivors.count(player) || !state.defeated.insert(player).second) continue;
@@ -1181,6 +1202,19 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    const Diplomacy& diplomacy() const { return diplomacyState; }
+    bool bindTeams(const TeamRules& rules,int west,int east,bool practice=false) {
+        if (!ready || diplomacyState.enabled() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !rules.valid() || !accessFor(west) || !accessFor(east)) return false;
+        diplomacyState={rules,west,east,rules.initial,rules.initial,practice};
+        return true;
+    }
+    bool requestTreaty(int player,int offer) {
+        if (!outcomeState.started || !canPlay(player) || !diplomacyState.accepts(player,offer) ||
+            pending.size()>=commandLimit) return false;
+        pending.emplace_back(TreatyOrder{player,offer});
+        return true;
+    }
     const Outcome& outcome() const { return outcomeState; }
     bool canPlay(int player) const {
         return !waitingForRoster && !outcomeState.ended && (!outcomeState.started ||

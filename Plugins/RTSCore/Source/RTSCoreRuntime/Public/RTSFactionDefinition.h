@@ -158,6 +158,33 @@ public:
     TArray<FString> Abilities;
 };
 
+UENUM(BlueprintType)
+enum class ERTSRelation : uint8 { Hostile, Neutral, Allied };
+
+USTRUCT(BlueprintType)
+struct FRTSTeamDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Team")
+    FString TeamId;
+};
+
+USTRUCT(BlueprintType)
+struct FRTSDiplomacyDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Diplomacy")
+    bool bEnabled=false;
+    UPROPERTY(EditAnywhere,Category="Diplomacy")
+    FRTSTeamDefinition West;
+    UPROPERTY(EditAnywhere,Category="Diplomacy")
+    FRTSTeamDefinition East;
+    UPROPERTY(EditAnywhere,Category="Diplomacy")
+    ERTSRelation Initial=ERTSRelation::Hostile;
+    UPROPERTY(EditAnywhere,Category="Diplomacy")
+    bool bSharedVictory=true;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -171,4 +198,6 @@ public:
     FString WestFaction=TEXT("Reference");
     UPROPERTY(EditAnywhere,Category="Strategy")
     FString EastFaction=TEXT("Reference");
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FRTSDiplomacyDefinition Diplomacy;
 };

@@ -43,6 +43,24 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSDiplomacySmoke")) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (Row && !SmokeStage && Row->DiplomacyText.Contains(TEXT("Hostile West=Dawn")))
+        {
+            RTSDiplomacy();
+            RTSTreaty(4);
+            RTSTreaty(3);
+            SmokeStage=1;
+        }
+        else if (Row && SmokeStage==1 && Row->CoWinnerId>=0)
+        {
+            RTSDiplomacy();
+            RTSOutcome();
+            SmokeStage=2;
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSStatusSmoke")) && Remote.visible.count(4) && Remote.visible.count(12))
     {
         const auto& West=Remote.visible.at(4);
@@ -254,7 +272,8 @@ uint32 FRTSNetSnapshot::Digest() const
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         if (!Row.EntityId)
         {
-            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            for (TCHAR Letter:Row.DiplomacyText) Mix(static_cast<uint32>(Letter));
             for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
             Mix(Row.Participants.Num());
             for (int32 Player:Row.Participants) Mix(Player);
