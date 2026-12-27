@@ -29,16 +29,53 @@ void ARTSCommander::ClearView()
 
 void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 {
+    ReleasePad();
     ClearView();
     Super::EndPlay(Reason);
 }
 
 void ARTSCommander::PlayerTick(float DeltaTime)
 {
+    if (PadInjecting) InjectPad(DeltaTime);
     Super::PlayerTick(DeltaTime);
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (!SmokeStage && Remote.visible.size()==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSStateSmoke")))
+    {
+        SmokeStage=1;
+        RTSVariables();
+        RTSTimers();
+        RTSVariable(TEXT("Reserve"));
+        RTSTimer(TEXT("WestClock"));
+        RTSSetVariable(TEXT("Supplies"),TEXT("999"));
+        RTSVariable(TEXT("Supplies"));
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSPassSmoke")) &&
+        MissionView.MissionId==TEXT("OperationNorthernPass") && Remote.visible.count(1))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Header=State ? State->View().Header() : nullptr;
+        if (SmokeStage==0 && Header && Header->StartedAt && !Header->EndedAt && CanSelect(Remote.visible.at(1)))
+        {
+            if (!PadInjecting)
+            {
+                RTSSelect(1);
+                RTSMove(-250,400,0);
+                RTSQueueMove(600,400,0);
+                RTSQueueMove(600,-400,0);
+            }
+            SmokeStage=1;
+        }
+        if (SmokeStage<2 && Header && Header->EndedAt && MissionView.Status==TEXT("FINISHED") &&
+            MissionView.Variables.Contains(TEXT("RouteStage=3")) && Remote.active.empty())
+        {
+            SpatialMessage(TEXT("Pass route complete"));
+            RTSOutcome();
+            RTSNetCompare();
+            SmokeStage=2;
+        }
+    }
     if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
@@ -51,11 +88,14 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         const int32 Mine=CanSelect(A)?1:2;
         if (SmokeStage==0 && A.transform.position.x==0 && B.transform.position.x==-480)
         {
-            RTSSelect(Mine);
-            if (Picked.ids().size()!=1) return;
+            if (!PadInjecting)
+            {
+                RTSSelect(Mine);
+                if (Picked.ids().size()!=1) return;
+            }
             ServerOrder(++NextRequest,static_cast<uint8>(rts::Action::Move),
                 {static_cast<uint64>(3-Mine)},FVector(50,0,0),false,0);
-            RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
+            if (!PadInjecting) RTSMove(Mine==1?0:-480,Mine==1?500:-500,0);
             SpatialMessage(FString::Printf(TEXT("Dedicated owned starter %d"),Mine));
             SmokeStage=10;
         }
@@ -154,6 +194,7 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
             Mix(Row.Participants.Num());
             for (int32 Player:Row.Participants) Mix(Player);
             Mix(Row.DefeatedPlayers.Num());

@@ -1,0 +1,8 @@
+# Listen host only. The roster clock starts when East joins.
+RTSWait 40
+RTSSelect 1
+RTSMove 300 -600 0
+RTSWait 60
+RTSPosition 3
+RTSPosition 4
+RTSResources

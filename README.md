@@ -2,13 +2,47 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Load a mission
+
+Start a full base with `bash play.sh mission Frontier` or a two-player match with `bash play.sh host-mission TwinBases` and `bash play.sh join`. The [roster guide](docs/MissionRosters.md) covers camera focus, human and passive players, units, deposits and starting balances.
+
+After building with `UE_ROOT` configured, run `bash play.sh mission FieldSurvey` for one worker or `bash play.sh host-mission BorderPatrol` and `bash play.sh join` for two vehicles. See [missions](docs/Missions.md), [definition fields](docs/MissionDefinitions.md) and the [Phase 4 roadmap](docs/Phase4.md).
+
 ## Play the reference match
 
 Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash play.sh practice` for a passive opponent, or run `bash play.sh host` and `bash play.sh join` in separate shells for two players. See the [match walkthrough](docs/Reference.md) for packaged play, controls and examples.
 
 ## Development status
 
-**Phase 3.9 — Integration and UI (unreleased).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
+**[Phase 4.12 — Gamepad Support](docs/Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
+
+**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (v0.4.11).** Verified on Windows x64 and macOS (Apple silicon). Native builds, packaging, regression suites and Windows–Mac multiplayer passed with each platform hosting.
+
+**[Phase 4.11.1 — Native Linux verification](docs/Testing.md#phase-4111-native-linux-verification) (deferred).** Linux build scripts and portable CI checks remain available. Native Unreal testing will resume when a suitable Linux machine is available.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](docs/MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
+
+**Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](docs/MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
+
+**Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](docs/MissionView.md). Press **O** to cycle the panel.
+
+**Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](docs/MissionOutcomes.md). Inspect the result with `RTSOutcome`.
+
+**Phase 4.6 — Actions (v0.4.6).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](docs/MissionActions.md).
+
+**Phase 4.5 — Triggers (v0.4.5).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](docs/MissionTriggers.md).
+
+**Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](docs/MissionRegions.md).
+
+**Phase 4.3 — Mission objectives (v0.4.3).** Run `bash play.sh mission SupplyLine` to [complete a production chain](docs/MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+
+**Phase 4.2 — Mission variables and timers (v0.4.2).** Try `bash play.sh mission WatchPost` to inspect [typed values](docs/MissionVariables.md) and [step a countdown](docs/MissionTimers.md). Use SignalRelay to test two-player visibility.
+
+**Phase 4.1 — Mission initialization and player configuration (v0.4.1).** Configure and validate entire starting bases in Unreal Data Assets.
+
+**Phase 4.0 — Mission definitions and runtime foundation (v0.4.0).** Load versioned Unreal assets and validate the map, roster and starter types on the server.
+
+**Phase 3.9 — Integration and UI (v0.3.9).** The [command panel](docs/Reference.md) connects harvesting, construction, unit production and combat through the final headquarters result. The default sandbox remains available.
 
 **Phase 3.8 — Defeat and match outcome (unreleased).** Try `RTSRun Victory` or `RTSRun Draw` in separate fresh games. See [match rules and automatic start](docs/Outcome.md).
 
@@ -63,6 +97,14 @@ See [development status](docs/DevelopmentStatus.md) for verification results and
 - **Plan** — [Phase 3 proposal](docs/Phase3.md) · [Display targets](docs/Display.md)
 - **Release** — [Release process](docs/ReleaseProcess.md) · [Windows packaging](docs/Packaging.md)
 
+## Build on Linux
+
+Native Linux builds are unverified. The [desktop build guide](docs/CrossPlatform.md) describes the planned Phase 4.11.1 setup and tests. Use `bash build.sh` for the editor and `bash package.sh` for a standalone Development archive.
+
+## Build on macOS
+
+Follow the [macOS setup and packaging guide](docs/macOS.md) for Xcode selection, the UE 5.9 Mac editor build and a standalone app launch check.
+
 ## Build on Windows
 
 Use Unreal Engine 5.9, Visual Studio 2022 C++ build tools, a Windows SDK and Git Bash. The validated editor build used MSVC 14.44 and Windows SDK 10.0.26100.0. The game and editor targets use V8 build settings and UE 5.9 include order.
@@ -77,11 +119,11 @@ bash build.sh
 
 3. Look for `Result: Succeeded` or an up-to-date target. Open `RTSmachine.uproject` with UE 5.9. The build produces editor modules. Launching the project is a separate step.
 
-For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. The build script also has a native Linux target, which remains unverified.
+For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. See the [shared desktop checks](docs/CrossPlatform.md#automated-verification) for other platforms.
 
 ## Regression and packaging
 
-The runner requires Python 3.9+ with no additional packages. Run `bash regression.sh selftest` to check the framework, `bash regression.sh quick` during development or `bash regression.sh full --rebuild` for a fresh editor build and multiplayer coverage. The [regression guide](docs/Regression.md) explains how to add cases and read reports. To run outside the editor, see [Windows packaging and server targets](docs/Packaging.md).
+The runner requires Python 3.9+ with no additional packages. Run `bash regression.sh selftest` to check the framework, `bash regression.sh quick` during development or `bash regression.sh full --rebuild` on Windows for a fresh editor build and multiplayer coverage. The [regression guide](docs/Regression.md) explains how to add cases and read reports. To run outside the editor, see [Windows packaging and server targets](docs/Packaging.md).
 
 ## First session
 

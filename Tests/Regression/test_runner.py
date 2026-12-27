@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import desktop
 import runner
 import performance
 import packaged
@@ -102,6 +103,20 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RTSmachineClient"):
             dedicated.archive_commands(folder)
 
+    def test_dedicated_mission(self):
+        result = "Match ended winner=P256 tick=110 objective=0 rule=PassSecured"
+        server = ("Dedicated authority ready\nRTS mission initialized id=OperationNorthernPass\n"
+                  "Mission human slot=West\nMission outcome rule=PassSecured\n"
+                  "Mission trigger Ridge fired tick=30\nMission trigger Beacon fired tick=75\n"
+                  "Mission trigger Extraction fired tick=110\n" + result)
+        client = "Pass route complete\nVictory | " + result + "\nSnapshot match"
+        dedicated.validate_pass(server, client)
+        for invalid in ("Ridge", "Beacon", "Extraction", "P256", "tick=110", "Dedicated authority ready"):
+            with self.assertRaises(ValueError):
+                dedicated.validate_pass(server.replace(invalid, "invalid"), client)
+        with self.assertRaises(ValueError):
+            dedicated.validate_pass(server, client + "\nSnapshot mismatch")
+
     def test_dedicated_authority(self):
         server = ("Dedicated authority ready\nDedicated join player=256 slot=0 local=0\n"
                   "Dedicated join player=257 slot=1 local=0\nArrived   #1\nArrived   #2")
@@ -118,6 +133,120 @@ class RunnerTests(unittest.TestCase):
                         clients[1].replace("Forbidden", "Accepted")):
             with self.assertRaises(ValueError):
                 dedicated.validate(server, [clients[0], invalid])
+
+    def test_development_script_dependencies(self):
+        root = CHECKER.parents[2]
+        rules = (root / "Source/RTSmachine/RTSmachine.Build.cs").read_text(encoding="utf-8")
+        for name in packaged.EXAMPLES:
+            with self.subTest(script=name):
+                self.assertIn(f'"{name}"', rules)
+                self.assertTrue((root / "Scripts" / (name + ".rts")).is_file())
+
+    def test_desktop_editors(self):
+        for host, platform, relative in (
+                ("win32", "Windows", "Win64/UnrealEditor-Cmd.exe"),
+                ("darwin", "Mac", "Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"),
+                ("linux", "Linux", "Linux/UnrealEditor")):
+            self.assertEqual(desktop.platform_name(host), platform)
+            engine = Path(os.environ["UE_ROOT"]) / "Engine"
+            self.assertEqual(desktop.editor(engine, platform), engine / "Binaries" / relative)
+            self.write(engine / "Binaries" / relative, "mock")
+            path = self.write("probe.sh", "exit 0")
+            env = dict(os.environ)
+            with patch.object(desktop, "HOST", platform), patch("runner.shutil.which", return_value="tool"):
+                runner.prepare("probe", path, None, env)
+            self.assertEqual(env["RTS_EDITOR"], (engine / "Binaries" / relative).as_posix())
+            self.assertEqual(env["RTS_RENDER_API"], "-dx11" if platform == "Windows" else "")
+        with self.assertRaises(ValueError):
+            desktop.platform_name("unknown")
+
+    def test_native_shell_commands(self):
+        # Stub UE and Python, exercising the real wrappers with spaces in paths.
+        root = CHECKER.parents[2]
+        for script in ("build.sh", "package.sh", "play.sh"):
+            self.write(script, (root / script).read_text(encoding="utf-8"))
+        for shell, platform in (("darwin23", "Mac"), ("linux-gnu", "Linux")):
+            batch = "Mock engine/Engine/Build/BatchFiles/"
+            echo_args = 'for arg in "$@"; do echo "$arg"; done'
+            self.write(batch + platform + "/Build.sh", echo_args)
+            self.write(batch + "RunUAT.sh", echo_args)
+            self.write("Mock engine/python", '#!/usr/bin/env bash\n' + echo_args).chmod(0o755)
+            if platform == "Mac":
+                Path("Games with spaces/Mac/RTSmachine.app/Contents").mkdir(parents=True)
+                Path("Saved/StagedBuilds/Mac/RTSmachine/Content/Paks").mkdir(parents=True)
+                Path("Saved/StagedBuilds/Mac/Engine").mkdir(parents=True)
+                self.write("Games with spaces/Mac/RTSmachine.app/Contents/UE/old.txt", "old")
+                self.write("Saved/StagedBuilds/Mac/RTSmachine/Scripts/New.rts", "new")
+                self.write("Saved/StagedBuilds/Mac/UECommandLine.txt", "mock")
+                self.write("Mock engine/bin/ditto", '#!/usr/bin/env bash\ncp -R "$1" "$2"').chmod(0o755)
+                self.write("Mock engine/bin/codesign", '#!/usr/bin/env bash\nexit 0').chmod(0o755)
+
+            def invoke(script, *args):
+                env = dict(os.environ, UE_ROOT="Mock engine", RTS_ARCHIVE="Games with spaces",
+                           RTS_PYTHON="Mock engine/python")
+                env["PATH"] = str(Path("Mock engine/bin").resolve()) + os.pathsep + env["PATH"]
+                result = subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=$1; shift; source "$@"',
+                                         "probe", shell, script, *args], env=env, text=True,
+                                        capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout.splitlines()
+
+            build = invoke("build.sh")
+            self.assertEqual(build[:3], ["RTSmachineEditor", platform, "Development"])
+            self.assertTrue(build[3].endswith("/RTSmachine.uproject"))
+            if platform == "Mac":
+                def mock_archive(prefix):
+                    self.write(batch + "RunUAT.sh", echo_args + '\n' +
+                               'for arg in "$@"; do case "$arg" in -archivedirectory=*) '
+                               'dir="${arg#*=}/' + prefix + 'RTSmachine.app/Contents"; '
+                               'mkdir -p "$dir"; echo "' + prefix + '" > "$dir/layout";; esac; done')
+                mock_archive("")
+            package = invoke("package.sh")
+            self.assertIn("-platform=" + platform, package)
+            archive = next(a for a in package if a.startswith("-archivedirectory="))
+            if platform == "Linux":
+                self.assertTrue(archive.endswith("/Games with spaces"))
+            if platform == "Mac":
+                data = Path("Games with spaces/Mac/RTSmachine.app/Contents/UE")
+                self.assertTrue((data / "RTSmachine/Scripts/New.rts").is_file())
+                self.assertFalse((data / "old.txt").exists())
+                layout = data.parent / "layout"
+                self.assertEqual(layout.read_text().strip(), "")
+                mock_archive("Mac/")
+                invoke("package.sh")
+                self.assertEqual(layout.read_text().strip(), "Mac/")
+            self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
+
+    def test_native_archives(self):
+        for platform, entry, data in (
+                ("Linux", "RTSmachine.sh", "RTSmachine"),
+                ("Mac", "RTSmachine.app/Contents/MacOS/RTSmachine", "RTSmachine.app/Contents/UE/RTSmachine"),
+                ("Mac", "RTSmachine/Binaries/Mac/RTSmachine.app/Contents/MacOS/RTSmachine", "RTSmachine")):
+            folder = Path("With spaces") / data.replace("/", "-") / platform
+            launcher = self.write(folder / entry, "launcher")
+            launcher.chmod(0o755)
+            project = folder / data
+            if platform == "Linux":
+                self.write(project / "Binaries/Linux/RTSmachine", "game")
+            self.write(project / "Content/Paks/test.pak", "pak")
+            for name in packaged.EXAMPLES:
+                self.write(project / "Scripts" / (name + ".rts"), "RTSStats")
+            self.assertEqual(packaged.validate_archive(folder, platform), launcher)
+            (project / "Scripts/IndustrialExpansion.rts").unlink()
+            with self.assertRaisesRegex(ValueError, "IndustrialExpansion"):
+                packaged.validate_archive(folder, platform)
+
+    def test_lan_profiles(self):
+        for role in ("lan-host", "lan-client"):
+            args, stages, _ = runner.options([role])
+            self.assertEqual(list(stages), [role])
+            path = self.write("packaged.py", "")
+            self.assertEqual(runner.prepare(role, path, args, dict(os.environ))[-1], role)
+        for ip in ("127.0.0.1", "192.168.0.7", "10.1.0.1", "172.16.2.3"):
+            self.assertEqual(packaged.peer_address(ip), ip)
+        for bad in ("", "0.0.0.0", "8.8.8.8", "172.32.0.1", "192.168.1.1:42"):
+            with self.assertRaises(ValueError):
+                packaged.peer_address(bad)
 
     def test_package_plan(self):
         _, stages, limits = runner.options(["package"])
@@ -159,6 +288,12 @@ class RunnerTests(unittest.TestCase):
             packaged.validate_capture(folder)
         path.write_bytes(prefix + bytes.fromhex("0000064000000384"))
         packaged.validate_capture(folder)
+        for platform in ("Mac", "Linux"):
+            with self.assertRaises(ValueError):
+                packaged.validate_capture(folder, platform)
+            native = self.write(folder / "Saved/Screenshots" / platform / "shot.png", "")
+            native.write_bytes(path.read_bytes())
+            packaged.validate_capture(folder, platform)
 
     def test_package_evidence(self):
         markers = [packaged.ASSETS, "Snapshot match"]
@@ -294,19 +429,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Harvest Health Lifecycle Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 20))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 21))
+        self.assertTrue(passes(lines, 32))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 33))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 19))
-        self.assertFalse(passes(lines, 21))
-        self.assertFalse(passes(lines + lines[:1], 21))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 20))
+        self.assertFalse(passes(lines[1:], 31))
+        self.assertFalse(passes(lines, 33))
+        self.assertFalse(passes(lines + lines[:1], 33))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 32))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+name: Desktop portable checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+      - name: Test regression framework
+        run: bash regression.sh selftest
+      - name: Test C++ model
+        run: bash regression.sh portable

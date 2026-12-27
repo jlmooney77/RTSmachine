@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Verify independent orders, presentation and convergence with real UE connections on Windows.
+# Verify independent orders, presentation and convergence with real UE connections on desktop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${UE_ROOT:?Set UE_ROOT to your UE 5.9 directory}"
-editor="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-project=$(cygpath -am RTSmachine.uproject)
-logs=$(cygpath -am "${RTS_CASE_DIR:-Saved/MultiplayerTests/run-$$}")
+logs="${RTS_CASE_DIR:-$PWD/Saved/MultiplayerTests/run-$$}"
+source Tests/Regression/ue.sh
+resolve_editor
 mkdir -p "$logs"
 echo "Multiplayer logs in $logs"
 port=${RTS_TEST_PORT:-17858}
@@ -25,7 +25,7 @@ grep -q 'LogRTS: Display: T2   Moving' "$logs/host.txt" || {
 }
 video=(-NullRHI)
 if [[ "${RTS_RENDER:-0}" == 1 ]]; then
-  video=(-RenderOffscreen -windowed -ResX=1600 -ResY=900 -dx11 -RTSVisualSmoke)
+  video=(-RenderOffscreen -windowed -ResX=1600 -ResY=900 ${RTS_RENDER_API:-} -RTSVisualSmoke)
 fi
 client="$logs/client.txt"
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "127.0.0.1:$port" "${common[@]}" \

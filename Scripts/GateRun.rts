@@ -1,0 +1,13 @@
+# Fresh GateRun. Step through the beam and up to the two altitude limits.
+RTSPause
+RTSSelect 1
+RTSMove 50 0 0
+RTSStep
+RTSStep
+RTSTeleport 1 50 0 100
+RTSStep
+RTSTeleport 1 50 0 201
+RTSStep
+RTSTeleport 1 50 0 200
+RTSStep
+RTSPosition 1

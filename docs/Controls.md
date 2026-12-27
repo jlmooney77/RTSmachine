@@ -1,5 +1,25 @@
 # Controls and console quick reference
 
+**Gamepad controls.** Press Menu / Options in a standalone game to choose a mission or edit controller settings. See [Xbox and PlayStation bindings](Gamepad.md#default-bindings).
+
+Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.
+
+Use `RTSOutcome` to see your result and the selected rule in [FinalStand or LastScout](MissionOutcomes.md).
+
+In ReliefColumn, enter `RTSGroups` on the host to list [reinforcements](MissionActions.md) and surviving entity IDs.
+
+In SignalGate, enter `RTSTriggers` or `RTSTrigger Bonus` on the host to inspect [trigger activity](MissionTriggers.md).
+
+Use `RTSRegions` on the host for [occupancy totals](MissionRegions.md). In GateRun, `RTSRegion Beam` also shows its bounds and filters.
+
+In SupplyLine, use `RTSObjectives` for the full list or `RTSObjective Recruit` for one [objective](MissionObjectives.md) on the host.
+
+Use `RTSVariables` and `RTSTimers` for visible mission state. On the host, [change variables](MissionVariables.md) or [start, pause, resume, stop and reset timers](MissionTimers.md).
+
+Use `RTSMissionRoster` on the development host to inspect [schema 2 rosters](MissionRosters.md). Home restores the local seat’s camera focus.
+
+For [missions](Missions.md), the local development host can use `RTSMissions`, `RTSMissionInfo`, `RTSMissionStatus` and `RTSMissionValidate`. Use `bash play.sh mission FieldSurvey` for a one-worker start.
+
 In a [reference match](Reference.md), **Base** returns home, **Worker** cycles owned workers and **View enemy** centers the opposing headquarters. The two middle actions change with selection. Choose **Factory**, click a site and **Confirm**. Select the finished factory for **Train soldier** and **Refund last**. Click the mesh below a label to select or target it.
 
 [Project home](../README.md) · [Camera](Camera.md) · [Selection](Selection.md) · [Event codes](Diagnostics.md)

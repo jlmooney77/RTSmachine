@@ -1,0 +1,11 @@
+# IndustrialExpansion. Deliver, construct and train before the deadline.
+RTSPause
+RTSSelect 1
+RTSGather 2
+RTSResume
+RTSWait 180
+RTSBuild 4 450 -600 0
+RTSWait 160
+RTSClearSelection
+RTSSelect 4
+RTSProduce

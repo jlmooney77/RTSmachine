@@ -10,7 +10,35 @@
 
 **Phase 3.2 — Resource harvesting (unreleased).** [Workers](Harvesting.md) gather Metal and Energy from shared deposits.
 
-**Phase 3.9 — Integration and UI (unreleased).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
+**[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
+
+**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (v0.4.11).** Verified on Windows x64 and macOS (Apple silicon). Native builds, packaging, regression suites and Windows–Mac multiplayer passed with each platform hosting.
+
+**[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) (deferred).** Linux build scripts and portable CI checks remain available. Native Unreal testing will resume when a suitable Linux machine is available.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
+
+**Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
+
+**Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
+
+**Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
+
+**Phase 4.6 — Actions (v0.4.6).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](MissionActions.md).
+
+**Phase 4.5 — Triggers (v0.4.5).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](MissionTriggers.md).
+
+**Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
+
+**Phase 4.3 — Mission objectives (v0.4.3).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+
+**Phase 4.2 — Mission variables and timers (v0.4.2).** Try `bash play.sh mission WatchPost` to inspect [typed values](MissionVariables.md) and [step a countdown](MissionTimers.md). Use SignalRelay to test two-player visibility.
+
+**Phase 4.1 — Mission initialization and player configuration (v0.4.1).** [Roster assets](MissionRosters.md) supply complete starting positions, balances and player modes.
+
+**Phase 4.0 — Mission definitions and runtime foundation (v0.4.0).** [Two mission assets](Missions.md) configure named starters on Entry. See the [Phase 4 plan](Phase4.md).
+
+**Phase 3.9 — Integration and UI (v0.3.9).** [Practice and two-player games](Reference.md) use the command panel and mirrored headquarters.
 
 **Phase 3.8 — Defeat and match outcome (unreleased).** [Match rules](Outcome.md) support elimination, designated objectives, draws and a frozen final state.
 
@@ -39,6 +67,17 @@
 | Area | Implementation | Evidence |
 | --- | --- | --- |
 | Simulation | Fixed ticks, stable IDs, 3D transforms, ownership checks and lifecycle events | [Portable tests](../Tests/model.cpp) and Unreal automation |
+| Mission integration | [Three scenarios](MissionIntegration.md) | [Gameplay scripts](../Tests/Regression/quick/integration.sh), [packaging](Packaging.md) and [dedicated play](Dedicated.md) |
+| Mission authoring | [Editor workflow](MissionAuthoring.md) | [Editor tests](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) and [game scenarios](../Tests/Regression/quick/authoring.sh) |
+| Mission UI | [Filtered views](MissionView.md) | [Marker transitions](../Tests/Regression/quick/mission-view.sh) and [late spectator](../Tests/Regression/full/mission-view.sh) |
+| Mission outcomes | [Rules and results](MissionOutcomes.md) | [Deadline race](../Tests/Regression/quick/mission-outcomes.sh) and [two-player agreement](../Tests/Regression/full/mission-outcomes.sh) |
+| Mission actions | [Groups and orders](MissionActions.md) | [Dispatch and retry](../Tests/Regression/quick/actions.sh) and [allied reinforcements](../Tests/Regression/full/actions.sh) |
+| Mission triggers | [Conditions, actions and delays](MissionTriggers.md) | [SignalGate and PulseChain](../Tests/Regression/quick/triggers.sh) |
+| Mission regions | [Occupancy and crossing rules](MissionRegions.md) | [GateRun and HighPass](../Tests/Regression/quick/regions.sh) |
+| Mission objectives | [Goal chains and deadlines](MissionObjectives.md) | [SupplyLine and RushOrder](../Tests/Regression/quick/objectives.sh) |
+| Mission state | [Variables](MissionVariables.md) and [timers](MissionTimers.md) | [WatchPost](../Tests/Regression/quick/state.sh) and [SignalRelay](../Tests/Regression/full/state.sh) |
+| Mission rosters | Transactional deployment and named entities | [Frontier](../Tests/Regression/quick/roster.sh) and [TwinBases](../Tests/Regression/full/roster.sh) |
+| Mission foundation | [Schema and runtime](MissionDefinitions.md) | [Launch and reject](../Tests/Regression/quick/mission.sh) and [remote slot assignment](../Tests/Regression/full/mission.sh) |
 | Reference match | Mirrored starts, player HUD and contextual orders | [Practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) |
 | Match outcome | Roster, defeat, winner and final tick | [Examples](../Tests/Regression/quick/outcome.sh) and [two-process checks](../Tests/Regression/full/outcome.sh) |
 | Combat | 3D pursuit, weapon cooldown and target cleanup | [Combat scenario](../Tests/Regression/quick/combat.sh) and [multiplayer tests](Multiplayer.md#basic-combat) |
@@ -53,6 +92,50 @@
 | Packaging | [Win64 Development helper](Packaging.md) | Cooked game launched, loaded meshes and tint, executed a staged script and completed a two-process listen-server scenario. |
 
 ## Verification record
+
+Phase 4.12 on Windows x64 with UE 5.9 (2026-12-25–26) passed all 41 full stages, including 32 Unreal cases and 28 framework tests. Both dedicated editor stages and all three stages in each Windows Development package and native dedicated run passed. [Controller tests](Gamepad.md#automated-coverage) launched all three missions through the menu, verified remapping and reached all three victory rules. Rendered captures showed the button assignments, reticle, contextual order and controller mission prompt.
+
+In the native two-client session the server rejected the first client's unauthorized request and accepted movement through the gamepad path. In a separate session the remote scout completed Northern Pass with a matching snapshot. These tests used simulated input and loopback connections. [Hardware acceptance](Testing.md#phase-412-gamepad-support), including physical disconnects, USB and Bluetooth, settings across launches and controller-only startup, restart and exit, remains open.
+
+Phase 4.11 on Apple silicon (2026-12-26) used Mac14,12 (M2 Pro), macOS 27.2, Xcode 27.3 and UE 5.9 CL 61469031. The checkout was based on 0b594f1 with local packaging and test changes. All 41 full stages passed, including 32 Unreal cases, 28 framework tests and eight display modes. The dedicated-editor suite and ARM64 Development package passed. The app at `.out/Mac411Verified/Mac/RTSmachine.app` ran Waypoints with SupplyLine, switched the marker from Stockpile to Workshop and completed Recruit at tick 381. Both host and client reports passed for each Windows–Mac pairing over LAN. See [desktop verification](CrossPlatform.md) for the procedure.
+
+Phase 4.11 on Windows x64 (2026-12-25) passed 40 full stages, including 31 Unreal cases and 28 framework tests. The Development package passed all three stages in a fresh archive. Dedicated editor (two stages) and performance (three stages) passed using the same editor build. The separate lan-host and lan-client processes passed over Windows loopback on port 17872, including remote combat and snapshot agreement.
+
+The test checkout was based on 65a155f with the Phase 4.11 changes. UE 5.9 CL 61469031 used MSVC 14.44.35223, SDK 10.0.26100.0 and AMD Radeon 890M graphics. The hosted portable workflow was not run for that checkout.
+
+Phase 4.10 on Windows UE 5.9 (2026-12-25) passed all 40 full regression stages, including 31 Unreal tests and 24 framework tests. Both dedicated editor stages, all three Windows Development package stages and all three native dedicated stages passed. All three integrated missions ran to victory in the packaged game. The source-built server and client verified sandbox ownership and matching Northern Pass results and snapshots over loopback. The remote scout won at tick 103 in this run. Start time depends on connection timing.
+
+The 1600 × 900 captures show the active checkpoint, the economy objectives and the defense battle. In Hold the Line nearby labels overlap and the diagnostics panel can cover the start of the opening notice. See the [display tips](MissionIntegration.md#hold-the-line). Physical input, separate computers, macOS and Linux remain unverified for this milestone.
+
+Phase 4.9 on Windows UE 5.9 (2026-12-25) passed all 39 full stages, including 30 Unreal cases and 23 framework tests, plus all three Windows Development package stages. Unattended automation opened the authoring tab, checked editing helpers and launched FoundryLesson in a separate game. The runtime scenarios verified a single completion notice, a factory victory and timeout defeat at tick 601. The packaged FoundryRush game reported FactoryOnline at tick 61. Manual actor selection, undo and redo, custom maps and native server and client builds remain unchecked for this increment.
+
+Phase 4.8 on Windows UE 5.9 (2026-12-25) passed all 38 full stages, including 29 Unreal cases and 23 framework tests, plus all three Windows Development package stages. The 1600 × 900 standalone screenshot showed Waypoints paused with four rows and a Stockpile marker over the ore. Both editor and packaged loopback checks verified public and private SplitOrders rows, an explicit late spectator and a single OpeningGrant. Physical keyboard paging, manual asset editing, separate PCs and native dedicated binaries remain unchecked.
+
+Phase 4.7 on Windows UE 5.9 (2026-12-25) passed all 36 full stages, including 28 Unreal cases and 23 framework tests, after correcting the native simultaneous-elimination draw banner. All three Development package stages passed. The standalone FinalStand screenshot showed Captured victory at tick 2 with the scout still visible. In a separate packaged LastScout loopback run, both players agreed on EastLost and the snapshot, and the server rejected a subsequent order. A 100-second host lifetime allowed the client to exit cleanly after a 48-second host run disconnected it during shutdown. Manual asset editing, separate PCs and native dedicated binaries remain unchecked for this increment.
+
+Phase 4.6 on Windows UE 5.9 (2026-12-25) passed all 34 full stages, including 27 Unreal cases and 23 framework tests. After increasing example escort spacing to 600 cm for label readability, the editor build, mission action automation, solo and two-player action checks and all three Windows Development package stages passed again. The packaged ReliefColumn screenshot showed the notice, 600 Metal and separate unit labels at 1600 × 900. Separate packaged checks verified BlockedPass rollback and retry, then AlliedRelief ownership and recipient-only delivery over loopback. Manual asset authoring, separate PCs and native dedicated binaries remain unchecked for this increment.
+
+Local reports are `Saved/Regression/20261225-135340-1i6f924t/results.json` and `Saved/Regression/20261225-143514-r6dtauny/results.json`. Additional packaged logs are under `Saved/Regression/Mission-check-22962/`.
+
+Phase 4.5 on Windows UE 5.9 (2026-12-25) passed all 32 full stages, including 26 Unreal cases and 23 framework tests. SignalGate credited two entries and scheduled one bonus at tick 2. Both the editor game and packaged game paid it at tick 5 for Score 12. All three Windows Development package stages passed. A separate packaged PulseChain check confirmed three expirations, two skipped conditions, one Finish action list and a stopped timer with Armed false. Manual editor authoring and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-130148-c8a_8p64/results.json` and `Saved/Regression/20261225-132833-mvvqmoxi/results.json`. The packaged PulseChain log is `Saved/Regression/Mission-check-21395/pulse.txt`.
+
+Phase 4.4 on Windows UE 5.9 (2026-12-25) passed all 31 full stages, including 25 Unreal cases and 23 framework tests. GateRun recorded ten ordered events from deployment through removal. Beam entry and exit occurred on tick 2. All three Development package stages passed, including the staged GateRun script. A separate packaged HighPass check counted the vehicle and worker in Ridge and only the vehicle in WestAir. Manual editor authoring and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-072655-c8y0p13t/results.json` and `Saved/Regression/20261225-075559-za9qckz8/results.json`. The packaged HighPass log is `Saved/Regression/Mission-check-20170/high.txt`.
+
+Phase 4.3 on Windows UE 5.9 (2026-12-25) passed all 30 full stages, including 24 Unreal cases. SupplyLine reached Stockpile, Surplus, Workshop and Recruit at ticks 83, 123, 285 and 381 in both the editor game and packaged game. The first package check caught a missing script. After adding SupplyLine to Development staging and adding a dependency test, all 23 framework cases and all three package stages passed. A separate packaged RushOrder run confirmed the optional deadline at tick 241 and chain failure at tick 301. Manual asset editing and native dedicated binaries remain unverified for this increment.
+
+Local reports are `Saved/Regression/20261225-063912-0rygl2g3/results.json` and `Saved/Regression/20261225-071223-3j8ydc3e/results.json`. The packaged timeout log is `Saved/Regression/Mission-check-18941/timed.txt`.
+
+Phase 4.2 on Windows UE 5.9 (2026-12-25) passed all 29 full stages, including 23 Unreal cases and 22 framework tests. WatchPost expired once at tick 4 and repeated Pulse at ticks 6 and 8 under manual stepping. SignalRelay returned East's fields, withheld West and server fields and kept Supplies at 10 after a remote write attempt. All three Win64 Development package stages passed, including a cooked WatchPost countdown at tick 2. A separate packaged SignalRelay host and client repeated the visibility checks on loopback. Manual asset editing, separate machines and native dedicated binaries remain unchecked for this increment.
+
+Local reports are `Saved/Regression/20261224-235454-fftl68n7/results.json` and `Saved/Regression/20261225-002203-cbxcwpzk/results.json`. Packaged SignalRelay logs are under `Saved/Regression/Mission-check-17564/`.
+
+Phase 4.1 on Windows UE 5.9 (2026-12-24) passed all 27 full stages, including 22 Unreal cases and 22 framework tests. TwinBases matched the original opening snapshot and both rendered players agreed on the result at tick 816. All three Win64 Development packaging stages passed. Separate packaged loopback checks admitted a third TwinBases observer with 16 entities unchanged and rejected an extra Frontier connection with 19 entities unchanged. Manual editor authoring, separate machines and dedicated binaries remain unchecked for this increment.
+
+Phase 4.0 on Windows UE 5.9 (2026-12-24) passed 25 full stages, including 21 Unreal cases and 22 framework tests. The server assigned distinct West and East starters on two connections. A missing ID blocked gameplay without opening an account or spawning a vehicle. All three Win64 Development package stages passed. The packaged game discovered both cooked assets and started FieldSurvey with one worker at tick 1. Manual editor authoring, a third observer and native dedicated binaries were not exercised in this increment.
 
 Phase 3.9 on Windows UE 5.9 (2026-12-24) passed all 23 full stages, including 20 Unreal cases and 22 framework tests. Two rendered processes drew construction and training progress, showed opposite outcomes at tick 1078 and matched final snapshots. The tick varies with login timing. All three Win64 Development package stages passed. Both staged examples ran separately. Reference won at tick 1142 with 400 Metal and 150 Energy available after one refund. Physical pointer input, separate PCs and native dedicated targets remain unverified for this increment.
 

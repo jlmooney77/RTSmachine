@@ -1,5 +1,23 @@
 # Console and HUD
 
+`RTSMissionView` prints the [local player snapshot](MissionView.md). Use `-RTSMissionViewSmoke` in automated Development launches to log each changed view.
+
+Search server logs for `Mission outcome rule=`. Compare tick and rule with `RTSOutcome` on each player in the [two-player check](MissionOutcomes.md#check-both-players).
+
+Use `RTSGroups` and `RTSTrigger Dispatch` in the [action examples](MissionActions.md). Check the server log for `spawn-blocked` and the recipient log for `Mission notice`.
+
+Run `RTSTriggers` or `RTSTrigger ID` on the host. Search server logs for `Mission trigger` to diagnose [scheduled, skipped or rejected actions](MissionTriggers.md).
+
+Run `RTSRegions` or `RTSRegion ID` on the host. Search server logs for `Mission crossing` to trace [entries and exits](MissionRegions.md), including crossings that leave a region empty within the same tick.
+
+The host can inspect [mission objectives](MissionObjectives.md) with `RTSObjectives` or `RTSObjective ID`. Search server logs for `Mission objective` to follow progress, deadlines and blocked dependencies.
+
+Run `RTSVariable Supplies` or `RTSTimer Countdown` in WatchPost. The [variable guide](MissionVariables.md) explains filtered reports and the [timer guide](MissionTimers.md) covers server expiration logs. Refresh with another query.
+
+In a [schema 2 game](MissionRosters.md), `RTSMissionRoster` lists seats and owner IDs, then name-to-ID bindings after deployment. At tick zero check for a missing human connection.
+
+[Mission diagnostics](Missions.md#development-diagnostics) list saved assets, show definition metadata and report elapsed simulation ticks and slots. If startup is blocked, search the server log for `RTS mission rejected`.
+
 [Reference games](Reference.md) replace the diagnostic canvas with the command panel. `RTSLabels` toggles ordinary labels. Active progress and selected units remain visible. Use `RTSOutcome`, `RTSResources` and `RTSNetCompare` for detailed checks.
 
 [Project home](../README.md) · [Testing](Testing.md)

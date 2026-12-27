@@ -63,10 +63,16 @@ public:
         *this=std::move(draft);
         return true;
     }
-    bool open(int player) {
-        if (player<0 || limits.empty() || accounts.count(player)) return false;
+    bool validOpening(const Amounts& balances) const {
+        for (const auto& item:balances)
+            if (!limits.count(item.first) || item.second<0 || item.second>limits.at(item.first)) return false;
+        return true;
+    }
+    bool open(int player,const Amounts& balances={}) {
+        if (player<0 || limits.empty() || accounts.count(player) || !validOpening(balances)) return false;
         auto& wallet=accounts[player];
         wallet.available=initial;
+        for (const auto& item:balances) wallet.available.at(item.first)=item.second;
         for (const auto& item:limits) wallet.held.emplace(item.first,0);
         for (const auto& item:prices) wallet.reservations.emplace(item.first,0);
         return true;
@@ -113,6 +119,14 @@ public:
         const auto* wallet=find(player);
         if (!wallet || !limits.count(key)) return 0;
         return limits.at(key)-wallet->available.at(key)-wallet->held.at(key);
+    }
+    // Scripted debits may spend only available funds. Credits respect existing holds.
+    bool adjust(int player,int key,int delta) {
+        if (delta>0) return credit(player,key,delta);
+        const auto* wallet=find(player);
+        if (!delta || !wallet || !limits.count(key) || delta < -wallet->available.at(key)) return false;
+        accounts.at(player).available.at(key)+=delta;
+        return true;
     }
     bool credit(int player,int key,int amount) {
         if (amount<=0 || amount>space(player,key)) return false;

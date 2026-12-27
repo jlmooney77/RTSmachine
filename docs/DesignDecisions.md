@@ -1,5 +1,7 @@
 # Design decisions
 
+[Authored outcomes](MissionOutcomes.md) replace elimination for missions that opt in. This lets a final delivery or rescue win on the same tick as a loss. Priorities and array order decide conflicts without depending on event arrival order.
+
 [Architecture](Architecture.md) · [Roadmap](Roadmap.md) · [Contributing](../CONTRIBUTING.md)
 
 These decisions explain the current implementation and the circumstances that would justify a change. The [architecture guide](Architecture.md) maps the decisions to source files.
@@ -8,7 +10,9 @@ These decisions explain the current implementation and the circumstances that wo
 
 The game module depends on one RTSCoreRuntime module. The C++17 model owns gameplay state. Unreal code handles player identity, asset conversion, input, rendering and networking. This lets the standalone suite exercise gameplay without starting the editor. It also means each Unreal adapter needs its own integration tests.
 
-**Revisit when** an editor tool introduces editor-only dependencies or several game modes need a shared runtime service. Keep adapters outside the portable headers.
+The [mission authoring tools](MissionAuthoring.md) use a separate editor module so Slate property forms and UnrealEd stay outside the game dependency graph.
+
+**Revisit when** several game modes need a shared runtime service. Keep adapters outside the portable headers.
 
 ## 2. Apply gameplay commands on the authoritative tick
 
@@ -97,6 +101,34 @@ Rebuild the visibility graph on completion and removal. Replan intersecting rout
 ## Keep the reference match opt-in
 
 Existing scripts depend on the starter vehicle and deterministic IDs. [Reference play](Reference.md) adds two bases to a fresh world only when requested. Practice uses the second roster slot for a passive owner. The [multiplayer test](../Tests/Regression/full/reference.sh) checks the same objective with two live connections. Revisit these fixed seats when implementing reconnect or lobby support.
+
+## Validate a mission before admitting players
+
+The server resolves one mission ID under `/Game/Missions` and copies the validated fields into the [portable runtime](MissionDefinitions.md). Data changes take effect on the next launch. Schema 1 consumes a slot after queuing a starter. Schema 2 reserves human seats before deployment. Additional logins have no account. The [rejection test](../Tests/Regression/quick/mission.sh) checks that an invalid ID cannot fall through to a sandbox start, even when Unreal continues calling the game mode. Revisit admission when reconnect identities are available.
+
+## Deploy all schema 2 seats together
+
+[Mission rosters](MissionRosters.md) use the same validated catalog and economy as live orders. The simulation holds at tick zero while players connect. The last human admission prepares a temporary copy of the empty model, opens all wallets and processes the ordered spawns. Only a complete first tick replaces the live model. The name table binds actual spawn IDs and remains separate from later spawns. The [roster regression](../Tests/Regression/full/roster.sh) uses the reference gameplay test to check the result. Revisit the seat reservation policy with lobby and reconnect support.
+
+## Keep mission state on the simulation clock
+
+[Timers](MissionTimers.md) count committed simulation steps so a long frame, a manual step and normal playback agree on the expiration tick. Fixed values use integer thousandths to preserve exact arithmetic. The server resolves the requesting controller's slot and filters [mission fields](MissionVariables.md) before sending a report. This keeps private runtime changes out of shared snapshots. Revisit update frequency when a persistent mission display needs live values.
+
+## Count completed work for objectives
+
+[Mission objectives](MissionObjectives.md) read committed delivery, construction and production events before the existing publisher drains them. Balance differences would obscure spending and entity counts would include administrative spawns. Dependency order makes failure propagation independent of asset order. A newly unlocked child starts counting on the following tick so a single delivery cannot complete successive steps in a chain.
+
+## Follow actual movement segments through regions
+
+A vehicle can enter and leave a [region](MissionRegions.md) between two tick snapshots. A straight line from the first to last position can also cut across a corner the unit never visited. Missions with regions record each accepted route segment in the model, then clip it against the filtered boxes. Teleports change membership at their destination. The next simulation tick clears the movement records. Missions without regions leave recording off.
+
+## Evaluate triggers after collecting tick events
+
+[Mission triggers](MissionTriggers.md) consume a fixed sequence of events from the committed tick. Due work runs before new rules. Later rules can observe successful writes immediately. Timer actions affect future countdowns. Reserving one-shot rules when scheduling prevents double payment during the delay. Applying one action list to a temporary mission state prevents partial updates when arithmetic overflows.
+
+## Commit gameplay actions together
+
+A rejected spawn must leave the wallet, flags and entity IDs intact. [Gameplay actions](MissionActions.md) work on a copy of the simulation and group bindings. Successful lists publish the draft and deliver notices to the owning controllers. The 16-list limit bounds the number of model copies per tick. Review copy costs before using dense waves in larger missions. Action-generated region entries update occupancy immediately and reach trigger evaluation next tick.
 
 ## Recording a change
 

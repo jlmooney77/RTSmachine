@@ -1,18 +1,24 @@
 # Exercise a complete reference match through the remote commander and both canvases.
 set -euo pipefail
-logs=$(cygpath -am "$RTS_CASE_DIR")
+logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17863}
-common=(-game -dx11 -RenderOffscreen -windowed -ResX=1600 -ResY=900 -RTSReferenceSmoke -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
+mode=-RTSReference
+ready='Base online'
+if [[ "${1:-}" == TwinBases ]]; then
+  mode=-RTSMission=TwinBases
+  ready='Mission waiting for players'
+fi
+common=(-game ${RTS_RENDER_API:-} -RenderOffscreen -windowed -ResX=1600 -ResY=900 -RTSReferenceSmoke -NoSound -NoP4 -Unattended -NoAutoConnect -NoSplash -stdout -nopause
   "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False")
 MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "/Engine/Maps/Entry?listen" "${common[@]}" \
-  -RTSReference -port="$port" -MULTIHOME=127.0.0.1 -seconds=110 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &
+  "$mode" -port="$port" -MULTIHOME=127.0.0.1 -seconds=110 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0;i<120;i++)); do
-  if grep -q 'Base online' "$logs/host.txt"; then break; fi
+  if grep -q "$ready" "$logs/host.txt"; then break; fi
   kill -0 "$host" || break
   sleep 1
 done
-grep -F 'Base online' "$logs/host.txt"
+grep -F "$ready" "$logs/host.txt"
 MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "127.0.0.1:$port" "${common[@]}" \
   -seconds=80 "-UserDir=$logs/client" > "$logs/client.txt" 2>&1
 wait "$host"

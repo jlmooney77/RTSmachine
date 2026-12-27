@@ -3,11 +3,17 @@
   "Version": 1,
   "VersionName": "0.1",
   "FriendlyName": "RTS Core",
+  "Plugins": [{ "Name": "EnhancedInput", "Enabled": true }],
   "Modules": [
     {
       "Name": "RTSCoreRuntime",
       "Type": "Runtime",
       "LoadingPhase": "Default"
+    },
+    {
+      "Name": "RTSCoreEditor",
+      "Type": "Editor",
+      "LoadingPhase": "PostEngineInit"
     }
   ]
 }

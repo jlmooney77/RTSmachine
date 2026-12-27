@@ -6,6 +6,28 @@ The [harvest scenario](../Tests/Regression/quick/harvest.sh) checks partial extr
 
 The [delivery scenario](../Tests/Regression/quick/delivery.sh) checks the three Metal credits, a manual Energy transfer and the optional worker and depot starters. The Delivery automation test seeds an in-flight delivery. The two-player tests check the worker owner's balance with funds reserved and compare the final public snapshots.
 
+`RTS.Foundation.MissionAuthoring` checks tab construction in unattended runs, example loading, ID collisions, linked goals and notices, placement and test arguments. The [automation stage](../Tests/Regression/quick/automation.sh) passes `-RTSAuthorLaunchSmoke` to launch a headless child using the editor's launch helper. Check `quick-automation/Saved/AuthorLaunch/game.log` for FoundryLesson validation. [quick-authoring](../Tests/Regression/quick/authoring.sh) verifies the notice, victory and timeout paths. Normal tests do not regenerate mission assets.
+
+`RTS.Foundation.MissionIntegration` loads all [three integrated missions](MissionIntegration.md) and simulates victory, defeat and terminal state. Portable model tests cover attack validation and rollback. [quick-integration](../Tests/Regression/quick/integration.sh) plays all three scenarios and checks ordered checkpoint markers. Package smoke repeats the wins in rendered games. Both dedicated profiles verify a remote Northern Pass route and compare the result and snapshot with the server.
+
+`RTS.Foundation.MissionView` loads both [view assets](MissionView.md). [quick-mission-view](../Tests/Regression/quick/mission-view.sh) checks marker transitions during a production chain. [full-mission-view](../Tests/Regression/full/mission-view.sh) checks filtered host, client and late spectator rows and a single opening grant on port 17869.
+
+`RTS.Foundation.MissionOutcomes` checks both [outcome assets](MissionOutcomes.md). [quick-mission-outcomes](../Tests/Regression/quick/mission-outcomes.sh) checks capture and timeout. [full-mission-outcomes](../Tests/Regression/full/mission-outcomes.sh) checks player results, matching snapshots and order rejection on port 17868.
+
+`RTS.Foundation.MissionActions` loads three assets and rejects overlapping formations. [quick-actions](../Tests/Regression/quick/actions.sh) checks one successful wave and retry after obstruction. [full-actions](../Tests/Regression/full/actions.sh) checks East ownership and recipient-only notices on port 17867.
+
+`RTS.Foundation.MissionTriggers` loads both trigger assets and rejects invalid sources. [quick-triggers](../Tests/Regression/quick/triggers.sh) verifies two entries, one delayed payment and three ordered timer pulses. Portable tests cover overflow rollback, queue saturation, terminal cancellation and objective failure.
+
+`RTS.Foundation.MissionRegions` loads GateRun and HighPass and rejects zero-volume boxes. [quick-regions](../Tests/Regression/quick/regions.sh) checks ten ordered events including a complete traversal within one tick, then compares occupancy across altitude bands.
+
+`RTS.Foundation.MissionObjectives` loads both objective assets, checks deadlines and rejects a cycle. [quick-objectives](../Tests/Regression/quick/objectives.sh) completes the SupplyLine chain with real orders and waits for the RushOrder timeout and downstream failures.
+
+`RTS.Foundation.MissionState` loads WatchPost and SignalRelay. [quick-state](../Tests/Regression/quick/state.sh) checks rejected writes and steps through expiration at tick 4 and repeats at ticks 6 and 8. [full-state](../Tests/Regression/full/state.sh) checks the remote player's actual responses, an attempted write and host expiration logs on loopback port 17866.
+
+The [Frontier test](../Tests/Regression/quick/roster.sh) checks asymmetric balances, a completed factory and camera focus. `RTS.Foundation.MissionRoster` compares the TwinBases snapshot digest to the reference setup. The [rendered roster test](../Tests/Regression/full/roster.sh) runs that asset through the same two-player orders, combat and final comparison as the original fixture.
+
+[Mission checks](../Tests/Regression/quick/mission.sh) launch both schema 1 assets and verify one intentional missing-ID error without a fallback starter. `RTS.Foundation.Mission` loads the saved assets. The [two-process mission test](../Tests/Regression/full/mission.sh) checks independent slots on port 17864. The framework checks that each expected Development script exists and appears in the module staging rules. The [package stage](../Tests/Regression/packaged.py) checks the archived files, cooked discovery and startup for FieldSurvey, Frontier, WatchPost, SupplyLine, GateRun, SignalGate and ReliefColumn.
+
 [Reference match](Reference.md) coverage includes portable layout and gameplay invariants, `RTS.Foundation.Reference` for the opening snapshot, [scripted practice](../Tests/Regression/quick/reference.sh) and [two rendered players](../Tests/Regression/full/reference.sh) on loopback port 17863. The remote commander submits orders and uses the same confirm, production, refund and camera actions as the panel. Both canvases must draw progress and matching final results with separate balances. Physical mouse checks are in [Testing](Testing.md#phase-39-reference-game).
 
 The [outcome examples](../Tests/Regression/quick/outcome.sh) check a victory, a same-tick draw and post-match rejection. `RTS.Foundation.Outcome` verifies local perspectives, digest coverage and a late snapshot. The [two-process outcome test](../Tests/Regression/full/outcome.sh) compares the client result to the host's actual winner and tick and checks the final digest.
@@ -20,7 +42,7 @@ The [construction scenario](../Tests/Regression/quick/construction.sh) exercises
 
 ## Run the suite
 
-Use Git Bash or MSYS from the repository root on Windows. The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
+Use Git Bash or MSYS on Windows or native Bash on macOS and Linux. Start at the repository root. See [desktop setup and verification](CrossPlatform.md). The [Bash entry point](../regression.sh) starts the [Python runner](../Tests/Regression/runner.py). It uses Python 3.9 or later with the standard library only. Set `RTS_PYTHON` to a Python executable to override discovery. Otherwise the launcher tries `py -3`, `python3` and `python`.
 
 ```bash
 export UE_ROOT="$HOME/Epic Games/UE_5.9"
@@ -34,25 +56,26 @@ bash regression.sh full --rebuild
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
-| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md) and PreciseMove | Windows UE 5.9, Visual Studio C++ tools and Windows SDK |
-| `dedicated-editor` | Framework, editor build, headless authority and two remote players | UE 5.9 Editor and loopback port 17861 |
-| `dedicated` | Framework, [native role archives](Dedicated.md) and three-process test | Server and Client capable UE 5.9 or existing archives with `--skip-build` |
-| `package` | Framework checks, Win64 Development archive and [packaged-game checks](Packaging.md) | Windows build tools, UE 5.9, DX11 and loopback port 17860 |
-| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, DX11 and loopback port 17859 |
-| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, DX11 desktop and local networking |
+| `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md), [gamepad input](Gamepad.md) and PreciseMove | UE 5.9 and the native development toolchain |
+| `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
+| `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
+| `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
+| `lan-host` / `lan-client` | [Paired multiplayer checks](CrossPlatform.md#windowsmac-match) from existing archives | `RTS_HOST_IP`, matching builds and a reachable port |
+| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
+| `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, graphical desktop and local networking |
 
 For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
 
-- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat for an incremental Win64 Development Editor build.
-- **Fresh build.** Add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
-- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing Windows archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
+- **Normal build.** Close the editor and running game. Quick, full and performance use Build.bat on Windows and the native Build.sh on Mac and Linux for incremental Development Editor builds.
+- **Fresh build.** On Windows add `--rebuild` to use Rebuild.bat, which cleans and rebuilds the project editor target. This does not rebuild the entire engine or package a game.
+- **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing native archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has twenty-three stages. The [display stage](Display.md) starts eight separate DX11 processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861 and 17863 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+A full run with a build currently has forty-one stages. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated and package-smoke get 720 seconds each. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90
@@ -90,6 +113,10 @@ The runner returns 0 on success, 1 for a failed suite, 2 for invalid arguments o
 ## Test the framework
 
 Run `bash regression.sh selftest` after changing runner behavior. The [self-tests](../Tests/Regression/test_runner.py) cover discovery, limit precedence, invalid arguments, unique reports, dependency failures, build blocking, retained evidence, continuation, timeout cleanup, Unreal results, display evidence, performance samples, packaged files and screenshot dimensions. They create temporary projects and use controlled failures without launching Unreal.
+
+## Gamepad coverage
+
+[quick-gamepad](../Tests/Regression/quick/gamepad.sh) navigates the controller menu and completes all three integrated missions through Enhanced Input. The [gamepad tests](Gamepad.md#automated-coverage) also exercise the packaged game and dedicated server. Reserve time for three extra game launches. Use `--timeout package-smoke=1200` on slower machines. Keep [physical device acceptance](Testing.md#phase-412-gamepad-support) separate.
 
 ## Add coverage
 

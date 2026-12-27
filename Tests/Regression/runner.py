@@ -9,16 +9,36 @@ import sys
 import tempfile
 import time
 
+import desktop
 from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["automation", "capabilities", "combat", "construction", "delivery", "economy", "harvest", "health", "outcome", "precise-move", "production", "reference"],
-    "full": ["display", "movement", "multiplayer", "outcome", "reference", "rendered-client", "selection", "snapshots"],
+    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "full": ["actions", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
+                      ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
     "quick-automation": ["Tests/Regression/automation.awk"],
+    "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
+    "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
+    "quick-mission-view": ["Content/Missions/Waypoints.uasset", "Scripts/SupplyLine.rts"],
+    "full-mission-view": ["Content/Missions/SplitOrders.uasset"],
+    "quick-authoring": ["Content/Missions/FoundryLesson.uasset", "Content/Missions/FoundryRush.uasset"],
+    "quick-integration": [path for name in ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")
+                          for path in (f"Content/Missions/{name}.uasset", f"Scripts/{name}.rts")],
+    "quick-actions": ["Content/Missions/ReliefColumn.uasset", "Content/Missions/BlockedPass.uasset", "Scripts/ReliefColumn.rts"],
+    "full-actions": ["Content/Missions/AlliedRelief.uasset", "Scripts/AlliedRelief.rts"],
+    "quick-triggers": ["Content/Missions/SignalGate.uasset", "Content/Missions/PulseChain.uasset", "Scripts/SignalGate.rts"],
+    "quick-regions": ["Content/Missions/GateRun.uasset", "Content/Missions/HighPass.uasset", "Scripts/GateRun.rts"],
+    "quick-objectives": ["Content/Missions/SupplyLine.uasset", "Content/Missions/RushOrder.uasset", "Scripts/SupplyLine.rts"],
+    "quick-state": ["Content/Missions/WatchPost.uasset"],
+    "full-state": ["Content/Missions/SignalRelay.uasset"],
+    "quick-roster": ["Content/Missions/Frontier.uasset"],
+    "full-roster": ["Content/Missions/TwinBases.uasset", "Tests/Regression/full/reference.sh"],
+    "quick-mission": ["Content/Missions/FieldSurvey.uasset", "Content/Missions/BorderPatrol.uasset"],
     "quick-reference": ["Scripts/Opening.rts", "Scripts/Reference.rts"],
     "quick-outcome": ["Scripts/Victory.rts", "Scripts/Draw.rts"],
     "quick-combat": ["Scripts/Combat.rts", "Scripts/CeaseFire.rts"],
@@ -46,10 +66,12 @@ def plan(args):
                 stages["build"] = None
         stages[args.suite] = BASE / "dedicated.py"
         return stages
+    if args.suite in ("lan-host", "lan-client"):
+        return {args.suite: BASE / "packaged.py"}
     if args.suite == "package":
         stages = {"framework": None}
         if not args.skip_build:
-            stages["package-build"] = Path("package.cmd")
+            stages["package-build"] = Path("package.sh")
         stages["package-smoke"] = BASE / "packaged.py"
         return stages
     stages = {"portable": None}
@@ -72,7 +94,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full", "performance", "package",
+                        choices=["portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -93,20 +115,32 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400}
+    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
+                "dedicated": 720, "dedicated-editor": 480, "package-smoke": 720}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 
 
 def prepare(name, path, args, env):
     bash = env["RTS_BASH"]
+    env["RTS_RENDER_API"] = "-dx11" if desktop.HOST == "Windows" else ""
     files = list(FIXTURES.get(name, []))
     tools = []
+    if name == "dedicated" and desktop.HOST != "Windows":
+        raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
     if name == "portable":
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
-    elif name in ("package-build", "dedicated-build"):
+    elif name == "package-build":
+        files.append(path)
+        if desktop.HOST == "Windows":
+            files.append("package.cmd")
+        env["RTS_PYTHON"] = sys.executable
+        command = [bash, str(path)]
+    elif name == "dedicated-build":
+        if desktop.HOST != "Windows":
+            raise ValueError("Native dedicated binaries require Windows")
         files.append(path)
         tools = ["cmd.exe"]
         env["MSYS2_ARG_CONV_EXCL"] = "*"
@@ -116,9 +150,9 @@ def prepare(name, path, args, env):
         if name == "dedicated-editor" and not env.get("UE_ROOT"):
             raise ValueError("Set UE_ROOT to the editor installation")
         command = [sys.executable, "-B", str(path), name]
-    elif name == "package-smoke":
+    elif name in ("package-smoke", "lan-host", "lan-client"):
         files.append(path)
-        command = [sys.executable, "-B", str(path)]
+        command = [sys.executable, "-B", str(path), args.suite]
     elif name == "framework":
         files += [BASE / "test_runner.py"]
         tools = ["awk"]
@@ -130,7 +164,12 @@ def prepare(name, path, args, env):
         project = Path("RTSmachine.uproject").resolve()
         files.append(project)
         env["RTS_PROJECT"] = project.as_posix()
-        if name == "build":
+        if name == "build" and desktop.HOST != "Windows":
+            if args.rebuild:
+                raise ValueError("Rebuild.bat requires Windows. Use an incremental build.")
+            files += ["build.sh", engine / "Build/BatchFiles" / desktop.HOST / "Build.sh"]
+            command = [bash, "build.sh"]
+        elif name == "build":
             batch = engine / "Build/BatchFiles"
             build = batch / ("Rebuild.bat" if args.rebuild else "Build.bat")
             files += [BASE / "build.cmd", batch / "Build.bat", build]
@@ -138,10 +177,12 @@ def prepare(name, path, args, env):
             env.update(RTS_BUILD_BATCH=str(build), MSYS2_ARG_CONV_EXCL="*")
             command = ["cmd.exe", "/d", "/c", r"Tests\Regression\build.cmd"]
         else:
-            editor = engine / "Binaries/Win64/UnrealEditor-Cmd.exe"
+            editor = desktop.editor(engine, desktop.HOST)
             env["RTS_EDITOR"] = editor.as_posix()
             files += [path, BASE / "ue.sh", editor]
-            tools = ["cygpath", "grep", "tee", "awk"]
+            tools = ["grep", "tee", "awk"]
+            if desktop.HOST == "Windows":
+                tools.append("cygpath")
             if name == "performance":
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
                 tools += ["sleep", "mkdir"]
@@ -213,9 +254,12 @@ def main(argv=None):
         mode = "dedicated"
     if "package-build" in stages:
         mode = "package"
-    report = dict(suite=args.suite, build=mode, status="RUNNING", planned=list(stages), stages=[])
+    report = dict(platform=desktop.HOST, suite=args.suite, build=mode, status="RUNNING", planned=list(stages), stages=[])
     with (out / "context.txt").open("w", encoding="utf-8") as stream:
         print(f"Suite {args.suite}\nBuild {mode}\nUE_ROOT={os.getenv('UE_ROOT', '')}", file=stream, flush=True)
+        print(f"Platform {desktop.HOST}\nArchive {os.getenv('RTS_ARCHIVE') or '.out/Packages'}", file=stream, flush=True)
+        if args.suite in ("lan-host", "lan-client"):
+            print(f"Host {os.getenv('RTS_HOST_IP', '')} port {os.getenv('RTS_TEST_PORT', '17860')}", file=stream, flush=True)
         if shutil.which("git"):
             for cmd in (["rev-parse", "HEAD"], ["status", "--short"]):
                 subprocess.run(["git", *cmd], stdout=stream, stderr=stream)

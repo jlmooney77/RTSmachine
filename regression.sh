@@ -4,6 +4,10 @@ cd "$(dirname "$0")"
 export RTS_BASH="$BASH"
 if command -v cygpath >/dev/null; then
   RTS_BASH=$(cygpath -am "$BASH")
+  if [[ -n ${RTS_ARCHIVE:-} ]]; then
+    export RTS_ARCHIVE
+    RTS_ARCHIVE=$(cygpath -am "$RTS_ARCHIVE")
+  fi
   if [[ -n ${UE_ROOT:-} ]]; then
     export UE_ROOT
     UE_ROOT=$(cygpath -am "$UE_ROOT")

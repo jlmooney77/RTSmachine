@@ -1,0 +1,13 @@
+# Fresh ReliefColumn. Enter twice. Only the first visit dispatches an escort.
+RTSPause
+RTSSelect 1
+RTSMove 300 0 0
+RTSResume
+RTSWait 60
+RTSPosition 2
+RTSPosition 3
+RTSTeleport 1 0 0 0
+RTSWait 2
+RTSTeleport 1 300 0 0
+RTSWait 2
+RTSResources

@@ -2,6 +2,115 @@
 
 ## Unreleased
 
+### Phase 4.12 — Gamepad Support
+
+- Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
+- Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
+- Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.4.11
+
+Phase 4.11 — Cross-platform Compatibility
+
+- Add [desktop build and play commands](docs/CrossPlatform.md) with shared native packaging and host-specific editor paths.
+- Exercise archive discovery, platform-specific screenshots and paired multiplayer sessions. Add macOS and Linux portable CI checks.
+- Verify native Windows x64 and macOS (Apple silicon) builds, packages and regression suites. Both Windows–Mac LAN host roles passed.
+- Defer [Phase 4.11.1 — Native Linux verification](docs/Testing.md#phase-4111-native-linux-verification) until a suitable Linux machine is available. Retain the Linux scripts and portable CI coverage.
+
+## v0.4.10
+
+### Documentation
+
+- Schedule [Phase 4.12 — Gamepad Support](docs/Gamepad.md) after cross-platform compatibility and document proposed bindings and acceptance tests.
+
+### Phase 4.10 — Mission integration
+
+- Add [Industrial Expansion, Hold the Line and Operation Northern Pass](docs/MissionIntegration.md) with playable definitions and three command scripts.
+- Support scripted attacks against named opponents and checkpoint markers driven by visible integer variables.
+- Exercise success and failure paths, packaged play and a dedicated client completing the route after the two-player compatibility session.
+
+## v0.4.9
+
+### Phase 4.9 — Mission authoring
+
+- Add an [editor tab](docs/MissionAuthoring.md) to create and duplicate definitions, edit objectives and triggers, copy level positions, validate, save and launch a test game.
+- Add FoundryLesson and FoundryRush, editor automation, game scenarios, package checks and an authoring walkthrough.
+- Include the script parser fix for macOS and a [Mac build guide](docs/macOS.md). Native Mac verification remains pending.
+
+## v0.4.8
+
+### Phase 4.8 — UI and networking
+
+- Add the [mission panel](docs/MissionView.md), progress, countdowns and active world markers.
+- Filter replicated views for each player and late spectator. Add local inspection and paging.
+- Include Waypoints, SplitOrders and portable, editor, network and standalone checks.
+
+## v0.4.7
+
+### Phase 4.7 — Mission outcomes
+
+- Resolve [mission outcomes](docs/MissionOutcomes.md) after trigger actions. Break simultaneous matches by priority and definition order.
+- Freeze play and publish the rule ID with victory, defeat or draw through the existing match snapshot.
+- Add FinalStand, LastScout, a checkpoint script and portable, Unreal, multiplayer and package coverage.
+
+## v0.4.6
+
+### Phase 4.6 — Actions
+
+- Add [reinforcement groups, movement orders, balance changes and player notices](docs/MissionActions.md) to schema 2 trigger lists.
+- Reject blocked waves without partial changes. Track living members with `RTSGroups` and defer action-generated crossings to the next tick.
+- Include ReliefColumn, BlockedPass and AlliedRelief, two command scripts, authoring guidance and automated tests for solo, multiplayer and packaged play.
+
+## v0.4.5
+
+### Phase 4.5 — Triggers
+
+- Add [mission triggers](docs/MissionTriggers.md) for startup, region crossings, objective results and timer expirations.
+- Evaluate typed conditions and ordered variable and timer actions. Bound delayed work, reserve one-shots and trace rejected actions on the host.
+- Include SignalGate, PulseChain, the SignalGate script and portable, Unreal, in-game and packaged tests.
+
+## v0.4.4
+
+### Phase 4.4 — Regions
+
+- Add [named 3D regions](docs/MissionRegions.md) with optional slot and entity type filters, occupancy and ordered entry and exit events.
+- Track narrow crossings, altitude limits, teleport destinations and removals. Inspect with `RTSRegions` and `RTSRegion ID`.
+- Include GateRun and HighPass, the GateRun command script and portable, Unreal, in-game and packaged regression checks.
+
+## v0.4.3
+
+### Phase 4.3 — Mission objectives
+
+- Add [schema 2 objectives](docs/MissionObjectives.md) with validated dependencies, per-slot progress, optional goals and deadlines.
+- Track delivered resources, finished structures and produced units. Inspect the chain with `RTSObjectives` or `RTSObjective ID`.
+- Include SupplyLine, RushOrder, a playable command script and portable, Unreal, in-game and packaging tests.
+
+## v0.4.2
+
+### Phase 4.2 — Mission variables and timers
+
+- Add [six variable types](docs/MissionVariables.md), checked arithmetic and per-slot visibility to schema 2.
+- Advance [one-shot and repeating timers](docs/MissionTimers.md) on authoritative simulation ticks. Support console inspection and host controls.
+- Include WatchPost and SignalRelay, portable and Unreal tests, stepped expiry checks, client visibility checks and packaged discovery.
+
+## v0.4.1
+
+### Phase 4.1 — Mission initialization and player configuration
+
+- Add [schema 2 rosters](docs/MissionRosters.md) with named placements, balances, stock, camera homes and human or passive seats. Keep schema 1 startup available.
+- Wait for all human players and deploy a validated first tick. Add observer controls and `RTSMissionRoster`.
+- Include TwinBases and Frontier, snapshot parity checks, multiplayer gameplay tests and packaged roster verification.
+
+## v0.4.0
+
+### Phase 4.0 — Mission definitions and runtime foundation
+
+- Discover versioned [mission assets](docs/MissionDefinitions.md) and initialize named slots and a tick clock on the authority.
+- Add [FieldSurvey and BorderPatrol](docs/Missions.md), launcher options and host diagnostics. Block gameplay when a requested mission fails validation.
+- Cover mission definitions, startup, failed loading, two-player joins and cooked assets in regression tests.
+
+## v0.3.9
+
 ### Phase 3.9 — Integration and UI
 
 - Launch [practice or two-player matches](docs/Reference.md) with mirrored bases and a headquarters objective.

@@ -1,5 +1,267 @@
 # Regression and acceptance checklist
 
+## macOS build and launch
+
+- [x] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.
+- [x] Build RTSmachineEditor for Mac and open the project without module errors.
+- [x] Package a Development game and record the output path and packaging result.
+- [x] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
+
+## Phase 4.11 desktop compatibility
+
+Use the [desktop guide](CrossPlatform.md) and record the project commit, dirty files, OS, architecture, UE build, SDK, GPU and report paths for each run. Check each box only after testing the named hardware.
+
+- [x] Windows — full, dedicated-editor and package passed, including a standalone launch from a fresh archive. See the [verification record](DevelopmentStatus.md#verification-record).
+- [x] macOS (Apple silicon) — full, dedicated-editor and package passed. The app loaded staged scripts and rendered at the requested size.
+- [x] Run [Windows host and Mac client](CrossPlatform.md#windowsmac-match) and save both passing reports with the matching revision.
+- [x] Repeat with the Mac hosting. Confirm independent movement, remote combat and snapshot agreement. Loopback results alone do not complete these checks.
+
+## Phase 4.11.1 native Linux verification
+
+**Deferred until a Linux development machine is available.** Follow the [desktop guide](CrossPlatform.md) on a native x86-64 host. Keep these checks open until the corresponding native runs pass.
+
+- [ ] Record the revision, local changes, distribution, UE 5.9 build, toolchain, GPU and Vulkan driver. Confirm the editor launches in the desktop session.
+- [ ] Run the full regression suite and verify native Vulkan rendering, display sizes and multiplayer.
+- [ ] Run the dedicated-editor suite and verify both clients converge on the server state.
+- [ ] Build a fresh Development archive and run the package smoke suite. Verify executable permissions, case-sensitive script paths, cooked content, the 1600 × 900 capture and loopback multiplayer.
+- [ ] Save the reports and update the [verification record](DevelopmentStatus.md#verification-record) with results and remaining limitations.
+
+## Phase 4.12 gamepad support
+
+Use a physical controller and a packaged Development build containing Phase 4.12. Automated input tests skip saving settings and cannot verify the device, launcher or reconnection behavior. Keep these boxes open until you observe the expected behavior. Copy the [results template](#physical-gamepad-results-template) for each configuration.
+
+### Prepare the device and game
+
+Start with a wired Xbox controller on Windows if available. Repeat with Bluetooth and PlayStation hardware where available. Record the exact model, including Xbox One, Xbox Series, DualShock 4, DualSense or a third-party pad. Track Windows and macOS separately. Mark unavailable combinations **Not tested**.
+
+1. Connect the controller before launching. Use a driver or input layer that exposes standard Unreal gamepad inputs. Avoid simultaneous native and translated inputs from the same device.
+2. Launch the [packaged game](Packaging.md) without arguments. Omit `-RTSMission=` so the mission picker is available. For preliminary checks, set `RTS_ARCHIVE` to the archive root and run the appropriate command in Bash.
+
+   ```bash
+   # Windows (Git Bash or MSYS)
+   "$RTS_ARCHIVE/Windows/RTSmachine.exe"
+
+   # macOS
+   open "$RTS_ARCHIVE/Mac/RTSmachine.app"
+   ```
+
+3. Give the game focus and press **Menu / Options** for Mission Control. Under **Controller settings → Labels**, select the appropriate prompts. PlayStation labels change the names shown on screen. Verify that the physical buttons work, especially Touchpad click.
+4. Configure the controller before starting a timed mission. **Mission Control leaves the simulation running.** Use a fresh mission for each attempt. Keep the keyboard, mouse, console and scripted orders out of the mission playthroughs and the controller-only test.
+
+### Default controller reference
+
+Move the battlefield under the center reticle. A gold ring highlights the assisted target. Check the target ID and contextual order before pressing Order. See the [binding guide](Gamepad.md#default-bindings) for details.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Pan or navigate menus | Left stick | Left stick |
+| Rotate horizontally, zoom vertically | Right stick | Right stick |
+| Select on release, hold to group, confirm | A | Cross |
+| Back, cancel placement or clear selection | B | Circle |
+| Contextual order | X | Square |
+| Stop | Y | Triangle |
+| Select all eligible owned entities / those in view | LB / RB | L1 / R1 |
+| Accelerate panning / cycle selected types | LT / RT | L2 / R2 |
+| Reset camera / focus selection | Left / right stick click | L3 / R3 |
+| Mission Control / cycle mission panel | Menu / View | Options / Touchpad click |
+| Open radial menu / cycle workers | D-pad up / down | D-pad up / down |
+| Cycle factories and headquarters / recall notice | D-pad left / right | D-pad left / right |
+
+### A — Basic operation (5–10 minutes)
+
+- [ ] Open and close Mission Control. Navigate with both the left stick and D-pad. Confirm, back out and verify the active button labels.
+- [ ] Pan in every direction, accelerate, rotate, zoom and reset the camera. Release both sticks and check for drift.
+- [ ] Tap Select on an owned unit. Hold Select until the teal circle expands, then release over a group. Focus the selection and verify the camera centers on it.
+- [ ] Compare Select All with Select Visible while some units are off screen. Cycle types in a mixed group, then clear the selection.
+- [ ] Order a move to clear ground and stop the unit before arrival. Check that each press produces one intended action.
+- [ ] Open the radial menu, highlight entries with the stick and D-pad, confirm an action and test cancellation. Check worker and building cycling, mission panel toggling and notice recall when available.
+
+### B — Three controller-only victories (10–20 minutes)
+
+Use Mission Control to select each mission. Follow the [mission walkthroughs](MissionIntegration.md) for the objectives. Wait for the outcome banner and record each result separately.
+
+#### Industrial Expansion — 90 seconds
+
+1. Select worker **#1**, target Metal deposit **#2** and issue **Gather**. Wait for two deliveries to unlock Workshop. The 125 Metal objective is optional.
+2. With the worker selected, press D-pad up and choose **Factory**. Move to open ground and press Select to request a placement preview. Retry a red site and confirm a green site.
+3. Wait for construction to finish. Select the completed factory, open the radial menu and choose **Train**. Keep the worker alive until the soldier finishes training.
+
+- [ ] Verify victory with `IndustryOnline`. A queued soldier alone does not complete the objective.
+
+#### Hold the Line — 30 seconds
+
+1. Select guard **#1**, target raider **#4** and issue **Attack**. Zoom in if the labels overlap.
+2. Select guard **#2** separately and attack raider **#5**. Check both targets.
+3. Protect factory **#3** for the entire countdown, even if the raiders die early.
+
+- [ ] Verify victory with `LineHeld`.
+
+#### Operation Northern Pass — 60 seconds
+
+1. Select scout **#1**. Move to Extraction early at **(600, −400)** and verify the active objective remains Ridge.
+2. Leave Extraction. Move to Ridge **(−250, 400)**, then Beacon **(600, 400)**. Wait for the marker to advance after each crossing.
+3. Re-enter Extraction **(600, −400)** before the deadline.
+
+- [ ] Verify the early visit gave no credit and the ordered route ends in `PassSecured`.
+
+### C — Settings and persistence (5–10 minutes)
+
+Open **Mission Control → Controller settings**. Use Up / Down to select a row and Left / Right to adjust it. Record existing custom settings before changing them. Use a test profile if the current layout must be preserved.
+
+| Setting | Default | What to check |
+| --- | --- | --- |
+| Per-axis dead zone | 18% | Small deflections and idle drift |
+| Camera sensitivity | 100% | Pan speed at the same stick deflection |
+| Target assistance | 48 pixels at 900p | Target acquisition near the reticle |
+| Group hold | 350 ms | Time before the selection circle grows |
+| Zoom | Normal | Inverted direction |
+| Labels | Xbox | Xbox and PlayStation prompts |
+
+- [ ] Change each setting and verify its effect in play.
+- [ ] Under **Remap buttons**, swap Select and Order. Follow the updated prompts and verify both actions, including menu confirmation.
+- [ ] Exit normally, relaunch the same game under the same OS account and verify the layout and tuning persisted. Settings are stored in `GameUserSettings.ini` under `RTSmachine.Gamepad`.
+- [ ] Choose **Restore defaults** and confirm original behavior. Reapply any personal settings you recorded.
+
+### D — Disconnect, reconnect and switch inputs (5–10 minutes)
+
+Repeat for each available connection type. Unplug USB or disconnect the wireless controller during each action. Release held buttons before reconnecting or restoring focus.
+
+- [ ] Disconnect while panning. Camera movement stops.
+- [ ] Disconnect while holding Select. The pending group selection clears.
+- [ ] Disconnect while holding Order. No duplicate or unintended orders occur.
+- [ ] Disconnect during placement. No building is confirmed unintentionally.
+- [ ] Reconnect without restarting. Verify navigation, selection and a new order work once per press.
+- [ ] Click or scroll with the mouse, then press a controller button or move a stick beyond the dead zone. Verify the active prompts and controls follow each switch.
+- [ ] Move focus away and back. Leave both sticks centered and check for drift, stuck buttons or lost focus.
+
+### E — Controller-only session (5 minutes)
+
+- [ ] Starting from a controller-accessible launcher, launch the packaged game with no arguments. A shell launch alone does not cover this step.
+- [ ] Navigate settings, select and complete a mission, restart it, choose another mission and exit normally. This can include a playthrough from B.
+- [ ] Confirm the entire sequence worked without keyboard, mouse, console or scripts. Record any step that needed another input device. If no suitable launcher is available, leave startup untested.
+
+### F — Mixed-input dedicated multiplayer (10–15 minutes)
+
+Use the [manual dedicated setup](Dedicated.md#manual-local-test) with a Phase 4.12-capable server and two compatible clients. For a local run, start the server and each client in separate terminals. Give each client focus when testing it. Use a gamepad for player 1 and mouse/keyboard for player 2. Record which player owns each starter.
+
+For a [two-player outcome](Outcome.md#start-a-match), append `-RTSMatchPlayers=2 -RTSObjective=0` to the server command before either player joins. This starts the match when both starters exist. The default sandbox can continue indefinitely.
+
+- [ ] Connect both players. Select and move each player's own unit independently. Both clients should see both movements.
+- [ ] Try selecting the other player's unit and issuing a move. Confirm neither player can take control of the other's unit.
+- [ ] Open Mission Control on the gamepad client. Have the mouse player move a unit and confirm the server clock and movement continue.
+- [ ] Disconnect and reconnect the pad. Verify the other player remains connected and can issue orders. Confirm the gamepad player regains control.
+- [ ] Finish the match. For a repeatable finish with only the two starters, have the mouse player enter `RTSRemove <id>` for their own starter in the Development console. Use the entity number after `#`, not the player number after `P`. Compare the winner and final tick on both clients. Expect complementary victory and defeat banners.
+- [ ] Save the server and both client logs with the results. Record any ownership violation, divergent outcome or interruption.
+
+### Physical gamepad results template
+
+Copy this block for each OS, controller and connection combination. Use **Pass**, **Fail**, **Blocked** or **Not tested**. Record functional failures separately from usability feedback. Leave untested hardware open.
+
+```text
+Phase 4.12 physical gamepad acceptance
+Date / tester:
+Build / commit / archive:
+Platform / OS version:
+Controller model / firmware:
+Connection (USB, Bluetooth or other):
+Driver / translation layer:
+Launcher / prompt layout:
+
+A. Basic operation:
+B1. Industrial Expansion / IndustryOnline:
+B2. Hold the Line / LineHeld:
+B3. Operation Northern Pass / PassSecured:
+C. Settings and persistence:
+D. Disconnect, reconnect and input switching:
+E. Controller-only launch through exit:
+F. Mixed-input dedicated multiplayer:
+   Server and client builds / player assignments:
+   Winner and final tick on each client:
+
+Functional issues (steps, expected, actual, frequency):
+Usability observations:
+Blocked or untested checks and reasons:
+Evidence (logs, screenshots or video paths):
+Retest build and result:
+```
+
+## Phase 4.10 mission integration
+
+Use a fresh launch for each attempt in the [mission walkthrough](MissionIntegration.md). Run each matching `RTSRun` script once, then repeat with manual orders.
+
+- [ ] In Industrial Expansion check that starting funds give no delivery credit. Verify one bonus on the second load, construction before production and IndustryOnline only when a soldier appears. Let the deadline pass on a fresh idle run for ContractExpired.
+- [ ] In Hold the Line leave both guards idle for PostLost. Restart and assign one guard per attacker. Verify the factory survives, the countdown continues after combat and LineHeld appears at tick 601.
+- [ ] In Operation Northern Pass visit Extraction first. Confirm the Ridge marker stays visible and progress stays at zero. Right-click through Ridge, Beacon and Extraction in order with the scout selected. Check the marker moves after each entry and disappears at PassSecured. Wait out a fresh attempt for PassClosed.
+- [ ] Check `RTSOutcome` twice several seconds apart after a result. Verify the tick and rule are stable. Repeat Northern Pass on a [dedicated server](Dedicated.md) using a remote client's orders. Compare the result on both ends.
+
+## Phase 4.9 mission authoring
+
+- [ ] Follow the [editor walkthrough](MissionAuthoring.md) with a fresh ID. Check creation, the two shortcut forms and a saved test launch.
+- [ ] Try a duplicate ID and a missing trigger source. Confirm the tab explains the problem and blocks the invalid operation.
+- [ ] Select a Target Point and copy its position to a marker. Undo and redo. Reopen the saved mission and check the coordinates.
+- [ ] Duplicate the lesson, edit the time limit, and confirm the original remains unchanged. Verify [both outcomes](MissionAuthoring.md#make-a-timed-variant).
+
+## Phase 4.8 mission UI
+
+- [ ] Run [Waypoints](MissionView.md#follow-a-marker). Check progress, marker placement, active and locked rows, pause and optional countdown.
+- [ ] Press O twice on a single page. Verify markers hide with the panel and return on reopening. Pan and zoom to check the chevron follows the world point.
+- [ ] [Compare three views](MissionView.md#compare-three-views). Confirm each private row is absent from other screens, all players see Supplies=15, and the observer sees current public timers.
+
+## Phase 4.7 mission outcomes
+
+- [ ] Run the [deadline race](MissionOutcomes.md#reach-the-checkpoint) with and without the teleport. Verify Captured victory and Timeout defeat respectively.
+- [ ] Try `RTSStep`, `RTSRemove 1` and `RTSOutcome` after capture. The scout remains and the end tick stays fixed.
+- [ ] Run [LastScout](MissionOutcomes.md#check-both-players). Compare winner, tick and rule across both windows. Check the different player banners.
+
+## Phase 4.6 actions
+
+- [ ] Run [ReliefColumn](MissionActions.md). Verify the banner, one delivery of 100 Metal and two soldiers in formation after two crossings.
+- [ ] Follow [BlockedPass](MissionActions.md#recover-from-a-blocked-spawn). Check zero partial spawns, unchanged balance and no message before clearing the blocker. Retry and verify IDs 3 and 4.
+- [ ] Start [AlliedRelief](MissionActions.md#call-for-help-across-two-players). Verify only East sees the notice and can command the escort. Confirm West still has 500 Metal.
+
+## Phase 4.5 triggers
+
+- [ ] Run [SignalGate](MissionTriggers.md) and enter `RTSRun SignalGate`. Confirm Score 12 and Bonus fired once with no pending work.
+- [ ] Relaunch and follow the manual delay exercise. Check that a pause leaves the bonus pending and exactly three steps pay it.
+- [ ] Launch PulseChain. Confirm Score 3, Armed false and Pulse stopped after three expirations. Finish should report two skipped conditions and one fire.
+- [ ] Duplicate SignalGate with a unique ID and give Bonus an unknown region. Confirm startup rejects the rule by name.
+
+## Phase 4.4 regions
+
+- [ ] Start [GateRun](MissionRegions.md) and enter `RTSRun GateRun`. Check Beam has one entry and one exit. Overlook should contain #1 after two entries and one exit.
+- [ ] Run `RTSRemove 1`, `RTSStep` and `RTSRegion Overlook`. Check two exits and no occupants.
+- [ ] Follow the [HighPass exercise](MissionRegions.md#compare-altitudes-in-highpass). Compare Ridge and WestAir after adding a worker.
+- [ ] Duplicate GateRun under a unique ID and verify that an invalid height prevents deployment.
+
+## Phase 4.3 mission objectives
+
+- [ ] Launch [SupplyLine](MissionObjectives.md). Check Stockpile starts at 0/100 despite the 800 starting Metal. Run `RTSRun SupplyLine`. Verify all three required goals complete with `RTSObjectives`.
+- [ ] In RushOrder leave the worker idle. Check Surplus fails at tick 241 and Stockpile at 301. Verify Workshop and Recruit report prerequisite failures.
+- [ ] Duplicate SupplyLine with a unique ID. Make Stockpile depend on Recruit and verify startup rejects the cycle before spawning the worker.
+
+## Phase 4.2 variables and timers
+
+- [ ] Run the [WatchPost variable exercise](MissionVariables.md). Check 7 Supplies and 1.375 Multiplier. Reject a fourth decimal place. Relaunch and check 10 and 1.250.
+- [ ] Follow the [paused countdown](MissionTimers.md). Check one remaining tick across a paused step, one expiration on resuming and zero fires after reset.
+- [ ] Join [SignalRelay](MissionVariables.md#test-visibility-with-signalrelay) as East. Confirm EastScore and EastClock are visible. Try `RTSSetVariable Supplies 999` on East and verify the host still reads 10.
+- [ ] Duplicate WatchPost with a unique mission ID. Give a timer the same ID as a variable with different capitalization. Verify startup rejection. Restore unique IDs, set a custom duration and check the first expiration tick.
+
+## Phase 4.1 mission rosters
+
+- [ ] Start [Frontier](MissionRosters.md). Check West at 500 Metal and 250 Energy. Use `RTSMissionRoster` to check East at 800 and 400. Inspect `RTSPosition 17` for the factory.
+- [ ] Pan and press Home in each TwinBases window. Verify West and East focus on their own bases. Before the second human joins, verify tick zero and no spawned units.
+- [ ] Check that additional TwinBases connections observe without accounts and that Frontier refuses an extra connection. End the match and compare results.
+- [ ] Duplicate the asset with a distinct ID. Try an overlapping factory, unknown resource and out-of-bounds camera one at a time. Check rejection before deployment.
+- [ ] Run the [schema 1 checks](#phase-40-mission-foundation) and ordinary reference match.
+
+## Phase 4.0 mission foundation
+
+- [ ] Launch [FieldSurvey](Missions.md) and check for one worker. Inspect `RTSMissions` and `RTSMissionInfo`. Pause and step once. Verify exactly one mission tick elapsed.
+- [ ] Host BorderPatrol and join a second window. Confirm two independently selectable vehicles. A third connection should receive no starter.
+- [ ] Follow the [authoring steps](MissionDefinitions.md) to create a uniquely named variant. Verify its type and coordinates after relaunch.
+- [ ] Test a missing ID. Check for a rejection in the server log and no starter. Relaunch without mission flags and verify the normal sandbox.
+- [ ] Recheck practice and two-player [reference play](Reference.md) after changes to login or initialization.
+
 ## Phase 3.9 reference game
 
 - [ ] Launch [host and join](Reference.md) in separate windows. Check the waiting message before joining and the two starting accounts after joining.
@@ -107,7 +369,7 @@ Run the [automated regression suite](Regression.md) with `bash regression.sh qui
 
 - [ ] Run `bash check.sh` from the repository root. Expect `RTS multiplayer tests passed`, `RTS snapshot tests passed`, `RTS script tests passed`, `RTS movement tests passed`, `RTS selection tests passed`, `RTS presentation tests passed`, `RTS camera tests passed`, `RTS spatial tests passed`, `RTS diagnostics tests passed` and `RTS lifecycle tests passed`. These tests exercise the model without starting Unreal.
 - [ ] Close the editor, set UE_ROOT and run `bash build.sh`. Verify the Development editor build succeeds.
-- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all twenty baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
+- [ ] Open the editor. In the Output Log command field run `Automation RunTests ^RTS.`. Look for **Success** on `RTS.Foundation.Gamepad`, `RTS.Foundation.MissionIntegration`, `RTS.Foundation.MissionAuthoring`, `RTS.Foundation.MissionView`, `RTS.Foundation.MissionOutcomes`, `RTS.Foundation.MissionActions`, `RTS.Foundation.MissionTriggers`, `RTS.Foundation.MissionRegions`, `RTS.Foundation.MissionObjectives`, `RTS.Foundation.MissionState`, `RTS.Foundation.MissionRoster`, `RTS.Foundation.Mission`, `RTS.Foundation.Reference`, `RTS.Foundation.Outcome`, `RTS.Foundation.Combat`, `RTS.Foundation.Health`, `RTS.Foundation.Production`, `RTS.Foundation.Construction`, `RTS.Foundation.Delivery`, `RTS.Foundation.Harvest`, `RTS.Foundation.Economy`, `RTS.Foundation.Capabilities`, `RTS.Foundation.ClientView`, `RTS.Foundation.Snapshots`, `RTS.Foundation.Scripts`, `RTS.Foundation.Movement`, `RTS.Foundation.Selection`, `RTS.Foundation.Visuals`, `RTS.Foundation.Camera`, `RTS.Foundation.Spatial`, `RTS.Foundation.Diagnostics` and `RTS.Foundation.Lifecycle`. Confirm all thirty-two baseline cases and every additional project test completed successfully. The leading caret restricts discovery to names starting with `RTS.`. The visual test creates an isolated world, removes a shared instance, then checks transform updates on the surviving entity and verifies cleanup. They do not verify the rendered HUD or network ownership.
 
 ## Display and distribution checks
 
@@ -207,7 +469,7 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 - [ ] Build the Development Editor target. From Git Bash or MSYS on Windows, set `UE_ROOT` to the engine installation and run `bash Tests/snapshots.sh`. Expect `RTS network snapshot checks passed`.
 - [ ] For a manual check, follow [Compare two windows](Snapshots.md#compare-two-windows). Confirm that the host and remote player can inspect matching transforms after a paused step.
 
-The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Find host.txt and client.txt under Saved/SnapshotTests for direct runs or in the full-snapshots directory of a regression report. Use the default rules and a warm editor build. Client startup must complete within the fixture's 25-second join window.
+The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Find host.txt and client.txt under Saved/SnapshotTests for direct runs or in the full-snapshots directory of a regression report. Use the default rules and a warm editor build. The test caps the headless host at 60 FPS so the 500-tick join window lasts about 25 seconds at the default simulation rate. The client must connect before the scripted movement begins.
 
 ## Two-player authority test
 
@@ -272,5 +534,5 @@ tick=250 player=257 entity=1 result=5
 | No panel | Use standalone or the listen-server host, confirm RTSMatch is active, then toggle RTSHUD. Check LogRTS for a starter event. |
 | Queued commands stay pending | Use RTSStep while paused or RTSResume. |
 | Unknown key | Inspect RTSStats and the assigned Rules catalog. |
-| Fewer than twenty tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
+| Fewer than thirty-two tests appear | Rebuild the editor target, reopen the project and compare the results with the [required cases](../Tests/Regression/automation.awk). |
 | Headless startup fails before tests | Run the editor checks above. The successful UE 5.9 headless retry used a memory cache and omitted the earlier NoSound and NoShaderCompile flags. The exact cause remains undetermined. |

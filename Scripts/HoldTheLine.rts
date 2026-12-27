@@ -1,0 +1,8 @@
+# HoldTheLine. Each guard takes one attacker.
+RTSPause
+RTSSelect 1
+RTSAttack 4
+RTSClearSelection
+RTSSelect 2
+RTSAttack 5
+RTSResume

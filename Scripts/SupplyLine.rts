@@ -1,0 +1,14 @@
+# Fresh SupplyLine or RushOrder. Worker 1, ore 2, depot 3.
+RTSPause
+RTSSelect 1
+RTSGather 2
+RTSResume
+RTSWait 180
+RTSBuild 4 450 -600 0
+RTSWait 160
+RTSClearSelection
+RTSSelect 4
+RTSProduce
+RTSWait 70
+RTSProduction
+RTSResources

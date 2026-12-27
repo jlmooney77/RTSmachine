@@ -5,12 +5,36 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
+#include "RTSGamepad.h"
 #include "RTSMatch.generated.h"
+
+USTRUCT()
+struct FRTSMissionLine
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Id;
+    UPROPERTY() FString Label;
+    UPROPERTY() FString Detail;
+    UPROPERTY() bool bMarker=false;
+    UPROPERTY() FVector Position=FVector::ZeroVector;
+    UPROPERTY() int32 Phase=-1;
+};
+
+USTRUCT()
+struct FRTSMissionView
+{
+    GENERATED_BODY()
+    UPROPERTY() FString MissionId;
+    UPROPERTY() FString Status;
+    UPROPERTY() TArray<FRTSMissionLine> Rows;
+    UPROPERTY() TArray<FString> Variables;
+};
 
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSResource
@@ -146,6 +170,11 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
     GENERATED_BODY()
 public:
     ARTSCommander();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UFUNCTION(Exec)
+    void RTSMissionView();
+    UFUNCTION(Exec)
+    void RTSMissionPanel();
     virtual void BeginPlay() override;
     virtual void PlayerTick(float DeltaTime) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -163,7 +192,7 @@ public:
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     UFUNCTION(Client, Reliable)
-    void ClientReference(int32 Side,const FString& FactoryPrice,const FString& UnitPrice);
+    void ClientReference(FVector Home,const FString& FactoryPrice,const FString& UnitPrice);
     UFUNCTION(Client, Reliable)
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
@@ -255,6 +284,56 @@ public:
     UFUNCTION(Exec)
     void RTSOutcome();
     UFUNCTION(Exec)
+    void RTSMissions();
+    UFUNCTION(Exec)
+    void RTSMissionInfo();
+    UFUNCTION(Exec)
+    void RTSMissionStatus();
+    UFUNCTION(Exec)
+    void RTSMissionRoster();
+    UFUNCTION(Exec)
+    void RTSGroups();
+    UFUNCTION(Exec)
+    void RTSTriggers();
+    UFUNCTION(Exec)
+    void RTSTrigger(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSRegions();
+    UFUNCTION(Exec)
+    void RTSRegion(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSObjectives();
+    UFUNCTION(Exec)
+    void RTSObjective(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSMissionValidate();
+    UFUNCTION(Exec)
+    void RTSVariables();
+    UFUNCTION(Exec)
+    void RTSVariable(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSSetVariable(const FString& Id,const FString& Value);
+    UFUNCTION(Exec)
+    void RTSAddVariable(const FString& Id,const FString& Delta);
+    UFUNCTION(Exec)
+    void RTSTimers();
+    UFUNCTION(Exec)
+    void RTSTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSStartTimer(const FString& Id,int32 Ticks);
+    UFUNCTION(Exec)
+    void RTSStopTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSPauseTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSResumeTimer(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSResetTimer(const FString& Id);
+    UFUNCTION(Server,Reliable)
+    void ServerMissionQuery(bool bTimers,const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientMissionReport(const TArray<FString>& Rows);
+    UFUNCTION(Exec)
     void RTSResources();
     UFUNCTION(Exec)
     void RTSCost(int32 TypeKey);
@@ -268,6 +347,8 @@ public:
     void ServerQuote(int32 TypeKey);
     UFUNCTION(Client, Reliable)
     void ClientFunds(const FString& Balance,const FString& Notice);
+    UFUNCTION(Client, Reliable)
+    void ClientMissionNotice(const FString& Message);
     UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
@@ -310,6 +391,31 @@ private:
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
+    UPROPERTY(Transient)
+    TObjectPtr<class UInputMappingContext> PadContext;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<class UInputAction>> PadActions;
+    rts::pad::State Pad;
+    FDelegateHandle PadDeviceHandle;
+    void InitPad();
+    void ReleasePad();
+    void ResetPad();
+    bool ProcessPad(float Delta);
+    void PadSettings(bool Save);
+    void PadMenu(int Direction,bool Accept);
+    TArray<FString> PadItems() const;
+    FString PadLabel(int Index) const;
+    void PadSelect(int Mode);
+    const rts::Entity* PadUnit(uint64 Id) const;
+    rts::pad::Intent PadIntent() const;
+    bool PadCanTravel() const;
+    int32 PadSmokeStep=0;
+    double PadWait=0;
+    int32 PadScenario=0;
+    bool PadInjecting=false;
+    void InjectPad(float Delta);
+    void ChangeVariable(const FString& Id,const FString& Text,bool bAdd);
+    void ChangeTimer(const FString& Id,rts::TimerAction Action,int32 Ticks=0);
     void RequestProduction(rts::Action Action,uint64 OrderId=0,FVector Point=FVector::ZeroVector);
     void RequestBuild(int32 Key,FVector Point,uint8 Mode);
     void PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey);
@@ -321,6 +427,13 @@ private:
     bool bPreviewValid=false;
     uint64 NextTrade=0;
     FString Funds;
+    UPROPERTY(ReplicatedUsing=OnRep_MissionView)
+    FRTSMissionView MissionView;
+    UFUNCTION()
+    void OnRep_MissionView();
+    int32 MissionPage=0;
+    FString MissionNotice;
+    double MissionNoticeUntil=0;
     bool bReference=false;
     bool bPlacingFactory=false;
     FString BuildPrice,TrainPrice,Feedback;
@@ -381,6 +494,9 @@ public:
     virtual void DrawHUD() override;
 private:
     bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawPad(const ARTSCommander& PC);
+    void DrawSimulation();
+    void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
@@ -395,6 +511,8 @@ public:
     ARTSMatch();
     virtual void InitGameState() override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
+        const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void Tick(float DeltaSeconds) override;
     void RequestRemoval(ARTSCommander* Caller, int32 Number);
@@ -416,6 +534,17 @@ private:
     TWeakObjectPtr<ARTSCommander> ScriptOwner;
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
+    // Unreal can still call PostLogin and Tick after InitGame reports an error.
+    bool bSimulationReady=false;
+    rts::MissionRuntime Mission;
+    void AdvanceMissionState();
+    float ViewDelay=0;
+    void RefreshMissionViews();
+    bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);
+    bool ConfigureMission(const rts::MissionDefinition& Input,FString& ErrorMessage);
+    void JoinRoster(APlayerController* Controller,int32 Player);
+    void SetupCommandPanel(APlayerController* Controller,FVector Home);
+    FString MissionMap() const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
     int32 FirstOwner=-1;

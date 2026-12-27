@@ -2,9 +2,37 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**Phase 3.9 — Integration and UI (unreleased).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
+**[Phase 4.11 — Cross-platform compatibility](CrossPlatform.md) (v0.4.11).** Windows x64 and macOS on Apple silicon passed native builds, packaging, regression tests and both LAN host roles.
 
-**Latest release — v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
+**[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) (deferred).** No Linux development machine is available. Resume when a Linux x86-64 host with UE 5.9 and Vulkan is available. Phase 4.12 hardware acceptance and Phase 5 development can proceed independently.
+
+**[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Desktop controller input, mission menus and automated playthroughs are implemented. Hardware and cross-platform acceptance remain open.
+
+**Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
+
+**Phase 4.9 — Mission authoring (v0.4.9).** Open **Window → RTS Mission Authoring** to [create and test a mission](MissionAuthoring.md). Try `bash play.sh mission FoundryLesson` for the saved example.
+
+**Phase 4.8 — UI and networking (v0.4.8).** Launch `bash play.sh mission Waypoints` and run `RTSRun SupplyLine` to follow [objective markers and progress](MissionView.md). Press **O** to cycle the panel.
+
+**Phase 4.7 — Mission outcomes (v0.4.7).** Launch `bash play.sh mission FinalStand` and enter `RTSRun FinalStand` to [capture the checkpoint](MissionOutcomes.md). Inspect the result with `RTSOutcome`.
+
+**Phase 4.6 — Actions (v0.4.6).** Launch `bash play.sh mission ReliefColumn` and enter `RTSRun ReliefColumn` to [dispatch an escort](MissionActions.md).
+
+**Phase 4.5 — Triggers (v0.4.5).** Run `bash play.sh mission SignalGate` and enter `RTSRun SignalGate` followed by `RTSTriggers` to [inspect a delayed bonus](MissionTriggers.md).
+
+**Phase 4.4 — Regions (v0.4.4).** Run `bash play.sh mission GateRun` and enter `RTSRun GateRun` followed by `RTSRegions` to [inspect 3D crossings](MissionRegions.md).
+
+**Phase 4.3 — Mission objectives (v0.4.3).** Run `bash play.sh mission SupplyLine` to [complete a production chain](MissionObjectives.md) or let RushOrder expire to inspect failed prerequisites.
+
+**Phase 4.2 — Mission variables and timers (v0.4.2).** Set [typed variables](MissionVariables.md), verify remote visibility and [step through timer expiration](MissionTimers.md).
+
+**[Phase 4.1 — Mission initialization and player configuration](MissionRosters.md) (v0.4.1).** Play TwinBases or Frontier and [configure starting rosters](MissionRosters.md#create-a-variant).
+
+**[Phase 4.0 — Mission framework](Phase4.md) (v0.4.0).** [Load and inspect](Missions.md) examples on Entry or [create a definition](MissionDefinitions.md).
+
+**Phase 3.9 — Integration and UI (v0.3.9).** Workers use [delivered resources](Delivery.md) to [construct buildings](Construction.md). Factories [train soldiers](Production.md). [Health and damage](Health.md) apply to all entities. [Soldiers pursue and fire on enemies](Combat.md). [Match rules](Outcome.md) determine the winner or draw. [Practice and two-player play](Reference.md) bring the systems together in a headquarters match.
+
+**v0.2.11, native server and client.** See [dedicated verification](Dedicated.md).
 
 **v0.2.6, playable multiplayer prototype.** Phases 2.5.0–2.6 deliver [independent player control](Multiplayer.md). The [regression suite](Regression.md) and [packaging helper](Packaging.md) are included as development tools. See [development status](DevelopmentStatus.md) for verification results.
 
@@ -51,7 +79,10 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | Phase | Builds on | Intended outcome |
 | --- | --- | --- |
 | [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
-| 4 Mission framework | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
+| [4 Mission framework](Phase4.md) | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
+| [4.11 Cross-platform compatibility](CrossPlatform.md) | Windows and macOS toolchains | Verified native builds, packages and Windows–Mac multiplayer in both directions. |
+| [4.11.1 Native Linux verification](Testing.md#phase-4111-native-linux-verification) | Linux x86-64, UE 5.9 and Vulkan | Deferred until hardware is available. Verify the native editor, packaged game and regression suites. |
+| [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |

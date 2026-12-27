@@ -2,7 +2,26 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on each target machine. The Windows branch uses `package.cmd`. The native Mac and Linux branches invoke RunUAT.sh.
+
+For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It covers packaging through Unreal Editor or RunUAT.sh and finding the resulting app bundle.
+
 The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.
+
+## Find the executable
+
+Close running editor and game processes first. In MSYS or Git Bash, start in the repository root and set `UE_ROOT` to the engine folder containing `Engine`. Use a server-capable source engine for the dedicated targets.
+
+| Build and test | Default launcher relative to the repository |
+| --- | --- |
+| `bash regression.sh package` | `.out/Packages/Windows/RTSmachine.exe` |
+| `bash regression.sh dedicated` | `.out/Dedicated/WindowsServer/RTSmachineServer.exe` and `.out/Dedicated/WindowsClient/RTSmachineClient.exe` |
+
+`bash build.sh` compiles the editor target. Raw binaries in `Binaries/Win64` are build products. Distribute the entire archived Windows, WindowsServer or WindowsClient directory with its assets and dependencies. `RTS_ARCHIVE` and `RTS_DEDICATED_ARCHIVE` override these defaults. For isolated test archives use the path printed by the build or recorded in the regression report. The [source build workflow](Dedicated.md) generates a fresh `.out/Native-*` directory.
+
+## Packaged missions
+
+[DefaultGame.ini](../Config/DefaultGame.ini) includes `/Game/Missions` in the cook. Save mission assets there and include any additional world packages in the map list. Rebuild the archive after editing assets. Run `./RTSmachine.exe -RTSMission=FieldSurvey` inside the staged Windows folder. The package suite checks all twenty-four example IDs through selection and discovery. It runs the three [integrated missions](MissionIntegration.md) with staged scripts and checks their victory rules. It discovers FoundryLesson and runs [FoundryRush](MissionAuthoring.md) to victory without the editor module. It checks [Waypoints](MissionView.md) for a paused view with the Stockpile marker and discovers SplitOrders. It checks [FinalStand](MissionOutcomes.md) for Captured victory and discovers LastScout. It runs [ReliefColumn](MissionActions.md), checks the message, resources and orders, and discovers BlockedPass and AlliedRelief. It runs [SignalGate](MissionTriggers.md) through the delayed bonus and discovers PulseChain. It checks [GateRun](MissionRegions.md) for a same-tick entry and exit, verifies Overlook occupancy and discovers HighPass. It runs [SupplyLine](MissionObjectives.md) through the completed Recruit goal and discovers RushOrder. It adds two Supplies in WatchPost, checks [countdown expiration](MissionTimers.md) at tick 2 and discovers SignalRelay. It also launches FieldSurvey and Frontier and checks the starter, clock, factory, balance and camera. See [mission launch options](Missions.md).
 
 ## Build and test from Bash
 
@@ -16,7 +35,7 @@ bash regression.sh package
 
 The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default packaging limit is one hour. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
 
-The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and twenty-one script files including [Opening and Reference](Reference.md). To use the packaged launcher set `RTS_ARCHIVE` to the directory containing `Windows` and run `bash play.sh practice`. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP, remote attacks and lethal damage cleanup.
+The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and thirty script files including [Opening and Reference](Reference.md). To use the packaged launcher set `RTS_ARCHIVE` to the directory containing `Windows` and run `bash play.sh practice`. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP, remote attacks and lethal damage cleanup.
 
 Look under `Saved/Regression/<run>/` for results.json, package-build.log and package-smoke.log. The package-smoke directory contains process logs and isolated user directories. Inspect the images for visual defects. A local check cannot verify prerequisites on a clean PC.
 
@@ -51,7 +70,7 @@ export RTS_ARCHIVE='D:\Builds\RTSmachine'
 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c package.cmd
 ```
 
-From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Combat, CeaseFire, Victory, Draw, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
+From a Windows Command Prompt, set UE_ROOT to the Windows path and execute `package.cmd` directly. Check for an Automation Tool exit code of zero, then look for `Windows/RTSmachine.exe` in the archive directory. [Development staging rules](../Source/RTSmachine/RTSmachine.Build.cs) copy IndustrialExpansion, HoldTheLine, OperationNorthernPass, FinalStand, ReliefColumn, AlliedRelief, SignalGate, GateRun, SupplyLine, Construct, CancelBuild, Factory, Produce, BlockedExit, Health, FactoryLoss, Combat, CeaseFire, Victory, Draw, Opening, Reference, Delivery, Unload, Harvest, MovementTest, PreciseMove, SnapshotTest, Square and TickTrace into Windows/RTSmachine/Scripts as loose files. Other local scripts stay outside the package. The [cook settings](../Config/DefaultGame.ini) include the entry map and the engine directories used by the prototype visuals.
 
 ### Try a listen server
 

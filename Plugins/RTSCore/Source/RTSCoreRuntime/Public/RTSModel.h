@@ -4,6 +4,7 @@
 #include "RTSEconomy.h"
 #include <map>
 #include <set>
+#include <string>
 #include <vector>
 #include <variant>
 #include <utility>
@@ -118,15 +119,34 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
     Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
     MatchStarted, MatchNotReady, Defeated, Victory, Draw };
-struct Event { Id tick; Result result; Id id; int player; Id request=0; };
+struct Event { Id tick; Result result; Id id; int player; Id request=0; int subject=0, amount=0; };
 
 struct Outcome {
     int objective=0, winner=-1;
     Id started=0, ended=0;
     std::set<int> players,defeated;
+    bool missionControlled=false;
+    std::string rule{};
+};
+
+enum class SpatialChange { Spawn, Travel, Teleport, Remove };
+struct SpatialDelta {
+    SpatialChange cause;
+    Id entity;
+    int owner, type;
+    Vector3 from, to;
 };
 
 class Model {
+    friend class MissionRuntime;
+    friend class MissionActions;
+    // Only region missions retain this tick's accepted spatial changes.
+    bool traceMotion=false;
+    std::vector<SpatialDelta> motion;
+    void recordMotion(SpatialChange cause,Id id,const Entity& unit,Vector3 to={}) {
+        if (traceMotion) motion.push_back({cause,id,unit.owner,unit.key,unit.transform.position,to});
+    }
+    bool waitingForRoster=false;
     std::map<int,int> catalog;
     Bounds world{};
     std::map<Id,Entity> entities;
@@ -149,6 +169,7 @@ class Model {
 
     void insertEntity(Id id,Entity entity) {
         entity.health=entity.maxHealth=types.at(entity.key).attributes.maxHealth;
+        recordMotion(SpatialChange::Spawn,id,entity,entity.transform.position);
         entities.emplace(id,std::move(entity));
     }
 
@@ -288,8 +309,9 @@ class Model {
         const int amount=std::min(load.cargo,ledger.space(worker.owner,load.cargoKey));
         if (!ledger.credit(worker.owner,load.cargoKey,amount)) return Result::StorageFull;
         load.cargo-=amount;
+        const int resource=load.cargoKey;
         if (load.cargo) {
-            events.push_back({tick,Result::Delivered,id,worker.owner});
+            events.push_back({tick,Result::Delivered,id,worker.owner,0,resource,amount});
             return Result::StorageFull;
         }
         const bool space=ledger.space(worker.owner,load.cargoKey)>0;
@@ -300,7 +322,7 @@ class Model {
             auto path=approach(worker,node->second);
             if (!path.empty()) {
                 routes[id]=std::move(path);
-                events.push_back({tick,Result::Delivered,id,worker.owner});
+                events.push_back({tick,Result::Delivered,id,worker.owner,0,resource,amount});
                 return Result::Returning;
             }
         }
@@ -330,10 +352,12 @@ class Model {
             auto& worker=entities.at(id);
             auto& load=worker.harvest;
             if (load.destination) {
+                const int resource=load.cargoKey, cargo=load.cargo;
                 const auto result=unload(id,worker);
                 if (result==Result::Delivering) continue;
                 events.push_back({tick,Result::StockChanged,id,worker.owner});
-                events.push_back({tick,result,id,worker.owner});
+                if (result==Result::Delivered) events.push_back({tick,result,id,worker.owner,0,resource,cargo});
+                else events.push_back({tick,result,id,worker.owner});
                 if (result!=Result::Returning) cancel(id);
                 continue;
             }
@@ -376,10 +400,13 @@ class Model {
                     moved=true;
                     if (length>remaining) {
                         const double t=remaining/length;
-                        p={p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        const Vector3 end{p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        recordMotion(SpatialChange::Travel,id,e,end);
+                        p=end;
                         break;
                     }
                 }
+                if (length>0) recordMotion(SpatialChange::Travel,id,e,b);
                 p=b;
                 remaining-=length;
                 path.pop_front();
@@ -394,6 +421,7 @@ class Model {
     Economy ledger;
     std::map<Id,Id> jobs; // worker -> site
     std::vector<Barrier> terrain;
+    size_t mapObstacles=0;
     double buildingClearance=0;
 
     static Barrier footprint(Vector3 point,double radius) {
@@ -458,6 +486,7 @@ class Model {
         events.push_back({tick,Result::Cancelled,site,entities.at(site).owner});
         jobs.erase(worker);
         routes.erase(worker);
+        recordMotion(SpatialChange::Remove,site,entities.at(site));
         entities.erase(site);
     }
 
@@ -524,7 +553,7 @@ class Model {
             activate(site);
             jobs.erase(worker);
             changed=true;
-            events.push_back({tick,Result::Completed,id,site.owner});
+            events.push_back({tick,Result::Completed,id,site.owner,0,site.key,1});
         }
         if (changed) rebuildNavigation();
     }
@@ -627,7 +656,7 @@ class Model {
             q.done=0;
             if (q.orders.empty()) producing.erase(id);
             events.push_back({tick,Result::Created,unit,factory.owner});
-            events.push_back({tick,Result::Produced,id,factory.owner});
+            events.push_back({tick,Result::Produced,id,factory.owner,0,q.product,1});
         }
     }
     Outcome outcomeState;
@@ -641,6 +670,7 @@ class Model {
 
     void resolveOutcome() {
         auto& state=outcomeState;
+        if (state.missionControlled) return;
         if (!state.started && !startRequested && !expectedPlayers) return;
         // Decide from one final tick state before removing any defeated assets.
         std::set<int> owners,survivors;
@@ -687,6 +717,7 @@ class Model {
 
     void runTick() {
         ++tick;
+        motion.clear();
         ledger.settle();
         for (auto it=entities.begin();it!=entities.end();) {
             auto& e=it->second;
@@ -696,6 +727,7 @@ class Model {
                 if (jobs.count(it->first)) abandon(it->first);
                 cancel(it->first);
                 releaseOrders(it->first,e);
+                recordMotion(SpatialChange::Remove,it->first,e);
                 it=entities.erase(it);
             } else ++it;
         }
@@ -730,7 +762,7 @@ class Model {
         apply(Command{Action::Destroy,e.owner,0,change.target});
     }
     bool enqueueHealth(HealthChange change) {
-        if (!ready || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
+        if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
         pending.emplace_back(change);
         return true;
     }
@@ -864,6 +896,7 @@ class Model {
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
             if (insideBuilding(p)) return report(Result::Occupied,c.target);
             cancel(c.target);
+            recordMotion(SpatialChange::Teleport,c.target,entity,p);
             entity.transform.position=p;
             entity.discontinuity=tick;
             return report(Result::Teleported,c.target);
@@ -876,6 +909,7 @@ class Model {
         cancel(c.target);
         releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
+        recordMotion(SpatialChange::Remove,c.target,entity);
         entities.erase(it);
         if (building) rebuildNavigation();
         report(Result::Removed,c.target);
@@ -883,11 +917,11 @@ class Model {
 public:
     const Outcome& outcome() const { return outcomeState; }
     bool canPlay(int player) const {
-        return !outcomeState.ended && (!outcomeState.started ||
+        return !waitingForRoster && !outcomeState.ended && (!outcomeState.started ||
             (outcomeState.players.count(player) && !outcomeState.defeated.count(player)));
     }
     bool startMatch(int key) {
-        if (!ready || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
+        if (!ready || waitingForRoster || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
             return false;
         outcomeState.objective=key;
         startRequested=true;
@@ -898,6 +932,9 @@ public:
         Route path;
         return placement(player,worker,key,point,path);
     }
+    const Economy& economy() const { return ledger; }
+    double clearance() const { return buildingClearance; }
+    size_t mapObstacleCount() const { return mapObstacles; }
     Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
                    const std::vector<Barrier>& obstacles={},double clearance=0,
@@ -917,6 +954,7 @@ public:
         }
         if (!navigation.setup(limits,obstacles,clearance)) return false;
         terrain=obstacles;
+        mapObstacles=terrain.size();
         buildingClearance=clearance;
         types=std::move(checked);
         if (!validObjective(objective)) return false;
@@ -962,14 +1000,14 @@ public:
     }
     const auto& definitions() const { return catalog; }
     bool step() {
-        if (!ready || outcomeState.ended || !paused) return false;
+        if (!ready || waitingForRoster || outcomeState.ended || !paused) return false;
         runTick();
         return true;
     }
     void advance(double seconds) { advance(seconds,[]{}); }
     template<class AfterTick>
     void advance(double seconds,AfterTick afterTick) {
-        if (outcomeState.ended || paused || !ready || !(seconds>0)) return;
+        if (waitingForRoster || outcomeState.ended || paused || !ready || !(seconds>0)) return;
         debt+=seconds*hz;
         for (int i=0;i<8 && !outcomeState.ended && !paused && debt>=1;++i) {
             debt-=1;

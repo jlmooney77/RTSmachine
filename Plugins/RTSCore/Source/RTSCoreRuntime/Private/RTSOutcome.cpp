@@ -13,6 +13,7 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.EndedAt=State.ended;
     Row.ObjectiveKey=State.objective;
     Row.WinnerId=State.winner;
+    Row.OutcomeRule=UTF8_TO_TCHAR(State.rule.c_str());
     Row.Participants.Reset();
     Row.DefeatedPlayers.Reset();
     for (int Player:State.players) Row.Participants.Add(Player);
@@ -32,11 +33,14 @@ FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
         return FString::Printf(TEXT("%s | objective=%d remaining=%d"),
             Lost ? TEXT("Defeat") : Playing ? TEXT("Playing") : TEXT("Observing"),
             Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num());
-    const TCHAR* Status=Row->WinnerId<0 ? TEXT("Draw") :
-        LocalId==Row->WinnerId ? TEXT("Victory") : Playing ? TEXT("Defeat") : TEXT("Observer");
+    // Native elimination marks every participant defeated on simultaneous extinction.
+    const bool Draw=Row->WinnerId<0 && (Row->OutcomeRule.IsEmpty() || Row->DefeatedPlayers.IsEmpty());
+    const TCHAR* Status=Draw ? TEXT("Draw") :
+        Row->WinnerId>=0 && LocalId==Row->WinnerId ? TEXT("Victory") : Playing ? TEXT("Defeat") : TEXT("Observer");
     const FString Winner=Row->WinnerId<0 ? TEXT("none") : FString::Printf(TEXT("P%d"),Row->WinnerId);
     return FString::Printf(TEXT("%s | Match ended winner=%s tick=%llu objective=%d"),Status,*Winner,
-        static_cast<unsigned long long>(Row->EndedAt),Row->ObjectiveKey);
+        static_cast<unsigned long long>(Row->EndedAt),Row->ObjectiveKey) +
+        (Row->OutcomeRule.IsEmpty() ? FString() : FString(TEXT(" rule="))+Row->OutcomeRule);
 }
 
 void ARTSCommander::RTSStartMatch(int32 ObjectiveKey)
@@ -106,6 +110,16 @@ bool FRTSOutcomeTest::RunTest(const FString& Parameters)
     const auto Digest=Late.Digest();
     Late.Items[0].WinnerId=2;
     TestTrue(TEXT("Comparison includes outcome"),Late.Digest()!=Digest);
+    auto& Header=Late.Items[0];
+    Header.WinnerId=-1;
+    Header.DefeatedPlayers=Header.Participants;
+    TestTrue(TEXT("Simultaneous elimination is a draw"),Late.OutcomeText(1).StartsWith(TEXT("Draw")));
+    const auto BeforeRule=Late.Digest();
+    Header.OutcomeRule=TEXT("Timeout");
+    TestTrue(TEXT("Authored defeat has no winner"),Late.OutcomeText(1).StartsWith(TEXT("Defeat")) &&
+        Late.OutcomeText(-1).StartsWith(TEXT("Observer")) && Late.Digest()!=BeforeRule);
+    Header.DefeatedPlayers.Reset();
+    TestTrue(TEXT("Authored draw"),Late.OutcomeText(1).StartsWith(TEXT("Draw")));
     return !HasAnyErrors();
 }
 #endif

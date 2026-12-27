@@ -1,0 +1,10 @@
+# Fresh SignalGate. Two arrivals while the first delayed bonus is pending.
+RTSPause
+RTSTeleport 1 50 0 0
+RTSStep
+RTSTeleport 1 0 0 0
+RTSStep
+RTSTeleport 1 50 0 0
+RTSStep
+# Three ticks after the first arrival, add ten points once.
+RTSStep

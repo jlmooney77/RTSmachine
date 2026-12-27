@@ -254,7 +254,7 @@ void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC)
             }
         }
     }
-    if (!PC.bReference && !PC.Picked.ids().empty())
+    if (!PC.bReference && !PC.Pad.active && !PC.Picked.ids().empty())
     {
         const float X=FMath::Max(0.f,Canvas->ClipX-315.f);
         DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X,16,300,38);

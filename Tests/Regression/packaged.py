@@ -1,30 +1,43 @@
-"""Exercise the archived Win64 Development launcher without an editor installation."""
+"""Exercise the archived desktop Development launcher without an editor installation."""
+import ipaddress
 import os
 from pathlib import Path
+import plistlib
+import shutil
 import struct
 import subprocess
+import sys
+import tempfile
 import time
 
-EXAMPLES = ("Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+import desktop
+
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
 
 
-def validate_archive(folder):
-    project = folder / "RTSmachine"
-    files = [folder / "RTSmachine.exe", project / "Binaries/Win64/RTSmachine.exe"]
+def validate_archive(folder, platform="Windows"):
+    launcher, project = desktop.archive(folder, platform)
+    files = [launcher]
+    if platform == "Windows":
+        files.append(project / "Binaries/Win64/RTSmachine.exe")
+    elif platform == "Linux":
+        files.append(project / "Binaries/Linux/RTSmachine")
     files.extend(project / "Scripts" / (name + ".rts") for name in EXAMPLES)
     for path in files:
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing or empty package file: {path}")
     if not any(p.stat().st_size for p in (project / "Content/Paks").glob("*.pak")):
         raise ValueError("Missing cooked game pak")
-    return files[0]
+    if platform != "Windows" and not os.access(launcher, os.X_OK):
+        raise ValueError(f"Launcher lacks execute permission: {launcher}")
+    return launcher
 
 
-def validate_capture(folder):
-    for path in folder.glob("Saved/Screenshots/Windows/*.png"):
+def validate_capture(folder, platform="Windows"):
+    for path in folder.glob(f"Saved/Screenshots/{platform}/*.png"):
         with path.open("rb") as stream:
             header = stream.read(24)
         if (header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and
@@ -42,60 +55,189 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
-def main():
-    folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / "Windows"
-    launcher = validate_archive(folder)
+def standalone_checks(launch, check, video):
+    game = launch("standalone", *video, "-seconds=7",
+                  "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
+    check("standalone", game, [ASSETS, "XYZ (25.000, 0.000, 0.000)",
+                               "XYZ (50.000, 0.000, 0.000)", "#1 idle", "Script complete"])
+
+    mission = launch("mission", *video, "-seconds=7", "-RTSMission=FieldSurvey",
+                     "-ExecCmds=RTSPause,RTSStep,RTSMissions,RTSMissionStatus,RTSMissionValidate,RTSPosition 1")
+    check("mission", mission, [ASSETS, "Mission asset id=BorderPatrol ",
+                               "Mission status id=FieldSurvey tick=1 slots=1/1",
+                               "Mission validation passed", "K3 XYZ (0.000, 0.000, 0.000)"])
+
+    roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
+                    "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
+    check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",
+                             "Mission validation passed", "Mission binding eastfactory #17",
+                             "Metal 800/2000 (0 held)", "Focus 20.0 -1750.0 0.0"])
+
+    state = launch("state", *video, "-seconds=7", "-RTSMission=WatchPost",
+                   "-ExecCmds=RTSPause,RTSMissions,RTSAddVariable Supplies 2,RTSStartTimer Countdown 1,RTSStep,RTSTimer Countdown")
+    check("state", state, [ASSETS, "Mission asset id=SignalRelay ", "Mission variable Supplies=12",
+                           "Mission expiration id=Countdown tick=2 count=1",
+                           "Mission timer Countdown expired remaining=0 period=1 fires=1"])
+
+    for mission_id, duration, rule, evidence in (
+            ("IndustrialExpansion", 30, "IndustryOnline", "Mission objective Recruit completed 1/1"),
+            ("HoldTheLine", 38, "LineHeld", "Mission trigger Assault fired tick=1"),
+            ("OperationNorthernPass", 18, "PassSecured", "Mission trigger Extraction fired tick=")):
+        process = launch(mission_id, *video, f"-seconds={duration}", f"-RTSMission={mission_id}",
+                         f"-ExecCmds=RTSPause,RTSMissionValidate,RTSRun {mission_id}")
+        check(mission_id, process, [ASSETS, "Mission validation passed", "Script complete",
+                                    evidence, "Victory | Match ended", "rule=" + rule])
+
+    for index, (rule, order, duration) in enumerate((
+            ("IndustryOnline", "Gather", 40), ("LineHeld", "Attack", 44), ("PassSecured", "Move", 25)), 1):
+        role = f"pad-{index}"
+        game = launch(role, *video, f"-RTSPadTest={index}", f"-seconds={duration}")
+        markers = [ASSETS, "Gamepad mission ", "Gamepad order " + order,
+                   "Victory | Match ended", "rule=" + rule]
+        if index == 1:
+            markers.append("Gamepad remap verified")
+        check(role, game, markers)
+
+    authoring = launch("authoring", *video, "-seconds=14", "-RTSMission=FoundryRush",
+                       "-ExecCmds=RTSPause,RTSMissions,RTSMissionValidate,RTSSelect 1,RTSBuild 4 500 0 0,RTSResume")
+    check("authoring", authoring, [ASSETS, "Mission asset id=FoundryLesson ", "Mission validation passed",
+                                   "Mission objective Factory1 completed 1/1", "Mission notice Objective complete.",
+                                   "Victory | Match ended", "rule=FactoryOnline"])
+
+    view = launch("mission-view", *video, "-seconds=9", "-RTSMission=Waypoints",
+                  "-RTSMissionViewSmoke", "-ExecCmds=RTSPause,RTSMissions")
+    check("mission-view", view, [ASSETS, "Mission asset id=SplitOrders ",
+                                 "Mission view Waypoints PAUSED rows=4",
+                                 "View row Stockpile Active  0/100 marker=1",
+                                 "View row Workshop Locked  0/1 marker=0"])
+
+    outcomes = launch("mission-outcomes", *video, "-seconds=8", "-RTSMission=FinalStand",
+                      "-ExecCmds=RTSPause,RTSMissions,RTSRun FinalStand")
+    check("mission-outcomes", outcomes, [ASSETS, "Mission asset id=LastScout ",
+                                         "Victory | Match ended", "rule=Captured", "Script complete"])
+
+    actions = launch("actions", *video, "-seconds=12", "-RTSMission=ReliefColumn",
+                     "-ExecCmds=RTSPause,RTSMissions,RTSRun ReliefColumn")
+    check("actions", actions, [ASSETS, "Mission asset id=BlockedPass ", "Mission asset id=AlliedRelief ",
+                               "Mission notice Escort dispatched. Received 100 Metal.",
+                               "Mission balance | Metal 600/2000", "Mission trigger Dispatch skipped",
+                               "K5 XYZ (400.000, 1000.000, 0.000)", "Script complete"])
+
+    triggers = launch("triggers", *video, "-seconds=7", "-RTSMission=SignalGate",
+                      "-ExecCmds=RTSPause,RTSMissions,RTSRun SignalGate,RTSTriggers,RTSVariable Score")
+    check("triggers", triggers, [ASSETS, "Mission asset id=PulseChain ", "Script complete",
+                                 "Mission trigger Bonus scheduled tick=2 due=5",
+                                 "Mission trigger Bonus fired tick=5", "Mission variable Score=12"])
+
+    regions = launch("regions", *video, "-seconds=7", "-RTSMission=GateRun",
+                     "-ExecCmds=RTSPause,RTSMissions,RTSRun GateRun,RTSRegions")
+    check("regions", regions, [ASSETS, "Mission asset id=HighPass ", "Script complete",
+                               "Mission crossing Beam enter entity=1 tick=2 cause=travel",
+                               "Mission crossing Beam exit entity=1 tick=2 cause=travel",
+                               "Mission region Overlook occupants=1 entries=2 exits=1 #1"])
+
+    goals = launch("objectives", *video, "-seconds=32", "-RTSMission=SupplyLine",
+                   "-ExecCmds=RTSPause,RTSMissions,RTSRun SupplyLine")
+    check("objectives", goals, [ASSETS, "Mission asset id=RushOrder ", "Script complete",
+                               "Mission objective Stockpile completed 100/100",
+                               "Mission objective Workshop completed 1/1",
+                               "Mission objective Recruit completed 1/1"])
+
+
+def peer_address(value):
+    ip = ipaddress.IPv4Address(value)
+    networks = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    if not ip.is_loopback and not any(ip in ipaddress.ip_network(n) for n in networks):
+        raise ValueError("Set RTS_HOST_IP to the listen host's private LAN IPv4 address")
+    return str(ip)
+
+
+def main(mode="package"):
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode != "package" else "127.0.0.1"
+    folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
+    launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
     port = int(os.environ.get("RTS_TEST_PORT", "17860"))
     if not 1 <= port <= 65535:
         raise ValueError("Invalid RTS_TEST_PORT")
     print(f"Testing {launcher}", flush=True)
 
+    if desktop.HOST == "Mac":
+        with (launcher.parent.parent / "Info.plist").open("rb") as stream:
+            bundle_id = plistlib.load(stream)["CFBundleIdentifier"]
+        container = Path.home() / "Library/Containers" / bundle_id / "Data/tmp"
+        container.mkdir(parents=True, exist_ok=True)
+        # Sandboxed apps can write to their own container. Copy the resulting
+        # logs and captures back to the regression report directory.
+        with tempfile.TemporaryDirectory(prefix="RTSRegression-", dir=container) as temporary:
+            runtime = Path(temporary)
+            try:
+                run_checks(mode, folder, launcher, logs, runtime, address, port)
+            finally:
+                for path in runtime.glob("*.log"):
+                    shutil.copy2(path, logs / path.name)
+                for path in runtime.glob("*/Saved/Screenshots/**/*.png"):
+                    destination = logs / path.relative_to(runtime)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, destination)
+    else:
+        run_checks(mode, folder, launcher, logs, logs, address, port)
+
+
+def run_checks(mode, folder, launcher, logs, runtime, address, port):
+
     def read(role):
-        path = logs / (role + ".log")
+        path = runtime / (role + ".log")
         return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
     def launch(role, *args):
+        (runtime / role).mkdir(parents=True, exist_ok=True)
         return subprocess.Popen([str(launcher), *args, "-NoSound", "-NoSplash", "-Unattended",
                                  "-NoP4", "-NoPause", "-RTSPackageSmoke",
-                                 f"-UserDir={logs / role}", f"-abslog={logs / (role + '.log')}"],
-                                cwd=folder)
+                                 f"-UserDir={runtime / role}", f"-abslog={runtime / (role + '.log')}"],
+                                cwd=folder, stdout=subprocess.DEVNULL if desktop.HOST == "Mac" else None)
 
     def check(role, process, markers):
         if process.wait() != 0:
             raise RuntimeError(f"{role} exited with {process.returncode}")
         validate_log(read(role), markers)
         if role != "host":
-            validate_capture(logs / role)
+            validate_capture(runtime / role, desktop.HOST)
         print(f"{role} passed", flush=True)
 
-    video = ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
-             "-dx11", "-RTSVisualSmoke"]
-    game = launch("standalone", *video, "-seconds=7",
-                  "-ExecCmds=RTSPause,RTSStep,RTSRun PreciseMove")
-    check("standalone", game, [ASSETS, "XYZ (25.000, 0.000, 0.000)",
-                               "XYZ (50.000, 0.000, 0.000)", "#1 idle", "Script complete"])
+    video = ["-windowed", "-ForceRes", "-ResX=1600", "-ResY=900",
+             "-RTSVisualSmoke"]
+    if desktop.HOST != "Mac":
+        video.append("-RenderOffscreen")
+    if desktop.HOST == "Windows":
+        video.append("-dx11")
+    if mode == "package":
+        standalone_checks(launch, check, video)
 
-    host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
-                  "-MULTIHOME=127.0.0.1", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=80",
-                  "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
-    for _ in range(120):
-        if "T2   Moving" in read("host"):
-            break
-        if host.poll() is not None:
-            break
-        time.sleep(1)
-    validate_log(read("host"), ["T2   Moving"])
-    client = launch("client", f"127.0.0.1:{port}", *video, "-seconds=40",
-                    "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
-    check("client", client, [ASSETS, "Remote viewport pick passed",
-                            "Remote presentation and owned selection passed",
-                            "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged",
-                            "Remote attack replicated", "Remote combat converged",
-                            "Health #7 HP 105/150", "Remote lethal damage cleanup passed", "Snapshot match",
-                            "Remote removal and group cleanup passed"])
-    check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2", "Killed   #1", "Killed   #7", "Removed   #7"])
+    if mode != "lan-client":
+        host = launch("host", "/Engine/Maps/Entry?listen", "-NullRHI", "-FORCELOGFLUSH", f"-port={port}",
+                      f"-MULTIHOME={address}", "-RTSWorkers", "-RTSHarvestSmoke", "-seconds=150" if mode == "lan-host" else "-seconds=80",
+                      "-ExecCmds=RTSPause,RTSStep,RTSSelect 1,RTSMove 600 0 0,RTSResume")
+        for _ in range(120):
+            if "T2   Moving" in read("host"):
+                break
+            if host.poll() is not None:
+                break
+            time.sleep(1)
+        validate_log(read("host"), ["T2   Moving"])
+        print(f"Host ready at {address}:{port}", flush=True)
+    if mode != "lan-host":
+        client = launch("client", f"{address}:{port}", *video, "-seconds=40",
+                        "-RTSEconomySmoke", "-RTSMultiplayerSmoke", "-RTSSnapshotSmoke")
+        check("client", client, [ASSETS, "Remote viewport pick passed",
+                                "Remote presentation and owned selection passed",
+                                "Independent movement converged", "Remote harvest converged", "Remote delivery converged", "Remote construction converged", "Remote production converged",
+                                "Remote attack replicated", "Remote combat converged",
+                                "Health #7 HP 105/150", "Remote lethal damage cleanup passed", "Snapshot match",
+                                "Remote removal and group cleanup passed"])
+    if mode != "lan-client":
+        check("host", host, ["Stopped   #2", "Queued   #2", "Removed   #2", "Killed   #1", "Killed   #7", "Removed   #7"])
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "package")

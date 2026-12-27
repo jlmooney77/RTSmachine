@@ -1,5 +1,11 @@
 # Simulation architecture
 
+[Mission actions](MissionActions.md#script-an-attack) dispatch named attacks through the simulation combat resolver. The server projects checkpoint markers only from permitted integer fields. [Integration examples](MissionIntegration.md) use schema 2 without changing existing asset defaults.
+
+The server projects [mission UI state](MissionView.md) by seat using `MissionRuntime::visitView`. `ARTSMatch::RefreshMissionViews` updates the owning commander. The HUD reads only that projection.
+
+The [mission runtime](MissionOutcomes.md) evaluates outcome rules on the server after trigger commits. It writes the selected rule ID into the match header and includes it in the snapshot digest. Private operands stay on the authority.
+
 [RTSReference.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.
 
 [Project home](../README.md) · [Console reference](Diagnostics.md)
@@ -59,6 +65,13 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
 | [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
 | [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
+| [RTSMissionActions.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionActions.h) | Validate [group and roster targets](MissionActions.md), commit orders and balance updates together, and deliver messages only after success |
+| [RTSMissionTriggers.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionTriggers.h) | Validate [event sources and actions](MissionTriggers.md), dispatch rules in order, bound the delay queue and commit each action list atomically |
+| [RTSMissionRegions.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionRegions.h) | Process accepted movement segments and lifecycle changes on each committed tick. Retain [region occupancy](MissionRegions.md), cumulative totals and the latest tick’s ordered crossings. |
+| [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
+| [RTSMissionState.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMissionState.cpp) | Server expiration logs, local authority controls and reports to the requesting controller |
+| [RTSMission.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) | Asset lookup, player admission, camera focus, balance delivery and [roster diagnostics](MissionRosters.md) |
+| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission, simulation tick origin and [objective tracking](MissionObjectives.md) by slot and target before event publication |
 | [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSSnapshot.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSnapshot.h) and [RTSSnapshot.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSnapshot.cpp) | Replicated GameState, change tracking and client inspection |
@@ -77,6 +90,10 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 The controller sends sorted unique IDs, a goal, an altitude mode, an action and a rising request number through ServerOrder. The host uses the same handler. Admission checks precede submission. Outcomes are grouped by player and request ID after execution. Server-owned routes stay private to the match. See [diagnostics and timing](Multiplayer.md).
 
+### Gamepad input
+
+[Phase 4.12](Gamepad.md#input-and-authority) translates local device input into the same selection, placement and order requests used by keyboard and mouse. Keep reticle position, menu focus and prompt preferences on the client.
+
 ## Tick contract
 
 1. Accumulate frame time in tick units. Process at most eight due ticks per frame and carry the remainder forward. A pause preserves the existing fraction and ignores new elapsed time. A manual step runs one tick independently of that fraction.
@@ -93,7 +110,7 @@ IDs are unsigned 64-bit values starting at 1 per match and never reused within i
 
 ## Configure a match
 
-Without a Rules asset, the native game mode uses 20 Hz and keys 1 and 2. To test a custom catalog on a project-owned level, use the following steps.
+Without a Rules asset, the native game mode uses 20 Hz and the prototype catalog. [Mission definitions](MissionDefinitions.md) select a starter type and position per named slot. The default sandbox still uses the first type. To test a custom catalog on a project-owned level, use the following steps.
 
 1. Create a Data Asset of class `RTSEntityDefinition`. Set Key to 7 and LifetimeTicks to 40.
 2. Create an `RTSmachineDefinition` Data Asset. Set Hertz to 20 and add the entity asset first in Types. The first entry determines the login starter.
@@ -132,6 +149,6 @@ RTSPause leaves local camera input active. Dedicated servers require no viewport
 
 ## Decisions to revisit
 
-Keep a single runtime module until editor tooling or reusable services require separate dependencies. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
+The [RTSCoreEditor module](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) owns the [authoring tab](MissionAuthoring.md), editor selection, transaction and launch code. It depends on RTSCoreRuntime for conversion and validation. Game targets consume the saved data assets. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
 
 Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and visibility-filtered snapshots. Ordered iteration alone gives no replay guarantee.

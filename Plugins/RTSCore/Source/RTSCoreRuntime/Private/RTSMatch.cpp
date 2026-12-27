@@ -155,6 +155,8 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
         return;
     }
+    rts::MissionDefinition Input;
+    if (!ReadMissionOptions(Options,Input,ErrorMessage)) return;
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -175,7 +177,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             }
         }
     }
-    else Types=bReference ? rts::referenceTypes() : rts::prototypeTypes();
+    else Types=(bReference || Input.headquartersMatch) ? rts::referenceTypes() : rts::prototypeTypes();
     rts::Bounds WorldLimits;
     if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
@@ -229,8 +231,10 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
+    if (!ConfigureMission(Input,ErrorMessage)) return;
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
+    bSimulationReady=ErrorMessage.IsEmpty();
 }
 
 void ARTSMatch::InitGameState()
@@ -246,6 +250,12 @@ void ARTSMatch::InitGameState()
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
     Super::PostLogin(NewPlayer);
+    if (!bSimulationReady)
+    {
+        NewPlayer->ClientMessage(TEXT("RTS initialization failed. Check the server log."));
+        UE_LOG(LogRTS,Warning,TEXT("RTS gameplay blocked after initialization failure"));
+        return;
+    }
     if (auto* PC=Cast<ARTSCommander>(NewPlayer))
     {
         const auto& B=Simulation.bounds();
@@ -256,6 +266,22 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     {
         const int32 Player=PS->GetPlayerId();
         if (bReference) return JoinReference(NewPlayer,Player);
+        if (Mission.active() && Mission.definition().schema==2) return JoinRoster(NewPlayer,Player);
+        if (Mission.active())
+        {
+            const auto* Slot=Mission.admit(Player,Simulation);
+            if (!Slot)
+            {
+                NewPlayer->ClientMessage(TEXT("Mission seats unavailable. Observing only."));
+                return;
+            }
+            Simulation.economy().open(Player);
+            if (auto* Commander=Cast<ARTSCommander>(NewPlayer))
+                Commander->ClientFunds(BalanceFor(Player),TEXT("Mission account opened"));
+            UE_LOG(LogRTS,Display,TEXT("Mission slot=%s starter=%s type=%d player=%d"),
+                UTF8_TO_TCHAR(Slot->id.c_str()),UTF8_TO_TCHAR(Slot->starter.c_str()),Slot->type,Player);
+            return;
+        }
         if (Simulation.outcome().started)
         {
             NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
@@ -322,11 +348,13 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (!bSimulationReady) return;
 #if WITH_DEV_AUTOMATION_TESTS
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
 #endif
     Simulation.advance(DeltaSeconds,[this]{
+        AdvanceMissionState();
         if (auto* OwnerPC=ScriptOwner.Get())
         {
             PublishEvents();
@@ -338,6 +366,11 @@ void ARTSMatch::Tick(float DeltaSeconds)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
 #endif
     PublishEvents();
+    if (Mission.active() && Mission.definition().schema==2 && (ViewDelay-=DeltaSeconds)<=0)
+    {
+        ViewDelay=.25f;
+        RefreshMissionViews();
+    }
 }
 
 void ARTSMatch::PublishEvents()
@@ -495,7 +528,7 @@ ARTSMatch* ARTSCommander::Diagnostics()
 {
 #if !UE_BUILD_SHIPPING
     if (IsLocalController() && HasAuthority())
-        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match;
+        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady) return Match;
 #endif
     ClientMessage(TEXT("Diagnostics require a local development host."));
     return nullptr;
@@ -530,6 +563,11 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
+    ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
+    ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
+    ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
+    ClientMessage(TEXT("RTSMissionView | RTSMissionPanel (next page / hide / show)"));
+    ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID | RTSGroups"));
     ClientMessage(TEXT("Reference: click a worker, right-click a deposit. Use the bottom commands to build and train."));
     ClientMessage(TEXT("RTSOutcome | Host: RTSStartMatch 0 (elimination) or RTSStartMatch buildingKey"));
     ClientMessage(TEXT("Right-click enemy | RTSAttack id | RTSStop | RTSCombat | Host: RTSSpawnEnemy key X Y Z"));
@@ -636,6 +674,7 @@ void ARTSCommander::RTSStep()
     {
         if (M->Simulation.step())
         {
+            M->AdvanceMissionState();
             M->PublishEvents();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
@@ -646,6 +685,14 @@ void ARTSCommander::RTSStep()
 void ARTSDebugHUD::DrawHUD()
 {
     Super::DrawHUD();
+    DrawSimulation();
+    if (Canvas)
+        if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
+            if (Local->Pad.active) DrawPad(*Local);
+}
+
+void ARTSDebugHUD::DrawSimulation()
+{
 #if !UE_BUILD_SHIPPING
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
@@ -671,6 +718,16 @@ void ARTSDebugHUD::DrawHUD()
                 DrawLine(A.X,A.Y,B.X,B.Y,Color,3);
         }
     }
+    if (Local && !Local->MissionNotice.IsEmpty() && GetWorld()->GetTimeSeconds()<Local->MissionNoticeUntil)
+    {
+        float W=0,H=0;
+        GetTextSize(Local->MissionNotice,W,H);
+        const float NoticeScale=FMath::Min(1.25f,0.85f*Canvas->SizeX/FMath::Max(W,1.f));
+        const float Left=(Canvas->SizeX-W*NoticeScale)*.5f,Top=Canvas->SizeY*.18f;
+        DrawRect(FLinearColor(.015f,.04f,.07f,.9f),Left-12,Top-6,W*NoticeScale+24,H*NoticeScale+12);
+        DrawText(Local->MissionNotice,FLinearColor(.6f,1.f,.85f),Left,Top,nullptr,NoticeScale);
+    }
+    if (Local) DrawMission(*Local);
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {
@@ -764,7 +821,7 @@ void ARTSDebugHUD::DrawHUD()
             DrawText(Banner,FLinearColor::White,X,Y,nullptr,Scale);
         }
     }
-    if (!Match || !Match->bPanelVisible) return;
+    if (!Match || !Match->bPanelVisible || (Local && Local->Pad.active)) return;
     const auto& Sim=Match->Simulation;
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;

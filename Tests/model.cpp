@@ -1,5 +1,7 @@
 #include "RTSModel.h"
+#include "RTSGamepad.h"
 #include "RTSReference.h"
+#include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -1276,7 +1278,714 @@ static void referenceTests() {
     std::puts("RTS reference match tests passed");
 }
 
+static void missionTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    model.setPaused(true);
+    assert(model.step());
+    MissionDefinition good{"Patrol","Border Patrol","Two scouts","/Engine/Maps/Entry",1,
+        {{"West","WestScout",1,{0,-600,0}},{"East","EastScout",1,{0,600,0}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto change) {
+        auto bad=good;
+        change(bad);
+        assert(!runtime.initialize(bad,model,good.map).empty());
+        assert(!runtime.active() && !model.queued());
+    };
+    reject([](auto& d){d.id.clear();});
+    reject([](auto& d){d.id="../Map";});
+    reject([](auto& d){d.title="  ";});
+    reject([](auto& d){d.map="/Game/Other";});
+    reject([](auto& d){d.schema=99;});
+    reject([](auto& d){d.slots.clear();});
+    reject([](auto& d){d.slots.resize(9);});
+    reject([](auto& d){d.slots[1].starter="WESTSCOUT";});
+    reject([](auto& d){d.slots[0].starter="East";});
+    reject([](auto& d){d.slots[1].id="west";});
+    reject([](auto& d){d.slots[0].type=999;});
+    reject([](auto& d){d.slots[0].type=6;});
+    reject([](auto& d){d.slots[0].position.x=1e12;});
+    reject([](auto& d){d.slots[0].position.z=std::numeric_limits<double>::quiet_NaN();});
+    assert(!runtime.admit(1,model));
+    assert(runtime.initialize(good,model,good.map).empty());
+    good.slots.clear();
+    assert(!runtime.initialize(good,model,good.map).empty());
+    assert(runtime.elapsed(model.time())==0 && !runtime.admit(-1,model));
+    assert(runtime.admit(41,model)->id=="West" && !runtime.admit(41,model));
+    assert(runtime.admit(42,model)->id=="East" && !runtime.admit(43,model));
+    assert(runtime.occupied()==2 && model.queued()==2);
+    model.advance(5);
+    assert(!runtime.elapsed(model.time()));
+    assert(model.step() && runtime.elapsed(model.time())==1);
+    assert(model.state().at(1).owner==41 && model.state().at(2).owner==42);
+    assert(model.state().at(2).transform.position.y==600);
+    std::puts("RTS mission foundation tests passed");
+}
+
+static void rosterTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{{-3000,-3000,-2800,-2800}},160));
+    assert(m.economy().configure({{1,500,2000},{2,250,1000}},{{5,{{1,300},{2,100}}}}));
+    MissionDefinition d{"Front","Front","","/Map",2,{
+        {"North","Home",12,{0,1500,0},false,{0,1100,0},{{1,0}},
+            {{"Builder",3,{0,800,0}},{"Ore",6,{500,800,0},77}}},
+        {"South","Enemy",12,{0,-1500,0},false,{0,-1100,0},{{1,800},{2,400}},
+            {{"Works",4,{0,-800,0}}}}},true};
+    MissionRuntime runtime;
+    auto reject=[&](auto mutate) {
+        auto bad=d;
+        mutate(bad);
+        assert(!runtime.initialize(bad,m,d.map).empty());
+        assert(!runtime.active() && m.canPlay(10) && !m.economy().find(10) && m.state().empty());
+    };
+    reject([](auto& x){x.slots[0].camera.z=1e12;});
+    reject([](auto& x){x.slots[1].resources[1]=2001;});
+    reject([](auto& x){x.slots[0].resources[1]=-1;});
+    reject([](auto& x){x.slots[0].resources[9]=0;});
+    reject([](auto& x){x.slots[0].additions[0].stock=9;});
+    reject([](auto& x){x.slots[0].additions[1].type=999;});
+    reject([](auto& x){x.slots[0].additions[1].id="wORks";});
+    reject([](auto& x){x.slots[1].additions[0].position={-2900,-2900,0};});
+    reject([](auto& x){x.slots[1].additions[0].position={0,900,0};});
+    reject([](auto& x){x.slots[1].type=1;});
+    reject([](auto& x){for (auto& slot:x.slots) slot.passive=true;});
+    assert(runtime.initialize(d,m,d.map).empty());
+    assert(runtime.admit(10,m) && !runtime.admit(10,m) && runtime.waiting());
+    m.advance(5);
+    m.setPaused(true);
+    assert(!m.step() && !m.time() && !m.startMatch(0) && !m.submit({Action::Spawn,10,1,0}));
+    assert(!m.economy().find(10) && m.state().empty());
+    assert(runtime.admit(20,m) && !runtime.waiting() && !runtime.admit(30,m));
+    assert(m.time()==1 && m.isPaused() && m.outcome().started==1 && m.state().size()==5);
+    assert(m.economy().find(10)->available.at(1)==0 && m.economy().find(10)->available.at(2)==250);
+    assert(m.economy().find(20)->available.at(1)==800 && !m.economy().find(30));
+    assert(runtime.resolve("ORE")==3 && m.state().at(3).harvest.remaining==77 && !runtime.resolve("unknown"));
+    assert(m.state().at(5).owner==20 && m.state().at(5).site.complete() && m.barriers().size()==4);
+    assert(validateMission(d,m,d.map).empty());
+    assert(m.submit({Action::Produce,20,0,5}) && m.step());
+    assert(m.state().at(5).production.orders.size()==1);
+    assert(m.damage(5,600) && m.step() && !m.state().count(5) && m.barriers().size()==3);
+    assert(runtime.resolve("Works")==5 && m.economy().find(20)->available.at(1)==800);
+
+    Model single;
+    assert(single.configure(20,referenceTypes(),{},{},160));
+    assert(single.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    MissionRuntime practice;
+    d.slots[0].passive=true;
+    assert(practice.initialize(d,single,d.map).empty());
+    assert(practice.admit(42,single)->id=="South" && practice.owner(1)==42);
+    assert(single.state().at(1).owner==practice.owner(0) && practice.owner(0)!=42);
+    assert(single.state().at(4).owner==42 && !practice.admit(99,single));
+    std::puts("RTS mission roster tests passed");
+}
+
+static void missionViewTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    model.setPaused(true);
+    MissionDefinition d{"View","View","","/Engine/Maps/Entry",2,
+        {{"West","W",1,{}},{"East","E",1,{600,0,0}}}};
+    d.objectives={{"Shared","Supply","West",ObjectiveKind::Deliver,1,1,1},
+        {"Orders","Orders","East",ObjectiveKind::Deliver,1,1,0,false,{},Audience::Owner,true,{400,0,0}},
+        {"Secret","Hidden","West",ObjectiveKind::Deliver,1,1,0,false,{},Audience::Server},
+        {"Later","Next","West",ObjectiveKind::Deliver,1,1,0,false,{"Shared"}}};
+    d.objectives[0].marked=d.objectives[3].marked=true;
+    d.variables={{{"Balance"},ValueKind::Integer,"10"},{{"WestOnly",Audience::Owner,"West"},ValueKind::Integer,"2"},
+        {{"SecretValue",Audience::Server},ValueKind::Integer,"1"}};
+    d.timers={{{"EastOnly",Audience::Owner,"East"},20,false,true}};
+    d.triggers={{"Grant",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Add,"Balance","5"}}}};
+    auto bad=d;
+    bad.objectives[0].marker.z=100001;
+    assert(!validateMission(bad,model,d.map).empty());
+    bad=d;
+    bad.objectives[1].visibility=static_cast<Audience>(42);
+    assert(!validateMission(bad,model,d.map).empty());
+    MissionRuntime runtime;
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(17,model));
+    auto view=[&](int player){
+        std::string s;
+        runtime.visitView(player,[&](const auto& goal,const auto&,bool marked){
+            s+=goal.id+(marked?"* ":" ");
+        },[&](const StateField& field,const MissionValue* value,const Countdown* clock){
+            s+=field.id+"="+(clock?std::to_string(clock->remaining):valueText(*value))+" ";
+        });
+        return s;
+    };
+    assert(view(17).empty() && runtime.admit(29,model));
+    auto update=[&](){
+        runtime.advanceObjectives(model);
+        runtime.advanceTriggers(model,runtime.state().advance(model.time()));
+    };
+    update();
+    assert(view(17)=="Shared* Later Balance=15 WestOnly=2 ");
+    assert(view(29)=="Shared* Orders* Later EastOnly=19 Balance=15 ");
+    assert(view(-1)=="Shared* Later Balance=15 ");
+    assert(model.step());
+    update();
+    assert(view(99)=="Shared Later Balance=15 " && view(99)==view(-1));
+    assert(view(29)=="Shared Orders* Later EastOnly=18 Balance=15 ");
+    assert(runtime.triggers().at(0).fired==1 && model.time()==2);
+}
+
+static void missionOutcomeTests() {
+    using namespace rts;
+    using W=OutcomeWhen;
+    using R=MissionResult;
+    Model base;
+    assert(base.configure(20,prototypeTypes(),{},{},160));
+    assert(base.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    base.setPaused(true);
+    MissionDefinition d{"Race","Race","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    d.variables={{{"Safe"},ValueKind::Boolean,"false"}};
+    d.timers={{{"Deadline"},2,false,true}};
+    d.triggers={{"Rescue",TriggerEvent::Expired,"Deadline",true,0,{},{{TriggerOp::Set,"Safe","true"}}},
+                {"Later",TriggerEvent::Start,"",true,5,{},{{TriggerOp::Set,"Safe","false"}}}};
+    d.outcomes={{"Timeout",0,W::TimerExpired,R::Defeat,"deadline"},
+                {"Saved",10,W::VariableEquals,R::Victory,"Safe","true","west"}};
+    auto reject=[&](auto edit){
+        auto bad=d;
+        edit(bad);
+        assert(!validateMission(bad,base,d.map).empty());
+    };
+    reject([](auto& b){b.outcomes[0].source="Missing";});
+    reject([](auto& b){b.outcomes[1].value="maybe";});
+    reject([](auto& b){b.outcomes[1].id="timeout";});
+    reject([](auto& b){b.outcomes[1].winner="Scout";});
+    reject([](auto& b){b.outcomes[0].winner="West";});
+    reject([](auto& b){b.outcomes[0].when=W::EntityLost;});
+    reject([](auto& b){b.outcomes[0]={"Empty",0,W::AllRequiredCompleted,R::Draw};});
+    for (int variant=0;variant<3;++variant) {
+        Model model=base;
+        auto data=d;
+        if (variant) data.outcomes[1].priority=0;
+        if (variant==2) data.outcomes[0].result=R::Draw;
+        MissionRuntime runtime;
+        assert(runtime.initialize(data,model,d.map).empty());
+        assert(!runtime.resolveMissionOutcome(model,{}) && runtime.admit(19,model));
+        auto update=[&](){
+            const auto events=runtime.state().advance(model.time());
+            runtime.advanceTriggers(model,events);
+            return runtime.resolveMissionOutcome(model,events);
+        };
+        const auto& result=model.outcome();
+        assert(!update() && result.started==1 && !model.startMatch(0));
+        assert(runtime.triggers().at(1).pending==1 && model.step() && update());
+        assert(result.ended==2 && result.rule==(variant?"Timeout":"Saved"));
+        assert(result.winner==(variant?-1:19) && result.defeated.count(19)==(variant==1));
+        assert(!runtime.triggers().at(1).pending && !runtime.state().set("Safe","false"));
+        assert(!runtime.state().control("Deadline",TimerAction::Start,2));
+        assert(!model.submit({Action::Destroy,19,0,1}) && !model.step() && !update());
+        model.setPaused(false);
+        model.advance(1);
+        assert(model.time()==2 && model.state().size()==1);
+    }
+    d.triggers.clear();
+    d.timers.clear();
+    d.outcomes={{"Loss",1,W::EntityLost,R::Victory,"scout","","East"}};
+    d.slots.push_back({"East","Other",1,{600,0,0}});
+    MissionRuntime duel;
+    Model model=base;
+    assert(duel.initialize(d,model,d.map).empty() && duel.admit(90,model) && duel.waiting());
+    assert(duel.admit(20,model) && model.submit({Action::Destroy,90,0,1}) && model.step());
+    assert(!model.outcome().ended && duel.resolveMissionOutcome(model,{}));
+    assert(model.outcome().winner==20 && model.outcome().defeated.count(90));
+    d.objectives={{"Goal","Supply","West",ObjectiveKind::Deliver,1,1,1}};
+    d.outcomes={{"Failed",0,W::AnyRequiredFailed,R::Defeat}};
+    MissionRuntime goals;
+    assert(goals.initialize(d,base,d.map).empty() && goals.admit(4,base) && goals.admit(7,base));
+    goals.advanceObjectives(base);
+    if (goals.objective(0).phase!=ObjectivePhase::Failed) {
+        assert(base.step());
+        goals.advanceObjectives(base);
+    }
+    assert(goals.resolveMissionOutcome(base,{}) && base.outcome().defeated.size()==2);
+}
+
+static void missionAttackTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    model.setPaused(true);
+    MissionDefinition d{"Raid","Raid","","/Engine/Maps/Entry",2,
+        {{"West","Post",4,{}},{"East","Raider",5,{600,0,0},true}}};
+    d.slots[0].additions.push_back({"Worker",3,{0,500,0}});
+    d.outcomes={{"Lost",0,OutcomeWhen::EntityLost,MissionResult::Defeat,"Post"}};
+    d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
+    for (auto action:std::vector<TriggerAction>{{TriggerOp::Attack,"Raider","Raider"},
+             {TriggerOp::Attack,"Post","Raider"},{TriggerOp::Attack,"Unknown","Post"},
+             {TriggerOp::Attack,"Raider","Unknown"}}) {
+        auto bad=d;
+        bad.triggers[0].actions[0]=action;
+        assert(!validateMission(bad,model,d.map).empty());
+    }
+    MissionRuntime runtime;
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(42,model));
+    assert(!model.submit({Action::Attack,runtime.owner(1),0,3,{},false,0,1}));
+    assert(runtime.advanceTriggers(model,{}) && model.state().at(3).attackTarget==1);
+    assert(model.step() && model.state().at(1).health==585);
+    assert(model.submit({Action::Destroy,42,0,2}) && model.step());
+    MissionActions actions;
+    assert(actions.configure(d.slots,{},model).empty());
+    auto error=actions.execute({{TriggerOp::AdjustResource,"West","10",{},1},
+        {TriggerOp::Attack,"Raider","Worker"}},model,{42,runtime.owner(1)},runtime.namedEntities());
+    assert(error=="action-2-missing-combatant" && model.economy().find(42)->available.at(1)==500);
+}
+
+static void missionActionTests() {
+    using namespace rts;
+    using A=TriggerOp;
+    using E=TriggerEvent;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    assert(model.economy().configure({{1,500,2000},{2,250,1000}},{{5,{{1,300}}}}));
+    MissionDefinition d{"Escort","Escort","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    d.slots[0].additions.push_back({"Blocker",1,{-600,700,0}});
+    d.groups={{"Patrol","West",{{5,{-600,400,0}},{5,{-600,700,0}}}}};
+    d.regions={{"Gate",{{200,-100,-100},{400,100,100}}},
+               {"Landing",{{-700,300,-100},{-500,800,100}},"west",5}};
+    d.variables={{{"Sent"},ValueKind::Boolean,"false"}};
+    d.triggers={
+        {"Send",E::Enter,"Gate",false,0,{},{{A::Notify,"West","Go"},{A::Set,"Sent","true"},
+            {A::AdjustResource,"west","100",{},1},{A::SpawnGroup,"patrol",""},
+            {A::Move,"Patrol","",{0,400,0}},{A::QueueMove,"Patrol","",{400,400,0}}}},
+        {"Fee",E::Enter,"Landing",true,0,{},{{A::AdjustResource,"West","-10",{},1}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto edit){
+        auto bad=d;
+        edit(bad);
+        assert(!runtime.initialize(bad,model,d.map).empty() && !runtime.active());
+    };
+    reject([](auto& b){b.regions[0].markerVariable="Unknown";});
+    reject([](auto& b){b.regions[0].markerVariable="Sent";});
+    reject([](auto& b){b.groups[0].slot="Missing";});
+    reject([](auto& b){b.groups[0].id="scout";});
+    reject([](auto& b){b.groups[0].members[0].type=4;});
+    reject([](auto& b){b.groups[0].members[0].position.z=100001;});
+    reject([](auto& b){b.groups[0].members.resize(17);});
+    reject([](auto& b){b.triggers[0].actions[0].value="";});
+    reject([](auto& b){b.triggers[0].actions[2].resource=9;});
+    reject([](auto& b){b.triggers[0].actions[3].target="Unknown";});
+    reject([](auto& b){b.triggers[0].actions[4].destination.y=99999;});
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(7,model));
+    model.setPaused(true);
+    auto update=[&](){
+        runtime.advanceRegions(model);
+        assert(runtime.advanceTriggers(model,{}));
+        assert(!runtime.advanceTriggers(model,{}));
+    };
+    auto step=[&](){assert(model.step());update();};
+    auto metal=[&](){return model.economy().find(7)->available.at(1);};
+    auto teleport=[&](Id id,double x,double y){
+        assert(model.submit({Action::Teleport,7,0,id,{{x,y,0},{}}}));
+    };
+    update();
+    teleport(1,300,0);
+    step();
+    assert(runtime.triggers().trace().at(0).result=="action-4-spawn-blocked");
+    assert(model.state().size()==2 && metal()==500 && runtime.actions().messages().empty());
+    assert(!std::get<bool>(*runtime.state().variable("Sent")) && runtime.actions().groups().empty());
+    assert(runtime.regions().at(1).entries==0);
+    teleport(1,0,0);
+    teleport(2,-1200,700);
+    step();
+    teleport(1,300,0);
+    step();
+    assert(runtime.actions().groups().at("patrol")==std::vector<Id>({3,4}));
+    assert(runtime.actions().messages().size()==2 && runtime.actions().messages()[0].text=="Go");
+    assert(metal()==600 && runtime.regions().at(1).members.size()==2);
+    step();
+    assert(metal()==590 && runtime.triggers().at(1).fired==1);
+    teleport(1,0,0);
+    step();
+    teleport(1,300,0);
+    step();
+    assert(runtime.triggers().trace().at(0).result=="action-4-group-active");
+    for (int i=0;i<45;++i) step();
+    assert(model.state().size()==4 && metal()==590);
+    assert(model.state().at(3).transform.position.x==400 && model.state().at(4).transform.position.y==700);
+    assert(model.economy().reserveJob(JobKind::Production,77,7,5));
+    assert(!model.economy().adjust(7,1,-291) && !model.economy().adjust(7,1,1411));
+    assert(!model.economy().adjust(7,1,std::numeric_limits<int>::min()));
+    assert(model.economy().adjust(7,1,-290) && metal()==0);
+    assert(model.economy().settleJob(JobKind::Production,77,true) && metal()==300);
+
+    // No variable or timer declarations are needed to issue orders.
+    Model orders;
+    orders.configure(20,prototypeTypes());
+    orders.economy().configure({{1,500,2000}},{});
+    MissionDefinition plain{"Route","Route","","/Engine/Maps/Entry",2,{{"West","Scout",1,{}}}};
+    plain.triggers={{"Go",E::Start,"",true,0,{},{{A::Move,"Scout","",{300,0,0}}}},
+                    {"Hold",E::Start,"",true,1,{},{{A::Stop,"Scout",""}}}};
+    MissionRuntime patrol;
+    assert(patrol.initialize(plain,orders,plain.map).empty() && patrol.admit(7,orders));
+    orders.setPaused(true);
+    assert(patrol.advanceTriggers(orders,{}));
+    assert(orders.step() && patrol.advanceTriggers(orders,{}));
+    assert(orders.step() && orders.state().at(1).transform.position.x==25);
+    std::puts("RTS mission action tests passed");
+}
+
+static void missionTriggerTests() {
+    using namespace rts;
+    using E=TriggerEvent;
+    using C=TriggerCompare;
+    using A=TriggerOp;
+    MissionState state;
+    assert(state.configure({{{"Score"},ValueKind::Integer,"0"},{{"Ready"},ValueKind::Boolean,"false"},
+        {{"Scale"},ValueKind::Fixed,"1.500"}},{{{"Pulse"},2,true,false}},{},{}).empty());
+    MissionTriggers engine;
+    std::vector<TriggerSpec> rules{
+        {"First",E::Enter,"Gate",false,0,{{"Ready",C::Equal,"true"}},{{A::Add,"Score","1"}}},
+        {"Bonus",E::Enter,"gate",true,2,{{"Score",C::AtLeast,"1"}},{{A::Add,"Score","10"}}},
+        {"Enable",E::Start,"",true,0,{{"Scale",C::AtMost,"1.5"}},{{A::Set,"Ready","true"}}},
+        {"Outside",E::Exit,"Gate",false,0,{{"Ready",C::NotEqual,"false"}},{{A::Set,"Ready","false"}}},
+        {"Clock",E::Expired,"Pulse",false,0,{},{{A::Add,"Score","1"}}}};
+    auto configure=[&](){return engine.configure(rules,state,{"gate"},{"goal"});};
+    assert(configure().empty());
+    auto value=[&](const char* name){return valueText(*state.variable(name));};
+    auto enter=[](auto send){send(E::Enter,"GaTe");};
+    auto idle=[](auto){};
+    assert(engine.advance(1,false,rules,state,enter));
+    assert(engine.at(1).skipped==1 && !engine.at(1).claimed);
+    assert(!engine.advance(1,false,rules,state,enter));
+    engine.advance(2,false,rules,state,[](auto send){send(E::Start,"");send(E::Enter,"Gate");});
+    assert(engine.at(1).pending==1 && engine.trace().back().due==4);
+    engine.advance(3,false,rules,state,[](auto send){send(E::Enter,"gate");send(E::Exit,"gate");});
+    assert(value("Score")=="2" && value("Ready")=="false" && engine.at(1).pending==1);
+    engine.advance(4,false,rules,state,[](auto send){send(E::Expired,"pulse");});
+    assert(engine.trace().front().rule==1 && value("Score")=="13" && engine.at(1).fired==1);
+    auto invalid=[&](TriggerSpec bad){
+        auto copy=rules;
+        copy[0]=bad;
+        assert(!engine.configure(copy,state,{"gate"},{"goal"}).empty() && engine.at(1).fired==1);
+    };
+    auto rule=rules[0];
+    rule.id="bOnUs"; invalid(rule);
+    rule=rules[0]; rule.source="Missing"; invalid(rule);
+    rule=rules[0]; rule.delay=-1; invalid(rule);
+    rule=rules[0]; rule.conditions[0].comparison=C::AtLeast; invalid(rule);
+    rule=rules[0]; rule.conditions[0].value="bad"; invalid(rule);
+    rule=rules[0]; rule.actions.clear(); invalid(rule);
+    rule=rules[0]; rule.actions.resize(9); invalid(rule);
+    rule=rules[0]; rule.actions={{A::StartTimer,"Pulse","0"}}; invalid(rule);
+    rule.actions={{A::Add,"Ready","true"}}; invalid(rule);
+    rule.actions={{A::Set,"Missing","0"}}; invalid(rule);
+    rule.actions={{A::ResetTimer,"Pulse","1"}}; invalid(rule);
+    rules={{"Rollback",E::Start,"",true,0,{},{{A::Set,"Ready","true"},{A::Add,"Score","2147483647"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){send(E::Start,"");});
+    assert(value("Ready")=="false" && value("Score")=="13" && engine.at(0).errors==1);
+    assert(engine.trace().at(0).result=="action-2-rejected");
+    rules={{"Reset",E::Start,"",true,1,{},{{A::Set,"Score","5"}}},
+           {"Increment",E::Start,"",true,1,{},{{A::Add,"Score","2"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){send(E::Start,"");});
+    engine.advance(2,false,rules,state,idle);
+    assert(value("Score")=="7");
+    rules={{"Flood",E::Enter,"Gate",false,5,{},{{A::Add,"Score","1"}}}};
+    assert(configure().empty());
+    engine.advance(1,false,rules,state,[](auto send){
+        for (int i=0;i<300;++i) if (!send(E::Enter,"Gate")) break;
+    });
+    assert(engine.at(0).pending==256 && engine.trace().back().result=="tick-limit");
+    engine.advance(2,false,rules,state,enter);
+    assert(engine.trace().back().result=="queue-full" && engine.at(0).errors==2);
+    engine.advance(3,true,rules,state,idle);
+    assert(!engine.at(0).pending && !engine.advance(6,false,rules,state,enter) && value("Score")=="7");
+
+    // Real objective transitions feed the same scheduler on committed ticks.
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition d{"Deadline","Deadline","","/Engine/Maps/Entry",2,{{"West","Worker",3,{}}}};
+    d.variables={{{"Score"},ValueKind::Integer,"0"}};
+    d.objectives={{"Goal","Supply","West",ObjectiveKind::Deliver,1,1,1}};
+    d.triggers={{"Penalty",E::Failed,"Goal",true,0,{},{{A::Add,"Score","-1"}}},
+                {"Win",E::Completed,"Goal",true,0,{},{{A::Add,"Score","1"}}}};
+    MissionRuntime runtime;
+    auto bad=d;
+    bad.triggers[0].source="Unknown";
+    assert(!runtime.initialize(bad,model,bad.map).empty());
+    assert(runtime.initialize(d,model,d.map).empty() && runtime.admit(7,model));
+    model.setPaused(true);
+    runtime.advanceObjectives(model);
+    runtime.advanceTriggers(model,{});
+    assert(model.step());
+    runtime.advanceObjectives(model);
+    runtime.advanceTriggers(model,{});
+    assert(runtime.triggers().at(0).fired==1 && runtime.triggers().at(1).fired==0);
+    assert(valueText(*runtime.state().variable("Score"))=="-1");
+    std::puts("RTS mission trigger tests passed");
+}
+
+static void missionRegionTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes(),{},{},160));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition data{"Range","Range","","/Engine/Maps/Entry",2,
+        {{"West","Scout",1,{}},{"East","Guard",1,{0,600,0}}}};
+    data.regions={
+        {"Goal",{{25,-2,-1},{50,2,1}}},
+        {"Strip",{{10,-1,-1},{12,1,1}}},
+        {"Pad",{{-5,-5,-5},{5,5,5}}},
+        {"Sky",{{0,-1,100},{100,1,200}},"west",1},
+        {"Team",{{-100,-700,-500},{100,700,500}},"East"},
+        {"All",{{-100,-700,-500},{100,700,500}}},
+        {"Bend",{{24,4,-1},{26,6,1}}}};
+    MissionRuntime runtime;
+    auto reject=[&](auto edit) {
+        auto bad=data;
+        edit(bad);
+        assert(!runtime.initialize(bad,model,data.map).empty() && !runtime.active());
+    };
+    reject([](auto& d){ d.schema=1; });
+    reject([](auto& d){ d.regions[0].id="pAd"; });
+    reject([](auto& d){ d.regions[0].id="Bad Id"; });
+    reject([](auto& d){ d.regions[0].slot="Unknown"; });
+    reject([](auto& d){ d.regions[0].type=999; });
+    reject([](auto& d){ d.regions[0].box.upper.x=25; });
+    reject([](auto& d){ d.regions[0].box.lower.z=3; });
+    reject([](auto& d){ d.regions[0].box.lower.y=-100001; });
+    reject([](auto& d){ d.regions[0].box.upper.z=std::numeric_limits<double>::quiet_NaN(); });
+    reject([](auto& d){ d.regions.resize(65); });
+    assert(runtime.initialize(data,model,data.map).empty());
+    assert(runtime.admit(42,model) && !runtime.advanceRegions(model));
+    assert(runtime.admit(43,model) && runtime.advanceRegions(model));
+    const auto& regions=runtime.regions();
+    assert(regions.at(2).members.count(1) && regions.at(4).members==std::set<Id>{2});
+    assert(regions.at(5).members.size()==2);
+    model.setPaused(true);
+    model.advance(1);
+    assert(!runtime.advanceRegions(model) && regions.at(2).entries==1);
+    auto step=[&](){
+        assert(model.step() && runtime.advanceRegions(model));
+        model.drain();
+    };
+    auto order=[&](Action a,Vector3 p){ assert(model.submit({a,42,0,1,{p,{}}})); };
+    order(Action::Move,{25,0,0});
+    step();
+    const auto& hits=regions.events();
+    assert(hits.size()==4 && hits[0].region==2 && !hits[0].entered);
+    assert(hits[1].region==1 && hits[1].entered && hits[2].region==1 && !hits[2].entered);
+    assert(hits[3].region==0 && hits[3].entered && hits[3].tick==2);
+    assert(regions.at(1).members.empty() && regions.at(0).members.count(1));
+    step();
+    assert(hits.empty());
+    // Follow both legs of a right angle, never the chord between endpoints.
+    order(Action::Move,{25,10,0});
+    order(Action::AppendMove,{35,10,0});
+    step();
+    assert(regions.at(6).entries==1 && regions.at(6).exits==1);
+    order(Action::Teleport,{-50,0,0});
+    order(Action::Teleport,{50,0,0});
+    step();
+    assert(regions.at(1).entries==1 && regions.at(2).entries==1);
+    order(Action::Teleport,{50,0,100});
+    order(Action::Teleport,{50,0,200});
+    step();
+    assert(regions.at(3).entries==1 && regions.at(3).members.count(1));
+    assert(model.submit({Action::Teleport,43,0,1,{{0,0,0},{}}}));
+    assert(model.submit({Action::SpawnAt,42,3,0,{{50,0,150},{}}}));
+    step();
+    assert(regions.at(3).members==std::set<Id>{1} && regions.at(5).members.size()==3);
+    order(Action::Teleport,{50,0,201});
+    order(Action::Teleport,{50,0,150});
+    step();
+    assert(hits.size()==2 && !hits[0].entered && hits[1].entered && hits[1].cause==SpatialChange::Teleport);
+    assert(model.damage(1,10000));
+    step();
+    assert(regions.at(3).members.empty() && hits.size()==2 && hits[0].cause==SpatialChange::Remove);
+    step();
+    assert(hits.empty() && regions.at(3).exits==2);
+    MissionRegions tangent;
+    assert(tangent.configure({{"Cube",{{0,0,0},{1,1,1}}}},model,{}).empty());
+    tangent.advance(1,{},{{SpatialChange::Travel,1,1,1,{-1,1,0},{1,-1,0}}});
+    assert(tangent.events().empty());
+    tangent.advance(2,{},{{SpatialChange::Travel,1,1,1,{0.5,0.5,3},{0.5,0.5,-3}}});
+    assert(tangent.events().size()==2 && tangent.at(0).members.empty());
+    std::puts("RTS mission region tests passed");
+}
+
+static void missionObjectiveTests() {
+    using namespace rts;
+    Model model;
+    assert(model.configure(20,prototypeTypes()));
+    model.economy().configure({{1,500,2000},{2,250,1000}},{});
+    MissionDefinition d;
+    d.schema=2;
+    MissionSlot slot;
+    slot.id="West";
+    d.slots.push_back(slot);
+    d.objectives={
+        {"Train","Soldier","West",ObjectiveKind::Produce,5,1,0,false,{"Build","Ore"}},
+        {"Build","Factory","West",ObjectiveKind::Construct,4,1,0,false,{"ore"}},
+        {"Ore","Metal","west",ObjectiveKind::Deliver,1,60,2},
+        {"Bonus","Extra","West",ObjectiveKind::Deliver,1,100,1,true}};
+    MissionObjectives goals;
+    assert(goals.configure(d,model).empty());
+    const std::vector<int> players{12};
+    goals.advance(1,d.objectives,players,{});
+    assert(goals.at(2).phase==ObjectivePhase::Active && goals.at(1).phase==ObjectivePhase::Locked);
+    std::vector<Event> events{{2,Result::Delivered,1,12,0,1,50},{2,Result::Delivered,1,13,0,1,25},
+        {2,Result::Delivered,1,12,0,2,25},{2,Result::Completed,3,12,0,4,1}};
+    goals.advance(2,d.objectives,players,events);
+    goals.advance(2,d.objectives,players,events);
+    assert(goals.at(2).count==50 && goals.at(3).phase==ObjectivePhase::Failed);
+    events.push_back({3,Result::Delivered,1,12,0,1,20});
+    events.push_back({3,Result::Completed,3,12,0,4,1});
+    goals.advance(3,d.objectives,players,events);
+    assert(goals.at(2).count==60 && goals.at(2).phase==ObjectivePhase::Completed);
+    assert(goals.at(1).started==3 && goals.at(1).count==0);
+    goals.advance(4,d.objectives,players,{{4,Result::Cancelled,3,12},{4,Result::Completed,4,12,0,11,1}});
+    assert(goals.at(1).count==0);
+    goals.advance(5,d.objectives,players,{{5,Result::Completed,5,12,0,4,1}});
+    assert(goals.at(0).started==5);
+    goals.advance(6,d.objectives,players,{{6,Result::Created,6,12},{6,Result::Training,5,12}});
+    assert(goals.at(0).count==0);
+    goals.advance(7,d.objectives,players,{{7,Result::Produced,5,12,0,5,1}});
+    assert(goals.at(0).phase==ObjectivePhase::Completed);
+    auto invalid=[&](ObjectiveSpec o) {
+        auto bad=d;
+        bad.objectives[2]=o;
+        assert(!goals.configure(bad,model).empty());
+        assert(goals.at(0).phase==ObjectivePhase::Completed);
+    };
+    for (auto name:{"Train","Ore","Absent","Bonus"}) {
+        auto o=d.objectives[2];
+        o.requiresIds={name};
+        invalid(o);
+    }
+    auto o=d.objectives[2];
+    o.slot="East"; invalid(o);
+    o=d.objectives[2]; o.id="bUiLd"; invalid(o);
+    o=d.objectives[2]; o.key=9; invalid(o);
+    o=d.objectives[2]; o.target=0; invalid(o);
+    o=d.objectives[2]; o.limit=-1; invalid(o);
+    o=d.objectives[2]; o.kind=ObjectiveKind::Construct; invalid(o);
+    o.kind=ObjectiveKind::Produce; invalid(o);
+    assert(goals.configure(d,model).empty());
+    for (Id t=1;t<=4;++t) goals.advance(t,d.objectives,players,{});
+    assert(goals.at(2).phase==ObjectivePhase::Failed && goals.at(0).blocked && goals.at(0).changed==3);
+    d.schema=1;
+    assert(!goals.configure(d,model).empty());
+    std::puts("RTS mission objective tests passed");
+}
+
+static void missionStateTests() {
+    using namespace rts;
+    const std::vector<VariableSpec> vars{
+        {{"Ready"},ValueKind::Boolean,"false"},
+        {{"Score",Audience::Owner,"West"},ValueKind::Integer,"2147483647"},
+        {{"Factor"},ValueKind::Fixed,"-0.005"},
+        {{"Flag",Audience::Server},ValueKind::Name,"Open"},
+        {{"Base"},ValueKind::Entity,"Home"},
+        {{"Leader"},ValueKind::Player,"West"}};
+    const std::vector<TimerSpec> timers{
+        {{"Pulse"},2,true,true},{{"Alarm",Audience::Server},4,false,true},
+        {{"Signal",Audience::Owner,"West"},3,false,false}};
+    MissionState state;
+    auto configure=[&](const auto& v,const auto& t){return state.configure(v,t,{"west","east"},{"home","enemy"});};
+    assert(configure(vars,timers).empty());
+    auto value=[&](const char* name){return valueText(*state.variable(name));};
+    assert(value("READY")=="false" && state.set("ready","true") && !state.set("ready","1"));
+    assert(!state.set("ready","true",true) && !state.set("unknown","3"));
+    assert(!state.set("Score","1",true) && value("score")=="2147483647");
+    assert(state.set("Score","-2147483648") && !state.set("Score","-1",true));
+    assert(!state.set("Score","1.5") && !state.set("Score","2147483648"));
+    assert(state.set("Factor","0.006",true) && value("factor")=="0.001");
+    for (auto input:{"1.2345","1e6","1.","nan","-",".3","2147483.648","-2147483.649","1.2.0"})
+        assert(!state.set("Factor",input));
+    assert(state.set("Factor","-2147483.648") && value("factor")=="-2147483.648");
+    assert(!state.set("Factor","-0.001",true) && !state.set("Flag","Bad Name"));
+    assert(!state.set("Base","West") && state.set("Base","ENEMY") && value("Base")=="enemy");
+    assert(!state.set("Leader","Home") && state.set("Leader","East"));
+    auto visible=[&](bool clock,const char* seat,bool host=false) {
+        std::set<std::string> ids;
+        state.visit(clock,"",seat,host,[&](const StateField& f,const MissionValue*,const Countdown*){ ids.insert(f.id); });
+        return ids;
+    };
+    assert(visible(false,"",true).size()==6 && visible(false,"West").size()==5);
+    assert(!visible(false,"East").count("Score") && !visible(false,"").count("Flag"));
+    assert(visible(true,"West").count("Signal") && visible(true,"").size()==1);
+    for (int i=0;i<6;++i) {
+        auto v=vars;
+        auto t=timers;
+        if (i==0) t[0].field.id="score";
+        if (i==1) t[0].duration=0;
+        if (i==2) v[0].field.visibility=Audience::Owner;
+        if (i==3) v[1].field.slot="North";
+        if (i==4) v[4].initial="Missing";
+        if (i==5) v[0].initial="wrong";
+        assert(!configure(v,t).empty() && value("Ready")=="true");
+    }
+    assert(state.advance(1).empty() && state.advance(1).empty());
+    assert(state.timer("pulse")->remaining==1);
+    assert(!state.control("Signal",TimerAction::Start,0) && !state.control("Signal",TimerAction::Resume));
+    assert(state.control("Signal",TimerAction::Start,2));
+    assert(state.control("Signal",TimerAction::Pause));
+    assert(state.advance(2).at(0).id=="Pulse" && state.timer("Signal")->remaining==2);
+    assert(state.control("Signal",TimerAction::Resume) && state.advance(3).empty());
+    auto events=state.advance(4);
+    assert(events.size()==3 && events[0].id=="Alarm" && events[1].id=="Pulse" &&
+        events[1].occurrence==2 && events[2].id=="Signal" && events[2].tick==4);
+    assert(state.timer("alarm")->phase==TimerPhase::Expired && state.advance(5).empty());
+    assert(state.control("signal",TimerAction::Reset) && state.timer("signal")->remaining==3);
+    assert(state.control("pulse",TimerAction::Stop) && state.timer("pulse")->remaining==0);
+    assert(state.advance(6,true).empty() && !state.control("Pulse",TimerAction::Start,2));
+    assert(!state.set("Ready","false") && state.advance(7).empty());
+    assert(configure(vars,timers).empty() && value("Ready")=="false" && state.timer("Pulse")->fires==0);
+    std::puts("RTS mission variable and timer tests passed");
+}
+
+static void gamepadTests() {
+    using namespace rts;
+    namespace p=pad;
+    assert(p::analog(-.1,.18)==0 && p::analog(.59,.18)>.49);
+    assert(p::analog(2,.18)==1 && p::radius(.34,.35)==0 && p::radius(5,.35)==320);
+    p::State s;
+    s.edges.sample(1);
+    assert(s.edges.hit(p::Select));
+    s.edges.sample(1);
+    assert(!s.edges.pressed);
+    s.selecting=true;
+    s.tool=p::Tool::Confirm;
+    s.cancel();
+    s.edges.sample(1);
+    s.edges.sample(0);
+    assert(!s.edges.released && !s.selecting && s.tool==p::Tool::None);
+    s.prefs.bind(p::Order,p::Back);
+    assert(s.prefs.keys[p::Back]==p::Order && s.prefs.keys[p::Order]==p::Back);
+    Entity unit{},target{};
+    assert(p::intent(nullptr,&target,true)==p::Intent::None);
+    assert(p::intent(&unit,nullptr,false)==p::Intent::Move);
+    assert(p::intent(&unit,&target,true)==p::Intent::Attack);
+    target.harvest.depositKey=1;
+    assert(p::intent(&unit,&target,true)==p::Intent::Gather);
+    target.harvest={};
+    target.harvest.storage=true;
+    assert(p::intent(&unit,&target,false)==p::Intent::Deliver);
+    unit.production.product=5;
+    assert(p::intent(&unit,&target,false)==p::Intent::Rally);
+}
+
 int main() {
+    gamepadTests();
+    missionViewTests();
+    missionOutcomeTests();
+    missionAttackTests();
+    missionActionTests();
+    missionTriggerTests();
+    missionRegionTests();
+    missionObjectiveTests();
+    missionStateTests();
+    rosterTests();
+    missionTests();
     referenceTests();
     outcomeTests();
     combatTests();
