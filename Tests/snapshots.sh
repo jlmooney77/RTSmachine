@@ -10,9 +10,10 @@ mkdir -p "$logs"
 echo "Snapshot logs in $logs"
 port=${RTS_TEST_PORT:-17857}
 common=("-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" -game -NullRHI -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause)
+# Pace the headless fixture so the initial pose is still live when the client joins.
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "/Engine/Maps/Entry?listen" "${common[@]}" \
   -port="$port" -MULTIHOME=127.0.0.1 -seconds=62 "-UserDir=$logs/host" \
-  "-ExecCmds=RTSRun SnapshotTest" > "$logs/host.txt" 2>&1 &
+  "-ExecCmds=t.MaxFPS 60,RTSRun SnapshotTest" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0; i<120; i++)); do
   if grep -q 'LogRTS: Display: Snapshot ready for join' "$logs/host.txt"; then break; fi

@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**In progress.** [Phase 4.11](CrossPlatform.md) adds desktop builds, packaging, shared regression checks and paired LAN tests. Native macOS, Linux and Windows–Mac verification are pending. The [macOS setup guide](macOS.md) is available for initial testing.
+**In progress.** [Phase 4.11](CrossPlatform.md) adds desktop builds, packaging, shared regression checks and paired LAN tests. The [Mac build](macOS.md), package and both Windows–Mac host roles passed. Native Linux verification remains open.
 
 **[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Desktop controller input, mission menus and automated playthroughs are implemented. Hardware and cross-platform acceptance remain open.
 

@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Testing](Testing.md#phase-411-desktop-compatibility) · [Regression](Regression.md) · [Windows packaging](Packaging.md) · [macOS setup](macOS.md)
 
-Build on each target operating system. The shared scripts choose the local platform. A Windows build cannot establish Mac or Linux compatibility. Native Mac and Linux builds, rendered tests and the Windows–Mac session are pending.
+Build on each target operating system. The shared scripts choose the local platform. A Windows build cannot establish Mac or Linux compatibility. Native Windows and Apple silicon builds, packaged rendering and both Windows–Mac host roles passed. Native Linux verification is pending.
 
 ## Prepare a checkout
 
@@ -73,5 +73,7 @@ export RTS_TEST_PORT=17860
 4. Swap roles, update the IP on both machines and repeat. For a single-machine rehearsal only, use `127.0.0.1` and two terminals. This does not verify cross-platform networking.
 
 For manual play, use `bash play.sh host` on one computer and `bash play.sh join 192.168.1.20:7777` on the other with the actual host address. The manual session uses the game's default port. The automated test port applies only to regression runs.
+
+On the Mac, check [Local Network access](macOS.md#local-network-access) for the exact app being tested. Close manual game sessions and run the suites sequentially to avoid contention while the client starts.
 
 If the client cannot connect, check host readiness, address, port and firewall scope. Inspect both game logs for network version mismatches and align engine builds before retrying. Keep Unreal's version checks enabled.

@@ -194,14 +194,27 @@ class RunnerTests(unittest.TestCase):
             build = invoke("build.sh")
             self.assertEqual(build[:3], ["RTSmachineEditor", platform, "Development"])
             self.assertTrue(build[3].endswith("/RTSmachine.uproject"))
+            if platform == "Mac":
+                def mock_archive(prefix):
+                    self.write(batch + "RunUAT.sh", echo_args + '\n' +
+                               'for arg in "$@"; do case "$arg" in -archivedirectory=*) '
+                               'dir="${arg#*=}/' + prefix + 'RTSmachine.app/Contents"; '
+                               'mkdir -p "$dir"; echo "' + prefix + '" > "$dir/layout";; esac; done')
+                mock_archive("")
             package = invoke("package.sh")
             self.assertIn("-platform=" + platform, package)
-            self.assertTrue(any(a.startswith("-archivedirectory=") and a.endswith("/Games with spaces")
-                                for a in package))
+            archive = next(a for a in package if a.startswith("-archivedirectory="))
+            if platform == "Linux":
+                self.assertTrue(archive.endswith("/Games with spaces"))
             if platform == "Mac":
                 data = Path("Games with spaces/Mac/RTSmachine.app/Contents/UE")
                 self.assertTrue((data / "RTSmachine/Scripts/New.rts").is_file())
                 self.assertFalse((data / "old.txt").exists())
+                layout = data.parent / "layout"
+                self.assertEqual(layout.read_text().strip(), "")
+                mock_archive("Mac/")
+                invoke("package.sh")
+                self.assertEqual(layout.read_text().strip(), "Mac/")
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
 
     def test_native_archives(self):

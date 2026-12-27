@@ -1,6 +1,6 @@
 # Build RTSmachine on macOS
 
-Use a Mac to compile the UE 5.9 editor target and package a standalone Development game. This procedure still needs a native Mac build and launch check. The [shared desktop scripts](CrossPlatform.md) select the Mac editor bundle, native packaging and regression commands. Install Python 3.9+ for the launch and test tools. The Windows batch files remain Windows-specific.
+Use a Mac to compile the UE 5.9 editor target and package a standalone Development game. The Development build and standalone game passed on Apple silicon. The [shared desktop scripts](CrossPlatform.md) select the Mac editor bundle, native packaging and regression commands. Install Python 3.9+ for the launch and test tools. The Windows batch files remain Windows-specific.
 
 ## Set up the Mac once
 
@@ -42,6 +42,8 @@ Use a revision containing [the Mac script-number parsing fix](https://github.com
 
 ## Compile and open the editor
 
+For SSH testing, sign in to the Mac desktop as the same user first. An SSH-only session with no displays stalled in AppKit during cooking and editor startup, even with NullRHI. Use a writable engine installation if another account owns the shared build intermediates. After switching engine paths, rebuild with fresh project and plugin intermediates. To keep the Mac awake for a long test, run `caffeinate -ims bash regression.sh full --timeout full-display=800`.
+
 Close any editor or game using this checkout. Run from the repository root. Set `UE_ROOT` to the directory containing `Engine` on your Mac. The example uses a common Launcher path. Set it again in each new Terminal session.
 
 ```bash
@@ -79,7 +81,7 @@ bash play.sh mission Waypoints
 
 Close the game and run `bash regression.sh package --skip-build` with that same archive. For editor play again, run `unset RTS_ARCHIVE`.
 
-Alternatively, close the editor and use Unreal Automation Tool from the repository root. This example cooks the project's Entry map and archives under `.out/MacPackages`.
+Use the wrapper above for a playable standalone app. It accepts either Unreal archive layout, embeds the current staged data, and signs the bundle under `Mac/RTSmachine.app`. For diagnostics, this raw Unreal Automation Tool command can also archive directly at the output root. The raw app may lack cooked content even when Unreal reports success.
 
 ```bash
 bash "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
@@ -104,6 +106,12 @@ open -n "$PWD/.out/MacPackages/Mac/RTSmachine.app" --args \
 ```
 
 Look for the Stockpile marker and the objective panel. Open the game console, run `RTSRun SupplyLine` and verify that the marker advances to Workshop after delivery and Recruit completes. See the [Waypoints guide](MissionView.md). Record the commit, Mac model, macOS and Xcode versions, engine version, build result and launch result in the [acceptance checklist](Testing.md#macos-build-and-launch).
+
+## Local Network access
+
+When joining a Windows host, allow RTSmachine in **System Settings → Privacy & Security → Local Network** under the account running the test. If needed, click **+**, press **⌘⇧G** in the file picker and enter the absolute path to the packaged app. Use `open "$RTS_ARCHIVE/Mac/RTSmachine.app"` to launch it from Terminal. Entering the bundle path alone in zsh can produce a permission error.
+
+On the test Mac, ping and hosting worked while the outbound game client reported `SE_EHOSTUNREACH`. Enabling the packaged app in Local Network resolved the connection. Close the manually launched app before retrying [both LAN roles](CrossPlatform.md#windowsmac-match).
 
 ## Signing and distribution
 

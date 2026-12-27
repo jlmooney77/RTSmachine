@@ -22,4 +22,4 @@ log="$logs/host.txt"
 [[ $(grep -c 'Created   #' "$log") == 2 ]]
 grep -F 'Mission slot=West starter=WestScout type=1' "$log"
 grep -F 'Mission slot=East starter=EastScout type=1' "$log"
-[[ $(grep 'Mission slot=' "$log" | cut -d= -f5 | sort -u | wc -l) == 2 ]]
+[[ $(grep 'Mission slot=' "$log" | cut -d= -f5 | sort -u | wc -l) -eq 2 ]]

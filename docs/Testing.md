@@ -2,20 +2,20 @@
 
 ## macOS build and launch
 
-- [ ] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.
-- [ ] Build RTSmachineEditor for Mac and open the project without module errors.
-- [ ] Package a Development game and record the output path and packaging result.
-- [ ] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
+- [x] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.
+- [x] Build RTSmachineEditor for Mac and open the project without module errors.
+- [x] Package a Development game and record the output path and packaging result.
+- [x] Close the editor and launch the packaged Waypoints mission. Verify the panel, marker changes and completion of Recruit using RTSRun SupplyLine. Record the result and any errors.
 
 ## Phase 4.11 desktop compatibility
 
 Use the [desktop guide](CrossPlatform.md) and record the project commit, dirty files, OS, architecture, UE build, SDK, GPU and report paths for each run. Check each box only after testing the named hardware.
 
 - [x] Windows — full, dedicated-editor and package passed, including a standalone launch from a fresh archive. See the [verification record](DevelopmentStatus.md#verification-record).
-- [ ] macOS — complete the Mac checks above and run the same suites. Confirm the app reads its scripts and renders at the requested size.
+- [x] macOS — complete the Mac checks above and run the same suites. Confirm the app reads its scripts and renders at the requested size.
 - [ ] Linux — verify executable permissions, case-sensitive script paths and native rendering. Run the same suites and launch the packaged game.
-- [ ] Run [Windows host and Mac client](CrossPlatform.md#windowsmac-match) and save both passing reports with the matching revision.
-- [ ] Repeat with the Mac hosting. Confirm independent movement, remote combat and snapshot agreement. Loopback results alone do not complete these checks.
+- [x] Run [Windows host and Mac client](CrossPlatform.md#windowsmac-match) and save both passing reports with the matching revision.
+- [x] Repeat with the Mac hosting. Confirm independent movement, remote combat and snapshot agreement. Loopback results alone do not complete these checks.
 
 ## Phase 4.12 gamepad support
 
@@ -313,7 +313,7 @@ The portable tests cover diagonal speed, timestep behavior, orientation, drag, z
 - [ ] Build the Development Editor target. From Git Bash or MSYS on Windows, set `UE_ROOT` to the engine installation and run `bash Tests/snapshots.sh`. Expect `RTS network snapshot checks passed`.
 - [ ] For a manual check, follow [Compare two windows](Snapshots.md#compare-two-windows). Confirm that the host and remote player can inspect matching transforms after a paused step.
 
-The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Find host.txt and client.txt under Saved/SnapshotTests for direct runs or in the full-snapshots directory of a regression report. Use the default rules and a warm editor build. Client startup must complete within the fixture's 25-second join window.
+The [loopback test](../Tests/snapshots.sh) runs two headless editor game processes on 127.0.0.1. Set `RTS_TEST_PORT` to change the default UDP port 17857. The [host fixture](../Scripts/SnapshotTest.rts) sets an initial transform before the client connects. The client logs received arrays with `-RTSSnapshotSmoke`. Find host.txt and client.txt under Saved/SnapshotTests for direct runs or in the full-snapshots directory of a regression report. Use the default rules and a warm editor build. The test caps the headless host at 60 FPS so the 500-tick join window lasts about 25 seconds at the default simulation rate. The client must connect before the scripted movement begins.
 
 ## Two-player authority test
 
