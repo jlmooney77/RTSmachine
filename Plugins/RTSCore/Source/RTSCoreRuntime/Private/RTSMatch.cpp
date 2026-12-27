@@ -234,9 +234,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     if (!ConfigureMission(Input,ErrorMessage)) return;
     auto& Session=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
-    if (PendingCampaign.phase()==rts::CampaignPhase::Loaded)
+    if (PendingCampaign.phase()!=rts::CampaignPhase::Empty)
     {
-        if (!PendingCampaign.start(Input.id))
+        if ((PendingCampaign.phase()==rts::CampaignPhase::Loaded && !PendingCampaign.start(Input.id)) ||
+            PendingCampaign.phase()!=rts::CampaignPhase::Active ||
+            rts::missionKey(PendingCampaign.current())!=rts::missionKey(Input.id))
         {
             ErrorMessage=TEXT("Invalid campaign entry");
             return;
@@ -583,7 +585,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
-    ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignAbort"));
+    ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignHistory | RTSCampaignNext | RTSCampaignRetry | RTSCampaignAbort"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
     ClientMessage(TEXT("RTSMissionView | RTSMissionPanel (next page / hide / show)"));
     ClientMessage(TEXT("Host: RTSMissions | RTSMissionInfo | RTSMissionStatus | RTSMissionRoster | RTSMissionValidate | RTSObjectives | RTSObjective ID | RTSRegions | RTSRegion ID | RTSTriggers | RTSTrigger ID | RTSGroups"));

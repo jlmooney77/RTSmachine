@@ -1,5 +1,16 @@
 # Regression and acceptance checklist
 
+## Phase 5.1 campaign progression
+
+Follow the [branch walkthrough](Campaigns.md#play-a-branch) in fresh standalone games.
+
+- [ ] Try `RTSCampaignNext` before a result. Confirm no travel. Capture FinalStand in ForkedPass and continue directly to OperationNorthernPass. Verify `current=OperationNorthernPass results=1` and one Captured record in `RTSCampaignHistory`.
+- [ ] Let FinalStand expire. Verify Timeout offers HoldTheLine. Retry before continuing, win FinalStand and check that the previous Timeout is absent. Repeat the timeout and continue this time. Win HoldTheLine and verify that both paths converge.
+- [ ] Finish NorthernFront in order. Confirm three records, Completed, and no further advance. Retry OperationNorthernPass and confirm two earlier results remain.
+- [ ] On the Xbox Series S controller, use Menu, D-pad and A to select ForkedPass. Choose Retry mission, then Continue after a result. Verify the mission name and fresh timer. Check that independent missions retain Restart mission.
+- [ ] In a copy with a unique campaign ID, change an outcome to a nonexistent name or point a link backward. Validate the copy and confirm rejection. Verify the original still starts.
+- [ ] Join BorderCommand as East. Try Next and Retry from the client and confirm the server stays in LastScout.
+
 ## Phase 5.0 campaigns
 
 Use fresh [campaign launches](Campaigns.md) for independent runs.
@@ -8,7 +19,7 @@ Use fresh [campaign launches](Campaigns.md) for independent runs.
 - [ ] Enter `RTSCampaignStart NorthernFront`. Run `RTSRun IndustrialExpansion` and wait for victory. Verify BetweenMissions, IndustryOnline and next=HoldTheLine. No new world opens.
 - [ ] In TrainingCampaign check capture, timeout and abort on separate launches. After `RTSCampaignAbort`, complete FinalStand and verify the campaign stays Aborted.
 - [ ] Host BorderCommand and join from a second game. Try `RTSCampaignAbort` on the client and verify Active on both. Remove East's scout from the client with `RTSRemove 2`. Compare Completed, EastLost, tick and winner on both peers. Check that East sees defeat.
-- [ ] From the ordinary standalone controller menu launch TrainingCampaign and choose Restart mission. Confirm a new timer and active campaign. Start FinalStand separately without a campaign and verify `No campaign`.
+- [ ] From the ordinary standalone controller menu launch TrainingCampaign and choose Retry mission. Confirm a new timer and active campaign. Start FinalStand separately without a campaign and verify `No campaign`.
 - [ ] Repeat discovery and TrainingCampaign capture in a newly packaged Development build.
 
 ## macOS build and launch

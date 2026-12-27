@@ -1,15 +1,15 @@
 # Phase 5 — Cinematics and campaigns
 
-[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-50-campaigns)
+[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-51-campaign-progression)
 
-Only 5.0 is implemented here. Later rows describe planned milestones.
+Phases 5.0 and [5.1](Campaigns.md#play-a-branch) are implemented. Later rows describe planned milestones.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
 | 5.0 | Definitions and runtime | Validate all mission IDs, launch the entry, publish one authoritative result and preview the next ID. |
 | 5.1 | Progression and branching | Resolve eligible next missions deterministically and reject invalid paths. |
 | 5.2 | Persistence | Save and resume versioned progress, with safe handling of missing or incompatible content. |
-| 5.3 | Mission transitions | Carry approved state across worlds without duplicating grants or players. |
+| 5.3 | Mission transitions | Coordinate multiplayer travel and carry approved state without duplicating grants or players. |
 | 5.4 | Cinematic cameras | Acquire and release the camera while restoring RTS controls and view. |
 | 5.5 | Cinematic runtime | Play, cancel and interrupt sequences without losing simulation ownership. |
 | 5.6 | Sequencer | Resolve cooked sequences and recover from unavailable assets. |

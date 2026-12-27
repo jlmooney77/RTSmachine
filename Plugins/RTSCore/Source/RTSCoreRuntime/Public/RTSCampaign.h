@@ -1,11 +1,17 @@
 #pragma once
 #include "RTSMissionState.h"
+#include <map>
 
 namespace rts {
+struct CampaignLink {
+    std::string source, rule, target;
+};
+
 struct CampaignDefinition {
     int schema=1;
     std::string id, title, description, entry;
     std::vector<std::string> missions;
+    std::vector<CampaignLink> links{};
 };
 
 enum class CampaignPhase { Empty, Loaded, Active, BetweenMissions, Completed, Failed, Aborted };
@@ -26,7 +32,7 @@ inline const char* campaignPhaseName(CampaignPhase phase) {
 // Resolve every reference before publishing anything to the session.
 template<class Resolve>
 std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
-    if (d.schema!=1) return "Unsupported campaign schema";
+    if (d.schema!=1 && d.schema!=2) return "Unsupported campaign schema";
     if (!missionName(d.id)) return "Invalid campaign ID";
     if (d.title.find_first_not_of(" \t\r\n")==std::string::npos) return "Missing campaign title";
     if (d.missions.empty() || d.missions.size()>64) return "Expected 1 to 64 missions";
@@ -39,24 +45,71 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
         const std::string problem=resolve(id);
         if (!problem.empty()) return id+": "+problem;
     }
+    if (d.schema==1) return d.links.empty() ? "" : "Branches require campaign schema 2";
+    if (d.links.size()>4096) return "Too many campaign links";
+    std::map<std::string,size_t> order;
+    for (size_t i=0;i<d.missions.size();++i) order.emplace(missionKey(d.missions[i]),i);
+    std::set<std::pair<std::string,std::string>> routes;
+    std::set<std::string> incoming{missionKey(d.entry)};
+    for (const auto& link:d.links) {
+        const auto from=missionKey(link.source),to=missionKey(link.target);
+        if (!order.count(from) || !order.count(to)) return "Unknown endpoint: "+link.source+" -> "+link.target;
+        if (order.at(from)>=order.at(to)) return "Expected forward link: "+link.source+" -> "+link.target;
+        if (!missionName(link.rule) || !routes.emplace(from,missionKey(link.rule)).second)
+            return "Invalid or duplicate route: "+link.source+" / "+link.rule;
+        incoming.insert(to);
+    }
+    // With forward edges, every non-entry node with an incoming edge is reachable by induction.
+    for (const auto& id:d.missions)
+        if (!incoming.count(missionKey(id))) return "Unreachable campaign mission: "+id;
     return {};
 }
+
+struct CampaignResult {
+    std::string mission, rule;
+    std::uint64_t tick;
+    int winner;
+};
 
 // Value data only. A world can go away without invalidating the last outcome.
 class CampaignRuntime {
     CampaignDefinition data;
     CampaignPhase state=CampaignPhase::Empty;
-    std::string result;
-    std::uint64_t ended=0;
-    int winner=-1;
+    size_t index=0;
+    std::string destination;
+    std::vector<CampaignResult> records;
+    const CampaignResult* last() const {
+        return !records.empty() && records.back().mission==current() ? &records.back() : nullptr;
+    }
 public:
     const CampaignDefinition& definition() const { return data; }
     CampaignPhase phase() const { return state; }
-    const std::string& rule() const { return result; }
-    std::uint64_t endTick() const { return ended; }
-    int winnerId() const { return winner; }
-    std::string next() const {
-        return state==CampaignPhase::BetweenMissions ? data.missions[1] : std::string{};
+    const std::string& current() const {
+        return data.missions.empty() ? data.entry : data.missions[index];
+    }
+    const std::vector<CampaignResult>& history() const { return records; }
+    const std::string& rule() const { static const std::string empty; return last() ? last()->rule : empty; }
+    std::uint64_t endTick() const { return last() ? last()->tick : 0; }
+    int winnerId() const { return last() ? last()->winner : -1; }
+    const std::string& next() const { return destination; }
+    bool advance() {
+        if (state!=CampaignPhase::BetweenMissions) return false;
+        for (size_t i=index+1;i<data.missions.size();++i) {
+            if (missionKey(data.missions[i])!=missionKey(destination)) continue;
+            index=i;
+            destination.clear();
+            state=CampaignPhase::Active;
+            return true;
+        }
+        return false;
+    }
+    bool retry() {
+        if (state!=CampaignPhase::Active && state!=CampaignPhase::Failed &&
+            state!=CampaignPhase::Completed && state!=CampaignPhase::BetweenMissions) return false;
+        if (last()) records.pop_back();
+        destination.clear();
+        state=CampaignPhase::Active;
+        return true;
     }
     template<class Resolve>
     std::string load(const CampaignDefinition& candidate,Resolve resolve) {
@@ -65,9 +118,9 @@ public:
         if (!error.empty()) return error;
         data=candidate;
         state=CampaignPhase::Loaded;
-        ended=0;
-        winner=-1;
-        result.clear();
+        index=0;
+        destination.clear();
+        records.clear();
         return {};
     }
     bool start(const std::string& mission) {
@@ -78,17 +131,24 @@ public:
     bool finish(const std::string& mission,const std::string& outcome,std::uint64_t tick,
                 int victor,int campaignPlayer) {
         if (state!=CampaignPhase::Active || !tick || !missionName(outcome) || campaignPlayer<0 ||
-            missionKey(mission)!=missionKey(data.entry)) return false;
-        result=outcome;
-        ended=tick;
-        winner=victor;
-        state=victor!=campaignPlayer ? CampaignPhase::Failed :
-            data.missions.size()==1 ? CampaignPhase::Completed : CampaignPhase::BetweenMissions;
+            missionKey(mission)!=missionKey(current())) return false;
+        records.push_back({current(),outcome,tick,victor});
+        if (data.schema==1 && victor==campaignPlayer && index+1<data.missions.size())
+            destination=data.missions[index+1];
+        for (const auto& link:data.links) {
+            if (missionKey(link.source)==missionKey(current()) && missionKey(link.rule)==missionKey(outcome)) {
+                destination=link.target;
+                break;
+            }
+        }
+        state=!destination.empty() ? CampaignPhase::BetweenMissions :
+            victor==campaignPlayer ? CampaignPhase::Completed : CampaignPhase::Failed;
         return true;
     }
     bool abort() {
         if (state!=CampaignPhase::Loaded && state!=CampaignPhase::Active &&
             state!=CampaignPhase::BetweenMissions) return false;
+        destination.clear();
         state=CampaignPhase::Aborted;
         return true;
     }

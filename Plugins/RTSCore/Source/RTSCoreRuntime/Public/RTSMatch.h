@@ -297,6 +297,13 @@ public:
     UFUNCTION(Exec)
     void RTSCampaignStatus();
     UFUNCTION(Exec)
+    void RTSCampaignNext();
+    UFUNCTION(Exec)
+    void RTSCampaignRetry();
+    UFUNCTION(Exec)
+    void RTSCampaignHistory();
+    void TravelCampaign(bool Retry);
+    UFUNCTION(Exec)
     void RTSCampaignMissions();
     UFUNCTION(Exec)
     void RTSCampaignAbort();

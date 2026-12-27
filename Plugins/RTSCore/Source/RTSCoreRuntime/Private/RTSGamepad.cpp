@@ -183,13 +183,23 @@ TArray<FString> ARTSCommander::PadItems() const
         Rows={TEXT("Resume"),TEXT("Controller settings")};
         if (PadCanTravel())
         {
-            if (!MissionView.MissionId.IsEmpty()) Rows.Add(TEXT("Restart mission"));
+            const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+            if (Match && Match->bCampaignWorld)
+            {
+                const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+                if (!Run.next().empty())
+                    Rows.Add(FString(TEXT("Continue: "))+UTF8_TO_TCHAR(Run.next().c_str()));
+                if (Run.phase()!=rts::CampaignPhase::Aborted) Rows.Add(TEXT("Retry mission"));
+            }
+            else if (!MissionView.MissionId.IsEmpty()) Rows.Add(TEXT("Restart mission"));
             const FString Args=FCommandLine::Get();
             if (!Args.Contains(TEXT("-RTSMission=")) && !Args.Contains(TEXT("-RTSCampaign=")))
             {
                 for (const auto* Id:Missions) Rows.Add(Id);
                 Rows.Add(TEXT("Campaign: NorthernFront"));
                 Rows.Add(TEXT("Campaign: TrainingCampaign"));
+                Rows.Add(TEXT("Campaign: ForkedPass"));
+                Rows.Add(TEXT("Campaign: FactoryRelief"));
             }
         }
         Rows.Add(TEXT("Exit game"));
@@ -276,15 +286,8 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         if (!PadCanTravel()) return;
         if (Item.StartsWith(TEXT("Campaign: "))) return RTSCampaignStart(Item.Mid(10));
         const bool Restart=Item==TEXT("Restart mission");
-        if (Restart && GetWorld()->GetAuthGameMode<ARTSMatch>()->bCampaignWorld)
-        {
-            const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
-            const FString CampaignId=UTF8_TO_TCHAR(Run.definition().id.c_str());
-            const FString CampaignOptions=FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign="))
-                ? FString() : TEXT("RTSCampaign=")+CampaignId;
-            UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,CampaignOptions);
-            return;
-        }
+        if (Item.StartsWith(TEXT("Continue: "))) return RTSCampaignNext();
+        if (Item==TEXT("Retry mission")) return RTSCampaignRetry();
         const FString Id=Restart ? MissionView.MissionId : Item;
         const FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
             ? FString() : TEXT("RTSMission=")+Id;
@@ -607,6 +610,18 @@ void ARTSCommander::InjectPad(float Delta)
         UE_LOG(LogTemp,Display,TEXT("Pad input %s step=%d"),Actions[Key],PadSmokeStep);
         ++PadSmokeStep;
     };
+    if (PadScenario==6)
+    {
+        const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+        if (Run.current()=="HoldTheLine") return;
+        if (Run.phase()==rts::CampaignPhase::BetweenMissions)
+        {
+            if (Pad.page!=gp::Page::Pause) Tap(gp::Menu);
+            else if (Pad.row<2) Tap(gp::Next);
+            else if (Pad.row==2) Tap(gp::Select);
+            return;
+        }
+    }
     if (PadScenario==5)
     {
         if (SmokeStage!=10 || PadSmokeStep>2) return;

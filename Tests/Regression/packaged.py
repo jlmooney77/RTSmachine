@@ -73,6 +73,13 @@ def standalone_checks(launch, check, video):
                                  "Campaign validation passed: NorthernFront",
                                  "Campaign id=TrainingCampaign state=Completed entry=FinalStand next=none rule=Captured"])
 
+    fork = launch("branch", *video, "-seconds=12", "-RTSCampaign=ForkedPass",
+                  "-ExecCmds=RTSCampaignValidate FactoryRelief,RTSRun FinalStand,RTSCampaignNext")
+    check("branch", fork, ["Campaign validation passed: FactoryRelief",
+                           "next=OperationNorthernPass rule=Captured",
+                           "RTS mission initialized id=OperationNorthernPass ",
+                           "current=OperationNorthernPass results=1"])
+
     roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
                     "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
     check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",

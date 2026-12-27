@@ -5,6 +5,18 @@
 #include "RTSCampaign.h"
 #include "RTSCampaignDefinition.generated.h"
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCampaignLink
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    FString SourceMission;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    FString OutcomeRule;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    FString TargetMission;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
 {
@@ -22,6 +34,8 @@ public:
     FString StartingMission;
     UPROPERTY(EditAnywhere,Category="Campaign")
     TArray<FString> Missions;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    TArray<FRTSCampaignLink> Links;
 
     rts::CampaignDefinition ToCampaign() const;
 };
@@ -33,6 +47,7 @@ class RTSCORERUNTIME_API URTSCampaignSubsystem : public UGameInstanceSubsystem
     friend class ARTSMatch;
     friend class ARTSCommander;
     rts::CampaignRuntime Session;
+    TOptional<rts::CampaignRuntime> Traveling;
 public:
     const rts::CampaignRuntime& GetCampaign() const { return Session; }
     virtual void Deinitialize() override;

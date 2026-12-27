@@ -1,6 +1,6 @@
-# Phase 5.0 — Campaign definitions and runtime
+# Phase 5.1 — Campaign progression and branching
 
-A campaign orders [existing missions](MissionIntegration.md). This version plays the first mission and records its outcome. **The next mission is a preview.** There is no automatic advance, save file or cinematic yet. Starting the same mission with `bash play.sh mission ID` still plays it independently.
+A campaign links [existing missions](MissionIntegration.md). The authority resolves the route from the mission outcome. In standalone, use **Continue** or `RTSCampaignNext` to accept the result and enter the next mission. There is no automatic travel. Campaign history lasts for the current game instance. Starting with `bash play.sh mission ID` still plays an independent mission.
 
 ## Play an example
 
@@ -10,15 +10,43 @@ Build the Development editor with `bash build.sh` and set `UE_ROOT` to your Unre
 | --- | --- | --- |
 | [NorthernFront](../Content/Campaigns/NorthernFront.uasset) | `bash play.sh campaign NorthernFront` | Run `RTSRun IndustrialExpansion` promptly or [build the factory and train a soldier](MissionIntegration.md#industrial-expansion). Wait for victory. |
 | [TrainingCampaign](../Content/Campaigns/TrainingCampaign.uasset) | `bash play.sh campaign TrainingCampaign` | Run `RTSRun FinalStand` within 30 seconds to capture the checkpoint. On a fresh launch, let the deadline expire to see failure. |
+| [ForkedPass](../Content/Campaigns/ForkedPass.uasset) | `bash play.sh campaign ForkedPass` | Capture the checkpoint or miss the deadline to try two different paths. |
+| [FactoryRelief](../Content/Campaigns/FactoryRelief.uasset) | `bash play.sh campaign FactoryRelief` | Finish the factory contract or let it expire with the builder alive. |
 | [BorderCommand](../Content/Campaigns/BorderCommand.uasset) | `bash play.sh host-campaign BorderCommand` | In a second shell run `bash play.sh join`. On East's client enter `RTSRemove 2` to concede [LastScout](MissionOutcomes.md). |
 
-Enter `RTSCampaignStatus` after the result. For NorthernFront expect `state=BetweenMissions entry=IndustrialExpansion next=HoldTheLine rule=IndustryOnline`. OperationNorthernPass is third. The resolved rule, simulation tick and winner come from the authoritative mission result. Compare with `RTSOutcome`.
+Enter `RTSCampaignStatus` after the result. For NorthernFront expect `state=BetweenMissions entry=IndustrialExpansion next=HoldTheLine rule=IndustryOnline`. Use `RTSCampaignNext`, run `RTSRun HoldTheLine`, wait for LineHeld, then advance again and run `RTSRun OperationNorthernPass`. Wait for PassSecured and check `RTSCampaignHistory` for the three results. The resolved rule, simulation tick and winner come from the authoritative mission result. Compare with `RTSOutcome`.
 
 TrainingCampaign ends in `Completed` on Captured or `Failed` on Timeout. In BorderCommand both peers see the same campaign result from West's perspective. East still sees an individual defeat when West wins. To join over LAN, pass the host address to `bash play.sh join ADDRESS`.
 
+## Play a branch
+
+Launch ForkedPass. In the console enter `RTSRun FinalStand` within 30 seconds. Check `RTSCampaignStatus` for Captured, then enter `RTSCampaignNext`. You should go directly to OperationNorthernPass. Enter `RTSRun OperationNorthernPass` and wait for Completed.
+
+To try the longer path, launch ForkedPass again. Let the timer expire, or enter these commands individually before the deadline.
+
+```text
+RTSPause
+RTSStartTimer Deadline 1
+RTSStep
+RTSCampaignStatus
+```
+
+The mission is lost, but Timeout opens a recovery path. Choose `RTSCampaignNext` to defend HoldTheLine or `RTSCampaignRetry` to try FinalStand again. After a retry, a successful capture takes the short route. Once you advance, retry only replays the new current mission.
+
+| Campaign | Source mission | Outcome rule | Destination |
+| --- | --- | --- | --- |
+| ForkedPass | FinalStand | Captured | OperationNorthernPass |
+| ForkedPass | FinalStand | Timeout | HoldTheLine |
+| ForkedPass | HoldTheLine | LineHeld | OperationNorthernPass |
+| FactoryRelief | IndustrialExpansion | IndustryOnline | HoldTheLine |
+| FactoryRelief | IndustrialExpansion | ContractExpired | FinalStand |
+| FactoryRelief | FinalStand | Captured | HoldTheLine |
+
+FactoryRelief ends immediately on BuilderLost. A FinalStand timeout in that campaign also ends the run. An outcome rule only selects a route within its own campaign and source mission.
+
 ## Inspect or start from the console
 
-Start an ordinary standalone game without a mission, campaign or special match arguments. Use a Development build. To choose with a controller, press **Menu / Options** and select **Campaign: NorthernFront** or **Campaign: TrainingCampaign**. Restart mission starts a fresh attempt.
+Start an ordinary standalone game without a mission, campaign or special match arguments. Use a Development build. To choose with a controller, press **Menu / Options** and select a campaign with the D-pad and **A / Cross**. After a routed result, reopen the menu and choose **Continue** followed by the destination name. **Retry mission** replays the current stage.
 
 | Command | Effect |
 | --- | --- |
@@ -28,17 +56,28 @@ Start an ordinary standalone game without a mission, campaign or special match a
 | `RTSCampaignMissions` | List the retained session's ordered IDs on the authority. |
 | `RTSCampaignStart NorthernFront` | Validate again and reload Entry in standalone. Loading first is optional. This replaces the current game. |
 | `RTSCampaignStatus` | Show the current world's public summary, including on remote clients. |
+| `RTSCampaignNext` | Standalone only. Continue to the resolved destination. No target argument is required or used. |
+| `RTSCampaignRetry` | Standalone only. Restart the current stage during play or after a result. This discards that stage’s result and any pending route. |
+| `RTSCampaignHistory` | Inspect the retained results in play order on the authority. Each includes the mission, rule, tick and winner. |
 | `RTSCampaignAbort` | Stop tracking a loaded, active or between-missions run on the authority. The underlying mission can still finish. |
+
+In the public summary, `entry` is the original start, `current` identifies the stage being played, and `results` counts retained outcomes. BetweenMissions means a destination is ready. An active stage starts with no current result. After an abort you must start a new run. Network peers see the server’s route and result. Coordinated multiplayer travel and gameplay carryover are deferred to Phase 5.3.
 
 For direct launch supply exactly one `-RTSCampaign=ID` or map option `/Engine/Maps/Entry?RTSCampaign=ID`. For a listen server use `/Engine/Maps/Entry?listen?RTSCampaign=BorderCommand`. Only the host chooses the campaign. Avoid mixing mission, reference, worker, depot, player-count or objective startup overrides. Invalid startup blocks gameplay before roster deployment.
 
 ## Author a campaign
 
 1. In the Content Browser open **Content → Campaigns**. Duplicate NorthernFront or create a **Data Asset** using **RTS Campaign Definition**.
-2. Set **Schema Version** to 1. Give **Campaign Id** a unique value, a nonblank **Display Name** and an optional **Description**. IDs start with an ASCII letter and contain up to 64 ASCII letters, digits or underscores. Lookup ignores case.
+2. Set **Schema Version** to 1 for a linear list or 2 for explicit links. Give **Campaign Id** a unique value, a nonblank **Display Name** and an optional **Description**. IDs start with an ASCII letter and contain up to 64 ASCII letters, digits or underscores. Lookup ignores case.
 3. Add 1–64 distinct mission IDs to **Missions** in order. Set **Starting Mission** to the first ID. Use IDs from `RTSMissions`, without file paths or extensions.
-4. Use schema 2 missions with [authored outcomes](MissionOutcomes.md), the default catalog, Entry map and headquarters mode disabled. Check the first human slot carefully. Its victory determines campaign success. A loss or draw fails the run.
+4. Use schema 2 missions with [authored outcomes](MissionOutcomes.md), the default catalog, Entry map and headquarters mode disabled. Check the first human slot carefully. Its victory determines campaign success when no route applies.
 5. Save under `/Game/Campaigns`, launch a fresh game and run `RTSCampaignValidate YourId`. An unresolved later mission also prevents startup. Repackage to include changes in cooked builds.
+
+**Schema 1** follows the list on victory and stops on defeat or draw. Leave Links empty. Winning the final mission completes the campaign.
+
+**Schema 2** uses only explicit links. For each row set **Source Mission**, **Outcome Rule** and **Target Mission**. Copy the outcome ID from the source mission’s Outcomes, including for losses. A source and rule pair may occur only once, regardless of case or row order. The target must appear later in Missions. Multiple paths may join at a target. Every mission after the first needs an incoming link. Validation rejects unknown endpoints or rules, backward edges, cycles, duplicates and unreachable entries. There can be at most 4,096 links.
+
+An unmapped outcome is terminal. Victory for the first human completes the campaign. Other results fail it. The order of the mission’s own outcome priorities still selects the single winning rule.
 
 The examples are checked in. Normal tests only read them. To restore missing examples from code, run the editor automation test `RTS.Foundation.Campaign` with `-RTSCreateCampaignExamples`. Existing packages are skipped.
 
@@ -46,4 +85,4 @@ The examples are checked in. Normal tests only read them. To restore missing exa
 
 A game instance holds one campaign in memory. A successful campaign launch replaces the previous run. Leaving an active campaign for independent gameplay aborts tracking. The new world does not inherit campaign objectives or publish the old summary. Completed results stay in the instance until replacement or shutdown. Closing the game or ending PIE clears the instance.
 
-[Acceptance tests](Testing.md#phase-50-campaigns) · [Phase 5 roadmap](Phase5.md) · [Architecture](Architecture.md)
+[Acceptance tests](Testing.md#phase-51-campaign-progression) · [Phase 5 roadmap](Phase5.md) · [Architecture](Architecture.md)

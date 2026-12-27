@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.1
+
+Phase 5.1 — Campaign progression and branching
+
+- Advance through linear campaigns or follow named outcomes in ForkedPass and FactoryRelief. Validate every route before deployment.
+- Continue or retry the current mission in standalone using the console or gamepad. Retain earlier results and publish current progress.
+- Add portable, editor, multiplayer and packaged regression coverage and [branching examples](docs/Campaigns.md#play-a-branch).
+
 ## v0.5.0
 
 Phase 5.0 — Campaign definitions and runtime foundation

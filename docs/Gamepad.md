@@ -2,7 +2,7 @@
 
 [Controls](Controls.md) · [Mission walkthroughs](MissionIntegration.md) · [Physical acceptance](Testing.md#phase-412-gamepad-support)
 
-**Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: NorthernFront** or **Campaign: TrainingCampaign**. Restart mission replays the campaign entry. Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
+**Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: ForkedPass** with the D-pad and **A / Cross**. After the result, reopen Menu and select **Continue** to play the named destination. **Retry mission** restarts the current stage and preserves earlier results. Try [both routes](Campaigns.md#play-a-branch). Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
 
 ## Start a mission
 

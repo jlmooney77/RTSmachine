@@ -24,6 +24,8 @@ grep -F 'Campaign id=NorthernFront state=Active' "$log"
 grep -F 'Gamepad order Gather' "$log"
 grep -F 'Campaign id=NorthernFront state=BetweenMissions entry=IndustrialExpansion next=HoldTheLine rule=IndustryOnline' "$log"
 
+grep -F 'current=HoldTheLine results=1' "$log"
+
 scenario Training
 run_editor -game -NullRHI -seconds=7 -RTSCampaign=trainingcampaign \
   "-ExecCmds=RTSRun FinalStand,RTSCampaignStatus"

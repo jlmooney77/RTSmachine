@@ -2017,6 +2017,49 @@ static void campaignTests() {
     assert(run.load(d,resolve).empty() && run.abort() && !run.start(d.entry));
     assert(run.load(d,resolve).empty() && run.start(d.entry) && run.abort());
     assert(!run.finish(d.entry,"Finish",42,7,7));
+    CampaignDefinition fork{2,"ForkedPass","Forked Pass","","FinalStand",
+        {"FinalStand","HoldTheLine","OperationNorthernPass"},
+        {{"FinalStand","Captured","OperationNorthernPass"},{"FinalStand","Timeout","HoldTheLine"},
+         {"HoldTheLine","LineHeld","OperationNorthernPass"}}};
+    assert(!run.retry() && !run.advance());
+    assert(run.load(fork,resolve).empty() && !run.advance() && !run.retry());
+    auto invalid=[&](CampaignDefinition candidate) {
+        assert(!run.load(candidate,resolve).empty() && run.definition().id==fork.id);
+        assert(run.phase()==CampaignPhase::Loaded);
+    };
+    bad=fork; bad.schema=1; invalid(bad);
+    bad=fork; bad.links[1].source="Missing"; invalid(bad);
+    bad=fork; bad.links[0].target="Missing"; invalid(bad);
+    bad=fork; bad.links[0].rule=""; invalid(bad);
+    bad=fork; bad.links.push_back({"finalstand","CAPTURED","HoldTheLine"}); invalid(bad);
+    bad=fork; bad.links[2].target="HoldTheLine"; invalid(bad);
+    bad=fork; bad.links[2].target="FinalStand"; invalid(bad);
+    bad=fork; bad.links.erase(bad.links.begin()+1); invalid(bad);
+    assert(run.start(fork.entry) && !run.advance() && run.retry());
+    assert(run.finish("finalstand","TIMEOUT",601,-1,4) && run.next()=="HoldTheLine");
+    assert(run.retry() && run.history().empty() && run.next().empty());
+    assert(run.finish("FinalStand","Captured",2,4,4) && run.next()=="OperationNorthernPass");
+    assert(run.advance() && !run.advance() && run.current()=="OperationNorthernPass");
+    assert(run.history().size()==1 && run.history().front().rule=="Captured");
+    assert(!run.finish("FinalStand","Timeout",601,-1,4) && !run.endTick() && run.rule().empty());
+    assert(run.finish(run.current(),"Lost",31,-1,4) && run.phase()==CampaignPhase::Failed);
+    assert(!run.advance() && run.retry() && run.history().size()==1);
+    assert(run.finish(run.current(),"PassSecured",43,5,5) && run.phase()==CampaignPhase::Completed);
+    assert(run.history().size()==2 && !run.advance());
+    std::reverse(fork.links.begin(),fork.links.end());
+    assert(run.load(fork,resolve).empty() && run.history().empty() && run.start(fork.entry));
+    assert(run.finish(run.current(),"Timeout",601,-1,4) && run.advance());
+    assert(run.current()=="HoldTheLine" && run.finish(run.current(),"LineHeld",400,5,5));
+    assert(run.advance() && run.current()=="OperationNorthernPass" && run.history().size()==2);
+    assert(run.abort() && !run.advance() && !run.retry());
+    d.missions=fork.missions;
+    d.entry=d.missions.front();
+    assert(run.load(d,resolve).empty() && run.start(d.entry));
+    for (size_t i=0;i<3;++i) {
+        assert(run.current()==d.missions[i] && run.finish(run.current(),"Won",2,7,7));
+        assert(run.advance()==(i<2));
+    }
+    assert(run.phase()==CampaignPhase::Completed && run.history().size()==3);
     std::puts("RTS campaign tests passed");
 }
 

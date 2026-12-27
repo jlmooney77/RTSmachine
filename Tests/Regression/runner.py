@@ -14,11 +14,13 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
     "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-progression": ["Content/Campaigns/ForkedPass.uasset", "Content/Campaigns/FactoryRelief.uasset",
+                          "Scripts/FinalStand.rts"],
     "quick-campaign": [f"Content/Campaigns/{name}.uasset" for name in
                        ("NorthernFront", "TrainingCampaign", "BorderCommand")] +
                       ["Scripts/IndustrialExpansion.rts", "Scripts/FinalStand.rts"],

@@ -33,6 +33,7 @@ grep -F 'Match finished or player eliminated' "$logs/client.txt"
 if [[ ${1:-} == campaign ]]; then
   grep -F 'Remote Campaign id=BorderCommand state=Active' "$logs/client.txt"
   grep -F 'Campaign load requires authority' "$logs/client.txt"
+  [[ $(grep -Fc 'Campaign progression requires standalone authority' "$logs/client.txt") == 2 ]]
   grep -F 'Campaign abort requires authority' "$logs/client.txt"
   grep -F 'Campaign start requires standalone authority' "$logs/client.txt"
   status=$(grep -Eo 'Campaign id=BorderCommand state=Completed entry=LastScout next=none rule=EastLost tick=[0-9]+ winner=[0-9]+' "$logs/host.txt")
