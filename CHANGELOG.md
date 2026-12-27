@@ -2,16 +2,23 @@
 
 ## Unreleased
 
-### Phase 6.1 — Technology trees and research
+### Phase 6.2 — Attributes, modifiers and upgrades
 
-- Validate technology graphs and faction unlocks. Reserve resources, refund cancelled work and unlock training on the simulation clock.
-- Add [Academy and ArmsRace](docs/Research.md), two example technologies, console and script commands, portable tests, editor automation, multiplayer checks and packaged coverage.
+- Recompute unit stats from active research grants and update existing and future units. Support removal and reactivation without healing.
+- Add [Vanguard and FieldTrials](docs/Upgrades.md), two upgrade assets, two technologies, script and console controls, automated simulation, editor, multiplayer and package checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.1
+
+### Phase 6.1 — Technology trees and research
+
+- Validate technology graphs and faction unlocks. Reserve resources, refund cancelled work and unlock training on the simulation clock.
+- Add [Academy and ArmsRace](docs/Research.md), two example technologies, console and script commands, portable tests, editor automation, multiplayer checks and packaged coverage.
 
 ## v0.6.0
 

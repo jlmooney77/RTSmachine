@@ -59,10 +59,10 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
         ScriptLine op;
         op.line=line;
         if (!(input>>op.name) || op.name.front()=='#') continue;
-        if (op.name=="RTSResearch") {
+        if (op.name=="RTSResearch" || op.name=="RTSEnableUpgrade" || op.name=="RTSDisableUpgrade") {
             std::string extra;
             if (!(input>>op.message) || !missionName(op.message) || (input>>extra))
-                return error("Expected one technology ID");
+                return error("Expected one technology or upgrade ID");
         } else if (op.name=="RTSEcho") {
             if (!std::getline(input>>std::ws,op.message)) return error("Expected message");
         } else {
@@ -81,7 +81,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSBuild","iddd"},
                 {"RTSCancelBuild",""},
                 {"RTSSites",""},
-                {"RTSProduce",""},{"RTSTechTree",""},{"RTSCancelResearch",""},
+                {"RTSProduce",""},{"RTSAttributes","i"},{"RTSTechTree",""},{"RTSCancelResearch",""},
                 {"RTSProduction",""},
                 {"RTSCancelProduction","i"},
                 {"RTSRally","ddd"},

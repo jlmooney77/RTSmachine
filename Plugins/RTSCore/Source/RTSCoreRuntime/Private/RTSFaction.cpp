@@ -53,6 +53,18 @@ struct FactionLibrary
     TMap<FString,FString> Descriptions;
     FString Load(const rts::Model& Model)
     {
+        std::map<std::string,rts::Upgrade> Upgrades;
+        for (const auto& Row:FactionAssets(TEXT("/Game/Upgrades"),URTSUpgradeDefinition::StaticClass()))
+        {
+            const auto* Asset=Cast<URTSUpgradeDefinition>(Row.GetAsset());
+            if (!Asset) return TEXT("Unreadable upgrade ")+Row.PackageName.ToString();
+            rts::Upgrade Data{TCHAR_TO_UTF8(*Asset->UpgradeId),Asset->UnitKey,{},Asset->SchemaVersion};
+            for (const auto& Mod:Asset->Modifiers)
+                Data.modifiers.push_back({static_cast<rts::Stat>(Mod.Attribute),Mod.Flat,Mod.Percent});
+            if (!rts::validUpgrade(Data,Model.definition(Data.unit)) ||
+                !Upgrades.emplace(rts::missionKey(Data.id),Data).second)
+                return TEXT("Invalid or duplicate upgrade ")+Asset->UpgradeId;
+        }
         rts::TechnologyCatalog Techs;
         for (const auto& Row:FactionAssets(TEXT("/Game/Technologies"),URTSTechnologyDefinition::StaticClass()))
         {
@@ -71,6 +83,15 @@ struct FactionLibrary
                 if (!Type || Type->spatial.stationary || !Model.economy().price(Key))
                     return TEXT("Invalid technology unit in ")+Asset->TechnologyId;
                 Tech.unlocks.push_back(Key);
+            }
+            std::set<std::string> Granted;
+            for (const auto& Ref:Asset->Upgrades)
+            {
+                const auto Key=rts::missionKey(TCHAR_TO_UTF8(*Ref));
+                const auto It=Upgrades.find(Key);
+                if (It==Upgrades.end() || !Granted.insert(Key).second)
+                    return Asset->TechnologyId+TEXT(": invalid or duplicate upgrade ")+Ref;
+                Tech.upgrades.push_back(It->second);
             }
             const auto Problem=Techs.add(Model.economy(),std::move(Tech));
             if (!Problem.empty()) return UTF8_TO_TCHAR(Problem.c_str());
@@ -218,6 +239,11 @@ void ARTSCommander::ClientFaction_Implementation(const FString& Seat,const FStri
     FactionAccent=Accent;
     RTSFactionStatus();
 #if WITH_DEV_AUTOMATION_TESTS
+    if (GetNetMode()==NM_Client && FParse::Param(FCommandLine::Get(),TEXT("RTSUpgradeSmoke")))
+    {
+        RTSEnableUpgrade(TEXT("SteelKit"));
+        RTSResearch(TEXT("Tempering"));
+    }
     if (GetNetMode()==NM_Client && FParse::Param(FCommandLine::Get(),TEXT("RTSResearchSmoke")))
     {
         RTSTechTree();
@@ -231,15 +257,36 @@ void ARTSCommander::RTSResearch(const FString& Id) { ServerResearch(1,Id); }
 void ARTSCommander::RTSCancelResearch() { ServerResearch(2,FString()); }
 void ARTSCommander::ClientTechTree_Implementation(const FString& Line) { SpatialMessage(Line); }
 
+void ARTSCommander::RTSEnableUpgrade(const FString& Id) { ServerResearch(3,Id); }
+void ARTSCommander::RTSDisableUpgrade(const FString& Id) { ServerResearch(4,Id); }
+void ARTSCommander::RTSAttributes(int32 UnitKey) { ServerAttributes(UnitKey); }
+void ARTSCommander::ServerAttributes_Implementation(int32 UnitKey)
+{
+    const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Match || !PS) return;
+    const auto* Data=Match->Simulation.effectiveDefinition(PS->GetPlayerId(),UnitKey);
+    if (!Data || Data->spatial.stationary) return ClientTechTree(TEXT("Unknown mobile unit type"));
+    const auto& A=Data->attributes;
+    ClientTechTree(FString::Printf(TEXT("Attributes K%d MaxHealth=%d Damage=%d Speed=%.0f GatherRate=%d BuildRate=%d"),
+        UnitKey,A.maxHealth,A.damage,Data->speed,A.gatherRate,A.buildRate));
+}
+
 void ARTSCommander::ServerResearch_Implementation(uint8 Mode,const FString& Id)
 {
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
-    if (!Match || !PS || Mode>2 || Id.Len()>64) return;
+    if (!Match || !PS || Mode>4 || Id.Len()>64) return;
     auto& Model=Match->Simulation;
     const int32 OwnerId=PS->GetPlayerId();
     const auto* State=Model.research(OwnerId);
     if (!State || State->tree.empty()) return ClientTechTree(TEXT("No technology tree assigned"));
+    if (Mode==3 || Mode==4)
+    {
+        if (!Model.requestUpgrade(OwnerId,TCHAR_TO_UTF8(*Id),Mode==3))
+            ClientTechTree(TEXT("Upgrade request rejected"));
+        return;
+    }
     if (Mode)
     {
         if (!Model.requestResearch(OwnerId,TCHAR_TO_UTF8(*Id),Mode==2))
@@ -259,6 +306,10 @@ void ARTSCommander::ServerResearch_Implementation(uint8 Mode,const FString& Id)
             State->eligible(Tech)?TEXT("Available"):TEXT("Locked"),
             Done?Tech.ticks:Active?State->progress:0,Tech.ticks,Cost(1),Cost(2),
             *FString::Join(Deps,TEXT(",")),*Keys(Tech.unlocks)));
+        for (const auto& Upgrade:Tech.upgrades)
+            ClientTechTree(FString::Printf(TEXT("Upgrade %s K%d %s via %s"),UTF8_TO_TCHAR(Upgrade.id.c_str()),
+                Upgrade.unit,!Done?TEXT("Locked"):Model.upgradeActive(OwnerId,Upgrade.id)?TEXT("Active"):TEXT("Disabled"),
+                UTF8_TO_TCHAR(Tech.id.c_str())));
     }
 }
 
@@ -296,6 +347,82 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSUpgradesTest,"RTS.Foundation.Upgrades",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSUpgradesTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateUpgradeExamples")))
+    {
+        using S=ERTSUpgradeStat;
+        TestTrue(TEXT("Save SteelKit"),SaveFactionAsset<URTSUpgradeDefinition>(TEXT("/Game/Upgrades/SteelKit"),
+            [](URTSUpgradeDefinition& A)
+            {
+                A.UpgradeId=TEXT("SteelKit");
+                A.Modifiers={{S::MaxHealth,30,0},{S::Damage,5,0}};
+            }));
+        TestTrue(TEXT("Save FieldTraining"),SaveFactionAsset<URTSUpgradeDefinition>(TEXT("/Game/Upgrades/FieldTraining"),
+            [](URTSUpgradeDefinition& A)
+            {
+                A.UpgradeId=TEXT("FieldTraining");
+                A.Modifiers={{S::MaxHealth,0,20},{S::Damage,0,25},{S::Speed,0,10}};
+            }));
+        TestTrue(TEXT("Save Tempering"),SaveFactionAsset<URTSTechnologyDefinition>(TEXT("/Game/Technologies/Tempering"),
+            [](URTSTechnologyDefinition& A)
+            {
+                A.TechnologyId=TEXT("Tempering");
+                A.Metal=50;
+                A.Energy=25;
+                A.Upgrades={TEXT("SteelKit")};
+            }));
+        TestTrue(TEXT("Save Drill"),SaveFactionAsset<URTSTechnologyDefinition>(TEXT("/Game/Technologies/Drill"),
+            [](URTSTechnologyDefinition& A)
+            {
+                A.TechnologyId=TEXT("Drill");
+                A.Metal=100;
+                A.Energy=50;
+                A.Prerequisites={TEXT("Tempering")};
+                A.Upgrades={TEXT("FieldTraining")};
+            }));
+        TestTrue(TEXT("Save Vanguard"),SaveFactionAsset<URTSFactionDefinition>(TEXT("/Game/Factions/Vanguard"),
+            [](URTSFactionDefinition& A)
+            {
+                A.FactionId=TEXT("Vanguard");
+                A.DisplayName=FText::FromString(A.FactionId);
+                A.Description=FText::FromString(TEXT("Improve soldiers through Tempering and Drill."));
+                A.Loadout.Metal=1100;
+                A.Loadout.Energy=400;
+                A.Loadout.StartingUnits={3,3,5};
+                A.Technologies={TEXT("Tempering"),TEXT("Drill")};
+            }));
+        TestTrue(TEXT("Save FieldTrials"),SaveFactionAsset<URTSStrategyDefinition>(TEXT("/Game/Strategies/FieldTrials"),
+            [](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=TEXT("FieldTrials");
+                A.WestFaction=TEXT("Vanguard");
+                A.EastFaction=TEXT("Vanguard");
+            }));
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Upgrade catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    if (!Library.Strategy(TEXT("FieldTrials"),West,East).IsEmpty() || West!=TEXT("Vanguard") || West!=East) return false;
+    const auto* Side=Library.Catalog.find("Vanguard");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes()) || !rts::configureNativeEconomy(Model.economy()) ||
+        !Side->assign(Model,1)) return false;
+    Model.setPaused(true);
+    for (const auto* Id:{"Tempering","Drill"})
+    {
+        TestTrue(TEXT("Research upgrade"),Model.requestResearch(1,Id));
+        for (int I=0;I<40;++I) Model.step();
+    }
+    TestEqual(TEXT("Stacked health"),Model.effectiveDefinition(1,5)->attributes.maxHealth,216);
+    TestEqual(TEXT("Stacked damage"),Model.effectiveDefinition(1,5)->attributes.damage,25);
+    TestTrue(TEXT("Disable"),Model.requestUpgrade(1,"SteelKit",false) && Model.step());
+    TestEqual(TEXT("Remaining damage"),Model.effectiveDefinition(1,5)->attributes.damage,18);
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSResearchTest,"RTS.Foundation.Research",

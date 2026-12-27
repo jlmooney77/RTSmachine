@@ -68,6 +68,8 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
 
+[FieldTrials](../Scripts/FieldTrials.rts) demonstrates `RTSAttributes 5`, `RTSDisableUpgrade SteelKit` and `RTSEnableUpgrade SteelKit`. Use a unit type key for attributes and an entity ID for `RTSHealth`. Wait a tick or step after changing activation.
+
 ## Timing and recovery
 
 - Commands run in order until a wait or the end of the file. Simulation orders still apply on the next tick. Insert a wait or a paused step before reading their results.

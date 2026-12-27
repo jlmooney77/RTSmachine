@@ -70,11 +70,16 @@ struct Faction {
         }
         if (tree.size()!=technologies.size()) return "Unresolved technology tree";
         std::set<int> gated;
+        std::set<std::string> grants;
         for (const auto& ref:technologies) {
             auto it=tree.find(missionKey(ref));
             if (it==tree.end()) return "Unresolved technology "+ref;
             for (const auto& dep:it->second.prerequisites)
                 if (!tree.count(missionKey(dep))) return "Missing faction prerequisite "+dep;
+            for (const auto& upgrade:it->second.upgrades)
+                if (!mobile.count(upgrade.unit) || !validUpgrade(upgrade,model.definition(upgrade.unit)) ||
+                    !grants.insert(missionKey(upgrade.id)).second)
+                    return "Invalid or duplicate upgrade "+upgrade.id;
             for (int key:it->second.unlocks)
                 if (!trainable.count(key) || !gated.insert(key).second ||
                     std::find(starters.begin(),starters.end(),key)!=starters.end())

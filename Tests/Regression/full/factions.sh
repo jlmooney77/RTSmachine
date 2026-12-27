@@ -1,4 +1,4 @@
-# East requests Fey locally. The server's strategy still assigns Infernal.
+# East requests Fey locally. The server determines the actual faction.
 set -euo pipefail
 logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17889}
@@ -9,6 +9,10 @@ if [[ ${1:-} == research ]]; then
   strategy=ArmsRace
   west=Academy
   client_flags=(-RTSResearchSmoke)
+elif [[ ${1:-} == upgrades ]]; then
+  strategy=FieldTrials
+  west=Vanguard
+  client_flags=(-RTSUpgradeSmoke)
 fi
 peer() {
   local name=$1
@@ -28,6 +32,16 @@ grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == FieldTrials ]]; then
+  grep -F 'Faction seat=East id=Vanguard' "$logs/client.txt"
+  grep -F 'Upgrade unavailable SteelKit' "$logs/client.txt"
+  grep -F 'Upgrade enabled SteelKit' "$logs/client.txt"
+  grep -F 'Health #4 HP 150/150' "$logs/client.txt"
+  grep -F 'Health #12 HP 150/180' "$logs/client.txt"
+  grep -F 'Attributes K5 MaxHealth=180 Damage=20 Speed=500' "$logs/client.txt"
+  if grep -F 'Upgrade enabled SteelKit' "$logs/host.txt"; then exit 1; fi
+  exit 0
+fi
 if [[ $strategy == ArmsRace ]]; then
   grep -F 'Faction seat=East id=Academy' "$logs/client.txt"
   grep -F 'Tech Armaments Locked' "$logs/client.txt"

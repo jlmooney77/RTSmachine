@@ -43,6 +43,15 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSUpgradeSmoke")) &&
+        Remote.visible.count(4) && Remote.visible.count(12) &&
+        Remote.visible.at(4).maxHealth==150 && Remote.visible.at(12).maxHealth==180)
+    {
+        SmokeStage=1;
+        RTSHealth(4);
+        RTSHealth(12);
+        RTSAttributes(5);
+    }
     if (!SmokeStage && Remote.visible.size()==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSStateSmoke")))
     {
         SmokeStage=1;

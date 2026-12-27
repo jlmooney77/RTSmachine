@@ -100,6 +100,9 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSCancelBuild") RTSCancelBuild();
         else if (Op.name=="RTSSites") RTSSites();
         else if (Op.name=="RTSResearch") RTSResearch(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSAttributes") RTSAttributes(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSEnableUpgrade") RTSEnableUpgrade(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSDisableUpgrade") RTSDisableUpgrade(UTF8_TO_TCHAR(Op.message.c_str()));
         else if (Op.name=="RTSTechTree") RTSTechTree();
         else if (Op.name=="RTSCancelResearch") RTSCancelResearch();
         else if (Op.name=="RTSProduce") RTSProduce();

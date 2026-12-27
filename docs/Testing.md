@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.2 upgrades
+
+- [ ] Start `bash play.sh strategy FieldTrials`. Confirm Vanguard. Enter `RTSAttributes 5` for 150 maximum HP, 15 damage and 500 cm/s. Attempt `RTSEnableUpgrade SteelKit` before research and verify rejection.
+- [ ] Run `RTSResearch Tempering`. After completion check `RTSHealth 4` for 150/180 and `RTSHealth 12` for 150/150.
+- [ ] Run `RTSResearch Drill`. After completion verify both upgrades active in `RTSTechTree` and 216 maximum HP, 25 damage and 550 cm/s in `RTSAttributes 5`.
+- [ ] On a fresh map run `RTSRun FieldTrials`. Check the log for soldier 18 at 216/216, then 180/180 and finally 180/216. Check that toggles leave 50 Metal and 25 Energy.
+- [ ] Host `bash play.sh host-strategy FieldTrials` and join with `bash play.sh join`. Research Tempering only on East. Verify both players see the East soldier at 150/180 and West at 150/150. Only East should receive the upgrade receipt.
+
 ## Phase 6.1 research
 
 - [ ] Launch `bash play.sh strategy ArmsRace`. Confirm Academy, three workers, 1100 Metal and 400 Energy. Run `RTSTechTree`. Expect Metallurgy available and Armaments locked.

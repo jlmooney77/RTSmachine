@@ -46,6 +46,10 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
 
+## Attributes and upgrades
+
+Use `RTSAttributes 5` for your effective soldier stats and `RTSTechTree` for grant sources and activation state. After Tempering completes, use `RTSDisableUpgrade SteelKit` and `RTSEnableUpgrade SteelKit`. See [FieldTrials](Upgrades.md).
+
 ## Technology and research
 
 Use `RTSTechTree` for your current tree, `RTSResearch ID` to begin a project and `RTSCancelResearch` for a full refund before completion. All three work in scripts. See [ArmsRace](Research.md).

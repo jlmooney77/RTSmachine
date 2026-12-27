@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.1 — Technology trees and research](Research.md) (unreleased).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
+**[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (unreleased).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
+
+**[Phase 6.1 — Technology trees and research](Research.md) (v0.6.1).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
 
 **[Phase 6.0 — Faction definitions and strategy foundation](Factions.md) (v0.6.0).** Launch BorderClash with Fey and Infernal, choose per-seat loadouts and enforce faction permissions in headquarters matches.
 

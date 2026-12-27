@@ -2,13 +2,13 @@
 
 [Roadmap](Roadmap.md) · [Faction guide](Factions.md) · [Regression suite](Regression.md)
 
-Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. The schedule below describes proposed development order. Milestones 6.0 and 6.1 are implemented.
+Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. The schedule below describes proposed development order. Milestones 6.0 through 6.2 are implemented.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
 | 6.0 | [Faction definitions and strategy foundation](Factions.md) | Deploy different loadouts and enforce construction and production permissions on the server. |
 | 6.1 | [Technology trees and research](Research.md) | Validate prerequisites and unlock a unit after paid research. |
-| 6.2 | Attributes, modifiers and upgrades | Apply upgrades to current and future units with deterministic stacking and removal. |
+| 6.2 | [Attributes, modifiers and upgrades](Upgrades.md) | Apply upgrades to current and future units with deterministic stacking and removal. |
 | 6.3 | Active and passive abilities | Validate targets, costs, cooldowns and interruptions across peers. |
 | 6.4 | Status effects | Stack, refresh and remove timed effects without leaving stale attributes. |
 | 6.5 | Diplomacy and teams | Change relationships and enforce allied permissions and victory. |

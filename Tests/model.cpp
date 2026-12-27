@@ -1228,6 +1228,100 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void upgradeTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    Upgrade steel{"SteelKit",5,{{Stat::MaxHealth,30},{Stat::Damage,5}}};
+    Upgrade drill{"FieldTraining",5,{{Stat::MaxHealth,0,20},{Stat::Damage,0,25},{Stat::Speed,0,10}}};
+    Upgrade tools{"Tools",3,{{Stat::BuildRate,1},{Stat::GatherRate,0,100}}};
+    auto rejects=[&](Upgrade u){assert(!validUpgrade(u,m.definition(u.unit)));};
+    rejects({"NoTarget",999,{{Stat::Damage,1}}});
+    rejects({"Stationary",4,{{Stat::MaxHealth,1}}});
+    rejects({"Invalid",3,{{Stat::Damage,1}}});
+    rejects({"Duplicate",5,{{Stat::Speed,1},{Stat::Speed,2}}});
+    rejects({"Empty",5,{}});
+    rejects({"Zero",5,{{Stat::Damage,0}}});
+    rejects({"Bad",5,{{Stat::Count,5}}});
+    rejects({"Bad",5,{{Stat::Damage,0,1001}}});
+    rejects({"Bad",5,{{Stat::Speed,0,-101}}});
+    assert((StatTotals{-500,0}.value(150)==1 && StatTotals{1000000,1000}.value(150)==1000000));
+    TechnologyCatalog catalog;
+    Technology a{"Tempering",{{1,50}},2}, b{"Drill",{{1,100}},1};
+    a.upgrades={steel,tools};
+    b.upgrades={drill};
+    assert(catalog.add(m.economy(),a).empty() && catalog.add(m.economy(),b).empty());
+    Faction faction;
+    faction.id=faction.title="Vanguard";
+    faction.technologies={"Tempering","Drill"};
+    assert(faction.resolve(catalog).empty());
+    auto bad=faction;
+    bad.tree.at("drill").upgrades.push_back(steel);
+    assert(!bad.assign(m,0));
+    bad=faction;
+    bad.tree.at("drill").upgrades[0].unit=1;
+    assert(!bad.assign(m,0));
+    assert(faction.assign(m,0) && faction.assign(m,1));
+    m.setPaused(true);
+    assert(m.submit({Action::SpawnAt,0,5,0,{{0,0,0},{}}}));
+    assert(m.submit({Action::SpawnAt,1,5,0,{{400,0,0},{}}}));
+    assert(m.step() && m.damage(1,20) && m.step());
+    assert(!m.requestUpgrade(2,"SteelKit",true) && !m.requestUpgrade(0,"bad id",true));
+    assert(m.requestUpgrade(0,"SteelKit",true) && m.requestResearch(0,"Tempering") && m.step());
+    assert(!m.upgradeActive(0,"SteelKit") && m.state().at(1).maxHealth==150);
+    assert(m.requestResearch(0,"",true) && m.step() && !m.upgradeActive(0,"SteelKit"));
+    assert(m.requestResearch(0,"Tempering") && m.step());
+    m.drain();
+    assert(m.step());
+    int changes=0;
+    presentChanges(m,m.drain(),[&](Id id,const Entity* e){
+        assert(id==1 && e && e->health==130 && e->maxHealth==180);
+        ++changes;
+    });
+    assert(changes==1 && m.state().at(2).maxHealth==150 && m.definition(5)->attributes.maxHealth==150);
+    assert(m.effectiveDefinition(0,3)->attributes.buildRate==3 && m.effectiveDefinition(0,3)->attributes.gatherRate==10);
+    assert(m.requestResearch(0,"Drill") && m.step());
+    assert(m.requestUpgrade(0,"STEELKIT",true) && m.step());
+    assert(m.state().at(1).maxHealth==216 && m.state().at(1).health==130);
+    assert(m.submit({Action::Attack,0,0,1,{},false,0,2}) && m.step());
+    assert(m.state().at(2).health==125);
+    assert(m.submit({Action::Move,0,0,1,{{0,500,0},{}}}) && m.step());
+    assert(m.state().at(1).transform.position.y==27.5);
+    assert(m.submit({Action::SpawnAt,0,5,0,{{-500,0,0},{}}}) && m.step());
+    assert(m.state().at(3).health==216);
+    // Reverse research order on the other seat. Both sets converge.
+    assert(m.requestResearch(1,"Drill") && m.step() && m.requestResearch(1,"Tempering") && m.step() && m.step());
+    assert(m.state().at(2).maxHealth==216 && m.effectiveDefinition(1,5)->attributes.damage==25);
+    assert(m.requestUpgrade(0,"steelkit",false) && m.step());
+    assert(m.state().at(3).health==180 && m.effectiveDefinition(0,5)->attributes.damage==18);
+    assert(m.requestUpgrade(0,"FieldTraining",false) && m.step());
+    assert(m.state().at(3).maxHealth==150 && m.effectiveDefinition(0,5)->speed==500);
+    assert(m.requestUpgrade(0,"FieldTraining",true) && m.requestUpgrade(0,"SteelKit",true) && m.step());
+    assert(m.state().at(3).health==150 && m.state().at(3).maxHealth==216);
+    assert(m.economy().find(0)->available.at(1)==350);
+
+    // A newly spawned worker uses both rates. Removing Tools mid-job
+    // changes the next increment without resetting accumulated work.
+    assert(m.submit({Action::SpawnAt,0,3,0,{{1800,0,0},{}}}));
+    assert(m.submit({Action::SpawnAt,0,6,0,{{1900,0,0},{}}}) && m.step());
+    assert(m.submit({Action::Gather,0,0,4,{},false,0,5}));
+    for (int i=0;i<20 && !m.state().at(4).harvest.cargo;++i) assert(m.step());
+    assert(m.state().at(4).harvest.cargo==10);
+    assert(m.submit({Action::Stop,0,0,4}) && m.step());
+    assert(m.submit({Action::Build,0,11,4,{{2400,0,0},{}}}) && m.step());
+    for (int i=0;i<60 && !m.state().at(6).site.done;++i) assert(m.step());
+    assert(m.state().at(6).site.done==3);
+    assert(m.requestUpgrade(0,"Tools",false) && m.step());
+    assert(m.state().at(6).site.done==5);
+    Script script;
+    assert(!compileScript("RTSEnableUpgrade bad/id",script.code).empty());
+    std::ifstream input("Scripts/FieldTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS upgrade tests passed");
+}
+
 static void researchTests() {
     using namespace rts;
     Model m;
@@ -2524,6 +2618,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    upgradeTests();
     researchTests();
     factionTests();
     referenceTests();

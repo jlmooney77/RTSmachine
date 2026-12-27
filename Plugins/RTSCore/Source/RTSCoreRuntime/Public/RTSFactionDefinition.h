@@ -3,6 +3,36 @@
 #include "Engine/DataAsset.h"
 #include "RTSFactionDefinition.generated.h"
 
+UENUM(BlueprintType)
+enum class ERTSUpgradeStat : uint8 { MaxHealth, Damage, Speed, GatherRate, BuildRate };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSAttributeModifier
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Modifier")
+    ERTSUpgradeStat Attribute=ERTSUpgradeStat::MaxHealth;
+    UPROPERTY(EditAnywhere,Category="Modifier",meta=(ClampMin="-1000000",ClampMax="1000000"))
+    int32 Flat=0;
+    UPROPERTY(EditAnywhere,Category="Modifier",meta=(ClampMin="-100",ClampMax="1000"))
+    int32 Percent=0;
+};
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSUpgradeDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Upgrade")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Upgrade",AssetRegistrySearchable)
+    FString UpgradeId;
+    UPROPERTY(EditAnywhere,Category="Upgrade")
+    int32 UnitKey=5;
+    UPROPERTY(EditAnywhere,Category="Upgrade")
+    TArray<FRTSAttributeModifier> Modifiers;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSTechnologyDefinition : public UDataAsset
 {
@@ -22,6 +52,8 @@ public:
     int32 ResearchTicks=40;
     UPROPERTY(EditAnywhere,Category="Technology")
     TArray<int32> UnlockUnits;
+    UPROPERTY(EditAnywhere,Category="Technology")
+    TArray<FString> Upgrades;
 };
 
 USTRUCT(BlueprintType)

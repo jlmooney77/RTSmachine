@@ -1,5 +1,6 @@
 #pragma once
 #include "RTSEconomy.h"
+#include "RTSUpgrade.h"
 #include "RTSMissionState.h"
 
 namespace rts {
@@ -10,6 +11,7 @@ struct Technology {
     std::vector<std::string> prerequisites{};
     std::vector<int> unlocks{};
     int schema=1;
+    std::vector<Upgrade> upgrades{};
 };
 using TechTree=std::map<std::string,Technology>;
 

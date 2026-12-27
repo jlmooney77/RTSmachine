@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Upgrades](Upgrades.md).** Portable cases check invalid modifiers, reverse research order, cancellation, health limits, combat damage and travel distance. `RTS.Foundation.Upgrades` validates saved examples. [Quick](../Tests/Regression/quick/upgrades.sh) compares existing and trained soldiers. [Full](../Tests/Regression/full/upgrades.sh) checks remote activation, snapshots and isolation. Package smoke runs the FieldTrials script against cooked assets.
+
 **[Research](Research.md).** Portable checks exercise graph errors, resource holds, cancellation, defeat and isolated unlocks. `RTS.Foundation.Research` loads both saved technologies. [Quick](../Tests/Regression/quick/research.sh) checks a complete factory run. [Full](../Tests/Regression/full/research.sh) sends requests from the remote Academy and checks private feedback. Package smoke runs the same practice script against cooked assets.
 
 **[Factions](Factions.md).** Portable tests cover malformed catalogs, independent player permissions and denied orders without charges. `RTS.Foundation.Factions` checks saved definitions and strategy resolution. [Quick](../Tests/Regression/quick/factions.sh) exercises both seat configurations and rejects unknown, conflicting and duplicate selections before deployment. [Full](../Tests/Regression/full/factions.sh) checks a conflicting client preference against server assignment. Package smoke also runs BorderClash.

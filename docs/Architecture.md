@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Attributes and upgrades
+
+The [modifier types](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSUpgrade.h) separate signed flat and percent changes. The authority resolves upgrade IDs when it loads the technology catalog. On research completion or a validated toggle it recomputes the affected player and type from base values and active sources. Movement, combat, harvesting, construction and spawning use the effective definition. A maximum HP change clamps current health and emits AttributesChanged so idle units also reach the existing snapshot and presentation code. No controller can supply another owner or an arbitrary modifier value. See the [stacking rules](Upgrades.md#how-stacking-works).
+
 ## Research
 
 The [technology catalog](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSResearch.h) validates dependency order before resolving each faction's subset. The model owns one research state per commander. The server derives the player from the controller and queues research alongside other orders. Production checks the owner's unlocks before reserving funds. Research advances after outcome resolution, so a terminal tick refunds unfinished work and a successful unlock applies to orders on the next tick. The ledger separates research holds from trades, construction and production. Owner-only messages report results and balances. Tree queries read server state on demand.

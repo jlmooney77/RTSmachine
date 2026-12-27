@@ -61,6 +61,21 @@ struct Definition {
     }
 };
 
+inline bool validUpgrade(const Upgrade& upgrade,const Definition* type) {
+    if (!type || type->spatial.stationary || type->lifetime || upgrade.schema!=1 ||
+        !missionName(upgrade.id) || upgrade.modifiers.empty()) return false;
+    std::set<Stat> seen;
+    for (const auto& mod:upgrade.modifiers) {
+        if (mod.stat<Stat::MaxHealth || mod.stat>=Stat::Count || !seen.insert(mod.stat).second ||
+            (!mod.flat && !mod.percent) || mod.flat < -1000000 || mod.flat>1000000 ||
+            mod.percent < -100 || mod.percent>1000) return false;
+        if ((mod.stat==Stat::Damage && !type->supports(Capability::Attack)) ||
+            (mod.stat==Stat::GatherRate && !type->supports(Capability::Gather)) ||
+            (mod.stat==Stat::BuildRate && !type->supports(Capability::Build))) return false;
+    }
+    return true;
+}
+
 inline std::vector<Definition> prototypeTypes() {
     Definition worker{3,0};
     worker.speed=350;
@@ -118,7 +133,7 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
     Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
-    MatchStarted, MatchNotReady, Defeated, Victory, Draw };
+    MatchStarted, MatchNotReady, Defeated, Victory, Draw, AttributesChanged };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; int subject=0, amount=0; };
 
 struct Outcome {
@@ -140,6 +155,8 @@ struct SpatialDelta {
 struct FactionAccess {
     std::set<int> entities, builds, products;
     ResearchState research{};
+    std::map<std::string,Upgrade> activeUpgrades;
+    std::map<int,Definition> effective;
 };
 
 class Model {
@@ -163,19 +180,75 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange,ResearchOrder>> pending;
+    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder>> pending;
     std::vector<ResearchNotice> researchNotices;
     void apply(const ResearchOrder& order) {
         auto& state=factions.at(order.player).research;
         researchNotices.push_back({order.player,state.apply(ledger,order)});
+    }
+    const Definition& stats(const Entity& entity) const {
+        return *effectiveDefinition(entity.owner,entity.key);
+    }
+    void refreshStats(int player,int key) {
+        auto& access=factions.at(player);
+        std::array<StatTotals,static_cast<size_t>(Stat::Count)> sums{};
+        for (const auto& pair:access.activeUpgrades) {
+            if (pair.second.unit!=key) continue;
+            for (const auto& mod:pair.second.modifiers) {
+                auto& sum=sums.at(static_cast<size_t>(mod.stat));
+                sum.flat+=mod.flat;
+                sum.percent+=mod.percent;
+            }
+        }
+        auto current=types.at(key);
+        auto adjust=[&](Stat stat,auto& value) {
+            const auto& sum=sums.at(static_cast<size_t>(stat));
+            if (sum.flat || sum.percent) value=sum.value(value);
+        };
+        auto& a=current.attributes;
+        adjust(Stat::MaxHealth,a.maxHealth);
+        adjust(Stat::Damage,a.damage);
+        adjust(Stat::Speed,current.speed);
+        adjust(Stat::GatherRate,a.gatherRate);
+        adjust(Stat::BuildRate,a.buildRate);
+        access.effective.insert_or_assign(key,current);
+        for (auto& pair:entities) {
+            auto& entity=pair.second;
+            if (entity.owner!=player || entity.key!=key) continue;
+            if (entity.maxHealth==a.maxHealth) continue;
+            events.push_back({tick,Result::AttributesChanged,pair.first,player});
+            entity.maxHealth=a.maxHealth;
+            entity.health=std::min(entity.health,entity.maxHealth);
+        }
+    }
+    void apply(const UpgradeOrder& order) {
+        auto& access=factions.at(order.player);
+        const auto id=missionKey(order.id);
+        for (const auto& completed:access.research.completed) {
+            for (const auto& upgrade:access.research.tree.at(completed).upgrades) {
+                if (missionKey(upgrade.id)!=id) continue;
+                const bool changed=order.enable ? access.activeUpgrades.emplace(id,upgrade).second :
+                    access.activeUpgrades.erase(id)!=0;
+                if (changed) refreshStats(order.player,upgrade.unit);
+                const char* status=!changed ? "Upgrade unchanged " :
+                    order.enable ? "Upgrade enabled " : "Upgrade disabled ";
+                researchNotices.push_back({order.player,status+upgrade.id});
+                return;
+            }
+        }
+        researchNotices.push_back({order.player,"Upgrade unavailable "+order.id});
     }
     void researchTick() {
         for (auto& pair:factions) {
             auto& state=pair.second.research;
             if (state.active.empty()) continue;
             const bool refund=!canPlay(pair.first);
-            if (refund || ++state.progress>=state.tree.at(state.active).ticks)
-                researchNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
+            if (!refund && ++state.progress<state.tree.at(state.active).ticks) continue;
+            const auto source=state.active;
+            researchNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
+            if (state.completed.count(source))
+                for (const auto& upgrade:state.tree.at(source).upgrades)
+                    apply(UpgradeOrder{pair.first,upgrade.id,true});
         }
     }
     std::vector<Event> events;
@@ -192,7 +265,7 @@ class Model {
     std::set<Id> gathering;
 
     void insertEntity(Id id,Entity entity) {
-        entity.health=entity.maxHealth=types.at(entity.key).attributes.maxHealth;
+        entity.health=entity.maxHealth=stats(entity).attributes.maxHealth;
         recordMotion(SpatialChange::Spawn,id,entity,entity.transform.position);
         entities.emplace(id,std::move(entity));
     }
@@ -259,7 +332,7 @@ class Model {
             const auto target=entities.find(unit.attackTarget);
             if (target==entities.end()) { cancel(id); continue; }
             const auto a=unit.transform.position,b=target->second.transform.position;
-            const auto& weapon=types.at(unit.key).attributes;
+            const auto& weapon=stats(unit).attributes;
             if (pathLength(a,b)>weapon.rangeCm) {
                 const auto current=routes.find(id);
                 if (current!=routes.end() && pathLength(current->second.back().position,b)<=weapon.rangeCm)
@@ -358,7 +431,7 @@ class Model {
             auto& worker=entities.at(id);
             auto& load=worker.harvest;
             const auto node=entities.find(load.source);
-            const auto& spec=types.at(worker.key).attributes;
+            const auto& spec=stats(worker).attributes;
             if (load.destination || node==entities.end() || routes.count(id)) continue;
             auto& stock=node->second.harvest;
             if (stock.remaining) {
@@ -412,7 +485,7 @@ class Model {
             auto& e=entities.at(id);
             auto& p=e.transform.position;
             auto& path=it->second;
-            double remaining=types.at(e.key).speed/hz;
+            double remaining=stats(e).speed/hz;
             bool moved=false;
             while (!path.empty() && remaining>0) {
                 const auto goal=path.front();
@@ -559,7 +632,7 @@ class Model {
             if (routes.count(worker)) continue;
             auto& site=entities.at(id);
             auto& work=site.site;
-            const auto rate=types.at(entities.at(worker).key).attributes.buildRate;
+            const auto rate=stats(entities.at(worker)).attributes.buildRate;
             if (work.done<work.required) {
                 work.done+=std::min(rate,work.required-work.done);
                 events.push_back({tick,Result::Progress,id,site.owner});
@@ -1020,6 +1093,23 @@ public:
     static constexpr size_t commandLimit=1024;
     bool damage(Id target,int amount) { return enqueueHealth({target,amount,false}); }
     bool heal(Id target,int amount) { return enqueueHealth({target,amount,true}); }
+    const Definition* effectiveDefinition(int player,int key) const {
+        if (const auto* access=accessFor(player)) {
+            auto it=access->effective.find(key);
+            if (it!=access->effective.end()) return &it->second;
+        }
+        return definition(key);
+    }
+    bool upgradeActive(int player,const std::string& id) const {
+        const auto* access=accessFor(player);
+        return access && access->activeUpgrades.count(missionKey(id));
+    }
+    bool requestUpgrade(int player,const std::string& id,bool enable) {
+        if (!accessFor(player) || !canPlay(player) || !missionName(id) || pending.size()>=commandLimit)
+            return false;
+        pending.emplace_back(UpgradeOrder{player,id,enable});
+        return true;
+    }
     const ResearchState* research(int player) const {
         const auto* access=accessFor(player);
         return access ? &access->research : nullptr;

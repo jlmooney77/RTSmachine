@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.1 — Technology trees and research](Research.md) (unreleased).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
+**[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (unreleased).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
+
+Windows UE 5.9 verification passed 28 portable test groups, regression framework self-tests and 40 Unreal automation tests. FieldTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier ArmsRace scenario also passed. Verification was limited to targeted regression stages on Windows.
+
+**[Phase 6.1 — Technology trees and research](Research.md) (v0.6.1).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
 
 Windows UE 5.9 verification passed 27 portable test groups, framework self-tests and 39 Unreal automation tests. ArmsRace passed in editor practice, a two-process listen game and the Windows Development package. The practice and packaged runs produced one soldier with 50 Metal and 25 Energy remaining. BorderClash retained its original permissions. This checkpoint covers targeted scenarios. Full regression and native Mac and Linux testing remain outstanding.
 

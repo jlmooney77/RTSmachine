@@ -352,6 +352,14 @@ public:
     UFUNCTION(Exec)
     void RTSTechTree();
     UFUNCTION(Exec)
+    void RTSAttributes(int32 UnitKey);
+    UFUNCTION(Exec)
+    void RTSEnableUpgrade(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSDisableUpgrade(const FString& Id);
+    UFUNCTION(Server,Reliable)
+    void ServerAttributes(int32 UnitKey);
+    UFUNCTION(Exec)
     void RTSResearch(const FString& Id);
     UFUNCTION(Exec)
     void RTSCancelResearch();

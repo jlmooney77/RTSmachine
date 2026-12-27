@@ -30,7 +30,7 @@ Each commander has one research slot. A project holds funds immediately when the
 4. In the faction's Technologies list include every selected ID and all its prerequisites. Keep each gated product in Units and Production. The static catalog command `RTSFactionUnits Academy` lists potential products. Use `RTSTechTree` to see current progress.
 5. Duplicate [ArmsRace](../Content/Strategies/ArmsRace.uasset), choose a unique strategy ID and assign both factions. Save, run `RTSFactionValidate Academy` or substitute the new faction ID, then launch a fresh game.
 
-An empty technology list leaves the existing permissions intact. Headquarters presets are opt-in. Missions, campaign saves, attribute upgrades and the graphical tree editor are outside this milestone.
+An empty technology list leaves the existing permissions intact. Headquarters presets are opt-in. Technologies can also grant [attribute upgrades](Upgrades.md) through the Upgrades list. Missions, campaign saves and the graphical tree editor are outside this milestone.
 
 ## Verification
 

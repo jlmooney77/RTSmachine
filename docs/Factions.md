@@ -26,9 +26,10 @@ For a LAN client replace the address with the host's address. The first commande
 | [Reference](../Content/Factions/Reference.uasset) | 500 | 250 | Three workers | Factory, outpost |
 | [Fey](../Content/Factions/Fey.uasset) | 650 | 350 | Two workers and a scout | Factory |
 | [Infernal](../Content/Factions/Infernal.uasset) | 700 | 250 | Two workers and a soldier | Factory, outpost |
+| [Vanguard](../Content/Factions/Vanguard.uasset) | 1100 | 400 | Two workers and a soldier | Factory, outpost |
 | [Academy](../Content/Factions/Academy.uasset) | 1100 | 400 | Three workers | Factory, outpost |
 
-[BorderClash](../Content/Strategies/BorderClash.uasset) uses Fey in the west and Infernal in the east. Both sides retain the headquarters, depot, two Metal nodes and one Energy node from the reference map. Reference, Fey and Infernal can train soldiers immediately. [Academy](../Content/Factions/Academy.uasset) requires research. The scout is the existing mobile type 1. The examples use prototype visuals and provisional costs. They do not establish final faction lore or balance.
+[BorderClash](../Content/Strategies/BorderClash.uasset) uses Fey in the west and Infernal in the east. Both sides retain the headquarters, depot, two Metal nodes and one Energy node from the reference map. Reference, Fey, Infernal and Vanguard can train soldiers immediately. Vanguard can [upgrade soldiers](Upgrades.md). [Academy](../Content/Factions/Academy.uasset) requires research. The scout is the existing mobile type 1. The examples use prototype visuals and provisional costs. They do not establish final faction lore or balance.
 
 ### See a restriction in action
 

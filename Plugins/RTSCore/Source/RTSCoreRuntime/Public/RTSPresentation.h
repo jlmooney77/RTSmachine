@@ -13,6 +13,7 @@ void presentChanges(const Model& model,const std::vector<Event>& events,Visitor 
             case Result::Fired:
             case Result::AttackEnded:
             case Result::Damaged:
+            case Result::AttributesChanged:
             case Result::Healed:
             case Result::Training:
             case Result::TrainingProgress:

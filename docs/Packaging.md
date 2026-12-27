@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Upgrade definitions](Upgrades.md).** The cook includes `/Game/Upgrades`. Development packages stage `Scripts/FieldTrials.rts`. Follow the [archive testing procedure](CampaignIntegration.md#regression-coverage) using `upgrades` as the argument to packaged.py.
+
 **[Technology definitions](Research.md).** Cook `/Game/Technologies` with the faction and strategy directories. Development builds stage `Scripts/ArmsRace.rts`. Test a fresh package with `bash play.sh strategy ArmsRace` after setting `RTS_ARCHIVE` to the archive root.
 
 **[Faction presets](Factions.md).** The cook includes `/Game/Factions` and `/Game/Strategies`. Development packages stage `Scripts/BorderClash.rts`. Run `bash play.sh strategy BorderClash` with `RTS_ARCHIVE` set to the rebuilt archive. For a focused check use the [existing archive procedure](CampaignIntegration.md#regression-coverage) with `factions` as the argument to packaged.py.
