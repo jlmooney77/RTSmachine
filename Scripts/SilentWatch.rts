@@ -1,0 +1,26 @@
+# Start in SilentWatch practice after both bases deploy.
+RTSResume
+RTSIntelligence
+RTSNetEntities
+RTSTeleport 4 0 850 0
+RTSWait 2
+RTSIntelligence
+RTSNetEntities
+RTSClearSelection
+RTSSelect 4
+RTSCast VenomDart 12
+RTSWait 2
+RTSStatus 12
+RTSTeleport 4 0 -2050 0
+RTSWait 2
+RTSVisibility 12
+RTSIntelligence
+RTSNetEntities
+RTSWait 40
+RTSIntelligence
+RTSTreaty 2
+RTSWait 2
+RTSIntelligence
+RTSTreaty 0
+RTSWait 2
+RTSIntelligence

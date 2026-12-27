@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.7 intelligence and networking
+
+- [ ] [Run the example](Intelligence.md#try-the-examples) in both strategies. Check 8 → 14 → 8 → 8 → 16 → 8 live rows and a single private map. Verify Venom is reported only in FieldReports.
+- [ ] Host `bash play.sh host-strategy SilentWatch` and connect with `bash play.sh join`. On East, enter `RTSIntelligence` and `RTSNetEntities`. Confirm 8 rows, one map and no West soldier 4.
+- [ ] On East enter `RTSSelect 12` and `RTSMove 0 -900 0`. Verify 4 enters the network listing. Return with `RTSMove 0 2050 0`. Check that 4 disappears from live rows while `RTSVisibility 4` temporarily reports its last location.
+- [ ] After motion and memory expiry, run `RTSNetReset` and `RTSNetCompare` on East. Expect a match. Both players offer `RTSTreaty 2`. Confirm 16 rows but only one map per connection. Break the alliance and check the live rows drop back to 8.
+- [ ] Join another client after deployment. Verify `RTSIntelligence` reports zero rows, maps and remembered contacts. Check that `RTSOutcome` still shows public match state and `RTSNetCompare` matches the observer publication.
+
 ## Phase 6.6 visibility and fog of war
 
 - [ ] Run `bash play.sh strategy ScoutWatch` and enter `RTSRun ScoutWatch`. Check the [expected sequence](Visibility.md#scout-a-base), rejected blind VenomDart and the missing health result after withdrawal.

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Intelligence](Intelligence.md).** Portable tests cover policy and reference redaction. `RTS.Foundation.Intelligence` checks saved strategies, initial membership, hidden damage, late views and alliance withdrawal. [Quick](../Tests/Regression/quick/intelligence.sh) compares both strategies. [Full](../Tests/Regression/full/intelligence.sh) audits received Fast Arrays before rendering and compares the player and late observer against their respective publications. Package checks run SilentWatch.
+
 **[Visibility](Visibility.md).** Portable checks cover 3D range, barriers, target authorization, exploration, contact lifetime and alliances. `RTS.Foundation.Visibility` loads both strategies and checks initial, updated and late views. [Quick](../Tests/Regression/quick/visibility.sh) covers both examples. [Full](../Tests/Regression/full/visibility.sh) checks remote scouting, blind-cast rejection and memory expiry. The packaged check runs ScoutWatch.
 
 **[Diplomacy](Diplomacy.md).** Portable tests exercise rule validation, consent, ownership, cast refunds, pursuit and victory precedence. `RTS.Foundation.Diplomacy` checks both assets and initial, changed and late snapshots. [Quick](../Tests/Regression/quick/diplomacy.sh) runs both strategies. The packaged check runs TreatyTrials. [Full](../Tests/Regression/full/diplomacy.sh) checks rejection of an invalid remote offer and acceptance by the listen host.

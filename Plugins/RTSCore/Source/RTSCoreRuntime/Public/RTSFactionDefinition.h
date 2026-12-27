@@ -215,6 +215,16 @@ struct FRTSVisibilityDefinition
     TArray<FRTSSightWall> Walls;
 };
 
+USTRUCT(BlueprintType)
+struct FRTSIntelligenceDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Intelligence")
+    bool bReportForeignCargo=false;
+    UPROPERTY(EditAnywhere,Category="Intelligence")
+    bool bReportForeignStatuses=true;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -232,4 +242,6 @@ public:
     FRTSDiplomacyDefinition Diplomacy;
     UPROPERTY(EditAnywhere,Category="Strategy")
     FRTSVisibilityDefinition Visibility;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FRTSIntelligenceDefinition Intelligence;
 };

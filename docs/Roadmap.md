@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.6 — Visibility and fog of war](Visibility.md) (unreleased).** Scout unseen units, remember last contacts and share allied sight in ScoutWatch. Use HighPass for height-dependent occlusion. Per-connection transmission filtering remains scheduled for Phase 6.7.
+**[Phase 6.7 — Intelligence and networking](Intelligence.md) (unreleased).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
+
+**[Phase 6.6 — Visibility and fog of war](Visibility.md) (v0.6.6).** Scout unseen units, remember last contacts and share allied sight in ScoutWatch. Use HighPass for height-dependent occlusion.
 
 **[Phase 6.5 — Diplomacy and teams](Diplomacy.md) (v0.6.5).** Negotiate a truce or alliance, support allies and agree on a shared victory in TreatyTrials. Try BorderTruce for a neutral opening with elimination victory.
 

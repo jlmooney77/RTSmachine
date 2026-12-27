@@ -328,6 +328,7 @@ void ARTSCommander::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(ARTSCommander,MissionView,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(ARTSCommander,PrivateView,COND_OwnerOnly);
 }
 
 void ARTSMatch::RefreshMissionViews()

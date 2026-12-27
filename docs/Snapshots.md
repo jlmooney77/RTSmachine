@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Controls](Controls.md) · [Testing](Testing.md)
 
-The server owns the simulation. Each connected client receives a read-only view of the current entities through Unreal GameState replication. A late joiner receives the current set, including entities that existed before login. The client does not replay the match.
+The server owns the simulation. Without fog, clients receive the same entity list through Unreal GameState replication. With fog, each commander receives an [owner-only view](Intelligence.md) of permitted entities. A late joiner receives the current set, including entities that existed before login. The client does not replay the match.
 
 [Match outcomes](Outcome.md) use the header with ID zero. It records the start and end ticks, objective key, winner ID and sorted participant and defeated lists. End tick zero means no final result. A finished match with winner ID -1 is a draw. The digest includes these fields even in an empty world. The server publishes a roster change even when no entity changed.
 
@@ -36,7 +36,7 @@ The [harvest state](Harvesting.md) travels with each entity. A late join receive
 
 ## Scope and limits
 
-- The view includes every player's entities. This prototype has no per-player visibility filtering. Implement filtering on the server before introducing hidden information.
+- The walkthrough and complete field lists above describe shared sandbox snapshots. Fog matches withhold foreign orders, redact hidden references and use strategy settings for cargo and statuses. Observers receive public facts only.
 - Clients [render and select received entities](Multiplayer.md) and submit movement, gathering and delivery requests. Removal still uses the existing ownership-checked server RPC.
 - Routes, selection, camera state, age, asset definitions and pending commands are outside the snapshot. Entity IDs are unique within one match.
 - The current implementation targets small prototype matches. Large initial transfers, sustained packet loss, reconnect identity and bandwidth budgets require separate testing. There is no custom snapshot paging.

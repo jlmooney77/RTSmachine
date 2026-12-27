@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSIntelligence.h"
 #include "RTSCampaign.h"
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
@@ -1226,6 +1227,46 @@ static void outcomeTests() {
     timed.submit({Action::Spawn,9,6,0});
     for (int i=0;i<41;++i) assert(timed.step());
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
+}
+
+static void intelligenceTests() {
+    using namespace rts;
+    SightView view;
+    view.live={1,2};
+    view.contacts.emplace(3,Sighting{5,false,{1,2,3},42});
+    Intelligence policy{false,false};
+    assert(!policy.permits(nullptr,1) && policy.permits(&view,1) && !policy.permits(&view,3));
+    Entity unit{7,3,0,0};
+    unit.harvest.cargo=25;
+    unit.harvest.cargoKey=1;
+    unit.harvest.source=3;
+    unit.harvest.destination=1;
+    unit.site.builder=3;
+    unit.attackTarget=3;
+    unit.nextFire=100;
+    unit.production.hasRally=true;
+    unit.production.orders={42};
+    unit.statuses.push_back({{},1,90,0});
+    const auto own=policy.report(view,7,unit);
+    assert(!own.harvest.source && !own.site.builder && !own.attackTarget && own.harvest.destination==1);
+    assert(own.nextFire==100 && own.production.hasRally && own.production.orders.size()==1 &&
+           own.harvest.cargo==25 && !own.statuses.empty());
+    const auto limited=policy.report(view,2,unit);
+    assert(!limited.harvest.cargo && !limited.harvest.cargoKey && limited.statuses.empty());
+    assert(!limited.production.hasRally && limited.production.orders.empty() && !limited.nextFire);
+    policy={true,true};
+    view.live.insert(3);
+    const auto detailed=policy.report(view,2,unit);
+    assert(detailed.harvest.cargo==25 && detailed.harvest.cargoKey==1 && detailed.statuses.size()==1);
+    assert(!detailed.attackTarget && !detailed.harvest.source && !detailed.harvest.destination);
+    assert(detailed.production.orders.empty() && !detailed.production.hasRally);
+    assert(policy.report(view,7,unit).attackTarget==3 && unit.harvest.source==3);
+    Script script;
+    std::ifstream input("Scripts/SilentWatch.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(!source.str().empty() && compileScript(source.str(),script.code).empty());
+    std::puts("RTS intelligence tests passed");
 }
 
 static void visibilityTests() {
@@ -2967,6 +3008,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    intelligenceTests();
     visibilityTests();
     diplomacyTests();
     statusTests();

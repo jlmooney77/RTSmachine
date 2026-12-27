@@ -3,6 +3,7 @@ set -euo pipefail
 logs=$RTS_CASE_DIR
 port=${RTS_TEST_PORT:-17889}
 strategy=BorderClash
+host_seconds=60
 west=Fey
 client_flags=()
 host_flags=()
@@ -18,6 +19,11 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == intelligence ]]; then
+  strategy=SilentWatch
+  west=Alchemists
+  client_flags=(-RTSVisibilitySmoke -RTSIntelSmoke)
+  host_seconds=90
 elif [[ ${1:-} == visibility ]]; then
   strategy=ScoutWatch
   west=Alchemists
@@ -40,7 +46,7 @@ peer() {
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     >"$logs/$name.txt" 2>&1
 }
-peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 "${host_flags[@]}" -seconds=60 &
+peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 "${host_flags[@]}" -seconds="$host_seconds" &
 host=$!
 for ((i=0;i<100;i++)); do
   if grep -Fq 'Base online' "$logs/host.txt" || ! kill -0 "$host"; then break; fi
@@ -48,8 +54,23 @@ for ((i=0;i<100;i++)); do
 done
 grep -F "Faction seat=West id=$west" "$logs/host.txt"
 peer client "127.0.0.1:$port" -RTSEastFaction=Fey "${client_flags[@]}" -seconds=16
+if [[ $strategy == SilentWatch ]]; then
+  peer observer "127.0.0.1:$port" -RTSObserverSmoke -seconds=8
+fi
 wait "$host"
 if grep -E 'BroadcastNetworkFailure|Fatal error:|Assertion failed:|Ensure condition failed|: Error:' "$logs"/*.txt; then exit 1; fi
+if [[ $strategy == SilentWatch ]]; then
+  grep -Fm1 'Wire rows=8 own=1 west=0 memory=0' "$logs/client.txt"
+  grep -Fq 'own=1 west=1' "$logs/client.txt"
+  grep -E 'Wire rows=8 own=1 west=0 memory=[1-9]' "$logs/client.txt" | tail -1
+  grep -F 'Intelligence rows=8 maps=1 remembered=0 shared=0' "$logs/client.txt"
+  grep -F 'Intelligence rows=0 maps=0 remembered=0 shared=0' "$logs/observer.txt"
+  for file in client observer; do
+    grep -F 'Snapshot match' "$logs/$file.txt"
+    if grep -F 'Snapshot mismatch' "$logs/$file.txt"; then exit 1; fi
+  done
+  exit 0
+fi
 if [[ $strategy == ScoutWatch ]]; then
   grep -F 'Ability invalid target VenomDart #12' "$logs/client.txt"
   grep -F 'Visibility #4 remembered K5 at 0 -2050 0' "$logs/client.txt"

@@ -62,9 +62,9 @@ Mouse orders preserve elevation so moving an aircraft never silently lands it. E
 
 ## 9. Publish stable IDs through GameState
 
-Replicate the current entity set with one Fast Array. A client joining mid-match can receive the current values without a command history. Stable simulation IDs survive array reordering. Unreal manages delivery and per-connection changes. The server never consumes a client copy as simulation input.
+Use a shared Fast Array in open-information matches. In [fog matches](Intelligence.md), publish public match facts on GameState and maintain an owner-only Fast Array per controller. This keeps unseen entities and other players’ sight maps out of the client data. A client joining mid-match can receive the current values without a command history. Stable simulation IDs survive array reordering. Unreal manages delivery and per-connection changes. The server never consumes a client copy as simulation input.
 
-**Revisit when** introducing visibility rules or large populations. Everyone currently receives all records. Measure initial transfer size, change rate and engine Fast Array limits before selecting a partitioning strategy.
+**Revisit when** scaling beyond small matches. Membership changes refresh the visible set to clear indirect references. Measure initial transfer size, change rate and engine Fast Array limits before selecting a partitioning strategy.
 
 ## Derive capabilities from validated type data
 
@@ -76,7 +76,7 @@ Use positive integer prices keyed by resource. Check an entire price against the
 
 ## Keep stock, cargo and balances separate
 
-During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. The public snapshot includes cargo and source IDs for this open-information prototype. Revisit visibility before introducing fog of war.
+During [harvesting](Harvesting.md), the authority transfers whole units from a shared deposit to one worker at a time. Ascending worker ID resolves simultaneous demand reproducibly, although lower IDs have priority. The portable competition test checks conservation and stops workers still traveling when another takes the last units. Open-information snapshots include cargo and source IDs. Fog strategies hide foreign harvesting orders and configure cargo disclosure separately.
 
 ## Treat depots as access points to player storage
 

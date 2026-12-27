@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Intelligence](Intelligence.md).** Development packages include SilentWatch and FieldReports under Strategies and stage `Scripts/SilentWatch.rts`. Use `intelligence` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the owner-only snapshot layout.
+
 **[Visibility](Visibility.md).** The strategy cook includes ScoutWatch and HighPass. Development packages stage `Scripts/ScoutWatch.rts`. Use `visibility` for the [focused package check](CampaignIntegration.md#regression-coverage).
 
 **[Diplomacy](Diplomacy.md).** Both strategies cook under `/Game/Strategies`. Development builds stage `Scripts/TreatyTrials.rts`. Use `diplomacy` in the [focused package check](CampaignIntegration.md#regression-coverage).

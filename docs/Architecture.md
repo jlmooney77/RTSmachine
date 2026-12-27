@@ -4,7 +4,7 @@
 
 The simulation samples [sight](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSVisibility.h) for each participating seat after each fixed tick. Exact target checks use current positions and relationships during order processing. The map samples terrain separately. The model preserves a last observation until rediscovery, inspection of its former location or timeout.
 
-A visibility revision publishes sorted live IDs, remembered points and terrain samples on the shared snapshot header, including expiry on an otherwise idle tick. The host updates its filtered entity map and mesh instances. Remote clients filter rows before presentation and discard interpolation tracks on loss of sight. The wire still carries the full entity list and both sight views. See [visibility scope](Visibility.md#read-the-sight-map) and the [Phase 6.7 roadmap](Phase6.md).
+Each seat tracks its own visibility revision, including expiry on otherwise idle ticks. The server uses the revision to update the private header and reconcile membership. Remote clients discard interpolation tracks on loss of sight. See [intelligence](Intelligence.md#what-travels-over-the-network).
 
 ## Diplomacy and teams
 
@@ -160,7 +160,9 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 ## Network publication
 
-`ARTSMatch::InitGameState` seeds the GameState from the model. After advancement or a manual step, `presentChanges` visits the final value for each changed ID once per publication. The match updates the Fast Array even on a dedicated server without a presenter. Position and rotation use Unreal FVector and FQuat values.
+With fog enabled, GameState contains only public match metadata. Each commander owns a replicated Fast Array with `COND_OwnerOnly`. The authority binds the viewer from PlayerState and runs `ProjectFor` on login and publication. A change in membership removes lost rows and refreshes references across live rows. Ordinary updates visit changed visible IDs. A [report policy](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSIntelligence.h) strips foreign orders and hidden references before serialization. Server comparison uses the calling controller's own array.
+
+Without fog, `ARTSMatch::InitGameState` seeds the GameState from the model. After advancement or a manual step, `presentChanges` visits the final value for each changed ID once per publication. The match updates the Fast Array even on a dedicated server without a presenter. Position and rotation use Unreal FVector and FQuat values.
 
 `RTSSnapshot.h` and `RTSSnapshot.cpp` implement the GameState, Fast Array and diagnostic commands. A server-only slot map supports updates in place and repairs the index after swap removal. New and changed rows use MarkItemDirty. Deletion uses MarkArrayDirty. An ID-zero header in the same array distinguishes a delivered empty set from a pending connection. The server indexes it first. Clients look it up by ID.
 
@@ -209,7 +211,7 @@ ARTSMatch drains events once. The presenter receives each affected ID once per b
 
 One transient, non-ticking actor per authoritative game world owns instanced static mesh components grouped by mesh and palette. Each entity holds stable instance handles and local part transforms in the presentation layer. Transform updates compose those parts with the entity quaternion, position and visual scale. Collision, overlap, shadows and navigation are disabled. The portable model has no rendering dependency.
 
-Dedicated servers skip rendering. Host visibility currently includes the whole authoritative state. Clients currently receive and draw all records. Filter on the server before adding hidden information. See [visible entities](Entities.md).
+Dedicated servers skip rendering. In fog games the listen host presents its own permitted contacts and remote clients receive filtered snapshots. See [visible entities](Entities.md).
 
 ## Movement
 
@@ -225,10 +227,10 @@ The local controller owns the selection. Removal and expiry events prune current
 
 PostLogin sends the rules asset reference, world box and starting focus to the owning controller through ClientCameraSetup. This one-time reliable client RPC carries configuration only. ARTSCommander polls keys in PostProcessInput, separate from the fixed-step simulation. ARTSCameraManager builds the perspective view from the local rig without a replicated camera pawn. ARTSDebugHUD projects world-aligned grid lines onto the screen at the current focus elevation.
 
-RTSPause leaves local camera input active. Dedicated servers require no viewport. The local view can inspect the map independently of ownership. Future entity rendering must enforce visibility separately. See [camera controls](Camera.md) for limits and conventions.
+RTSPause leaves local camera input active. Dedicated servers require no viewport. The local view can inspect the map independently of ownership. Panning does not grant sight. See [camera controls](Camera.md) for limits and conventions.
 
 ## Decisions to revisit
 
 The [RTSCoreEditor module](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) owns the [authoring tab](MissionAuthoring.md), editor selection, transaction and launch code. It depends on RTSCoreRuntime for conversion and validation. Game targets consume the saved data assets. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
 
-Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and visibility-filtered snapshots. Ordered iteration alone gives no replay guarantee.
+Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and bandwidth limits for filtered snapshots. Ordered iteration alone gives no replay guarantee.

@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 6.6 — Visibility and fog of war
+### Phase 6.7 — Intelligence and networking
 
-- Add height-aware sight, last sightings, explored terrain, optional allied vision and server validation of visible targets.
-- Filter local meshes and interactions and draw the reference sight map. The wire snapshot remains shared until Phase 6.7.
-- Add [ScoutWatch and HighPass](docs/Visibility.md), an example script and simulation, editor, multiplayer and packaged checks.
+- Publish owner-only snapshots for fog matches. Limit observers to public match facts, remove hidden rows and redact references to unseen contacts.
+- Configure cargo and status reporting on visible foreign units. Compare each client against its own server publication.
+- Add [SilentWatch and FieldReports](docs/Intelligence.md), an example script and automated simulation, editor, multiplayer and packaged checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.6
+
+### Phase 6.6 — Visibility and fog of war
+
+- Add height-aware sight, last sightings, explored terrain, optional allied vision and server validation of visible targets.
+- Filter local meshes and interactions and draw the reference sight map. The wire snapshot remains shared until Phase 6.7.
+- Add [ScoutWatch and HighPass](docs/Visibility.md), an example script and simulation, editor, multiplayer and packaged checks.
 
 ## v0.6.5
 

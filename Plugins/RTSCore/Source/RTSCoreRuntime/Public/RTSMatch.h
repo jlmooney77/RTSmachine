@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSSnapshot.h"
 #include "RTSMission.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSClientView.h"
@@ -497,6 +498,8 @@ public:
     UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
+    void RTSIntelligence();
+    UFUNCTION(Exec)
     void RTSNetStats();
     UFUNCTION(Exec)
     void RTSNetEntities();
@@ -533,6 +536,9 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerRemove(int32 EntityNumber);
 private:
+    friend class ARTSSnapshotState;
+    UPROPERTY(Replicated)
+    FRTSNetSnapshot PrivateView;
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
@@ -763,6 +769,7 @@ private:
     TArray<FactionSeat> FactionSeats;
     rts::TeamRules TeamRules;
     rts::SightRules SightRules;
+    rts::Intelligence IntelRules;
     uint64 PublishedSight=0;
     std::map<rts::Id,rts::Entity> LocalSight;
     bool ConfigureFactions(FString& Error);

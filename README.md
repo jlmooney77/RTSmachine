@@ -2,9 +2,13 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try intelligence and networking
+
+With UE_ROOT configured and the editor built, run `bash play.sh strategy SilentWatch`. Enter `RTSRun SilentWatch` after deployment. Inspect live rows and last sightings with `RTSIntelligence`. See [Intelligence](docs/Intelligence.md) for the two-player test and the FieldReports variant.
+
 ## Try visibility and fog of war
 
-With UE_ROOT configured and the editor built, run `bash play.sh strategy ScoutWatch`. After deployment, enter `RTSRun ScoutWatch` and watch the sight map. See [Visibility](docs/Visibility.md) for a manual walkthrough, HighPass and the limits of the shared network snapshot.
+With UE_ROOT configured and the editor built, run `bash play.sh strategy ScoutWatch`. After deployment, enter `RTSRun ScoutWatch` and watch the sight map. See [Visibility](docs/Visibility.md) for a manual walkthrough, HighPass and allied vision.
 
 ## Try diplomacy and teams
 

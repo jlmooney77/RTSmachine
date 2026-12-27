@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+For fog-enabled strategies see [per-connection intelligence](Intelligence.md). The following sandbox instructions assume shared replication.
+
 See [shared cinematic playback](MultiplayerCinematics.md) for the two-process setup, dedicated-server behavior and skip rules.
 
 Use the [two-machine regression procedure](CrossPlatform.md#windowsmac-match) to verify packaged clients across desktop platforms.

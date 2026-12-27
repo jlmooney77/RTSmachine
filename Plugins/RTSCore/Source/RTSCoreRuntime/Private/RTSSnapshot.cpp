@@ -3,6 +3,7 @@
 #include "RTSPresentation.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
 
 void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -10,6 +11,54 @@ void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARTSSnapshotState,Snapshot);
     DOREPLIFETIME(ARTSSnapshotState,CampaignSummary);
+}
+
+const FRTSNetSnapshot& ARTSSnapshotState::View() const
+{
+    const auto* PC=Cast<ARTSCommander>(GetWorld()->GetFirstPlayerController());
+    if (PC && PC->IsLocalController() && PC->PrivateView.Header()) return PC->PrivateView;
+    return Snapshot;
+}
+
+// Reconcile membership independently from mutations. A stationary contact can
+// enter sight, disappear or be reacquired without a single event of its own.
+void FRTSNetSnapshot::ProjectFor(const rts::Model& Model,int32 Viewer,const rts::Intelligence& Rules,
+    const std::vector<rts::Event>& Events,bool PublicChange)
+{
+    const bool Initial=Items.IsEmpty();
+    if (Initial) Items.AddDefaulted();
+    const auto* Sight=Model.sight(Viewer);
+    const bool Changed=Initial || Seat!=Viewer || SightRevision!=(Sight ? Sight->revision : 0);
+    const auto* Old=SightFor(Viewer);
+    const bool MembershipChanged=Changed && Sight && (!Old ||
+        static_cast<size_t>(Old->Live.Num())!=Sight->live.size() ||
+        !std::equal(Sight->live.begin(),Sight->live.end(),Old->Live.GetData()));
+    if (Initial || PublicChange) PublishOutcome(Model);
+    if (Changed)
+    {
+        Seat=Viewer;
+        SightRevision=Sight ? Sight->revision : 0;
+        PublishSight(Model,Viewer);
+        TArray<uint64> Previous;
+        Slots.GetKeys(Previous);
+        for (uint64 Id:Previous)
+            if (!Rules.permits(Sight,Id)) Apply(Model.time(),Id,nullptr);
+    }
+    if (!Sight) return;
+    auto Send=[&](uint64 Id,const rts::Entity& Unit)
+    {
+        const auto Report=Rules.report(*Sight,Viewer,Unit);
+        Apply(Model.time(),Id,&Report);
+    };
+    if (MembershipChanged)
+    {
+        // Refresh indirect references as well as newly revealed contacts.
+        for (auto Id:Sight->live) Send(Id,Model.state().at(Id));
+    }
+    else rts::presentChanges(Model,Events,[&](rts::Id Id,const rts::Entity* Unit)
+    {
+        if (Unit && Rules.permits(Sight,Id)) Send(Id,*Unit);
+    });
 }
 
 void FRTSNetSnapshot::Seed(const rts::Model& Model)
@@ -28,13 +77,14 @@ const FRTSNetSight* FRTSNetSnapshot::SightFor(int32 Player) const
     return Row ? Row->Sight.FindByPredicate([Player](const auto& View){return View.Viewer==Player;}) : nullptr;
 }
 
-void FRTSNetSnapshot::PublishSight(const rts::Model& Model)
+void FRTSNetSnapshot::PublishSight(const rts::Model& Model,TOptional<int32> Viewer)
 {
     auto& Row=Items[0];
     if (Model.sightViews().empty() && Row.Sight.IsEmpty()) return;
     Row.Sight.Reset();
     for (const auto& Pair:Model.sightViews())
     {
+        if (Viewer.IsSet() && Pair.first!=Viewer.GetValue()) continue;
         auto& View=Row.Sight.AddDefaulted_GetRef();
         View.Viewer=Pair.first;
         const auto& Source=Pair.second;
@@ -151,6 +201,28 @@ void FRTSNetSnapshot::PostReplicatedReceive(const FFastArraySerializer::FPostRep
 {
     ++Received;
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSIntelSmoke")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("RTSObserverSmoke")))
+    {
+        // Audit the received Fast Array before any client presentation filter.
+        const auto* Marker=Header();
+        const auto* Sight=Marker && Marker->Sight.Num()==1 ? &Marker->Sight[0] : nullptr;
+        bool Valid=Marker && Marker->Sight.Num()<=1 && Items.Num()==1+(Sight ? Sight->Live.Num() : 0);
+        if (Sight && FParse::Param(FCommandLine::Get(),TEXT("RTSObserverSmoke"))) Valid=false;
+        for (const auto& Row:Items)
+        {
+            if (!Row.EntityId) continue;
+            if (!Sight || !Sight->Has(Row.EntityId)) { Valid=false; break; }
+            for (uint64 Ref:{Row.SourceId,Row.DestinationId,Row.AttackTarget,Row.BuilderId})
+                if (Ref && !Sight->Has(Ref)) Valid=false;
+            if (Row.PlayerId!=Sight->Viewer && (Row.Product || Row.bHasRally || Row.AttackTarget ||
+                Row.Cargo || !Row.Statuses.IsEmpty() || !Row.ProductionOrders.IsEmpty())) Valid=false;
+        }
+        if (!Valid) { UE_LOG(LogTemp,Error,TEXT("Unexpected intelligence payload")); }
+        else if (Sight)
+            UE_LOG(LogTemp,Display,TEXT("Wire rows=%d own=%d west=%d memory=%d"),Items.Num()-1,
+                Sight->Has(12)?1:0,Sight->Has(4)?1:0,Sight->Memory.Num());
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSSnapshotSmoke")))
     {
         UE_LOG(LogTemp,Display,TEXT("Received %s"),*Summary());
@@ -158,6 +230,19 @@ void FRTSNetSnapshot::PostReplicatedReceive(const FFastArraySerializer::FPostRep
             if (Row.EntityId) UE_LOG(LogTemp,Display,TEXT("%s"),*SnapshotRow(Row));
     }
 #endif
+}
+
+void ARTSCommander::RTSIntelligence()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!State || !PS) return;
+    const auto& Data=PrivateView;
+    const auto* Header=Data.Header();
+    if (!Header) return SpatialMessage(TEXT("Intelligence unavailable"));
+    const auto* Sight=Data.SightFor(PS->GetPlayerId());
+    SpatialMessage(FString::Printf(TEXT("Intelligence rows=%d maps=%d remembered=%d shared=%d"),
+        Data.Items.Num()-1,Header->Sight.Num(),Sight ? Sight->Memory.Num() : 0,State->HasSharedEntities()?1:0));
 }
 
 void ARTSCommander::RTSNetStats()

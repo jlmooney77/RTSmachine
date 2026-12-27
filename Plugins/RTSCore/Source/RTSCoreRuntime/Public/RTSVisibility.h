@@ -49,6 +49,7 @@ struct Sighting {
     std::uint64_t seen;
 };
 struct SightView {
+    std::uint64_t revision=0;
     static constexpr int width=24,cell=300;
     std::array<unsigned char,width*width> ground{}; // unknown, explored, in sight
     std::set<std::uint64_t> live;
@@ -81,6 +82,7 @@ struct SightView {
                 changed=true;
             } else ++it;
         }
+        if (changed) revision=tick;
         return changed;
     }
 };

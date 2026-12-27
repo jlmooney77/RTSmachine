@@ -10,8 +10,7 @@ const std::map<rts::Id,rts::Entity>& ARTSCommander::LocalEntities() const
 {
     if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
     {
-        const auto* PS=GetPlayerState<APlayerState>();
-        return PS && Match->Simulation.sight(PS->GetPlayerId()) ? Match->LocalSight : Match->Simulation.state();
+        return Match->SightRules.mobile ? Match->LocalSight : Match->Simulation.state();
     }
     return Remote.visible;
 }
@@ -47,6 +46,14 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSObserverSmoke")) &&
+        GetPlayerState<APlayerState>() && GetWorld()->GetGameState<ARTSSnapshotState>() &&
+        PrivateView.Header() && PrivateView.Header()->StartedAt)
+    {
+        RTSIntelligence();
+        RTSNetCompare();
+        SmokeStage=1;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisibilitySmoke")) && Remote.visible.count(12))
     {
         const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
@@ -70,9 +77,13 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             RTSVisibility(4);
             SmokeStage=3;
         }
-        else if (Sight && SmokeStage==3 && Sight->Memory.IsEmpty())
+        else if (Sight && SmokeStage==3 && Sight->Memory.IsEmpty() &&
+            Remote.active.empty() && Remote.visible.at(12).transform.position.y==2050)
         {
             RTSVisibility(4);
+            RTSIntelligence();
+            RTSNetReset();
+            RTSNetCompare();
             SmokeStage=4;
         }
     }
@@ -229,9 +240,12 @@ void ARTSCommander::RefreshView(float DeltaTime)
             for (const auto& Type:RemoteRules->Types)
                 if (Type) RemoteMeshes->Configure(*Type);
     }
-    if (LastDelivery!=View.Received)
+    // GameState and the owner-only array each start at delivery one. Include
+    // the source so a public header cannot mask the first private snapshot.
+    const uint64 Delivery=(View.Received<<1) | (&View==&PrivateView ? 1ULL : 0ULL);
+    if (LastDelivery!=Delivery)
     {
-        LastDelivery=View.Received;
+        LastDelivery=Delivery;
         const auto* Sight=View.SightFor(ViewPlayer);
         TSet<uint64> Live;
         for (const auto& Row:View.Items)
@@ -378,9 +392,10 @@ void ARTSCommander::RTSNetCompare()
 void ARTSCommander::ServerCheckView_Implementation(uint64 Tick,uint32 Digest)
 {
     const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
-    if (!State || !State->View().Header() || GetWorld()->GetTimeSeconds()<NextCheck) return;
+    if (!State || GetWorld()->GetTimeSeconds()<NextCheck) return;
     NextCheck=GetWorld()->GetTimeSeconds()+.5;
-    const auto& View=State->View();
+    const auto& View=PrivateView.Header() ? PrivateView : State->View();
+    if (!View.Header()) return;
     const TCHAR* Result=Tick!=View.Header()->ChangedAt ? TEXT("Different ticks, retry when idle") :
         (Digest==View.Digest() ? TEXT("Snapshot match") : TEXT("Snapshot mismatch"));
     ClientOrderResult(0,Result);

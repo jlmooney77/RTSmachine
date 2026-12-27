@@ -3,7 +3,7 @@
 #include "Algo/BinarySearch.h"
 #include "GameFramework/GameStateBase.h"
 #include "Net/Serialization/FastArraySerializer.h"
-#include "RTSModel.h"
+#include "RTSIntelligence.h"
 #include "RTSSnapshot.generated.h"
 
 USTRUCT()
@@ -101,7 +101,9 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 
     void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
     void Seed(const rts::Model& Model);
-    void PublishSight(const rts::Model& Model);
+    void PublishSight(const rts::Model& Model,TOptional<int32> Viewer={});
+    void ProjectFor(const rts::Model& Model,int32 Viewer,const rts::Intelligence& Rules,
+        const std::vector<rts::Event>& Events,bool PublicChange);
     const FRTSNetSight* SightFor(int32 Player) const;
     void PublishOutcome(const rts::Model& Model);
     FString OutcomeText(int32 LocalId) const;
@@ -114,6 +116,8 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 private:
     // Authority only. A client's array order is independent of the server's.
     TMap<uint64,int32> Slots;
+    uint64 SightRevision=0;
+    int32 Seat=-1;
 };
 
 template<> struct TStructOpsTypeTraits<FRTSNetSnapshot> : TStructOpsTypeTraitsBase2<FRTSNetSnapshot>
@@ -128,7 +132,8 @@ class RTSCORERUNTIME_API ARTSSnapshotState : public AGameStateBase
 public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     const FString& CampaignStatus() const { return CampaignSummary; }
-    const FRTSNetSnapshot& View() const { return Snapshot; }
+    const FRTSNetSnapshot& View() const;
+    bool HasSharedEntities() const { return Snapshot.Items.Num()>1 || (Snapshot.Header() && !Snapshot.Header()->Sight.IsEmpty()); }
 
 private:
     friend class ARTSMatch;
