@@ -8,11 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
-### Phase 4.11 — Cross-platform Compatibility
+## v0.4.11
+
+Phase 4.11 — Cross-platform Compatibility
 
 - Add [desktop build and play commands](docs/CrossPlatform.md) with shared native packaging and host-specific editor paths.
 - Exercise archive discovery, platform-specific screenshots and paired multiplayer sessions. Add macOS and Linux portable CI checks.
-- Track native Mac, Linux and mixed-platform verification separately from Windows loopback results.
+- Verify native Windows x64 and macOS (Apple silicon) builds, packages and regression suites. Both Windows–Mac LAN host roles passed.
+- Defer [Phase 4.11.1 — Native Linux verification](docs/Testing.md#phase-4111-native-linux-verification) until a suitable Linux machine is available. Retain the Linux scripts and portable CI coverage.
 
 ## v0.4.10
 

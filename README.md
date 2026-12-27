@@ -16,7 +16,9 @@ Set `UE_ROOT` to your UE 5.9 installation and run `bash build.sh`. Start `bash p
 
 **[Phase 4.12 — Gamepad Support](docs/Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
 
-**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Apple silicon builds, packaging and Windows–Mac matches in both directions passed. Native Linux verification remains open.
+**[Phase 4.11 — Cross-platform Compatibility](docs/CrossPlatform.md) (v0.4.11).** Verified on Windows x64 and macOS (Apple silicon). Native builds, packaging, regression suites and Windows–Mac multiplayer passed with each platform hosting.
+
+**[Phase 4.11.1 — Native Linux verification](docs/Testing.md#phase-4111-native-linux-verification) (deferred).** Linux build scripts and portable CI checks remain available. Native Unreal testing will resume when a suitable Linux machine is available.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](docs/MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
@@ -97,7 +99,7 @@ See [development status](docs/DevelopmentStatus.md) for verification results and
 
 ## Build on Linux
 
-Follow the [desktop build guide](docs/CrossPlatform.md) for native Linux setup, packaging and multiplayer checks. Use `bash build.sh` for the editor and `bash package.sh` for a standalone Development archive.
+Native Linux builds are unverified. The [desktop build guide](docs/CrossPlatform.md) describes the planned Phase 4.11.1 setup and tests. Use `bash build.sh` for the editor and `bash package.sh` for a standalone Development archive.
 
 ## Build on macOS
 

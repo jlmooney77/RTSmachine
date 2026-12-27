@@ -12,10 +12,19 @@
 Use the [desktop guide](CrossPlatform.md) and record the project commit, dirty files, OS, architecture, UE build, SDK, GPU and report paths for each run. Check each box only after testing the named hardware.
 
 - [x] Windows — full, dedicated-editor and package passed, including a standalone launch from a fresh archive. See the [verification record](DevelopmentStatus.md#verification-record).
-- [x] macOS — complete the Mac checks above and run the same suites. Confirm the app reads its scripts and renders at the requested size.
-- [ ] Linux — verify executable permissions, case-sensitive script paths and native rendering. Run the same suites and launch the packaged game.
+- [x] macOS (Apple silicon) — full, dedicated-editor and package passed. The app loaded staged scripts and rendered at the requested size.
 - [x] Run [Windows host and Mac client](CrossPlatform.md#windowsmac-match) and save both passing reports with the matching revision.
 - [x] Repeat with the Mac hosting. Confirm independent movement, remote combat and snapshot agreement. Loopback results alone do not complete these checks.
+
+## Phase 4.11.1 native Linux verification
+
+**Deferred until a Linux development machine is available.** Follow the [desktop guide](CrossPlatform.md) on a native x86-64 host. Keep these checks open until the corresponding native runs pass.
+
+- [ ] Record the revision, local changes, distribution, UE 5.9 build, toolchain, GPU and Vulkan driver. Confirm the editor launches in the desktop session.
+- [ ] Run the full regression suite and verify native Vulkan rendering, display sizes and multiplayer.
+- [ ] Run the dedicated-editor suite and verify both clients converge on the server state.
+- [ ] Build a fresh Development archive and run the package smoke suite. Verify executable permissions, case-sensitive script paths, cooked content, the 1600 × 900 capture and loopback multiplayer.
+- [ ] Save the reports and update the [verification record](DevelopmentStatus.md#verification-record) with results and remaining limitations.
 
 ## Phase 4.12 gamepad support
 

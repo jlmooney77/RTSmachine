@@ -12,7 +12,9 @@
 
 **[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Launch a standalone Development game without arguments and press Menu / Options for missions and controller settings. Physical device checks remain open.
 
-**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (unreleased).** Shared desktop builds, packaging, launch and regression support are in place. Apple silicon builds, packaging and Windows–Mac matches in both directions passed. Native Linux verification remains open.
+**[Phase 4.11 — Cross-platform Compatibility](CrossPlatform.md) (v0.4.11).** Verified on Windows x64 and macOS (Apple silicon). Native builds, packaging, regression suites and Windows–Mac multiplayer passed with each platform hosting.
+
+**[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) (deferred).** Linux build scripts and portable CI checks remain available. Native Unreal testing will resume when a suitable Linux machine is available.
 
 **Phase 4.10 — Mission integration (v0.4.10).** [Play three missions](MissionIntegration.md) covering economic expansion, timed defense and ordered checkpoints. Try `bash play.sh mission HoldTheLine` and enter `RTSRun HoldTheLine` promptly.
 
@@ -95,7 +97,7 @@ Phase 4.12 on Windows x64 with UE 5.9 (2026-12-25–26) passed all 41 full stage
 
 In the native two-client session the server rejected the first client's unauthorized request and accepted movement through the gamepad path. In a separate session the remote scout completed Northern Pass with a matching snapshot. These tests used simulated input and loopback connections. [Hardware acceptance](Testing.md#phase-412-gamepad-support), including physical disconnects, USB and Bluetooth, settings across launches and controller-only startup, restart and exit, remains open.
 
-Phase 4.11 on Apple silicon (2026-12-26) used Mac14,12 (M2 Pro), macOS 27.2, Xcode 27.3 and UE 5.9 CL 61469031. The checkout was based on 0b594f1 with local packaging and test changes. All 41 full stages passed, including 32 Unreal cases, 28 framework tests and eight display modes. The dedicated-editor suite and ARM64 Development package passed. The app at `.out/Mac411Verified/Mac/RTSmachine.app` ran Waypoints with SupplyLine, switched the marker from Stockpile to Workshop and completed Recruit at tick 381. Both host and client reports passed for each Windows–Mac pairing over LAN. See [desktop verification](CrossPlatform.md) for the procedure. Linux still needs native testing.
+Phase 4.11 on Apple silicon (2026-12-26) used Mac14,12 (M2 Pro), macOS 27.2, Xcode 27.3 and UE 5.9 CL 61469031. The checkout was based on 0b594f1 with local packaging and test changes. All 41 full stages passed, including 32 Unreal cases, 28 framework tests and eight display modes. The dedicated-editor suite and ARM64 Development package passed. The app at `.out/Mac411Verified/Mac/RTSmachine.app` ran Waypoints with SupplyLine, switched the marker from Stockpile to Workshop and completed Recruit at tick 381. Both host and client reports passed for each Windows–Mac pairing over LAN. See [desktop verification](CrossPlatform.md) for the procedure.
 
 Phase 4.11 on Windows x64 (2026-12-25) passed 40 full stages, including 31 Unreal cases and 28 framework tests. The Development package passed all three stages in a fresh archive. Dedicated editor (two stages) and performance (three stages) passed using the same editor build. The separate lan-host and lan-client processes passed over Windows loopback on port 17872, including remote combat and snapshot agreement.
 

@@ -17,7 +17,8 @@ The goal is to let a designer author two distinct playable missions on one map w
 | [4.8 UI and networking](MissionView.md) | Objective panel, markers and filtered mission snapshots | Check client-specific visibility and late joins without repeating prior rewards. |
 | [4.9 Authoring](MissionAuthoring.md) | Editor-only asset tools, objective and trigger forms, map placement, validation and test launch | Build a scenario entirely through the editor. |
 | [4.10 Integration](MissionIntegration.md) | Industrial Expansion, Hold the Line and Operation Northern Pass | Package and play the economic, timed defense and region scenarios. Verify dedicated play and compatibility. |
-| [4.11 Cross-platform compatibility](CrossPlatform.md) | Build and package on Windows, macOS and Linux with platform-specific setup and shared regression checks | Verify native builds and packaged launches on each platform, then test Windows and Mac players joining the same match. |
+| [4.11 Cross-platform compatibility](CrossPlatform.md) | Windows and macOS native builds and packaging | Verified regression suites, packaged launches and multiplayer with each platform hosting. |
+| [4.11.1 Native Linux verification](Testing.md#phase-4111-native-linux-verification) | Deferred until a suitable Linux machine is available | Build and package on Linux x86-64, verify Vulkan rendering and run the native regression suites. |
 | [4.12 Gamepad Support](Gamepad.md) | Analog camera, targeting, selection, contextual orders, radial menus and accessible controller prompts | Launch, complete all three integrated missions and exit with a controller. Verify remote orders and keyboard and mouse compatibility. |
 
 ## Design constraints

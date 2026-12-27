@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**In progress.** [Phase 4.11](CrossPlatform.md) adds desktop builds, packaging, shared regression checks and paired LAN tests. The [Mac build](macOS.md), package and both Windows–Mac host roles passed. Native Linux verification remains open.
+**[Phase 4.11 — Cross-platform compatibility](CrossPlatform.md) (v0.4.11).** Windows x64 and macOS on Apple silicon passed native builds, packaging, regression tests and both LAN host roles.
+
+**[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) (deferred).** No Linux development machine is available. Resume when a Linux x86-64 host with UE 5.9 and Vulkan is available. Phase 4.12 hardware acceptance and Phase 5 development can proceed independently.
 
 **[Phase 4.12 — Gamepad Support](Gamepad.md) (unreleased).** Desktop controller input, mission menus and automated playthroughs are implemented. Hardware and cross-platform acceptance remain open.
 
@@ -78,7 +80,8 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | --- | --- | --- |
 | [3 Core RTS gameplay](Phase3.md) | Multiplayer orders, entity capabilities | A playable loop from resource gathering through construction, production, combat and defeat. |
 | [4 Mission framework](Phase4.md) | Gameplay events and objectives | Designers use variables, regions, triggers and a basic mission editor to create distinct missions without C++ changes. |
-| [4.11 Cross-platform compatibility](CrossPlatform.md) | Windows, macOS and Linux toolchains | Build and package on each platform and verify Windows–Mac multiplayer. |
+| [4.11 Cross-platform compatibility](CrossPlatform.md) | Windows and macOS toolchains | Verified native builds, packages and Windows–Mac multiplayer in both directions. |
+| [4.11.1 Native Linux verification](Testing.md#phase-4111-native-linux-verification) | Linux x86-64, UE 5.9 and Vulkan | Deferred until hardware is available. Verify the native editor, packaged game and regression suites. |
 | [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | 5 Cinematics and campaigns | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | 6 Advanced strategy | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |

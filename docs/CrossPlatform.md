@@ -2,7 +2,9 @@
 
 [Roadmap](Roadmap.md) · [Testing](Testing.md#phase-411-desktop-compatibility) · [Regression](Regression.md) · [Windows packaging](Packaging.md) · [macOS setup](macOS.md)
 
-Build on each target operating system. The shared scripts choose the local platform. A Windows build cannot establish Mac or Linux compatibility. Native Windows and Apple silicon builds, packaged rendering and both Windows–Mac host roles passed. Native Linux verification is pending.
+**Phase 4.11 verified.** Windows x64 and macOS on Apple silicon passed native editor builds, packaged rendering, regression suites and LAN multiplayer with each platform hosting. See the [verification record](DevelopmentStatus.md#verification-record).
+
+**[Phase 4.11.1 — Native Linux verification](Testing.md#phase-4111-native-linux-verification) is deferred** until a Linux development machine is available. The Linux instructions below describe the planned checks. Portable CI covers scripts and the model. Native Unreal builds, Vulkan rendering and packaged gameplay still require a Linux host.
 
 ## Prepare a checkout
 
