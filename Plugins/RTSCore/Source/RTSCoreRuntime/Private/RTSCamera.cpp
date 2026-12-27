@@ -30,6 +30,7 @@ void ARTSCommander::BeginPlay()
 
 void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper,FVector Start,URTSmachineDefinition* Definition)
 {
+    RTSCameraReturn();
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
@@ -44,11 +45,11 @@ void ARTSCameraManager::UpdateViewTargetInternal(FTViewTarget& OutVT,float Delta
         Super::UpdateViewTargetInternal(OutVT,DeltaTime);
         return;
     }
-    const auto& View=PC->Rig;
+    const auto& View=PC->Cinematic.view(PC->Rig);
     const auto Eye=View.eye();
     OutVT.POV.Location=FVector(Eye.x,Eye.y,Eye.z);
     OutVT.POV.Rotation=FRotator(View.pitch,View.yaw,0);
-    OutVT.POV.FOV=75.f;
+    OutVT.POV.FOV=static_cast<float>(PC->Cinematic.fov());
 }
 
 void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
@@ -63,6 +64,12 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         ResetPad();
         bDraggingView=false;
         bPicking=false;
+        return;
+    }
+    if (Cinematic.active())
+    {
+        if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
+            RTSCameraReturn();
         return;
     }
     if (ProcessPad(DeltaTime)) return;
@@ -112,8 +119,40 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     Rig.update(Input,DeltaTime);
 }
 
+void ARTSCommander::ClientOpeningCamera_Implementation(double Seconds,double Yaw,double Pitch,double Distance,double Lens)
+{
+    RTSCameraShot(Seconds,Yaw,Pitch,Distance,Lens);
+}
+
+void ARTSCommander::RTSCameraShot(double Seconds,double Yaw,double Pitch,double Distance,double Lens)
+{
+    if (!IsLocalController() || !Cinematic.acquire(Rig,bShowMouseCursor,{Seconds,Yaw,Pitch,Distance,Lens}))
+        return SpatialMessage(TEXT("Camera shot rejected"));
+    ResetPad();
+    bShowMouseCursor=false;
+    bDraggingView=bPicking=false;
+    UE_LOG(LogRTSCamera,Display,TEXT("Camera shot acquired seconds=%.2f yaw=%.1f pitch=%.1f range=%.1f fov=%.1f"),
+        Seconds,Yaw,Pitch,Distance,Lens);
+}
+
+void ARTSCommander::RestoreCamera(bool Visible)
+{
+    bShowMouseCursor=Visible;
+    bDraggingView=bPicking=false;
+    ResetPad();
+    UE_LOG(LogRTSCamera,Display,TEXT("Camera shot released focus=%.1f,%.1f,%.1f cursor=%d"),
+        Rig.focus.x,Rig.focus.y,Rig.focus.z,int32(Visible));
+}
+
+void ARTSCommander::RTSCameraReturn()
+{
+    bool Visible=false;
+    if (Cinematic.release(Rig,Visible)) RestoreCamera(Visible);
+}
+
 void ARTSCommander::RTSCamera()
 {
+    if (Cinematic.active()) return SpatialMessage(TEXT("Camera shot active | Space or gamepad bottom button to return"));
     const auto& F=Rig.focus;
     const auto Eye=Rig.eye();
     const FString Line=FString::Printf(TEXT("Focus %.1f %.1f %.1f | Eye %.1f %.1f %.1f | Yaw %.1f Pitch %.1f Range %.1f | Edge %s Grid %s"),
@@ -125,6 +164,7 @@ void ARTSCommander::RTSCamera()
 
 void ARTSCommander::RTSFocus(double X,double Y,double Z)
 {
+    if (Cinematic.active()) return;
     if (!Rig.goTo({X,Y,Z}))
     {
         ClientMessage(TEXT("Focus outside world bounds."));
@@ -136,6 +176,7 @@ void ARTSCommander::RTSFocus(double X,double Y,double Z)
 
 void ARTSCommander::RTSResetCamera()
 {
+    if (Cinematic.active()) return;
     Rig.reset(HomePoint);
     if (bReference) Rig.distance=3400;
     bDraggingView=false;
@@ -144,12 +185,14 @@ void ARTSCommander::RTSResetCamera()
 
 void ARTSCommander::RTSEdgeScroll()
 {
+    if (Cinematic.active()) return;
     bEdgeScroll=!bEdgeScroll;
     RTSCamera();
 }
 
 void ARTSCommander::RTSGrid()
 {
+    if (Cinematic.active()) return;
     bShowGrid=!bShowGrid;
     RTSCamera();
 }

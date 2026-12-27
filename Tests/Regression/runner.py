@@ -14,11 +14,15 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematics", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "state", "triggers"],
+    "full": ["actions", "campaign", "cinematics", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "full-cinematics": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/CrossingWatch.uasset",
+                        "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
+    "quick-cinematics": ["Content/Campaigns/Ridgeline.uasset", "Content/Campaigns/CrossingWatch.uasset",
+                         "Scripts/FinalStand.rts"],
     "quick-carryover": ["Content/Campaigns/SupplyConvoy.uasset", "Content/Missions/IndustrialExpansion.uasset",
                         "Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     **{name: ["Content/Campaigns/BorderRelay.uasset", "Content/Missions/CrossingGuard.uasset",

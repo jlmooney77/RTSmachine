@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 5.4 cinematic cameras
+
+- [ ] Launch [Ridgeline](CinematicCameras.md). Check that the cursor and tactical HUD disappear for four seconds. Try WASD, wheel, mouse orders, Home and both sticks. Confirm no camera movement or order leaks through.
+- [ ] Move and rotate the tactical camera, select a unit and record `RTSCamera`. Run `RTSCameraShot 10 45 -35 3200 55`. Close the console and press Space. Compare `RTSCamera`, selection, cursor and HUD. Issue a move order.
+- [ ] Repeat with Xbox Series S A or PlayStation Cross. Hold through the return and verify no extra selection. Release and verify the next press works.
+- [ ] Run `RTSRun FinalStand` then `RTSCampaignNext`. Verify the second angle times out into the factory mission's own tactical view.
+- [ ] Host CrossingWatch and join a second player. Check that both shots begin after deployment. Skip on one machine and let the other finish independently. Confirm both can resume commanding.
+- [ ] Launch NorthernFront and confirm it opens directly in tactical view.
+
 ## Phase 5.3 mission transitions
 
 Use the [transition walkthroughs](MissionTransitions.md) and an isolated profile for checkpoint tests.

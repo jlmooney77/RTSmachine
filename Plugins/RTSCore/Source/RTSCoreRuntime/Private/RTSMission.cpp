@@ -1,4 +1,5 @@
 #include "RTSMission.h"
+#include "RTSCampaignDefinition.h"
 #include "RTSMissionCatalog.h"
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
@@ -268,7 +269,20 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         auto* PC=Cast<ARTSCommander>(It->Get());
         const auto* PlayerInfo=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
         if (PlayerInfo && Simulation.economy().find(PlayerInfo->GetPlayerId()))
+        {
             PC->ClientFunds(BalanceFor(PlayerInfo->GetPlayerId()),TEXT("Base online"));
+            if (bCampaignWorld)
+            {
+                const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+                for (const auto& Opening:Run.definition().cameras)
+                    if (rts::missionKey(Opening.mission)==rts::missionKey(Definition.id))
+                    {
+                        const auto& Shot=Opening.shot;
+                        PC->ClientOpeningCamera(Shot.seconds,Shot.yaw,Shot.pitch,Shot.distance,Shot.fov);
+                        break;
+                    }
+            }
+        }
     }
     UE_LOG(LogTemp,Display,TEXT("Mission deployed entities=%d"),static_cast<int32>(Simulation.state().size()));
     AdvanceMissionState();

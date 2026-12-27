@@ -593,6 +593,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
+    ClientMessage(TEXT("RTSCameraShot seconds yaw pitch distance fov | RTSCameraReturn"));
     ClientMessage(TEXT("RTSCampaigns | RTSCampaignValidate id | RTSCampaignLoad id | RTSCampaignStart id | RTSCampaignMissions | RTSCampaignStatus | RTSCampaignHistory | RTSCampaignNext | RTSCampaignRetry | RTSCampaignAbort"));
     ClientMessage(TEXT("Host: RTSPauseTimer id | RTSResumeTimer id | RTSStopTimer id | RTSResetTimer id"));
     ClientMessage(TEXT("RTSMissionView | RTSMissionPanel (next page / hide / show)"));
@@ -713,6 +714,11 @@ void ARTSCommander::RTSStep()
 
 void ARTSDebugHUD::DrawHUD()
 {
+    if (const auto* PC=Cast<ARTSCommander>(GetOwningPlayerController()); PC && PC->Cinematic.active())
+    {
+        if (Canvas) DrawText(TEXT("Space / A / Cross   Return to command"),FLinearColor::White,20,Canvas->ClipY-42);
+        return;
+    }
     Super::DrawHUD();
     DrawSimulation();
     if (Canvas)

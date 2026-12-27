@@ -17,6 +17,24 @@ struct RTSCORERUNTIME_API FRTSCampaignLink
     FString TargetMission;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSOpeningCamera
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Camera")
+    FString Mission;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="0.25",ClampMax="30"))
+    double Seconds=4;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="-180",ClampMax="180"))
+    double Yaw=0;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="-85",ClampMax="-10"))
+    double Pitch=-40;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="300",ClampMax="12000"))
+    double Distance=3000;
+    UPROPERTY(EditAnywhere,Category="Camera",meta=(ClampMin="25",ClampMax="110"))
+    double FieldOfView=60;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
 {
@@ -42,6 +60,9 @@ public:
     TArray<FString> Missions;
     UPROPERTY(EditAnywhere,Category="Campaign")
     TArray<FRTSCampaignLink> Links;
+
+    UPROPERTY(EditAnywhere,Category="Cinematics")
+    TArray<FRTSOpeningCamera> OpeningCameras;
 
     rts::CampaignDefinition ToCampaign() const;
 };

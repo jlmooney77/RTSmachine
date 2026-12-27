@@ -6,6 +6,10 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 With `UE_ROOT` configured, run `bash build.sh` and `bash play.sh campaign NorthernFront`. Open the console, enter `RTSRun IndustrialExpansion` and wait for victory. Use `RTSCampaignNext` to play HoldTheLine. Try `bash play.sh campaign ForkedPass` for a route that changes when you miss a deadline. See the [campaign examples](docs/Campaigns.md) and [Phase 5 roadmap](docs/Phase5.md).
 
+## Try a cinematic opening
+
+Run `bash play.sh campaign Ridgeline`. The camera frames the checkpoint for four seconds. Press Space or Xbox A to return early. See [cinematic cameras](docs/CinematicCameras.md).
+
 ## Carry resources between missions
 
 Try `bash play.sh campaign SupplyConvoy` for standalone carryover or `bash play.sh host-campaign BorderRelay` for two-player travel. See the [transition walkthroughs](docs/MissionTransitions.md).

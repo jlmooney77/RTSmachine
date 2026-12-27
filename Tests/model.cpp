@@ -1996,6 +1996,34 @@ static void campaignTests() {
         assert(!run.load(bad,resolve).empty());
         assert(run.phase()==CampaignPhase::Loaded && run.definition().missions==d.missions);
     };
+    CameraRig rig;
+    rig.reset({120,-90,17});
+    rig.yaw=72; rig.pitch=-62; rig.distance=1340;
+    CameraOverride mode;
+    bool visible=false;
+    CameraShot shot{4,45,-30,2800,55};
+    assert(!mode.release(rig,visible) && !mode.acquire(rig,true,{}));
+    assert(mode.acquire(rig,true,shot) && !mode.acquire(rig,false,shot));
+    assert(mode.view(rig).yaw==45 && mode.view(rig).pitch==-30 && mode.fov()==55);
+    assert(mode.view(rig).distance==2800 && mode.view(rig).focus.z==17);
+    rig.reset({});
+    assert(!mode.advance(std::numeric_limits<double>::quiet_NaN(),rig,visible));
+    assert(!mode.advance(3.9,rig,visible) && mode.active());
+    assert(mode.advance(.2,rig,visible) && !mode.active() && visible);
+    assert(mode.fov()==75 && rig.yaw==72 && rig.pitch==-62 && rig.distance==1340);
+    assert(rig.focus.x==120 && rig.focus.y==-90 && rig.focus.z==17);
+    assert(mode.acquire(rig,false,shot) && mode.release(rig,visible) && !visible);
+    assert(!mode.release(rig,visible));
+    auto filmed=d;
+    filmed.cameras={{"industrialexpansion",shot}};
+    assert(validateCampaign(filmed,resolve).empty());
+    filmed.cameras.push_back({"IndustrialExpansion",shot}); reject(filmed);
+    filmed.cameras={{"Unknown",shot}}; reject(filmed);
+    for (auto invalid:std::vector<CameraShot>{{31},{1,181},{1,0,-9},{1,0,-55,299},
+         {1,0,-55,300,111},{1,0,-55,300,std::numeric_limits<double>::infinity()}}) {
+        filmed.cameras={{d.entry,invalid}};
+        reject(filmed);
+    }
     auto bad=d; bad.schema=2; reject(bad);
     bad=d; bad.id="../bad"; reject(bad);
     bad=d; bad.title="   "; reject(bad);

@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.4
+
+Phase 5.4 — Cinematic cameras
+
+- Add optional campaign opening shots and restore tactical view, cursor and controls on timeout or local skip.
+- Add [Ridgeline and CrossingWatch](docs/CinematicCameras.md), camera commands, validation and regression tests.
+
 ## v0.5.3
 
 Phase 5.3 — Mission transitions and state carryover

@@ -145,6 +145,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSCameraShot seconds yaw pitch distance fov` | Local | Preview a [cinematic camera](CinematicCameras.md) at the current focus. |
+| `RTSCameraReturn` | Local | End the shot early. Space or the bottom face button also works with the console closed. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |
 | `RTSResetCamera` | Local | Restore initial pose. |

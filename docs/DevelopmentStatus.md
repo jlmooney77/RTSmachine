@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.4 — Cinematic cameras](CinematicCameras.md) (v0.5.4).** Ridgeline and CrossingWatch demonstrate optional opening views, local skip and automatic restoration of tactical controls.
+
 **Phase 5.3 — Mission transitions and state carryover (v0.5.3).** [Standalone and multiplayer examples](MissionTransitions.md) demonstrate resource limits, reserved seats, retry and checkpoint behavior.
 
 **Phase 5.2 — Campaign persistence (v0.5.2).** [Save and resume standalone campaigns](CampaignPersistence.md) with the console or controller.

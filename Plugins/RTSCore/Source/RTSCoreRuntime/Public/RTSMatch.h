@@ -198,6 +198,12 @@ public:
     void ClientCameraSetup(FVector Lower, FVector Upper, FVector Start, URTSmachineDefinition* Definition);
     UFUNCTION(Exec)
     void RTSCamera();
+    UFUNCTION(Client,Reliable)
+    void ClientOpeningCamera(double Seconds,double Yaw,double Pitch,double Distance,double Lens);
+    UFUNCTION(Exec)
+    void RTSCameraShot(double Seconds,double Yaw,double Pitch,double Distance,double Lens);
+    UFUNCTION(Exec)
+    void RTSCameraReturn();
     UFUNCTION(Exec)
     void RTSFocus(double X,double Y,double Z);
     UFUNCTION(Exec)
@@ -502,6 +508,8 @@ private:
     bool CanSelect(const rts::Entity& E) const;
     void ScheduleSelectionCheck();
     rts::CameraRig Rig;
+    rts::CameraOverride Cinematic;
+    void RestoreCamera(bool Visible);
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
     bool bDraggingView=false;

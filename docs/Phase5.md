@@ -1,8 +1,8 @@
 # Phase 5 — Cinematics and campaigns
 
-[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-53-mission-transitions)
+[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-54-cinematic-cameras)
 
-Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md) and [5.3](MissionTransitions.md) are implemented. Later rows describe planned milestones.
+Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5.3](MissionTransitions.md) and [5.4](CinematicCameras.md) are implemented. Later rows describe planned milestones.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md) and
 | 5.1 | Progression and branching | Resolve eligible next missions deterministically and reject invalid paths. |
 | 5.2 | Persistence | Save and resume versioned progress, with safe handling of missing or incompatible content. |
 | 5.3 | Mission transitions | Coordinate multiplayer travel and carry approved state without duplicating grants or players. |
-| 5.4 | Cinematic cameras | Acquire and release the camera while restoring RTS controls and view. |
+| 5.4 | [Cinematic cameras](CinematicCameras.md) | Acquire and release the camera while restoring RTS controls and view. |
 | 5.5 | Cinematic runtime | Play, cancel and interrupt sequences without losing simulation ownership. |
 | 5.6 | Sequencer | Resolve cooked sequences and recover from unavailable assets. |
 | 5.7 | Dialogue | Present timed dialogue and subtitles. |

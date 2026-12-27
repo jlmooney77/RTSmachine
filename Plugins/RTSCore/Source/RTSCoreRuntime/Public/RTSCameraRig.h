@@ -4,6 +4,15 @@
 #include <cmath>
 
 namespace rts {
+struct CameraShot {
+    double seconds=0, yaw=0, pitch=-40, distance=3000, fov=60;
+    bool valid() const {
+        return seconds>=0.25 && seconds<=30 && yaw>=-180 && yaw<=180 &&
+            pitch>=-85 && pitch<=-10 && distance>=300 && distance<=12000 &&
+            fov>=25 && fov<=110;
+    }
+};
+
 struct CameraInput {
     double forward=0, right=0, turn=0, tilt=0, wheel=0;
     double dragX=0, dragY=0;
@@ -65,6 +74,42 @@ public:
         focus.x+=f*c-r*s;
         focus.y+=f*s+r*c;
         constrain();
+    }
+};
+
+// The rendered shot is separate from the tactical rig. Keep an exact backup
+// even if a diagnostic command changes the underlying rig during playback.
+class CameraOverride {
+    CameraRig saved{}, shot{};
+    double remaining=0, lens=75;
+    bool cursor=false;
+public:
+    bool active() const { return remaining>0; }
+    const CameraRig& view(const CameraRig& rig) const { return active()?shot:rig; }
+    double fov() const { return active()?lens:75; }
+    bool acquire(const CameraRig& rig,bool visible,CameraShot spec) {
+        if (active() || !spec.valid()) return false;
+        saved=shot=rig;
+        cursor=visible;
+        shot.yaw=spec.yaw;
+        shot.pitch=spec.pitch;
+        shot.distance=spec.distance;
+        lens=spec.fov;
+        remaining=spec.seconds;
+        return true;
+    }
+    bool release(CameraRig& rig,bool& visible) {
+        if (!active()) return false;
+        rig=saved;
+        visible=cursor;
+        remaining=0;
+        return true;
+    }
+    bool advance(double dt,CameraRig& rig,bool& visible) {
+        if (!active() || !std::isfinite(dt) || dt<=0) return false;
+        if (dt>=remaining) return release(rig,visible);
+        remaining-=dt;
+        return false;
     }
 };
 }

@@ -1,10 +1,16 @@
 #pragma once
 #include "RTSMissionState.h"
 #include <map>
+#include "RTSCameraRig.h"
 
 namespace rts {
 struct CampaignLink {
     std::string source, rule, target;
+};
+
+struct OpeningCamera {
+    std::string mission;
+    CameraShot shot;
 };
 
 struct CampaignDefinition {
@@ -15,6 +21,7 @@ struct CampaignDefinition {
     int revision=1;
     int metalCap=0,energyCap=0;
     std::vector<std::string> seats{};
+    std::vector<OpeningCamera> cameras{};
     bool transfers() const { return metalCap || energyCap; }
 };
 
@@ -55,6 +62,12 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
             return "Invalid or duplicate campaign mission: "+id;
         const std::string problem=resolve(id);
         if (!problem.empty()) return id+": "+problem;
+    }
+    std::set<std::string> filmed;
+    for (const auto& camera:d.cameras) {
+        const auto key=missionKey(camera.mission);
+        if (!ids.count(key) || !filmed.insert(key).second || !camera.shot.valid())
+            return "Invalid or duplicate opening camera: "+camera.mission;
     }
     if (d.schema==1) return d.links.empty() ? "" : "Branches require campaign schema 2";
     if (d.links.size()>4096) return "Too many campaign links";
