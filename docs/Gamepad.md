@@ -2,6 +2,8 @@
 
 [Controls](Controls.md) · [Mission walkthroughs](MissionIntegration.md) · [Physical acceptance](Testing.md#phase-412-gamepad-support)
 
+**Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: NorthernFront** or **Campaign: TrainingCampaign**. Restart mission replays the campaign entry. Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
+
 ## Start a mission
 
 Launch the [Development game](Packaging.md) with no arguments. Alternatively, start the default Entry map in standalone play. Give the viewport focus. Press **Menu** on Xbox or **Options** on PlayStation to open Mission Control. Choose a mission with the D-pad or left stick and confirm with **A / Cross**. Use the same menu to restart, change settings or exit.

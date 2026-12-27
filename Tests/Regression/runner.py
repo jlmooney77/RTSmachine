@@ -14,11 +14,16 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
-    "full": ["actions", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "precise-move", "production", "reference", "regions", "roster", "state", "triggers"],
+    "full": ["actions", "campaign", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "snapshots", "state"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-campaign": [f"Content/Campaigns/{name}.uasset" for name in
+                       ("NorthernFront", "TrainingCampaign", "BorderCommand")] +
+                      ["Scripts/IndustrialExpansion.rts", "Scripts/FinalStand.rts"],
+    "full-campaign": ["Tests/Regression/full/mission-outcomes.sh",
+                      "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
     "quick-automation": ["Tests/Regression/automation.awk"],
@@ -116,7 +121,7 @@ def options(argv):
         else:
             default = int(seconds)
     defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "dedicated": 720, "dedicated-editor": 480, "package-smoke": 720}
+                "quick-campaign": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 

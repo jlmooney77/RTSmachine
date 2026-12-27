@@ -67,6 +67,12 @@ def standalone_checks(launch, check, video):
                                "Mission status id=FieldSurvey tick=1 slots=1/1",
                                "Mission validation passed", "K3 XYZ (0.000, 0.000, 0.000)"])
 
+    campaign = launch("campaign", *video, "-seconds=9", "-RTSCampaign=TrainingCampaign",
+                      "-ExecCmds=RTSCampaigns,RTSCampaignValidate NorthernFront,RTSRun FinalStand")
+    check("campaign", campaign, [ASSETS, "Campaign asset id=BorderCommand ",
+                                 "Campaign validation passed: NorthernFront",
+                                 "Campaign id=TrainingCampaign state=Completed entry=FinalStand next=none rule=Captured"])
+
     roster = launch("roster", *video, "-seconds=7", "-RTSMission=Frontier",
                     "-ExecCmds=RTSPause,RTSMissions,RTSMissionRoster,RTSMissionValidate,RTSCamera")
     check("roster", roster, [ASSETS, "Mission asset id=TwinBases ", "Mission deployed entities=19",

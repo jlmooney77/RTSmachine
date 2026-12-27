@@ -3,19 +3,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
-  mission|host-mission)
+  mission|host-mission|campaign|host-campaign)
     if [[ $# != 2 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
-      echo 'Supply a mission ID such as FieldSurvey or BorderPatrol.' >&2
+      echo 'Supply a mission or campaign ID.' >&2
       exit 2
     fi
     map=/Engine/Maps/Entry
-    if [[ $1 == host-mission ]]; then map+='?listen'; fi
-    mode=("$map" "-RTSMission=$2")
+    if [[ $1 == host-* ]]; then map+='?listen'; fi
+    if [[ $1 == *campaign ]]; then mode=("$map" "-RTSCampaign=$2")
+    else mode=("$map" "-RTSMission=$2"); fi
     ;;
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID' >&2; exit 2 ;;
 esac
 case "$OSTYPE" in
   darwin*|linux*)

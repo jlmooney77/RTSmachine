@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
 
 void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
 {
@@ -68,6 +69,14 @@ void ARTSCommander::CheckOutcome()
     if (!Row || !Row->StartedAt || !PS) return;
     if (SmokeStage==0 && !Row->EndedAt && Remote.visible.count(2) && CanSelect(Remote.visible.at(2)))
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCampaignSmoke")))
+        {
+            // Wait for the campaign replica before testing authority on the connected client.
+            if (State->CampaignStatus().IsEmpty()) return;
+            RTSCampaignLoad(TEXT("NorthernFront"));
+            RTSCampaignAbort();
+            RTSCampaignStart(TEXT("NorthernFront"));
+        }
         RTSRemove(2);
         SmokeStage=1;
     }

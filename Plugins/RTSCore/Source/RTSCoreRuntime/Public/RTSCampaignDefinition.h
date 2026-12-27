@@ -1,0 +1,39 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "RTSCampaign.h"
+#include "RTSCampaignDefinition.generated.h"
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Campaign",AssetRegistrySearchable)
+    FString CampaignId;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    FText DisplayName;
+    UPROPERTY(EditAnywhere,Category="Campaign",meta=(MultiLine="true"))
+    FText Description;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    FString StartingMission;
+    UPROPERTY(EditAnywhere,Category="Campaign")
+    TArray<FString> Missions;
+
+    rts::CampaignDefinition ToCampaign() const;
+};
+
+UCLASS()
+class RTSCORERUNTIME_API URTSCampaignSubsystem : public UGameInstanceSubsystem
+{
+    GENERATED_BODY()
+    friend class ARTSMatch;
+    friend class ARTSCommander;
+    rts::CampaignRuntime Session;
+public:
+    const rts::CampaignRuntime& GetCampaign() const { return Session; }
+    virtual void Deinitialize() override;
+};

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**Phase 5.0 — Campaign definitions and runtime foundation (v0.5.0).** The [three campaigns](Campaigns.md) support first-mission play and shared status. Progression and saving remain [future work](Phase5.md).
+
 **v0.2.6 — Playable multiplayer prototype.** Building on the movement and command scripts in `v0.2.4` (`1976523`), this version adds authoritative snapshots, interpolated client visuals, local selection and server-validated multiplayer orders. It also includes the [regression runner](Regression.md) and [Windows packaging helper](Packaging.md).
 
 **Phase 3.0 — Capabilities and attributes (unreleased).** The [type catalog](Capabilities.md) defines workers, factories and soldiers.

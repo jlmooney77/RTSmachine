@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**Campaign assets.** The cook includes `/Game/Campaigns`. Rebuild the archive after changing definitions. With `RTS_ARCHIVE` set, run `bash play.sh campaign TrainingCampaign` and promptly enter `RTSRun FinalStand`. Check `RTSCampaignStatus` for Completed. See [campaign launches](Campaigns.md).
+
 For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on each target machine. The Windows branch uses `package.cmd`. The native Mac and Linux branches invoke RunUAT.sh.
 
 For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It covers packaging through Unreal Editor or RunUAT.sh and finding the resulting app bundle.
@@ -33,7 +35,7 @@ bash regression.sh package
 ./.out/Packages/Windows/RTSmachine.exe -windowed -ResX=1600 -ResY=900
 ```
 
-The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default packaging limit is one hour. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
+The package suite runs framework checks, calls [package.cmd](../package.cmd) and tests the archive. A failed build skips the smoke test to avoid using stale output. The default build limit is one hour. The packaged game checks get another 20 minutes. For slower first cooks use `bash regression.sh package --timeout package-build=7200`. To retest a current archive use `bash regression.sh package --skip-build`. Set `RTS_ARCHIVE` to an absolute Windows path such as `D:\Builds\RTSmachine` to override the destination. The launcher will be under its `Windows` subdirectory. Use a fresh directory for a release candidate to avoid leftover files.
 
 The [packaged-game checks](../Tests/Regression/packaged.py) verify both executables, a cooked pak and thirty script files including [Opening and Reference](Reference.md). To use the packaged launcher set `RTS_ARCHIVE` to the directory containing `Windows` and run `bash play.sh practice`. The standalone run loads the default map, verifies the meshes and tint, executes PreciseMove and checks a 1600 × 900 capture. A second test starts a headless listen host and rendered remote player on loopback port 17860 (override with RTS_TEST_PORT). It checks viewport selection, independent movement, remote harvesting, delivery, construction and production through rally arrival, matching snapshots, replicated HP, remote attacks and lethal damage cleanup.
 

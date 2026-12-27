@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSCampaign.h"
 #include "RTSGamepad.h"
 #include "RTSReference.h"
 #include "RTSMission.h"
@@ -1974,7 +1975,53 @@ static void gamepadTests() {
     assert(p::intent(&unit,&target,false)==p::Intent::Rally);
 }
 
+static void campaignTests() {
+    using namespace rts;
+    CampaignDefinition d{1,"NorthernFront","Northern Front","", "IndustrialExpansion",
+        {"IndustrialExpansion","HoldTheLine","OperationNorthernPass"}};
+    auto resolve=[](const std::string& id)->std::string { return id=="Missing" ? "Unknown mission" : ""; };
+    CampaignRuntime run;
+    assert(run.phase()==CampaignPhase::Empty && !run.abort() && !run.start(d.entry));
+    assert(run.load(d,resolve).empty() && run.phase()==CampaignPhase::Loaded);
+    auto reject=[&](const CampaignDefinition& bad) {
+        assert(!run.load(bad,resolve).empty());
+        assert(run.phase()==CampaignPhase::Loaded && run.definition().missions==d.missions);
+    };
+    auto bad=d; bad.schema=2; reject(bad);
+    bad=d; bad.id="../bad"; reject(bad);
+    bad=d; bad.title="   "; reject(bad);
+    bad=d; bad.entry="HoldTheLine"; reject(bad);
+    bad=d; bad.missions.clear(); reject(bad);
+    bad=d; bad.missions.resize(65); reject(bad);
+    bad=d; bad.missions.back()="holdtheline"; reject(bad);
+    bad=d; bad.missions.back()="Missing"; reject(bad);
+    bad=d; bad.missions.back()="../Escape"; reject(bad);
+    assert(!run.start("HoldTheLine") && run.start("industrialexpansion"));
+    assert(!run.start(d.entry) && !run.load(d,resolve).empty() && run.next().empty());
+    assert(!run.finish("Other","IndustryOnline",1,7,7));
+    assert(!run.finish(d.entry,"IndustryOnline",0,7,7));
+    assert(!run.finish(d.entry,"",381,7,7));
+    assert(!run.finish(d.entry,"IndustryOnline",381,-1,-1));
+    assert(run.finish(d.entry,"IndustryOnline",381,7,7));
+    assert(!run.finish(d.entry,"ContractExpired",400,-1,7));
+    assert(run.phase()==CampaignPhase::BetweenMissions && run.next()=="HoldTheLine");
+    assert(run.endTick()==381 && run.winnerId()==7 && run.rule()=="IndustryOnline");
+    assert(run.abort() && run.next().empty() && !run.abort());
+    d.missions.resize(1);
+    for (int winner:{-1,8,7}) {
+        assert(run.load(d,resolve).empty() && !run.endTick() && run.rule().empty());
+        assert(run.start(d.entry) && run.finish(d.entry,"Finish",42,winner,7));
+        assert(run.phase()==(winner==7 ? CampaignPhase::Completed : CampaignPhase::Failed));
+        assert(run.next().empty() && !run.abort());
+    }
+    assert(run.load(d,resolve).empty() && run.abort() && !run.start(d.entry));
+    assert(run.load(d,resolve).empty() && run.start(d.entry) && run.abort());
+    assert(!run.finish(d.entry,"Finish",42,7,7));
+    std::puts("RTS campaign tests passed");
+}
+
 int main() {
+    campaignTests();
     gamepadTests();
     missionViewTests();
     missionOutcomeTests();

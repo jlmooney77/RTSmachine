@@ -1,5 +1,11 @@
 # Simulation architecture
 
+## Campaign ownership
+
+[Campaign definitions](Campaigns.md) are versioned Data Assets. The authority resolves the complete list through the same mission reader as standalone play. `ARTSMatch` stages a value copy and commits it to `URTSCampaignSubsystem` only after mission configuration succeeds. Each game instance owns its own session. No world pointers are retained.
+
+Only a campaign world forwards a terminal simulation result. The [portable runtime](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaign.h) accepts it once for the active entry, using the first human slot as the campaign player. `ARTSSnapshotState` replicates a public summary to clients. Simulation ownership and per-player victory displays stay with the mission.
+
 [Mission actions](MissionActions.md#script-an-attack) dispatch named attacks through the simulation combat resolver. The server projects checkpoint markers only from permitted integer fields. [Integration examples](MissionIntegration.md) use schema 2 without changing existing asset defaults.
 
 The server projects [mission UI state](MissionView.md) by seat using `MissionRuntime::visitView`. `ARTSMatch::RefreshMissionViews` updates the owning commander. The HUD reads only that projection.

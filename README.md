@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Start a campaign
+
+With `UE_ROOT` configured, run `bash build.sh` and `bash play.sh campaign NorthernFront`. Open the console, enter `RTSRun IndustrialExpansion` and wait for victory. Use `RTSCampaignStatus` to preview HoldTheLine. Phase 5.0 stops before advancing. See the [campaign examples](docs/Campaigns.md) and [Phase 5 roadmap](docs/Phase5.md).
+
 ## Load a mission
 
 Start a full base with `bash play.sh mission Frontier` or a two-player match with `bash play.sh host-mission TwinBases` and `bash play.sh join`. The [roster guide](docs/MissionRosters.md) covers camera focus, human and passive players, units, deposits and starting balances.

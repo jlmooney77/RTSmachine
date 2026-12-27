@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.0
+
+Phase 5.0 — Campaign definitions and runtime foundation
+
+- Add [campaign assets](docs/Campaigns.md), validation of all mission references and three playable examples.
+- Launch the entry mission from the shell, standalone console or controller menu. Record the authoritative result and replicate a next-mission preview.
+- Cover lifecycle, invalid launches, standalone play, multiplayer authority and cooked assets in regression tests.
+
 ## v0.4.11
 
 Phase 4.11 — Cross-platform Compatibility

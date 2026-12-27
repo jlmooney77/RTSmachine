@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
 #include "RTSMission.h"
+#include "RTSCampaign.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
@@ -286,6 +287,20 @@ public:
     UFUNCTION(Exec)
     void RTSMissions();
     UFUNCTION(Exec)
+    void RTSCampaigns();
+    UFUNCTION(Exec)
+    void RTSCampaignValidate(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignLoad(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignStart(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCampaignStatus();
+    UFUNCTION(Exec)
+    void RTSCampaignMissions();
+    UFUNCTION(Exec)
+    void RTSCampaignAbort();
+    UFUNCTION(Exec)
     void RTSMissionInfo();
     UFUNCTION(Exec)
     void RTSMissionStatus();
@@ -537,6 +552,11 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
+    rts::CampaignRuntime PendingCampaign;
+    bool bCampaignWorld=false;
+    bool PrepareCampaign(const FString& Id,rts::MissionDefinition& Input,FString& ErrorMessage);
+    void PublishCampaign();
+    void CaptureCampaignOutcome();
     void AdvanceMissionState();
     float ViewDelay=0;
     void RefreshMissionViews();

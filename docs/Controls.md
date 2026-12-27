@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Campaign commands](Campaigns.md#inspect-or-start-from-the-console).** Use `RTSCampaigns` to list assets, `RTSCampaignStart NorthernFront` in an ordinary standalone game to start over, and `RTSCampaignStatus` to inspect the host's result.
+
 **Gamepad controls.** Press Menu / Options in a standalone game to choose a mission or edit controller settings. See [Xbox and PlayStation bindings](Gamepad.md#default-bindings).
 
 Press **O** to cycle [mission panel](MissionView.md) pages, hide the panel or reopen it. `RTSMissionPanel` does the same.

@@ -1,5 +1,16 @@
 # Regression and acceptance checklist
 
+## Phase 5.0 campaigns
+
+Use fresh [campaign launches](Campaigns.md) for independent runs.
+
+- [ ] In standalone without startup options, load NorthernFront with `RTSCampaignLoad NorthernFront`. Check Loaded and three ordered rows with `RTSCampaignStatus` and `RTSCampaignMissions`. Try loading MissingCampaign and confirm the original list remains.
+- [ ] Enter `RTSCampaignStart NorthernFront`. Run `RTSRun IndustrialExpansion` and wait for victory. Verify BetweenMissions, IndustryOnline and next=HoldTheLine. No new world opens.
+- [ ] In TrainingCampaign check capture, timeout and abort on separate launches. After `RTSCampaignAbort`, complete FinalStand and verify the campaign stays Aborted.
+- [ ] Host BorderCommand and join from a second game. Try `RTSCampaignAbort` on the client and verify Active on both. Remove East's scout from the client with `RTSRemove 2`. Compare Completed, EastLost, tick and winner on both peers. Check that East sees defeat.
+- [ ] From the ordinary standalone controller menu launch TrainingCampaign and choose Restart mission. Confirm a new timer and active campaign. Start FinalStand separately without a campaign and verify `No campaign`.
+- [ ] Repeat discovery and TrainingCampaign capture in a newly packaged Development build.
+
 ## macOS build and launch
 
 - [x] Follow the [Mac setup guide](macOS.md). Record the commit, Mac model, macOS, Xcode and UE versions.

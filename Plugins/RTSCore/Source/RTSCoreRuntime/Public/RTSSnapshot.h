@@ -87,9 +87,13 @@ class RTSCORERUNTIME_API ARTSSnapshotState : public AGameStateBase
     GENERATED_BODY()
 public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    const FString& CampaignStatus() const { return CampaignSummary; }
     const FRTSNetSnapshot& View() const { return Snapshot; }
 
 private:
     friend class ARTSMatch;
     UPROPERTY(Replicated) FRTSNetSnapshot Snapshot;
+    UPROPERTY(ReplicatedUsing=OnRep_CampaignSummary) FString CampaignSummary;
+    UFUNCTION()
+    void OnRep_CampaignSummary();
 };

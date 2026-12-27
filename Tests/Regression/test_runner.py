@@ -252,6 +252,8 @@ class RunnerTests(unittest.TestCase):
         _, stages, limits = runner.options(["package"])
         self.assertEqual(list(stages), ["framework", "package-build", "package-smoke"])
         self.assertEqual(limits["package-build"], 3600)
+        self.assertEqual(limits["package-smoke"], 1200)
+        self.assertEqual(runner.options(["quick"])[2]["quick-campaign"], 600)
         self.assertNotIn("package-build", runner.options(["package", "--skip-build"])[1])
         self.assertNotIn("package-smoke", runner.options(["full"])[1])
 
@@ -429,19 +431,19 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Camera Capabilities ClientView Combat Construction Delivery Diagnostics Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
+        names = "Camera Campaign Capabilities ClientView Combat Construction Delivery Diagnostics Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection Snapshots Spatial Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
             return subprocess.run(["awk", "-f", CHECKER.as_posix()], input=text, text=True,
                                   capture_output=True).returncode == 0
-        self.assertTrue(passes(lines, 32))
-        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], 33))
+        self.assertTrue(passes(lines, len(names)))
+        self.assertTrue(passes(lines + ["Test Completed. Result={Success} Path={RTS.Other.New}"], len(names)+1))
         self.assertFalse(passes([], 0))
-        self.assertFalse(passes(lines[1:], 31))
-        self.assertFalse(passes(lines, 33))
-        self.assertFalse(passes(lines + lines[:1], 33))
-        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], 32))
+        self.assertFalse(passes(lines[1:], len(names)-1))
+        self.assertFalse(passes(lines, len(names)+1))
+        self.assertFalse(passes(lines + lines[:1], len(names)+1))
+        self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], len(names)))
 
 
 if __name__ == "__main__":

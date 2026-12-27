@@ -9,6 +9,7 @@ void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARTSSnapshotState,Snapshot);
+    DOREPLIFETIME(ARTSSnapshotState,CampaignSummary);
 }
 
 void FRTSNetSnapshot::Seed(const rts::Model& Model)

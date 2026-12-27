@@ -1,4 +1,5 @@
 #include "RTSMission.h"
+#include "RTSMissionCatalog.h"
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
@@ -101,6 +102,8 @@ TArray<FAssetData> MissionAssets()
     return Assets;
 }
 
+}
+
 FString ReadMission(const FString& Id,rts::MissionDefinition& Out)
 {
     if (!rts::missionName(TCHAR_TO_UTF8(*Id))) return TEXT("Invalid mission ID");
@@ -116,7 +119,6 @@ FString ReadMission(const FString& Id,rts::MissionDefinition& Out)
     }
     return Found ? FString() : TEXT("Unknown mission ID ")+Id;
 }
-}
 
 FString ARTSMatch::MissionMap() const
 {
@@ -128,13 +130,19 @@ bool ARTSMatch::ReadMissionOptions(const FString& Options,rts::MissionDefinition
 {
     const TCHAR* Args=FCommandLine::Get();
     FString Id;
-    int32 Requests=0;
+    int32 Requests=0,CampaignRequests=0;
+    FString CampaignId;
     bool MatchOverride=false;
     const TCHAR* Cursor=Args;
     FString Token;
     while (FParse::Token(Cursor,Token,false))
     {
         if (Token.StartsWith(TEXT("-RTSMatchPlayers=")) || Token.StartsWith(TEXT("-RTSObjective="))) MatchOverride=true;
+        if (Token.Equals(TEXT("-RTSCampaign"),ESearchCase::IgnoreCase) || Token.StartsWith(TEXT("-RTSCampaign=")))
+        {
+            ++CampaignRequests;
+            CampaignId=Token.Mid(13);
+        }
         if (Token.Equals(TEXT("-RTSMission"),ESearchCase::IgnoreCase) || Token.StartsWith(TEXT("-RTSMission=")))
         {
             ++Requests;
@@ -142,11 +150,29 @@ bool ARTSMatch::ReadMissionOptions(const FString& Options,rts::MissionDefinition
         }
     }
     const bool FromMap=UGameplayStatics::HasOption(Options,TEXT("RTSMission"));
-    if (!FromMap && !Requests) return true;
     TArray<FString> Parts;
     Options.ParseIntoArray(Parts,TEXT("?"),true);
     for (const auto& Part:Parts)
+    {
         if (Part.StartsWith(TEXT("RTSMission=")) || Part.Equals(TEXT("RTSMission"),ESearchCase::IgnoreCase)) ++Requests;
+        if (Part.StartsWith(TEXT("RTSCampaign=")) || Part.Equals(TEXT("RTSCampaign"),ESearchCase::IgnoreCase))
+        {
+            ++CampaignRequests;
+            CampaignId=Part.Mid(12);
+        }
+    }
+    if (CampaignRequests)
+    {
+        if (CampaignRequests!=1 || Requests || bReference || MatchOverride || FParse::Param(Args,TEXT("RTSWorkers")) ||
+            FParse::Param(Args,TEXT("RTSDepots")))
+        {
+            ErrorMessage=TEXT("Specify one campaign without other startup modes");
+            UE_LOG(LogTemp,Error,TEXT("RTS campaign rejected: %s"),*ErrorMessage);
+            return false;
+        }
+        return PrepareCampaign(CampaignId,Input,ErrorMessage);
+    }
+    if (!FromMap && !Requests) return true;
     if (Requests>1) ErrorMessage=TEXT("Specify the mission once");
     if (FromMap) Id=UGameplayStatics::ParseOption(Options,TEXT("RTSMission"));
     if (bReference || FParse::Param(Args,TEXT("RTSWorkers")) || FParse::Param(Args,TEXT("RTSDepots")) ||
