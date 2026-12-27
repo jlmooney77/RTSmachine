@@ -20,6 +20,39 @@ CHECKER = Path(__file__).with_name("automation.awk").resolve()
 
 
 class RunnerTests(unittest.TestCase):
+    def test_campaign_chain_rejects_partial_and_divergent_runs(self):
+        missions = ["LastScout", "CrossingGuard", "RidgeGuard"]
+        common = ["Decision mission=LastScout options=2",
+                  "Decision mission=LastScout options=0 selected=Crossing next=CrossingGuard",
+                  "Dialogue cue=2 speaker=Command", "Dialogue cue=1 speaker=Engineer",
+                  "Dialogue cue=1 speaker=Keeper", "current=CrossingGuard results=1 choice=Crossing",
+                  "current=RidgeGuard results=2"]
+        for i, mission in enumerate(missions):
+            common.extend([f"Briefing mission={mission} wait=0",
+                           f"Shared opening end token={i} state=Completed",
+                           f"Debrief mission={mission} result=Victory rule=EastLost"])
+        final = ("Campaign id=SignalChain state=Completed entry=LastScout next=none "
+                 "rule=EastLost tick=82 winner=256 current=RidgeGuard results=3 choice=-")
+        host = "\n".join(common + [final, "Campaign opening seat=West metal=220 energy=90",
+            "Campaign opening seat=East metal=320 energy=115",
+            "Campaign opening seat=West metal=620 energy=290",
+            "Campaign opening seat=East metal=620 energy=290",
+            *[f"Campaign server travel target={m}" for m in missions[1:]],
+            *[f"Shared opening authority token={i} players=2" for i in range(3)],
+            *(["Mission human slot=West player=256", "Mission human slot=East player=257"] * 3)])
+        client = "\n".join(common + ["Remote " + final, "Campaign decision requires host authority",
+                                     "Snapshot match" * 3]).replace("Victory", "Defeat")
+        packaged.verify_chain(host, client)
+        for before, after in [("tick=82", "tick=83"), ("token=2", "token=1"),
+                              ("results=3", "results=2"), ("Snapshot match", ""),
+                              ("state=Completed", "state=Interrupted")]:
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                packaged.verify_chain(host, client.replace(before, after, 1))
+        with self.assertRaises(ValueError):
+            packaged.verify_chain(host.replace("player=257", "player=256", 1), client)
+        with self.assertRaises(ValueError):
+            packaged.verify_chain(host + "\nCampaign server travel target=RidgeGuard", client)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="RTS runner ")
         self.addCleanup(tmp.cleanup)

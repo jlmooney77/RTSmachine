@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
+
 **[Phase 5.11 — Campaign authoring](CampaignAuthoring.md) (v0.5.11).** Create or duplicate campaigns, validate routes, preview openings and launch standalone or listen-server games from the editor.
 
 **[Phase 5.10 — Multiplayer cinematic playback](MultiplayerCinematics.md) (v0.5.10).** Coordinate starts, synchronize shots and dialogue, and require unanimous votes to skip shared openings.

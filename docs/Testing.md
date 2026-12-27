@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 5.12 campaign integration
+
+- [ ] Use [SignalChain](CampaignIntegration.md) in separate editor processes. Confirm three openings, one host choice, two travels and three results. Check that East cannot choose the route.
+- [ ] Check the personal reports and grant balances at CrossingGuard. Confirm both players retain their seats and the Keeper speaks on RidgeGuard. Compare the final rule, winner and tick on both peers.
+- [ ] Repeat with matching packaged Development builds. Try the Ridge shortcut and verify the history skips CrossingGuard. Repeat with West losing the first scout and confirm Failed without travel.
+- [ ] Save a pending PassageOfDawn decision, take Defend, then resume and take Supply. Check resources, orders and final history using the [solo walkthrough](CampaignIntegration.md#passageofdawn--standalone).
+
 ## Phase 5.11 campaign authoring
 
 - [ ] Open [Campaign Authoring](CampaignAuthoring.md) and preview NorthernFront, Crossroads and RiverPatrol. Check linear victory, selectable choices, briefing text and the shared opening.

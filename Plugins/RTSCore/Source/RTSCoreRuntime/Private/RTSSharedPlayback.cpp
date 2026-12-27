@@ -9,7 +9,7 @@ void ARTSMatch::StartShared(const rts::OpeningCamera& Opening)
 {
     FinishShared(rts::CameraState::Interrupted);
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
-        if (auto* PC=Cast<ARTSCommander>(It->Get()); PC && !PC->CampaignSeat.IsEmpty())
+        if (auto* PC=Cast<ARTSCommander>(It->Get()); IsValid(PC) && PC->Player && !PC->CampaignSeat.IsEmpty())
             Viewers.Add(PC);
     double Duration=0;
     for (const auto& Shot:Opening.shots) Duration+=Shot.seconds;

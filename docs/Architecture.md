@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Campaign integration
+
+During seamless travel Unreal can expose both the retiring controller and its replacement in the world iterator. The match moves the seat reservation out of the previous controller before the engine swaps controllers. Only valid, connected commanders with seats enter the shared playback audience. Each mission starts its own clock and vote count. The [SignalChain regression](CampaignIntegration.md) checks for a fresh token and two participants after each transition.
+
 ## Campaign authoring
 
 The editor tab holds a strong reference to the selected definition and binds a Details view to it. The editor checks package location and ID collisions. Both the editor and game call `URTSCampaignDefinition::BuildRuntime` to resolve missions, human seats and outcome links. The preview uses a temporary runtime and leaves gameplay and checkpoints untouched. Save & Test launches a separate process with the validated ID and chooses listen mode by human seat count.

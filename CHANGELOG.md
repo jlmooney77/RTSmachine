@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.12
+
+Phase 5.12 — Campaign integration
+
+- Add [SignalChain and PassageOfDawn](docs/CampaignIntegration.md) with mission orders, scripted openings, decisions and resource carryover.
+- Transfer campaign seats during seamless travel so retired controllers cannot interrupt the next shared opening.
+- Verify multiplayer completion and pending checkpoint recovery in editor and packaged games.
+
 ## v0.5.11
 
 Phase 5.11 — Campaign authoring

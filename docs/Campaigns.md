@@ -1,5 +1,7 @@
 # Phase 5.1 — Campaign progression and branching
 
+[SignalChain and PassageOfDawn](CampaignIntegration.md) combine branching, briefings, cinematic openings and carryover. Use SignalChain to test two network transitions and PassageOfDawn to resume a decision.
+
 [SharedApproach and JointWatch](MultiplayerCinematics.md) demonstrate opt-in server timing and unanimous skip voting for two commanders.
 
 [Crossroads and ScoutCouncil](CampaignDecisions.md) offer several destinations for one outcome. Use `RTSCampaignChoices` to inspect the options and `RTSCampaignChoose Supply` to select by ID.

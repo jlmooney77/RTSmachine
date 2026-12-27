@@ -220,8 +220,10 @@ APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,con
 
 void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
 {
-    const auto* Previous=Cast<ARTSCommander>(Controller);
-    const FString Seat=Previous ? Previous->CampaignSeat : FString();
+    // Unreal can keep the retiring controller in the world iterator during the
+    // swap. Transfer the reservation before JoinRoster builds the new audience.
+    auto* Previous=Cast<ARTSCommander>(Controller);
+    const FString Seat=Previous ? MoveTemp(Previous->CampaignSeat) : FString();
     Super::HandleSeamlessTravelPlayer(Controller);
     auto* PC=Cast<ARTSCommander>(Controller);
     if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel) return;

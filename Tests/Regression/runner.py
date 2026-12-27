@@ -14,10 +14,16 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "briefing", "campaign", "campaign-authoring", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
+    "quick-campaign-integration": ["Tests/Regression/packaged.py", "Content/Campaigns/PassageOfDawn.uasset",
+                                   "Scripts/FinalStand.rts", "Content/Missions/IndustrialExpansion.uasset",
+                                   "Content/Missions/HoldTheLine.uasset", "Content/Missions/FinalStand.uasset"],
+    "full-campaign-integration": ["Tests/Regression/packaged.py", "Content/Campaigns/SignalChain.uasset",
+                                  "Content/Cinematics/Approach.uasset", "Content/Missions/LastScout.uasset",
+                                  "Content/Missions/CrossingGuard.uasset", "Content/Missions/RidgeGuard.uasset"],
     **{name: ["Content/Campaigns/JointWatch.uasset", "Content/Campaigns/SharedApproach.uasset",
               "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset",
               "Content/Missions/RidgeGuard.uasset", "Content/Cinematics/Approach.uasset",
@@ -236,6 +242,8 @@ def prepare(name, path, args, env):
             tools = ["grep", "tee", "awk"]
             if desktop.HOST == "Windows":
                 tools.append("cygpath")
+            if name.endswith("-campaign-integration"):
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "performance":
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
                 tools += ["sleep", "mkdir"]

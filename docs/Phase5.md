@@ -1,8 +1,8 @@
 # Phase 5 — Cinematics and campaigns
 
-[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-511-campaign-authoring)
+[Roadmap](Roadmap.md) · [Campaign guide](Campaigns.md) · [Test checklist](Testing.md#phase-512-campaign-integration)
 
-Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5.3](MissionTransitions.md), [5.4](CinematicCameras.md), [5.5](CinematicRuntime.md), [5.6](Sequencer.md), [5.7](Dialogue.md), [5.8](Briefings.md), [5.9](CampaignDecisions.md), [5.10](MultiplayerCinematics.md) and [5.11](CampaignAuthoring.md) are implemented. Later rows describe planned milestones.
+Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5.3](MissionTransitions.md), [5.4](CinematicCameras.md), [5.5](CinematicRuntime.md), [5.6](Sequencer.md), [5.7](Dialogue.md), [5.8](Briefings.md), [5.9](CampaignDecisions.md), [5.10](MultiplayerCinematics.md), [5.11](CampaignAuthoring.md) and [5.12](CampaignIntegration.md) are implemented.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -18,4 +18,4 @@ Phases 5.0, [5.1](Campaigns.md#play-a-branch), [5.2](CampaignPersistence.md), [5
 | 5.9 | [Campaign decisions](CampaignDecisions.md) | Apply validated choices to future missions exactly once. |
 | 5.10 | [Multiplayer playback](MultiplayerCinematics.md) | Coordinate playback and skip decisions under server authority. |
 | 5.11 | [Authoring](CampaignAuthoring.md) | Validate and preview drafts and launch saved campaigns from the editor. |
-| 5.12 | Integration | Verify a complete campaign in editor and packaged multiplayer builds. |
+| 5.12 | [Integration](CampaignIntegration.md) | Finish SignalChain on both peers in editor and packaged games and restore a saved solo decision. |

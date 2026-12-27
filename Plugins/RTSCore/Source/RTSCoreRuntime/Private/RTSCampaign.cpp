@@ -637,6 +637,42 @@ bool FRTSCampaignTest::RunTest(const FString&)
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
         TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("SignalChain"),CreateCampaignExample(TEXT("SignalChain"),TEXT("Signal Chain"),
+            TEXT("Choose whether to secure the crossing before lighting the ridge beacon."),
+            {TEXT("LastScout"),TEXT("CrossingGuard"),TEXT("RidgeGuard")},
+            {{TEXT("LastScout"),TEXT("EastLost"),TEXT("CrossingGuard"),TEXT("Crossing"),TEXT("Secure the river first")},
+             {TEXT("LastScout"),TEXT("EastLost"),TEXT("RidgeGuard"),TEXT("Ridge"),TEXT("Race to the beacon")},
+             {TEXT("CrossingGuard"),TEXT("EastLost"),TEXT("RidgeGuard")}},120,40,
+            {{TEXT("LastScout"),3,45,-60,3300,65,{{3,0,-45,2100,55}},TEXT("Approach"),
+                {{0,3,TEXT("Scout"),TEXT("The signal fires have gone dark.")},
+                 {3,6,TEXT("Command"),TEXT("Find a way through to the ridge.")}},true},
+             {TEXT("CrossingGuard"),3,90,-55,3100,60,{},TEXT(""),
+                {{0,3,TEXT("Engineer"),TEXT("Our supplies have reached the ford.")}},true},
+             {TEXT("RidgeGuard"),3,-60,-45,3600,60,{},TEXT(""),
+                {{0,3,TEXT("Keeper"),TEXT("One last climb to the beacon.")}},true}},
+            {{TEXT("LastScout"),TEXT("Broken signals"),TEXT("Outlast the rival scout to control the route."),
+                TEXT("Choose the approach to the beacon."),TEXT("The rival patrol controls the route.")},
+             {TEXT("CrossingGuard"),TEXT("Hold the ford"),TEXT("Keep your scout alive at the crossing."),
+                TEXT("The convoy can pass."),TEXT("The crossing is lost.")},
+             {TEXT("RidgeGuard"),TEXT("Light the beacon"),TEXT("Protect your last scout on the ridge."),
+                TEXT("Your beacon lights the valley."),TEXT("The rival banner flies over the ridge.")}}));
+        TestTrue(TEXT("PassageOfDawn"),CreateCampaignExample(TEXT("PassageOfDawn"),TEXT("Passage of Dawn"),
+            TEXT("Secure a foothold and decide where to send the reserve."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion"),TEXT("HoldTheLine")},
+            {{TEXT("FinalStand"),TEXT("Captured"),TEXT("IndustrialExpansion"),TEXT("Supply"),TEXT("Rebuild the factory")},
+             {TEXT("FinalStand"),TEXT("Captured"),TEXT("HoldTheLine"),TEXT("Defend"),TEXT("Reinforce the line")},
+             {TEXT("FinalStand"),TEXT("Timeout"),TEXT("HoldTheLine")},
+             {TEXT("IndustrialExpansion"),TEXT("IndustryOnline"),TEXT("HoldTheLine")}},150,60,
+            {{TEXT("FinalStand"),3,45,-55,3000,60,{},TEXT(""),
+                {{0,3,TEXT("Courier"),TEXT("The reserve awaits your orders.")}}},
+             {TEXT("HoldTheLine"),3,-45,-60,3200,60,{},TEXT(""),
+                {{0,3,TEXT("Captain"),TEXT("Hold until the convoy is clear.")}}}},
+            {{TEXT("FinalStand"),TEXT("First light"),TEXT("Reach the checkpoint at (300, 0, 0) before the deadline."),
+                TEXT("Direct the reserve."),TEXT("Fall back to the line.")},
+             {TEXT("IndustrialExpansion"),TEXT("Build the reserve"),TEXT("Build a factory and train a soldier."),
+                TEXT("The reserve is ready."),TEXT("The factory fell silent.")},
+             {TEXT("HoldTheLine"),TEXT("Last light"),TEXT("Hold the line until the convoy escapes."),
+                TEXT("The convoy reached safety."),TEXT("The convoy was cut off.")}}));
         TestTrue(TEXT("SharedApproach"),CreateCampaignExample(TEXT("SharedApproach"),TEXT("Shared Approach"),
             TEXT("Two commanders share the approach and vote to skip."),
             {TEXT("LastScout"),TEXT("CrossingGuard")},{},0,0,
@@ -773,7 +809,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("SharedApproach"),TEXT("JointWatch"),TEXT("Crossroads"),TEXT("ScoutCouncil"),TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("SignalChain"),TEXT("PassageOfDawn"),TEXT("SharedApproach"),TEXT("JointWatch"),TEXT("Crossroads"),TEXT("ScoutCouncil"),TEXT("FrontierOrders"),TEXT("ScoutOrders"),TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});
