@@ -57,6 +57,7 @@ bool ARTSCommander::PlaySequence(const FString& Id)
     double Duration=0;
     FGuid Binding;
     if (!CameraBinding(Asset,Binding,Duration)) return false;
+    if (bDialoguePlaying && !rts::validDialogue(OpeningDialogue,Duration)) return false;
 
     FMovieSceneSequencePlaybackSettings Settings;
     Settings.bDisableCameraCuts=true;
@@ -103,6 +104,8 @@ void ARTSCommander::TickSequence(float DeltaTime)
     SequenceTimeout-=DeltaTime;
     if (!IsValid(Playback) || !IsValid(SequenceCamera) || SequenceTimeout<=0)
         return StopCinematic(rts::CameraState::Interrupted);
+    if (bDialoguePlaying)
+        UpdateDialogue(Playback->GetCurrentTime().AsSeconds()-Playback->GetStartTime().AsSeconds());
     if (!bSequenceMoved && FVector::DistSquared(SequenceCamera->GetActorLocation(),SequenceStart)>10000)
     {
         bSequenceMoved=true;

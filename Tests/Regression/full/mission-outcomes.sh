@@ -15,6 +15,8 @@ elif [[ ${1:-} == cinematic-runtime ]]; then
   option=RTSCampaign=TwinVigil
 elif [[ ${1:-} == sequencer ]]; then
   option=RTSCampaign=RelayApproach
+elif [[ ${1:-} == dialogue ]]; then
+  option=RTSCampaign=SilentRelay
 fi
 MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" "/Engine/Maps/Entry?listen?$option" "${common[@]}" \
   -port="$port" -MULTIHOME=127.0.0.1 -seconds=50 "-UserDir=$logs/host" > "$logs/host.txt" 2>&1 &

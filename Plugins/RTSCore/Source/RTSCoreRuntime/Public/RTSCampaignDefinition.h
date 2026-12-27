@@ -35,6 +35,25 @@ struct RTSCORERUNTIME_API FRTSCinematicShot
 };
 
 USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSDialogueCue
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Dialogue",meta=(ClampMin="0",ClampMax="60"))
+    double StartSeconds=0;
+    UPROPERTY(EditAnywhere,Category="Dialogue",meta=(ClampMin="0",ClampMax="60"))
+    double EndSeconds=3;
+    UPROPERTY(EditAnywhere,Category="Dialogue")
+    FString Speaker;
+    UPROPERTY(EditAnywhere,Category="Dialogue")
+    FString Line;
+
+    rts::DialogueCue ToCue() const
+    {
+        return {StartSeconds,EndSeconds,TCHAR_TO_UTF8(*Speaker),TCHAR_TO_UTF8(*Line)};
+    }
+};
+
+USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSOpeningCamera
 {
     GENERATED_BODY()
@@ -55,6 +74,8 @@ struct RTSCORERUNTIME_API FRTSOpeningCamera
     // Optional /Game/Cinematics asset name. The authored shots remain the fallback.
     UPROPERTY(EditAnywhere,Category="Camera")
     FString LevelSequenceId;
+    UPROPERTY(EditAnywhere,Category="Dialogue",meta=(TitleProperty="Speaker"))
+    TArray<FRTSDialogueCue> Dialogue;
 };
 
 UCLASS(BlueprintType)

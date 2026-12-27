@@ -55,6 +55,17 @@ def validate_log(text, markers):
             raise ValueError(f"Missing game evidence: {marker}")
 
 
+def dialogue_checks(launch, check, video):
+    for role, args, markers in [
+        ("dialogue", [], ["Sequencer playing id=Approach", "Dialogue cue=1 speaker=Scout",
+                          "Dialogue gap", "Dialogue cue=2 speaker=Command", "Sequencer release state=Completed"]),
+        ("dialogue-travel", ["-ExecCmds=RTSRun FinalStand,RTSCampaignNext"],
+         ["Sequencer release state=Interrupted", "current=IndustrialExpansion results=1",
+          "Dialogue cue=1 speaker=Engineer", "Dialogue cue=2 speaker=Command"])]:
+        process = launch(role, *video, "-seconds=13", "-RTSCampaign=CheckpointRadio", *args)
+        check(role, process, [ASSETS, *markers, "Dialogue cleared", "Camera shot released"])
+
+
 def sequencer_checks(launch, check, video):
     film = launch("sequencer", *video, "-seconds=13", "-RTSCampaign=HighApproach")
     check("sequencer", film, [ASSETS, "Sequencer playing id=Approach", "Sequencer camera moved",
@@ -83,6 +94,7 @@ def standalone_checks(launch, check, video):
                                  "Campaign id=TrainingCampaign state=Completed entry=FinalStand next=none rule=Captured"])
 
     sequencer_checks(launch, check, video)
+    dialogue_checks(launch, check, video)
 
     fork = launch("branch", *video, "-seconds=12", "-RTSCampaign=ForkedPass",
                   "-ExecCmds=RTSCampaignValidate FactoryRelief,RTSRun FinalStand,RTSCampaignNext")
@@ -192,7 +204,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     launcher = validate_archive(folder, desktop.HOST)
     logs = Path(os.environ["RTS_CASE_DIR"]).resolve()
@@ -256,6 +268,8 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode == "dialogue":
+        return dialogue_checks(launch, check, video)
     if mode == "sequencer":
         return sequencer_checks(launch, check, video)
     if mode == "package":

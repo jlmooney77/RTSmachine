@@ -8,10 +8,39 @@ struct CampaignLink {
     std::string source, rule, target;
 };
 
+struct DialogueCue {
+    double start=0,end=0;
+    std::string speaker,line;
+};
+using DialogueTrack=std::vector<DialogueCue>;
+
+inline bool validDialogue(const DialogueTrack& track,double duration) {
+    if (track.size()>32 || !std::isfinite(duration)) return false;
+    auto readable=[](const std::string& text,size_t limit) {
+        return text.size()<=limit && text.find_first_not_of(' ')!=std::string::npos &&
+            std::none_of(text.begin(),text.end(),[](unsigned char c){return c<32 || c==127;});
+    };
+    double previous=0;
+    for (const auto& cue:track) {
+        if (!(cue.start>=previous && cue.end>cue.start && cue.end<=duration+1e-8) ||
+            !readable(cue.speaker,48) || !readable(cue.line,240)) return false;
+        previous=cue.end;
+    }
+    return true;
+}
+
+// Absolute time avoids stale lines after a hitch and handles adjacent cues.
+inline int dialogueAt(const DialogueTrack& track,double seconds) {
+    for (size_t i=0;i<track.size();++i)
+        if (seconds>=track[i].start && seconds<track[i].end) return static_cast<int>(i);
+    return -1;
+}
+
 struct OpeningCamera {
     std::string mission;
     CameraSequence shots;
     std::string sequenceId;
+    DialogueTrack dialogue;
     OpeningCamera(std::string id,CameraShot first):mission(std::move(id)),shots{first} {}
 };
 
@@ -69,6 +98,9 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     for (const auto& camera:d.cameras) {
         if (!camera.sequenceId.empty() && !missionName(camera.sequenceId))
             return "Invalid Level Sequence ID: "+camera.sequenceId;
+        double duration=0;
+        for (const auto& shot:camera.shots) duration+=shot.seconds;
+        if (!validDialogue(camera.dialogue,duration)) return "Invalid opening dialogue: "+camera.mission;
         const auto key=missionKey(camera.mission);
         if (!ids.count(key) || !filmed.insert(key).second || !validSequence(camera.shots))
             return "Invalid or duplicate opening camera: "+camera.mission;

@@ -2,6 +2,8 @@
 
 [Camera settings](CinematicCameras.md) · [Controls](Controls.md) · [Acceptance checklist](Testing.md#phase-55-cinematic-runtime)
 
+Optional [dialogue and subtitles](Dialogue.md) follow campaign playback. Direct camera and sequence previews run without campaign text.
+
 ## Play SignalHeights
 
 Build with `bash build.sh` and launch `bash play.sh campaign SignalHeights`. The opening looks down on FinalStand for three seconds, cuts to an oblique view for two seconds and finishes with a closer two-second shot. Each shot uses the focus at playback start. The camera returns directly to the saved tactical view.

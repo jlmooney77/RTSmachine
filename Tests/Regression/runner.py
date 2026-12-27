@@ -14,11 +14,16 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
-    "full": ["actions", "campaign", "cinematic-runtime", "cinematics", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
+    "quick": ["actions", "authoring", "automation", "campaign", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "delivery", "dialogue", "economy", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "roster", "sequencer", "state", "triggers"],
+    "full": ["actions", "campaign", "cinematic-runtime", "cinematics", "dialogue", "display", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "roster", "rendered-client", "selection", "sequencer", "snapshots", "state", "transitions", "transitions-dedicated"],
 }
 FIXTURES = {
     "performance": ["Tests/Regression/performance.py"],
+    "quick-dialogue": ["Content/Campaigns/CheckpointRadio.uasset", "Content/Cinematics/Approach.uasset",
+                       "Content/Missions/FinalStand.uasset", "Content/Missions/IndustrialExpansion.uasset",
+                       "Scripts/FinalStand.rts"],
+    "full-dialogue": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/SilentRelay.uasset",
+                      "Content/Missions/LastScout.uasset", "Content/Missions/CrossingGuard.uasset"],
     "quick-sequencer": ["Content/Campaigns/HighApproach.uasset", "Content/Campaigns/SafeLanding.uasset",
                         "Content/Cinematics/Approach.uasset", "Content/Missions/FinalStand.uasset"],
     "full-sequencer": ["Tests/Regression/full/mission-outcomes.sh", "Content/Campaigns/RelayApproach.uasset",

@@ -38,6 +38,7 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
         Data.cameras.push_back({TCHAR_TO_UTF8(*Camera.Mission),
             {Camera.Seconds,Camera.Yaw,Camera.Pitch,Camera.Distance,Camera.FieldOfView}});
         Data.cameras.back().sequenceId=TCHAR_TO_UTF8(*Camera.LevelSequenceId);
+        for (const auto& Cue:Camera.Dialogue) Data.cameras.back().dialogue.push_back(Cue.ToCue());
         for (const auto& Cut:Camera.FollowUpShots)
             Data.cameras.back().shots.push_back(Cut.ToShot());
     }
@@ -560,6 +561,21 @@ bool FRTSCampaignTest::RunTest(const FString&)
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateCampaignExamples")))
     {
         TestTrue(TEXT("Approach"),CreateRTSSequenceExample());
+        TestTrue(TEXT("CheckpointRadio"),CreateCampaignExample(TEXT("CheckpointRadio"),TEXT("Checkpoint Radio"),
+            TEXT("Hear from the scouts at the checkpoint and the factory."),
+            {TEXT("FinalStand"),TEXT("IndustrialExpansion")},{},0,0,
+            {{TEXT("FinalStand"),3,45,-60,3300,65,{{3,0,-45,2100,55}},TEXT("Approach"),
+                {{0,2.75,TEXT("Scout"),TEXT("I can see the checkpoint. The road is clear.")},
+                 {3,6,TEXT("Command"),TEXT("Secure the crossing. We need that road to reach the factory.")}}},
+             {TEXT("IndustrialExpansion"),6,90,-50,3600,65,{},TEXT(""),
+                {{0,3,TEXT("Engineer"),TEXT("The first convoy made it through.")},
+                 {3,6,TEXT("Command"),TEXT("Bring the factory online.")}}}}));
+        TestTrue(TEXT("SilentRelay"),CreateCampaignExample(TEXT("SilentRelay"),TEXT("Silent Relay"),
+            TEXT("Both scouts receive the same dispatch over fallback camera shots."),
+            {TEXT("LastScout"),TEXT("CrossingGuard")},{},0,0,
+            {{TEXT("LastScout"),3,90,-60,3100,60,{{3,-30,-40,2200,55}},TEXT("MissingApproach"),
+                {{0,3,TEXT("West"),TEXT("East, do you read me?")},
+                 {3,6,TEXT("East"),TEXT("Loud and clear. Hold the crossing.")}}}}));
         TestTrue(TEXT("SafeLanding"),CreateCampaignExample(TEXT("SafeLanding"),TEXT("Safe Landing"),
             TEXT("An intentionally absent optional sequence falls back to two tactical shots."),
             {TEXT("FinalStand")},{},0,0,
@@ -628,7 +644,7 @@ bool FRTSCampaignTest::RunTest(const FString&)
     rts::MissionDefinition First;
     TestFalse(TEXT("Reject unknown campaign"),ReadCampaign(TEXT("MissingCampaign"),TestRun).IsEmpty());
     TestFalse(TEXT("Reject asset paths"),ReadCampaign(TEXT("../NorthernFront"),TestRun).IsEmpty());
-    for (const auto* Name:{TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
+    for (const auto* Name:{TEXT("CheckpointRadio"),TEXT("SilentRelay"),TEXT("SafeLanding"),TEXT("HighApproach"),TEXT("RelayApproach"),TEXT("SignalHeights"),TEXT("TwinVigil"),TEXT("Ridgeline"),TEXT("CrossingWatch"),TEXT("SupplyConvoy"),TEXT("BorderRelay"),TEXT("CheckpointTrail"),TEXT("ReliefWatch"),TEXT("FactoryRelief"),TEXT("ForkedPass"),TEXT("TrainingCampaign"),TEXT("BorderCommand"),TEXT("northernfront")})
         if (!TestEqual(TEXT("Resolve and validate every mission"),ReadCampaign(Name,TestRun,&First),FString())) return false;
     TestTrue(TEXT("Ordered missions"),TestRun.definition().missions==
         std::vector<std::string>{"IndustrialExpansion","HoldTheLine","OperationNorthernPass"});

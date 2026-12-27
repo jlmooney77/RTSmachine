@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 5.7 — Dialogue and subtitles](Dialogue.md) (v0.5.7).** Add timed speaker lines to campaign openings, follow the local camera clock and toggle subtitles per player.
+
 **[Phase 5.6 — Sequencer integration](Sequencer.md) (v0.5.6).** Campaigns can animate a local camera using a cooked Level Sequence and fall back to authored shots when the sequence is unavailable.
 
 **[Phase 5.5 — Cinematic runtime](CinematicRuntime.md) (v0.5.5).** Play, skip, cancel or replay a mission opening locally. The server continues simulation and interrupts multi-shot playback on a result or abort.

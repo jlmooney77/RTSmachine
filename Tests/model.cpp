@@ -2040,6 +2040,26 @@ static void campaignTests() {
     auto filmed=d;
     filmed.cameras={{"industrialexpansion",shot}};
     assert(validateCampaign(filmed,resolve).empty());
+    auto& dialogue=filmed.cameras.front().dialogue;
+    dialogue={{0,1,"Scout","On station."},{1,2,"HQ","Copy."},{3,4,"Scout","Ready."}};
+    assert(validateCampaign(filmed,resolve).empty());
+    assert(dialogueAt(dialogue,0)==0 && dialogueAt(dialogue,1)==1);
+    assert(dialogueAt(dialogue,2)==-1 && dialogueAt(dialogue,3.9)==2);
+    assert(dialogueAt(dialogue,4)==-1 && dialogueAt(dialogue,0)==0);
+    for (auto cue:DialogueTrack{{-1,1,"A","B"},{1,1,"A","B"},{0,4.1,"A","B"},
+         {0,1," ","B"},{0,1,"A",""},{0,1,"A","Bad\nline"},{0,1,"A",std::string(241,'x')},
+         {0,1,std::string(49,'A'),"B"},{0,std::numeric_limits<double>::quiet_NaN(),"A","B"}}) {
+        dialogue={cue};
+        reject(filmed);
+    }
+    dialogue={{0,2,"Scout","Hello"},{1,4,"HQ","Copy"}};
+    reject(filmed);
+    dialogue.clear();
+    for (int i=0;i<32;++i) dialogue.push_back({i*.125,(i+1)*.125,"A","B"});
+    assert(validDialogue(dialogue,5));
+    dialogue.push_back({4,5,"A","B"});
+    assert(!validDialogue(dialogue,5));
+    dialogue.clear();
     filmed.cameras.front().sequenceId="Approach";
     assert(validateCampaign(filmed,resolve).empty());
     for (const auto& id:{"../Approach","/Game/Cinematics/Approach","A.B","1invalid","bad name"}) {

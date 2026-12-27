@@ -145,6 +145,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
+| `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
 | `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |
 | `RTSCinematicPlay` | Local | Replay the [current opening](CinematicRuntime.md) from the current focus when idle. |
 | `RTSCinematicCancel` | Local | End the whole sequence and restore tactical control. |

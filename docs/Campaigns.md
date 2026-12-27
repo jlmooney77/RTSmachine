@@ -1,5 +1,7 @@
 # Phase 5.1 — Campaign progression and branching
 
+[CheckpointRadio and SilentRelay](Dialogue.md) demonstrate timed speaker captions in standalone and two-player openings.
+
 [Sequencer examples](Sequencer.md) include HighApproach for a moving camera, RelayApproach for two players and SafeLanding for missing-asset recovery.
 
 [Cinematic openings](CinematicCameras.md) are optional. Try Ridgeline or CrossingWatch for a single view per opening. [SignalHeights and TwinVigil](CinematicRuntime.md) demonstrate multi-shot playback.

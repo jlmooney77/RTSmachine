@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Opening dialogue
+
+The authority validates the [dialogue track](Dialogue.md) with the campaign and sends bounded UTF-8 text converted to Unreal strings alongside the existing opening RPC. Clients sample the current cue by absolute local play time. Sequencer uses its native frame time relative to the playback start. Tactical shots accumulate the same delta used for cuts. The subtitle toggle affects only local drawing. Replay restarts the clock and camera release clears active text. Dialogue does not alter snapshots, checkpoints, orders or match results.
+
 ## Sequencer integration
 
 The authority sends an optional Level Sequence identifier alongside validated fallback shots. The [local controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSequencer.cpp) resolves the packaged asset, verifies its track layout and overrides its binding with a transient camera. The RTS camera manager reads that camera while the native sequence player advances. The existing tactical snapshot and input lock span playback. Completion, cancellation, skip, result, teardown and timeout share cleanup. The server neither waits for playback nor accepts simulation changes from the sequence.

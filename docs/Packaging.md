@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Dialogue](Dialogue.md).** Cues are stored in campaign assets. Rebuild after editing lines. The package checks launch CheckpointRadio twice to test native playback and travel to the factory.
+
 **[Sequencer](Sequencer.md).** The cook includes `/Game/Cinematics` through DefaultGame.ini. Rebuild the archive after editing a sequence. The packaged regression launches HighApproach and SafeLanding and checks movement, completion and missing-asset recovery.
 
 **Campaign assets.** The cook includes `/Game/Campaigns`. Rebuild the archive after changing definitions. With `RTS_ARCHIVE` set, run `bash play.sh campaign TrainingCampaign` and promptly enter `RTSRun FinalStand`. Check `RTSCampaignStatus` for Completed. See [campaign launches](Campaigns.md).

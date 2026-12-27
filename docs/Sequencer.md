@@ -2,6 +2,8 @@
 
 [Campaign guide](Campaigns.md) · [Playback controls](CinematicRuntime.md) · [Packaging](Packaging.md) · [Acceptance checklist](Testing.md#phase-56-sequencer-integration)
 
+Optional [dialogue and subtitles](Dialogue.md) follow campaign playback. Direct camera and sequence previews run without campaign text.
+
 ## Run the examples
 
 Build the editor target with `bash build.sh` and run one of these commands from the project root.

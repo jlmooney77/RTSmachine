@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 5.7 dialogue and subtitles
+
+- [ ] Start [CheckpointRadio](Dialogue.md). Check the Scout line, a short blank interval and the Command line. Verify text clears before tactical control resumes.
+- [ ] Replay with `RTSCinematicPlay`. Toggle `RTSSubtitles` twice. Confirm the active line returns without restarting playback. Use `RTSDialogueStatus` during a line and after cancellation.
+- [ ] Skip with Space, Xbox A or PlayStation Cross. Check for stale text after a direct `RTSSequencePreview Approach`.
+- [ ] Replay, immediately run `RTSRun FinalStand` and use `RTSCampaignNext`. Verify Engineer and Command appear at the factory without the Scout caption.
+- [ ] Host SilentRelay. Turn off subtitles on one peer only. Verify the other still sees both speakers. End the match during replay and confirm the subtitle panel disappears on both peers.
+- [ ] Repeat in a Development archive. Check wrapping and contrast at 1280×720 and 1920×1080 and confirm the return prompt stays visible.
+
 ## Phase 5.6 Sequencer integration
 
 - [ ] Start [HighApproach](Sequencer.md). Observe continuous movement toward the checkpoint for six seconds. Check that tactical input and the HUD return once.

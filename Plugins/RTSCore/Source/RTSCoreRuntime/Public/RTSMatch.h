@@ -199,7 +199,12 @@ public:
     UFUNCTION(Exec)
     void RTSCamera();
     UFUNCTION(Client,Reliable)
-    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId);
+    void ClientOpeningCamera(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId,
+                             const TArray<FRTSDialogueCue>& Lines);
+    UFUNCTION(Exec)
+    void RTSSubtitles();
+    UFUNCTION(Exec)
+    void RTSDialogueStatus();
     UFUNCTION(Client,Reliable)
     void ClientEndOpening();
     UFUNCTION(Exec)
@@ -521,6 +526,13 @@ private:
     rts::CameraOverride Cinematic;
     rts::CameraSequence OpeningSequence;
     FString OpeningAsset;
+    rts::DialogueTrack OpeningDialogue;
+    double DialogueTime=0;
+    int32 DialogueIndex=INDEX_NONE;
+    bool bDialoguePlaying=false;
+    bool bSubtitlesEnabled=true;
+    void UpdateDialogue(double Seconds);
+    void ClearDialogue();
     UPROPERTY(Transient)
     TObjectPtr<class ALevelSequenceActor> SequenceActor;
     UPROPERTY(Transient)
@@ -562,6 +574,7 @@ private:
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
     void DrawSelection(const ARTSCommander& PC);
+    void DrawSubtitle(const ARTSCommander& PC);
     void DrawCameraGrid(const ARTSCommander& PC);
 };
 

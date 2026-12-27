@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.5.7
+
+Phase 5.7 — Dialogue and subtitles
+
+- Present timed speaker captions during Sequencer and fallback playback. Clear them on skip, cancellation, interruption and travel.
+- Add [CheckpointRadio and SilentRelay](docs/Dialogue.md), local subtitle controls and automated timing, multiplayer and packaging checks.
+
 ## v0.5.6
 
 Phase 5.6 — Sequencer integration
