@@ -128,6 +128,7 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSHUD") RTSHUD();
         else if (Op.name=="RTSStats") RTSStats();
         else if (Op.name=="RTSTerritory") RTSTerritory();
+        else if (Op.name=="RTSAIStatus") RTSAIStatus();
         else if (Op.name=="RTSIntelligence") RTSIntelligence();
         else if (Op.name=="RTSNetStats") RTSNetStats();
         else if (Op.name=="RTSNetEntities") RTSNetEntities();

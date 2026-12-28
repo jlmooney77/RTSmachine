@@ -2,7 +2,7 @@
 
 [Controls](Controls.md) · [Match rules](Outcome.md) · [Tests](Testing.md) · [Packaging](Packaging.md)
 
-Destroy the opposing headquarters while keeping yours alive. Practice uses a passive second side. A hosted match needs two human commanders. Launching normally keeps the single-vehicle sandbox and its diagnostic HUD.
+Destroy the opposing headquarters while keeping yours alive. By default practice uses a passive second side and a hosted match needs two human commanders. [AI strategies](AIFramework.md) assign East to the computer in both modes. Launching normally keeps the single-vehicle sandbox and its diagnostic HUD.
 
 To change the starting units and construction options, try the [BorderClash faction preset](Factions.md). The commands below keep the original symmetric setup.
 

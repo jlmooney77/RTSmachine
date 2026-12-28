@@ -2,17 +2,27 @@
 
 ## Unreleased
 
-### Phase 6.10 — Formations
-
-- Assign line, wedge and column slots on the server and validate group routes together.
-- Follow moving traffic through narrow passes and reform at the destination.
-- Add [LinePass and WedgePass](docs/Formations.md), selection and formation commands, scripts and automated simulation, editor, multiplayer and packaged checks.
-
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.11
+
+### Phase 6.11 — AI framework
+
+- Assign an optional AI profile to East and schedule decisions from live, permitted contacts.
+- Apply move and attack orders through the simulation queue and show host diagnostics.
+- Add [Sentinel and Outrider](docs/AIFramework.md), two strategies, demonstration scripts and automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.10
+
+### Phase 6.10 — Formations
+
+- Assign line, wedge and column slots on the server and validate group routes together.
+- Follow moving traffic through narrow passes and reform at the destination.
+- Add [LinePass and WedgePass](docs/Formations.md), selection and formation commands, scripts and automated simulation, editor, multiplayer and packaged checks.
 
 ## v0.6.9
 

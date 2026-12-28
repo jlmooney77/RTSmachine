@@ -113,7 +113,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSVisuals",""},
                 {"RTSHUD",""},
                 {"RTSStats",""},
-                {"RTSNetStats",""},{"RTSIntelligence",""},{"RTSTerritory",""},
+                {"RTSNetStats",""},{"RTSIntelligence",""},{"RTSAIStatus",""},{"RTSTerritory",""},
                 {"RTSNetEntities",""},
                 {"RTSSpawn","i"},
                 {"RTSPause",""},

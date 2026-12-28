@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[AI framework](AIFramework.md).** Portable tests check budgets, target selection, sight barriers, memory, diplomacy, path rejection and match end. `RTS.Foundation.AIFramework` loads both profiles and checks queued combat and observer privacy. [Quick](../Tests/Regression/quick/ai-framework.sh) runs both scripts. [Full](../Tests/Regression/full/ai-framework.sh) verifies a remote observer and snapshot agreement. Package checks run both strategies.
+
 **[Formations](Formations.md).** Portable tests check three layouts, narrow passages, queued destinations, invalid orders and member loss. `RTS.Foundation.Formations` checks both assets and late snapshots. [Quick](../Tests/Regression/quick/formations.sh) checks both regrouping scripts. [Full](../Tests/Regression/full/formations.sh) verifies a remote pattern override, final slots and snapshot agreement. Package checks run both examples.
 
 **[Navigation](Navigation.md).** Portable checks cover validation, blocked orders, congestion, queued destinations, head-on conflicts and airborne factory rallies. `RTS.Foundation.Navigation` checks both saved assets and late snapshots. [Quick](../Tests/Regression/quick/navigation.sh) compares ground and flight paths and a traffic detour. [Full](../Tests/Regression/full/navigation.sh) verifies a remote mixed group and snapshot agreement. The packaged check runs both scripts.

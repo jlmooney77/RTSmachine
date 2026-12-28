@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## AI framework
+
+The server derives an [AI observation](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAI.h) from the controlling seat's live sight set after each scheduled tick. The planner consumes a copy of eligible soldier and hostile contact data. Its intents become normal queued commands for the next tick. The snapshot carries the public profile ID. [Scheduling, validation and authority](AIFramework.md#decision-and-network-rules) remain independent of frame rate.
+
 ## Formations
 
 [Slot assignment](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSFormation.h) runs on the simulation tick. The group consumes one command slot per member. The server checks ownership and plans all routes before committing any of them. Queued legs start at prior destinations. The snapshot carries the default pattern and spacing, while the order carries the commander's mode. [Formation rules](Formations.md#how-orders-resolve) describe traffic and member loss.

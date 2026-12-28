@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.10 — Formations](Formations.md) (unreleased).** Assign line, wedge or column slots and regroup beyond a narrow pass. Next up is the [Phase 6.11 AI framework](Phase6.md).
+**[Phase 6.11 — AI framework](AIFramework.md) (unreleased).** Play against an East guard or patrol using seat visibility and ordinary validated orders. Next up is [Phase 6.12 strategic AI](Phase6.md).
+
+**[Phase 6.10 — Formations](Formations.md) (v0.6.10).** Assign line, wedge or column slots and regroup beyond a narrow pass.
 
 **[Phase 6.9 — Navigation](Navigation.md) (v0.6.9).** Route ground and air groups around separate obstacles and recover from friendly traffic.
 

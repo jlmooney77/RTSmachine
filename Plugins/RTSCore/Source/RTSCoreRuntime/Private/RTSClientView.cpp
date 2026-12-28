@@ -116,6 +116,8 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         GetPlayerState<APlayerState>() && GetWorld()->GetGameState<ARTSSnapshotState>() &&
         PrivateView.Header() && PrivateView.Header()->StartedAt)
     {
+        if (!PrivateView.Header()->ComputerName.IsEmpty())
+            SpatialMessage(TEXT("Observer East AI=")+PrivateView.Header()->ComputerName);
         RTSIntelligence();
         RTSNetCompare();
         SmokeStage=1;
@@ -402,6 +404,7 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            for (TCHAR Letter:Row.ComputerName) Mix(static_cast<uint32>(Letter));
             Mix(Row.SlotSpacing);
             for (TCHAR Letter:Row.FormationName) Mix(static_cast<uint32>(Letter));
             Mix(Row.AirType); Mix(Row.FlightHeight);

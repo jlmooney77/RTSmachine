@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+In [AI strategies](AIFramework.md), the first human plays West and later connections observe. The computer occupies East.
+
 For fog-enabled strategies see [per-connection intelligence](Intelligence.md). The following sandbox instructions assume shared replication.
 
 See [shared cinematic playback](MultiplayerCinematics.md) for the two-process setup, dedicated-server behavior and skip rules.

@@ -153,7 +153,8 @@ struct FactionLibrary
     }
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
         rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr,
-        rts::NavigationRules* Navigation=nullptr,rts::FormationRules* Formation=nullptr) const
+        rts::NavigationRules* Navigation=nullptr,rts::FormationRules* Formation=nullptr,
+        rts::AIProfile* Computer=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -204,6 +205,25 @@ struct FactionLibrary
             if (!rts::parseShape(TCHAR_TO_UTF8(*Match->Formation.Pattern),Pattern.shape) || !Pattern.valid(Lanes))
                 return TEXT("Invalid formation in ")+Id;
         }
+        rts::AIProfile Profile;
+        if (!Match->EastAIProfile.IsEmpty())
+        {
+            const auto* Seat=Catalog.find(TCHAR_TO_UTF8(*Match->EastFaction));
+            if (!Vision.mobile || !Seat || std::find(Seat->starters.begin(),Seat->starters.end(),5)==Seat->starters.end())
+                return TEXT("AI requires visibility and an East soldier in ")+Id;
+            for (const auto& Row:FactionAssets(TEXT("/Game/AI"),URTSAIProfileDefinition::StaticClass()))
+            {
+                const auto* Asset=Cast<URTSAIProfileDefinition>(Row.GetAsset());
+                if (!Asset) return TEXT("Unreadable AI profile ")+Row.PackageName.ToString();
+                if (!Asset->ProfileId.Equals(Match->EastAIProfile,ESearchCase::IgnoreCase)) continue;
+                if (Profile.enabled() || Asset->SchemaVersion!=1)
+                    return TEXT("Duplicate or incompatible AI profile ")+Match->EastAIProfile;
+                Profile={TCHAR_TO_UTF8(*Asset->ProfileId),Asset->DecisionTicks,Asset->OrdersPerDecision,Asset->EngagementCm};
+                for (const auto& Point:Asset->Posts) Profile.posts.push_back({Point.X,Point.Y,Point.Z});
+            }
+            if (!Profile.valid({})) return TEXT("Missing or invalid AI profile ")+Match->EastAIProfile;
+        }
+        if (Computer) *Computer=Profile;
         if (Formation) *Formation=Pattern;
         if (Navigation) *Navigation=std::move(Lanes);
         if (Territories) *Territories=std::move(Zones);
@@ -283,7 +303,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     {
         rts::NavigationRules Lanes;
         rts::FormationRules Pattern;
-        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern);
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI);
         if (!Error.IsEmpty()) return false;
         if (Lanes.enabled())
         {
@@ -303,6 +323,13 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
         if (const auto* Value=Args.Find(TEXT("-RTSWestFaction"))) West=*Value;
         if (const auto* Value=Args.Find(TEXT("-RTSEastFaction"))) East=*Value;
     }
+    for (const auto& Point:EastAI.posts)
+        if (!Simulation.bounds().contains(Point) || !Simulation.definition(5) || !Simulation.definition(5)->spatial.allows(Point) ||
+            !Simulation.clearFor(5,Point))
+        {
+            Error=TEXT("AI post outside the soldier navigation area");
+            return false;
+        }
     TArray<FactionSeat> Seats;
     for (const FString& Name:{West,East})
     {
@@ -446,6 +473,73 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSAIFrameworkTest,"RTS.Foundation.AIFramework",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSAIFrameworkTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateAIFrameworkExamples")))
+    {
+        for (bool Patrol:{false,true})
+        {
+            const FString Name=Patrol ? TEXT("RiverPatrol") : TEXT("GuardPost");
+            const FString ProfileId=Patrol ? TEXT("Outrider") : TEXT("Sentinel");
+            TestTrue(TEXT("Save AI profile"),SaveFactionAsset<URTSAIProfileDefinition>(
+                FString(TEXT("/Game/AI/"))+ProfileId,[&](URTSAIProfileDefinition& A)
+            {
+                A.ProfileId=ProfileId;
+                if (Patrol) A.Posts={FVector(-600,650,0),FVector(600,650,0)};
+                else A.Posts={FVector(0,900,0)};
+            }));
+            TestTrue(TEXT("Save AI strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.EastAIProfile=ProfileId;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                A.Visibility.bEnabled=true;
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("AI catalog"),LoadNativeLibrary(Library),FString())) return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    for (bool Patrol:{false,true})
+    {
+        FString West,East;
+        rts::SightRules Sight;
+        rts::AIProfile Profile;
+        if (!Side || !Library.Strategy(Patrol ? TEXT("RiverPatrol") : TEXT("GuardPost"),
+            West,East,nullptr,&Sight,nullptr,nullptr,nullptr,nullptr,&Profile).IsEmpty() ||
+            Profile.posts.size()!=(Patrol ? 2u : 1u)) return false;
+        rts::Model Model;
+        if (!Model.configure(20,rts::referenceTypes(),{},{},160,2,rts::headquarters) ||
+            !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+            !Model.bindSight(Sight,7,2) || !Model.bindAI(Profile,2) ||
+            !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+        Model.setPaused(true);
+        for (int I=0;I<130;++I) Model.step();
+        const auto& Stats=Model.computerStats();
+        TestTrue(TEXT("Timed orders and no blind attacks"),Stats.decisions==13 && Stats.attacks==0 &&
+            !Stats.rejected && (Patrol ? Stats.moves>=2 : Stats.moves==1));
+        FRTSNetSnapshot Late;
+        Late.ProjectFor(Model,99,{}, {},true);
+        TestTrue(TEXT("Observer has public identity only"),Late.Items.Num()==1 &&
+            Late.Header()->Sight.IsEmpty() && Late.Header()->ComputerName==UTF8_TO_TCHAR(Profile.id.c_str()));
+        if (!Patrol)
+        {
+            Model.submit({rts::Action::Teleport,7,0,4,{{0,450,0},{}}});
+            Model.step();
+            TestTrue(TEXT("Queued before attack"),Stats.attacks==0 && Model.queued()==1);
+            Model.step();
+            TestTrue(TEXT("Normal weapon and health rules"),Stats.attacks==1 && Model.state().at(4).health==135);
+            Model.submit({rts::Action::Teleport,7,0,4,{{0,-2050,0},{}}});
+            Model.step();
+            TestTrue(TEXT("Loss of contact ends attack"),!Model.state().at(12).attackTarget);
+        }
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSFormationsTest,"RTS.Foundation.Formations",

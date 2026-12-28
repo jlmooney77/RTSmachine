@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include "RTSNavigation.h"
+#include "RTSAI.h"
 #include "RTSFormation.h"
 #include "RTSResearch.h"
 #include "RTSAbility.h"
@@ -1114,6 +1115,39 @@ class Model {
         events.push_back({tick,state.winner<0 ? Result::Draw : Result::Victory,0,state.winner});
     }
 
+    int aiSeat=-1;
+    AIProfile aiProfile;
+    AIPlanner aiPlanner;
+    AIStats aiStats;
+    AIObservation observeAI() const {
+        AIObservation result;
+        const auto* view=sight(aiSeat);
+        if (!view) return result;
+        for (Id id:view->live) {
+            const auto& e=entities.at(id);
+            if (e.harvest.depositKey) continue;
+            if (e.owner==aiSeat) {
+                const auto& spec=types.at(e.key);
+                if (e.key==5 && !spec.spatial.stationary && spec.supports(Capability::Attack) &&
+                    !casts.count(id) && !jobs.count(id) && !gathering.count(id))
+                    result.units.push_back({id,e.transform.position,routes.count(id)!=0,e.attackTarget!=0});
+            } else if (diplomacyState.between(aiSeat,e.owner)==Relation::Hostile)
+                result.contacts.push_back({id,e.transform.position});
+        }
+        return result;
+    }
+    void planAI() {
+        if (aiSeat<0 || !outcomeState.started || !canPlay(aiSeat) ||
+            (tick-outcomeState.started)%aiProfile.interval) return;
+        ++aiStats.decisions;
+        aiStats.lastTick=tick;
+        for (const auto& intent:aiPlanner.decide(aiProfile,observeAI())) {
+            Command order{intent.target ? Action::Attack : Action::Move,aiSeat,0,intent.unit};
+            order.source=intent.target;
+            order.transform.position=intent.destination;
+            if (!submit(order)) ++aiStats.rejected;
+        }
+    }
     void runTick() {
         ++tick;
         motion.clear();
@@ -1152,6 +1186,9 @@ class Model {
         for (auto& pair:views)
             if (pair.second.update(entities,Sensors(*this,pair.first),tick,sightRules.memory))
                 sightRevision=tick;
+        // Decide from the completed visibility frame. Normal orders execute
+        // on the following tick with fresh ownership, sight and route checks.
+        planAI();
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -1235,6 +1272,11 @@ class Model {
         auto report=[&](Result r, Id id){
             if (r==Result::Moving || r==Result::Queued || r==Result::Gathering || r==Result::Delivering)
                 interrupt(id);
+            if (aiSeat>=0 && c.issuer==aiSeat && (c.action==Action::Attack || c.action==Action::Move)) {
+                if (r==Result::Moving) ++aiStats.moves;
+                else if (r==Result::Attacking) ++aiStats.attacks;
+                else ++aiStats.rejected;
+            }
             events.push_back({tick,r,id,c.issuer,c.request});
         };
         if (c.issuer<0) return report(Result::Invalid,c.target);
@@ -1394,6 +1436,19 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    const AIProfile& computerProfile() const { return aiProfile; }
+    const AIStats& computerStats() const { return aiStats; }
+    bool bindAI(const AIProfile& profile,int player) {
+        if (!ready || aiSeat>=0 || player<0 || !entities.empty() || !pending.empty() ||
+            outcomeState.started || outcomeState.missionControlled || !accessFor(player) ||
+            !sight(player) || !profile.valid(world) || !accessFor(player)->entities.count(5) ||
+            !types.count(5) || !types.at(5).supports(Capability::Attack) || types.at(5).spatial.stationary) return false;
+        for (const auto& point:profile.posts)
+            if (!types.at(5).spatial.allows(point) || !clearFor(5,point)) return false;
+        aiProfile=profile;
+        aiSeat=player;
+        return true;
+    }
     const FormationRules& formationRules() const { return formation; }
     bool bindFormation(FormationRules rules) {
         if (!ready || formation.enabled() || !rules.valid(lanes) || !entities.empty() ||

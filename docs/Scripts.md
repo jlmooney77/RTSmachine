@@ -68,6 +68,8 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
 
+[GuardPost](../Scripts/GuardPost.rts) demonstrates engagement and withdrawal. [RiverPatrol](../Scripts/RiverPatrol.rts) samples patrol orders with `RTSAIStatus`. Start each in its [matching AI strategy](AIFramework.md).
+
 [LinePass](../Scripts/LinePass.rts) and [WedgePass](../Scripts/WedgePass.rts) use `RTSAddSelection` and `RTSFormation Default` in the [matching practice strategy](Formations.md). They assemble three workers, cross the pass and print final positions.
 
 [SkyPass](../Scripts/SkyPass.rts) and [StormFront](../Scripts/StormFront.rts) print initial routes and final XYZ positions. Start the [corresponding navigation strategy](Navigation.md) in a fresh practice game.

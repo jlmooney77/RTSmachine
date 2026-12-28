@@ -288,6 +288,25 @@ struct FRTSFormationDefinition
 };
 
 UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSAIProfileDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="AI")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="AI",AssetRegistrySearchable)
+    FString ProfileId;
+    UPROPERTY(EditAnywhere,Category="AI")
+    int32 DecisionTicks=10;
+    UPROPERTY(EditAnywhere,Category="AI")
+    int32 OrdersPerDecision=2;
+    UPROPERTY(EditAnywhere,Category="AI")
+    int32 EngagementCm=1000;
+    UPROPERTY(EditAnywhere,Category="AI")
+    TArray<FVector> Posts;
+};
+
+UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
     GENERATED_BODY()
@@ -312,4 +331,6 @@ public:
     FRTSNavigationDefinition Navigation;
     UPROPERTY(EditAnywhere,Category="Strategy")
     FRTSFormationDefinition Formation;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FString EastAIProfile;
 };

@@ -1,0 +1,6 @@
+# Inspect repeated patrol orders without exposing West to East.
+RTSResume
+RTSWait 65
+RTSAIStatus
+RTSWait 65
+RTSAIStatus

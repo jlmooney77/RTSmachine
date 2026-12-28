@@ -505,6 +505,8 @@ public:
     UFUNCTION(Exec)
     void RTSIntelligence();
     UFUNCTION(Exec)
+    void RTSAIStatus();
+    UFUNCTION(Exec)
     void RTSTerritory();
     UFUNCTION(Exec)
     void RTSNetStats();
@@ -775,6 +777,7 @@ private:
     };
     TArray<FactionSeat> FactionSeats;
     rts::TeamRules TeamRules;
+    rts::AIProfile EastAI;
     rts::SightRules SightRules;
     rts::Intelligence IntelRules;
     std::vector<rts::TerritorySpec> TerritoryRules;

@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.10 — Formations](Formations.md) (unreleased).** Assign line, wedge or column slots and regroup beyond a narrow pass. Next up is the [Phase 6.11 AI framework](Phase6.md).
+**[Phase 6.11 — AI framework](AIFramework.md) (v0.6.11).** Play against an East guard or patrol using seat visibility and ordinary validated orders. Next up is [Phase 6.12 strategic AI](Phase6.md).
+
+Windows UE 5.9 verification passed 37 portable test groups, regression framework self-tests and all 49 Unreal automation tests. GuardPost and RiverPatrol passed in practice and in the rendered Windows Development package. A loopback listen-server match verified East AI assignment, observer privacy and snapshot agreement. Targeted compatibility checks passed for intelligence in practice and multiplayer and for both formation examples.
+
+**[Phase 6.10 — Formations](Formations.md) (v0.6.10).** Assign line, wedge or column slots and regroup beyond a narrow pass.
 
 Windows UE 5.9 verification passed 36 portable test groups, regression framework self-tests and all 48 Unreal automation tests. LinePass and WedgePass passed in practice and in the rendered Windows Development package. A two-process loopback match verified a remote wedge override, final slots and snapshot agreement. Targeted compatibility checks passed for layered navigation in practice and multiplayer, PreciseMove and rendered selection.
 

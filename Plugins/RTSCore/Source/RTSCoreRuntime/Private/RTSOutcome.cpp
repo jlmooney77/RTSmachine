@@ -20,6 +20,7 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     const auto& Pattern=Model.formationRules();
     Row.FormationName=Pattern.enabled() ? UTF8_TO_TCHAR(rts::shapeName(Pattern.shape)) : TEXT("");
     Row.SlotSpacing=Pattern.spacing;
+    Row.ComputerName=UTF8_TO_TCHAR(Model.computerProfile().id.c_str());
     Row.AirType=Nav.airType;
     Row.FlightHeight=Nav.altitude;
     Row.Lanes.Reset();

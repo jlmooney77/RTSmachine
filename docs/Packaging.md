@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[AI framework](AIFramework.md).** Development packages cook data assets under `/Game/AI` and strategies under `/Game/Strategies`. They stage GuardPost and RiverPatrol scripts. Use `ai-framework` in the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot header.
+
 **[Formations](Formations.md).** Development packages cook LinePass and WedgePass and stage their scripts. Use `formations` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated movement RPC and snapshot format.
 
 **[Navigation](Navigation.md).** Development packages cook SkyPass and StormFront and stage their matching scripts. Use `navigation` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot layout.

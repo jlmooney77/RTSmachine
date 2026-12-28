@@ -156,6 +156,7 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSHelp` | Local player | Show a short command reminder. |
 | `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
 | `RTSTerritory` | Host or client | Inspect public [territory bounds, capture progress and rewards](Territory.md). |
+| `RTSAIStatus` | Development host | Show the [East AI profile](AIFramework.md), decisions, accepted moves and attacks, rejections and last decision tick. |
 | `RTSIntelligence` | Host or client | Count private live rows, maps and remembered contacts in [fog matches](Intelligence.md). |
 | `RTSNetCompare` | Host or client | Compare the caller's snapshot tick and fingerprint with the matching server view. |
 | `RTSNetOverlay` | Local | Toggle publication and smoothing counters. |

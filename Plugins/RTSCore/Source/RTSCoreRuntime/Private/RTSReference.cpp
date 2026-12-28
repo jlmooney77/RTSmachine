@@ -31,7 +31,7 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
     if (NativeJoinIndex==1)
     {
         FirstOwner=Player;
-        if (!bPractice) return;
+        if (!bPractice && !EastAI.enabled()) return;
         Player=MAX_int32;
         if (!OpenReferenceSeat(1,Player,nullptr)) return;
         NativeJoinIndex=2;
@@ -50,6 +50,15 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
     {
         UE_LOG(LogTemp,Error,TEXT("Invalid territory assignment"));
         return;
+    }
+    if (EastAI.enabled())
+    {
+        if (!Simulation.bindAI(EastAI,Player))
+        {
+            UE_LOG(LogTemp,Error,TEXT("Invalid AI assignment"));
+            return;
+        }
+        UE_LOG(LogTemp,Display,TEXT("AI assigned East profile=%s"),UTF8_TO_TCHAR(EastAI.id.c_str()));
     }
     const bool Deployed=FactionSeats.IsEmpty() ? rts::deployBases(Simulation,FirstOwner,Player) :
         rts::deployBases(Simulation,FirstOwner,Player,FactionSeats[0].Data.starters,FactionSeats[1].Data.starters);
@@ -226,6 +235,12 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     FVector Eye;
     FRotator Rotation;
     PC.GetPlayerViewPoint(Eye,Rotation);
+    if (Row && !Row->ComputerName.IsEmpty())
+    {
+        const float X=L+980*S,Y=T+(60+27*((Row->Territories.Num()+3)/4))*S;
+        Box(X,Y,252,24,Panel);
+        Text(TEXT("EAST AI   /   ")+Row->ComputerName,X+8*S,Y+3*S,236,1.f,Ice);
+    }
     if (Row && Row->AirType)
     {
         const float Y=T+(60+27*((Row->Territories.Num()+3)/4))*S;

@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.11 AI framework
+
+- [ ] [Try GuardPost and RiverPatrol](AIFramework.md#play-against-east) in separate fresh games. Verify the HUD names Sentinel and Outrider respectively.
+- [ ] Run `RTSRun GuardPost` in GuardPost. Confirm one attack order and 135/150 HP both before and after withdrawal.
+- [ ] Run `RTSRun RiverPatrol` in RiverPatrol. With no nearby enemies the move count increases while attacks remain at zero. Pause and verify `RTSAIStatus` counters stop.
+- [ ] Host `bash play.sh host-strategy GuardPost` and join locally with `bash play.sh join`. Verify the newcomer observes and sees the profile name. `RTSIntelligence` should report zero live rows, maps and remembered contacts. Run `RTSNetCompare` and check for a match.
+- [ ] Launch SilentWatch without a profile. Check that the second human can still join East and that the host reports `AI inactive`.
+
 ## Phase 6.10 formations
 
 - [ ] [Run both examples](Formations.md#watch-a-group-cross-the-pass) in fresh games. Verify the displayed mode, 300 cm spacing, passage between the walls and three idle workers at the documented positions.

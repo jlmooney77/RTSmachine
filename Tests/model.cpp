@@ -1229,6 +1229,112 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void aiFrameworkTests() {
+    using namespace rts;
+    AIProfile guard{"Sentinel",10,1,5000,{{0,900,0}}};
+    assert(guard.valid({}));
+    auto bad=guard; bad.interval=0;
+    assert(!bad.valid({}));
+    bad=guard; bad.budget=17;
+    assert(!bad.valid({}));
+    bad=guard; bad.posts.push_back(bad.posts.front());
+    assert(!bad.valid({}));
+    bad=guard; bad.posts[0].z=100001;
+    assert(!bad.valid({}));
+    bad=guard; bad.posts.clear();
+    assert(!bad.valid({}));
+    AIPlanner planner;
+    AIObservation board{{{10,{},false,false},{12,{},false,false}},{{9,{100,0,0}},{2,{-100,0,0}}}};
+    auto first=planner.decide(guard,board);
+    assert(first.size()==1 && first.front().unit==10 && first.front().target==2);
+    assert(planner.decide(guard,board).front().unit==12);
+    board.contacts.clear();
+    board.units[0].engaged=true;
+    board.units[1].moving=true;
+    assert(planner.decide(guard,board).empty());
+
+    auto prepare=[&](Model& m,bool wall,bool sealed) {
+        std::vector<Barrier> blocks;
+        if (sealed) blocks.push_back({-100000,1400,100000,1450});
+        assert(m.configure(20,referenceTypes(),{},blocks,0,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Patrol";
+        side.starters={3,3,5};
+        assert(side.assign(m,7) && side.assign(m,2));
+        assert(!m.bindAI(guard,2) && m.bindTeams({"A","B"},7,2,true));
+        SightRules sight{1400,1000,40,false};
+        if (wall) sight.walls.push_back({{-10000,500,10000,700},500});
+        assert(m.bindSight(sight,7,2) && !m.bindAI(guard,99) && m.bindAI(guard,2) && !m.bindAI(guard,7));
+        assert(deployBases(m,7,2,side.starters,side.starters));
+        m.setPaused(true);
+    };
+    Model open,hidden;
+    prepare(open,false,false);
+    prepare(hidden,true,false);
+    for (auto* m:{&open,&hidden}) {
+        assert(m->step() && m->queued()==1 && !m->route(12));
+        m->advance(10);
+        assert(m->time()==1 && m->computerStats().decisions==1);
+        for (int i=1;i<60;++i) assert(m->step());
+        const auto& stats=m->computerStats();
+        assert(stats.moves==1 && !stats.attacks && stats.decisions==6 && stats.lastTick==51);
+        assert(m->state().at(12).transform.position.y==900);
+        assert(m->submit({Action::Teleport,7,0,4,{{0,450,0},{}}}));
+        assert(m->step() && !stats.attacks);
+    }
+    assert(open.queued()==1 && !hidden.queued());
+    assert(open.step() && open.state().at(4).health==135 && open.computerStats().attacks==1);
+    assert(hidden.step() && hidden.state().at(4).health==150 && !hidden.computerStats().attacks);
+    assert(open.submit({Action::Teleport,7,0,4,{{0,-2050,0},{}}}) && open.step());
+    // The old location is still in sight, so the marker is cleared immediately.
+    assert(!open.state().at(12).attackTarget && !open.sight(2)->live.count(4) && !open.sight(2)->contacts.count(4));
+    for (int i=0;i<10;++i) assert(open.step());
+    assert(!open.queued() && open.computerStats().attacks==1);
+    assert(open.requestTreaty(7,2) && open.submit({Action::Teleport,7,0,4,{{0,450,0},{}}}));
+    for (int i=0;i<20;++i) assert(open.step());
+    assert(open.computerStats().attacks==1 && open.state().at(4).health==135);
+    assert(open.damage(9,150) && open.step() && open.outcome().ended && !open.queued() && !open.step());
+
+    // Depart before the next decision. Even a retained sighting is not a live target.
+    Model memory;
+    prepare(memory,false,false);
+    for (int i=0;i<51;++i) assert(memory.step());
+    assert(memory.submit({Action::Teleport,7,0,4,{{0,-400,0},{}}}) && memory.step());
+    assert(memory.sight(2)->live.count(4));
+    assert(memory.submit({Action::Teleport,2,0,12,{{0,2050,0},{}}}) && memory.step());
+    for (int i=0;i<10;++i) assert(memory.step());
+    assert(memory.sight(2)->contacts.count(4) && !memory.sight(2)->live.count(4));
+    assert(memory.computerStats().moves==2 && !memory.computerStats().attacks && !memory.computerStats().rejected);
+
+    // Fixed-step decisions do not depend on how many ticks a render frame processes.
+    Model stepped,batched;
+    prepare(stepped,false,false);
+    prepare(batched,false,false);
+    batched.setPaused(false);
+    for (int frame=0;frame<20;++frame) {
+        batched.advance(.25);
+        for (int i=0;i<5;++i) assert(stepped.step());
+        assert(stepped.time()==batched.time() && stepped.queued()==batched.queued());
+        assert(stepped.computerStats().lastTick==batched.computerStats().lastTick);
+        assert(stepped.computerStats().decisions==batched.computerStats().decisions);
+        assert(pathLength(stepped.state().at(12).transform.position,batched.state().at(12).transform.position)==0);
+    }
+    // A later order cannot make another player's soldier an AI-controlled unit.
+    assert(stepped.submit({Action::Move,2,0,4,{{0,0,0},{}}}) && stepped.step());
+    assert(stepped.computerStats().rejected==1 && !stepped.route(4));
+    assert(stepped.damage(12,150) && stepped.step());
+    for (int i=0;i<20;++i) assert(stepped.step());
+    assert(!stepped.state().count(12) && !stepped.queued() && stepped.computerStats().moves==1);
+
+    // A valid post beyond an impassable map barrier must use normal path validation.
+    Model sealed;
+    prepare(sealed,false,true);
+    for (int i=0;i<12;++i) assert(sealed.step());
+    assert(sealed.computerStats().rejected==2 && !sealed.computerStats().moves && !sealed.route(12));
+    assert(sealed.state().at(12).transform.position.y==2050);
+    std::puts("RTS AI framework tests passed");
+}
+
 static void formationTests() {
     using namespace rts;
     std::vector<ScriptLine> ops;
@@ -3268,6 +3374,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    aiFrameworkTests();
     formationTests();
     navigationTests();
     territoryTests();

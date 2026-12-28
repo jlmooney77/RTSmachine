@@ -2,6 +2,8 @@
 
 [Visibility](Visibility.md) · [Diplomacy](Diplomacy.md) · [Snapshots](Snapshots.md) · [Acceptance checklist](Testing.md#phase-67-intelligence-and-networking)
 
+The [AI planner](AIFramework.md) consumes current visible contacts from its own seat. It ignores remembered markers when selecting targets.
+
 ## Try the examples
 
 Build the editor target, set `UE_ROOT` and run `bash play.sh strategy SilentWatch`. With a packaged Development game, set `RTS_ARCHIVE` to its archive root. Open the console with **~** after deployment and enter **`RTSRun SilentWatch`**. Repeat in a fresh `bash play.sh strategy FieldReports` game using the same script.

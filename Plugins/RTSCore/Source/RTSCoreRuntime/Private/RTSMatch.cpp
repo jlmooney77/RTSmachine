@@ -645,6 +645,19 @@ ARTSMatch* ARTSCommander::Diagnostics()
     return nullptr;
 }
 
+void ARTSCommander::RTSAIStatus()
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Profile=Match->Simulation.computerProfile();
+    if (!Profile.enabled()) return SpatialMessage(TEXT("AI inactive"));
+    const auto& Stats=Match->Simulation.computerStats();
+    SpatialMessage(FString::Printf(TEXT("AI East=%s decisions=%llu moves=%llu attacks=%llu rejected=%llu lastTick=%llu"),
+        UTF8_TO_TCHAR(Profile.id.c_str()),static_cast<unsigned long long>(Stats.decisions),
+        static_cast<unsigned long long>(Stats.moves),static_cast<unsigned long long>(Stats.attacks),
+        static_cast<unsigned long long>(Stats.rejected),static_cast<unsigned long long>(Stats.lastTick)));
+}
+
 void ARTSCommander::RTSLabels()
 {
     bShowLabels=!bShowLabels;
@@ -668,7 +681,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
-    ClientMessage(TEXT("RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
+    ClientMessage(TEXT("RTSAIStatus | RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
     ClientMessage(TEXT("RTSAddSelection ID | RTSFormation Default/Line/Wedge/Column/Free"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
