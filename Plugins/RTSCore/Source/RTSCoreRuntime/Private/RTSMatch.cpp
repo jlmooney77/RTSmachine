@@ -430,6 +430,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bSimulationReady) return;
+    if (auto* PC=ReplayOwner.Get()) return PC->TickViewer(DeltaSeconds);
     if (SharedToken.IsValid()) TickShared();
     if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
     {
@@ -738,6 +739,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("RTSReplay | RTSReplayOpen slot | RTSReplayPlay | RTSReplayPause | RTSReplaySeek tick | RTSReplayStep +/-1 | RTSReplaySpeed rate | RTSReplayStatus | RTSReplayClose"));
     ClientMessage(TEXT("Host: RTSHistoryStart | RTSHistoryStop | RTSHistory | RTSHistoryVerify | RTSHistorySave slot | RTSHistoryVerifyFile slot"));
     ClientMessage(TEXT("Standalone: RTSSave slot | RTSLoad slot | RTSLoadBackup slot | RTSSaves | RTSQuickSave | RTSQuickLoad"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
@@ -918,6 +920,7 @@ void ARTSDebugHUD::DrawHUD()
     }
     Super::DrawHUD();
     const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    if (Canvas && Commander && Commander->ViewerSession) return DrawReplay(*Commander);
     const bool Report=Canvas && Commander && Commander->bReportOpen &&
         Commander->Pad.page==rts::pad::Page::Field;
     if (Report && (Commander->bAwaitingStart || Commander->MissionReport.Tick))

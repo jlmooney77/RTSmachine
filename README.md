@@ -10,6 +10,8 @@ In a standalone Development game use `RTSSave Battle`, `RTSSaves` and `RTSLoad B
 
 Run `RTSHistoryStart` in a Development game, issue orders, let several ticks complete, then use `RTSHistoryStop` and `RTSHistoryVerify`. See [command history and determinism](docs/CommandHistory.md) to save a recording, verify it in a different process and locate a divergence.
 
+In standalone Development play, stop recording and run `RTSReplay` to [watch the battle](docs/ReplayViewer.md). Press Space to play, drag the timeline to seek and press End to return. Use `RTSReplayOpen Trial` to watch a saved history.
+
 ## Inspect the Phase 7 runtime
 
 In a Development sandbox use `RTSVersion`, `RTSMatchInfo`, `RTSSimulationInfo` and `RTSStateHash` to inspect a session. Run `RTSSnapshotCheck` to verify an in-memory [simulation snapshot](docs/Serialization.md) without changing the game. See [runtime contracts](docs/Runtime.md) and the [Phase 7 roadmap](docs/Phase7.md).

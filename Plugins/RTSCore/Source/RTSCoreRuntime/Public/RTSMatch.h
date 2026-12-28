@@ -83,7 +83,7 @@ struct RTSCORERUNTIME_API FRTSCost
     int32 Amount=1;
 };
 
-namespace rts { struct SimulationState; class CommandHistory; }
+namespace rts { struct SimulationState; class CommandHistory; class ReplayViewer; }
 
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
@@ -392,6 +392,25 @@ public:
     void RTSHistorySave(const FString& Slot);
     UFUNCTION(Exec)
     void RTSHistoryVerifyFile(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSReplay();
+    UFUNCTION(Exec)
+    void RTSReplayOpen(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSReplayClose();
+    UFUNCTION(Exec)
+    void RTSReplayStatus();
+    UFUNCTION(Exec)
+    void RTSReplayPlay();
+    UFUNCTION(Exec)
+    void RTSReplayPause();
+    UFUNCTION(Exec)
+    void RTSReplaySeek(int64 TargetTick);
+    UFUNCTION(Exec)
+    void RTSReplayStep(int32 Direction);
+    UFUNCTION(Exec)
+    void RTSReplaySpeed(double Rate);
+    virtual bool ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObject* Executor) override;
     UFUNCTION(Exec)
     void RTSSave(const FString& Slot);
     UFUNCTION(Exec)
@@ -736,6 +755,16 @@ private:
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
     class ARTSMatch* SaveContext();
+    TSharedPtr<rts::ReplayViewer> ViewerSession;
+    UPROPERTY(Transient)
+    TObjectPtr<class ARTSVisuals> ReplayMeshes;
+    TSet<uint64> ReplayIds;
+    rts::CameraRig LiveRig;
+    bool bScrubbingReplay=false;
+    void OpenViewer(const FString* Slot);
+    void SyncViewer();
+    void TickViewer(float Delta);
+    bool ViewerInput();
     void VerifyHistory(const FString* Slot);
     void SaveMatch(const FString& Slot);
     void LoadMatch(const FString& Slot,bool Backup);
@@ -756,6 +785,7 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawReplay(const ARTSCommander& PC);
     void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
@@ -826,6 +856,7 @@ private:
     void SendBriefing(ARTSCommander& PC);
     void CaptureCampaignOutcome();
     void AdvanceMissionState();
+    TWeakObjectPtr<ARTSCommander> ReplayOwner;
     TSharedPtr<rts::CommandHistory> InputHistory;
     void BeforeHistoryTick();
     void FinishSimulationTick();

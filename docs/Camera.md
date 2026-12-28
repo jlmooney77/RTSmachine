@@ -4,6 +4,8 @@ See [cinematic cameras](CinematicCameras.md) for temporary camera ownership, ski
 
 [Project home](../README.md) · [Console reference](Diagnostics.md) · [Acceptance tests](Testing.md) · [Display and viewport testing](Display.md)
 
+During [replay playback](ReplayViewer.md), the camera starts at the live view. Move the pointer away from the timeline to pan, orbit and zoom. Closing playback restores the original camera. Selection and movement orders remain disabled until you leave the viewer.
+
 ## First flight
 
 Close the editor, build the editor target and reopen RTSmachine.uproject. Start a single-player session on the entry map using RTSMatch. Click the game viewport and close the console before using the keyboard. In development builds, a perspective grid gives you a reference around the starter. Use RTSGrid to inspect the meshes without grid lines. The center cross marks the focus. The orange X axis and green Y axis intersect at world XY zero. The grid follows the focus elevation. The lower readout reports centimeters and degrees.

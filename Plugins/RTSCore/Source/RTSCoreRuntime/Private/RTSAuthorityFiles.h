@@ -6,6 +6,11 @@
 
 namespace RTSAuthorityFiles
 {
+inline FString HistoryPath(const FString& Slot)
+{
+    return FPaths::ProjectSavedDir()/TEXT("CommandHistory")/(TEXT("history_")+Slot.ToLower()+TEXT(".rtsh"));
+}
+
 inline bool ValidSlot(const FString& Slot)
 {
     return Slot.Len()<=32 && rts::missionName(TCHAR_TO_UTF8(*Slot));

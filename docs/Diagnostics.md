@@ -33,6 +33,9 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSSave slot` / `RTSLoad slot` | Standalone Development | [Save or replace a live match](SaveLoad.md) in a matching scenario. |
 | `RTSSaves` / `RTSLoadBackup slot` | Standalone Development | List primary slots or recover the previous generation. |
 | `RTSQuickSave` / `RTSQuickLoad` | Standalone Development | Write or restore Quick. Use `RTSLoad Auto` for the timed save. |
+| `RTSReplay` / `RTSReplayOpen slot` | Standalone Development | Watch the latest stopped history or a saved [replay](ReplayViewer.md). |
+| `RTSReplayStatus` / `RTSReplayPlay` / `RTSReplayPause` / `RTSReplayClose` | Viewer | Inspect playback, play, pause or return to the match. |
+| `RTSReplaySeek tick` / `RTSReplayStep direction` / `RTSReplaySpeed rate` | Viewer | Seek to an absolute tick, step by -1 or 1, or set 0.25–4× speed. |
 | `RTSHistoryStart` / `RTSHistoryStop` | Development host | Start or stop a [command recording](CommandHistory.md). |
 | `RTSHistory` / `RTSHistoryVerify` | Development host | Inspect recent inputs or check the completed ticks for divergence. |
 | `RTSHistorySave slot` / `RTSHistoryVerifyFile slot` | Development host | Export a private history or verify a trusted local file in a matching scenario. |

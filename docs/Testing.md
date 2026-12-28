@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.4 Replay viewer
+
+- [ ] Follow [Watch a battle](ReplayViewer.md#watch-a-battle). Check the starting seat and tick, moving units and both ends of the scrub bar. Confirm playback stops at the last tick and Play starts over.
+- [ ] Try each speed and step both ways with the mouse, keyboard and Xbox controller. Pan, rotate and zoom. Confirm clicks and orders cannot change the match.
+- [ ] Close the viewer and compare the paused state hash and camera with the original. Repeat from a running game and check that the live clock resumes on close.
+- [ ] Reopen Trial after restarting. Try a missing slot and a different map. In a fog scenario seek across first contact in both directions and check that unseen opponents disappear on rewind.
+- [ ] Run the [regression cases](Regression.md). Check the packaged restore capture for readable labels and a timeline near halfway.
+
 ## Phase 7.3 Command history and determinism
 
 - [ ] Follow the [sandbox walkthrough](CommandHistory.md#try-a-recording). Check the recorded sequence order, start and end ticks and three external inputs. Verify twice while paused and compare live hashes.

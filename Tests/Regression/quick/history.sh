@@ -20,8 +20,10 @@ grep -F "RTS history verified tick=3 inputs=3 hash=$hash" "$log"
 folder="$RTS_CASE_DIR/Saved/CommandHistory"
 test -s "$folder/history_trial.rtsh"
 printf 'damaged' > "$folder/history_broken.rtsh"
-play replay 'RTSPause,RTSStateHash,RTSHistoryVerifyFile tRial,RTSHistoryVerifyFile Broken,RTSHistoryVerifyFile Missing,RTSStateHash'
+play replay 'RTSPause,RTSStateHash,RTSHistoryVerifyFile tRial,RTSHistoryVerifyFile Broken,RTSHistoryVerifyFile Missing,RTSReplayOpen Broken,RTSReplayOpen Trial,RTSReplaySeek 3,RTSReplayClose,RTSStateHash'
 grep -F "RTS history verified tick=3 inputs=3 hash=$hash" "$log"
 grep -F 'RTS history rejected: invalid or incompatible recording' "$log"
+grep -F 'RTS replay rejected' "$log"
+grep -F 'RTS replay paused tick=3 range=1-3' "$log"
 grep -F 'RTS history file unavailable' "$log"
 grep -F 'RTS state tick=0 hash=' "$log"

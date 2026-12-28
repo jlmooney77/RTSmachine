@@ -1,6 +1,6 @@
 #include "RTSModel.h"
 #include "RTSMatchSave.h"
-#include "RTSCommandHistory.h"
+#include "RTSReplayViewer.h"
 #include "RTSBalance.h"
 #include <chrono>
 #include "RTSIntelligence.h"
@@ -1346,6 +1346,50 @@ static rts::SimulationState roundTrip(const rts::SimulationState& source) {
     return destination;
 }
 
+static void replayViewerTests() {
+    using namespace rts;
+    SimulationState source;
+    assert(source.participants.assign(1,"West"));
+    auto& model=source.model;
+    assert(model.configure(20,prototypeTypes()) && model.setPaused(true));
+    for (int i=0;i<7;++i) assert(model.step());
+    CommandHistory history;
+    assert(history.begin(source,"Entry"));
+    for (int i=0;i<450;++i) {
+        if (!i) assert(model.submit({Action::Spawn,1,1,0}));
+        if (i==1) assert(model.submit({Action::Move,1,0,1,{{50000,0,0},{}}}));
+        if (i==440) assert(model.submit({Action::Destroy,1,0,1}));
+        history.beforeTick(model);
+        assert(model.step());
+        history.afterTick(model,source.mission);
+        model.drain();
+    }
+    SimulationArchive::Bytes bytes;
+    ReplayViewer view;
+    assert(history.exportBytes(bytes));
+    assert(!view.play() && !view.seek(0) && !view.open(bytes,"Other",source,1));
+    assert(!view.open(bytes,"Entry",source,2) && view.open(bytes,"Entry",source,1));
+    assert(view.start()==7 && view.end()==457 && !view.playing() && view.entities().empty());
+    assert(!view.seek(6) && !view.seek(458) && view.tick()==7);
+    assert(!view.setSpeed(.1) && !view.setSpeed(5) && !view.setSpeed(NAN));
+    assert(view.setSpeed(.25) && view.play() && !view.advance(.125));
+    assert(view.advance(.125) && view.tick()==8 && view.entities().count(1));
+    view.pause();
+    assert(!view.advance(.2) && !view.playing() && view.tick()==8);
+    assert(view.setSpeed(4) && view.play() && view.advance(.5) && view.tick()==48);
+    assert(view.scrub(.5) && view.tick()==232 && !view.playing() && view.fraction()==.5);
+    const auto x=view.entities().at(1).transform.position.x;
+    assert(view.seek(430) && view.entities().at(1).transform.position.x>x);
+    assert(view.seek(232) && view.entities().at(1).transform.position.x==x);
+    assert(view.seek(447) && view.entities().size()==1 && view.play() && view.advance(.5));
+    assert(view.tick()==457 && !view.playing() && view.entities().empty());
+    assert(view.play() && view.tick()==7 && view.seek(8) && view.entities().count(1));
+    bytes.back()^=1;
+    assert(!view.open(bytes,"Entry",source,1) && view.tick()==8 && view.entities().count(1));
+    assert(model.time()==457 && model.state().empty() && model.isPaused());
+    std::puts("RTS replay viewer tests passed");
+}
+
 static void historyTests() {
     using namespace rts;
     using Bytes=SimulationArchive::Bytes;
@@ -2161,6 +2205,33 @@ static void visibilityTests() {
     assert(deployBases(m,0,1,{3,3,5},{3,3,5}));
     m.setPaused(true);
     assert(m.step());
+    {
+        SimulationState fog;
+        fog.model=m;
+        assert(fog.participants.assign(0,"West") && fog.participants.assign(1,"East"));
+        CommandHistory history;
+        assert(history.begin(fog,"Fog"));
+        auto jumpScout=[&](double y) {
+            assert(fog.model.submit({Action::Teleport,0,0,2,{{0,y,0},{}}}));
+            history.beforeTick(fog.model);
+            assert(fog.model.step());
+            history.afterTick(fog.model,fog.mission);
+        };
+        jumpScout(850);
+        jumpScout(-1800);
+        SimulationArchive::Bytes bytes;
+        ReplayViewer viewer;
+        assert(history.exportBytes(bytes) && viewer.open(bytes,"Fog",fog,0));
+        assert(!viewer.entities().count(12) && viewer.entities().count(4));
+        assert(viewer.seek(2) && viewer.entities().count(12));
+        assert(viewer.seek(3) && !viewer.entities().count(12));
+        assert(viewer.seek(2) && viewer.entities().count(12));
+        assert(viewer.seek(1) && !viewer.entities().count(12));
+        auto wrong=fog;
+        wrong.participants={};
+        assert(wrong.participants.assign(0,"East") && !viewer.open(bytes,"Fog",wrong,0));
+        assert(viewer.open(bytes,"Fog",fog,1) && viewer.entities().count(12) && !viewer.entities().count(4));
+    }
     const auto& west=*m.sight(0);
     const auto& east=*m.sight(1);
     assert(!m.sight(3) && west.live.count(4) && !west.live.count(12) && !east.live.count(4));
@@ -3952,6 +4023,7 @@ int main() {
     serializationTests();
     matchSaveTests();
     historyTests();
+    replayViewerTests();
     runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();

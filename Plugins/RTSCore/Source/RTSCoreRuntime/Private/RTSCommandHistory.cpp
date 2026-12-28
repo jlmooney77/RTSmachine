@@ -5,11 +5,6 @@
 
 namespace
 {
-FString HistoryPath(const FString& Slot)
-{
-    return FPaths::ProjectSavedDir()/TEXT("CommandHistory")/(TEXT("history_")+Slot.ToLower()+TEXT(".rtsh"));
-}
-
 FString HistoryReport(const rts::HistoryResult& Result)
 {
     if (Result.verified())
@@ -79,7 +74,7 @@ void ARTSCommander::RTSHistorySave(const FString& Slot)
     rts::SimulationArchive::Bytes Bytes;
     if (!Match->InputHistory || !Match->InputHistory->exportBytes(Bytes))
         return SpatialMessage(TEXT("RTS history needs a completed tick"));
-    if (!RTSAuthorityFiles::Write(HistoryPath(Slot),Bytes))
+    if (!RTSAuthorityFiles::Write(RTSAuthorityFiles::HistoryPath(Slot),Bytes))
         return SpatialMessage(TEXT("RTS history write failed"));
     SpatialMessage(FString::Printf(TEXT("RTS history saved slot=%s bytes=%llu"),*Slot.ToLower(),uint64(Bytes.size())));
 }
@@ -95,7 +90,7 @@ void ARTSCommander::VerifyHistory(const FString* Slot)
     if (Slot)
     {
         if (!RTSAuthorityFiles::ValidSlot(*Slot) ||
-            !RTSAuthorityFiles::Read(HistoryPath(*Slot),Bytes,rts::CommandHistory::maxBytes))
+            !RTSAuthorityFiles::Read(RTSAuthorityFiles::HistoryPath(*Slot),Bytes,rts::CommandHistory::maxBytes))
             return SpatialMessage(TEXT("RTS history file unavailable"));
     }
     else if (!Match->InputHistory || !Match->InputHistory->exportBytes(Bytes))

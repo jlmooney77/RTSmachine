@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.3 — Command history and determinism](CommandHistory.md) (unreleased).** Record authority commands and verify them against per-tick fingerprints in an independent simulation. Next is the [Phase 7.4 replay viewer](Phase7.md).
+**[Phase 7.4 — Replay viewer](ReplayViewer.md) (unreleased).** Watch a verified recording from the local seat, seek in either direction and return to the live game. Next is [Phase 7.5 — Player identity and sessions](Phase7.md).
+
+Windows UE 5.9 passed 46 portable groups, 31 framework tests and 59 Unreal automation tests. The standalone replay test blocked spawn and step commands and preserved the live state hash. A fresh process opened a saved recording and rejected a damaged one. The listen host rejected viewer entry and completed multiplayer checks. The packaged Windows Development build restored SummitRush in a fresh profile and displayed the West replay at tick 61 of 122. Physical controller acceptance and native macOS and Linux testing remain open for this viewer.
+
+**[Phase 7.3 — Command history and determinism](CommandHistory.md) (v0.7.3).** Record authority commands and verify them against per-tick fingerprints in an independent simulation.
 
 Windows UE 5.9 verification passed 45 portable groups, 31 framework tests and 58 Unreal automation tests. A new process verified a saved recording without advancing its live match. WatchPost replayed ten accepted mission edits. The portable suite located an injected mismatch at tick 5, reproduced both strategy endings and produced identical history bytes for grouped and individual ticks. Save/load, listen-server multiplayer and packaged Development runtime and restore cases passed. Native macOS, Linux and dedicated server verification were outside this run.
 

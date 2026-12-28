@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Development status](DevelopmentStatus.md) · [Release process](ReleaseProcess.md)
 
-Phase 7 builds on v0.6.15. The following sequence is proposed after 7.3. Confirm each milestone with automated evidence and record remaining manual tests.
+Phase 7 builds on v0.6.15. The following sequence is proposed after 7.4. Confirm each milestone with automated evidence and record remaining manual tests.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Phase 7 builds on v0.6.15. The following sequence is proposed after 7.3. Confirm
 | 7.1 | [Simulation state serialization](Serialization.md) | Restore a complete, validated snapshot and compare subsequent ticks. |
 | 7.2 | [Save and load](SaveLoad.md) | Resume a mid-battle save in a new process. Preserve legacy campaign checkpoints. |
 | 7.3 | [Command history and determinism](CommandHistory.md) | Replay authoritative input and locate the first divergence. |
-| 7.4 | Replay viewer | Seek, change speed and preserve the permitted perspective. |
+| 7.4 | [Replay viewer](ReplayViewer.md) | Seek, change speed and preserve the permitted perspective. |
 | 7.5 | Player identity and sessions | Bind authenticated profiles to reserved seats independently of connections. |
 | 7.6 | Reconnection and late join | Restore orders and private intelligence to the correct participant. |
 | 7.7 | Multiplayer lobby | Configure maps, factions, teams, observers and readiness. |

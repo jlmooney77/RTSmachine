@@ -2,7 +2,7 @@
 
 [Runtime](Runtime.md) · [Serialization](Serialization.md) · [Save and load](SaveLoad.md) · [Acceptance tests](Testing.md#phase-73-command-history-and-determinism)
 
-Record completed simulation ticks, then run those ticks again in a detached simulation. The verifier compares the recorded fingerprints in order and stops at the first difference. It leaves the real game, its camera and its save slots alone. Phase 7.4 will add visual playback and seeking.
+Record completed simulation ticks, then run those ticks again in a detached simulation. The verifier compares the recorded fingerprints in order and stops at the first difference. It leaves the real game, its camera and its save slots alone. After stopping a recording, use the [replay viewer](ReplayViewer.md) to inspect it tick by tick in standalone play.
 
 ## Try a recording
 

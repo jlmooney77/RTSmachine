@@ -12,7 +12,7 @@ port=${RTS_TEST_PORT:-17858}
 common=("-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" -game -PktLag=80 -PktLoss=5 -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause)
 MSYS2_ARG_CONV_EXCL='*' "$editor" "$project" "/Engine/Maps/Entry?listen" "${common[@]}" \
   -NullRHI -RTSWorkers -RTSHarvestSmoke -port="$port" -MULTIHOME=127.0.0.1 -seconds=80 "-UserDir=$logs/host" \
-  "-ExecCmds=RTSPause,RTSStep,RTSHistoryStart,RTSSelect 1,RTSMove 600 0 0,RTSSnapshotCheck,RTSLoad Quick,RTSStep,RTSHistoryStop,RTSHistoryVerify,RTSResume" > "$logs/host.txt" 2>&1 &
+  "-ExecCmds=RTSPause,RTSStep,RTSHistoryStart,RTSSelect 1,RTSMove 600 0 0,RTSSnapshotCheck,RTSLoad Quick,RTSStep,RTSHistoryStop,RTSHistoryVerify,RTSReplay,RTSResume" > "$logs/host.txt" 2>&1 &
 host=$!
 for ((i=0; i<120; i++)); do
   if grep -q 'LogRTS: Display: T2   Moving' "$logs/host.txt"; then break; fi
@@ -37,6 +37,7 @@ for expected in 'Remote presentation and owned selection passed' 'Forbidden or m
   'Order 6: Accepted' 'Independent movement converged' 'Remote harvest converged' 'Remote delivery converged' 'Placement valid' 'Remote construction converged' 'Remote production converged' 'Remote attack replicated' 'Remote combat converged' 'Health #7 HP 105/150' 'Remote lethal damage cleanup passed' 'Snapshot match' 'Remote removal and group cleanup passed'; do
   grep -F "LogRTS: Display: " "$client" | grep -F "$expected"
 done
+grep -F 'RTS replay requires standalone play' "$logs/host.txt"
 grep -F 'RTS match saves require standalone play' "$logs/host.txt"
 grep -F 'RTS history verified tick=2 inputs=1 ' "$logs/host.txt"
 if grep -F 'RTS history input' "$client"; then exit 1; fi

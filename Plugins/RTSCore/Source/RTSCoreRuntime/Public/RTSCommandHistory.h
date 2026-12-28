@@ -207,48 +207,64 @@ public:
         for (unsigned i=0;i<8;++i) output.push_back(std::uint8_t(hash>>(8*i)));
         return true;
     }
-    static HistoryResult verifyBytes(const Bytes& bytes,const std::string& map,Id content) {
-        if (bytes.size()<28 || bytes.size()>maxBytes) return {};
+private:
+    friend class ReplayViewer;
+    static bool seed(const Bytes& bytes,const std::string& map,Id content,SimulationState& state,size_t& pos) {
+        if (bytes.size()<28 || bytes.size()>maxBytes) return false;
         Codec reader;
         reader.input=&bytes;
         const size_t end=bytes.size()-8;
         reader.pos=end;
         Id hash=0;
         reader.io(hash);
-        if (hash!=Codec::digest(bytes,end)) return {};
+        if (hash!=Codec::digest(bytes,end)) return false;
         reader.pos=0;
         unsigned id=0,schema=0,wire=0,length=0;
         std::string world;
         reader.fields(id,schema,wire,world,length);
         if (!reader.ok || id!=magic || schema!=version || wire!=runtimeVersion.wire() || world!=map ||
-            reader.pos>=end || length>=end-reader.pos) return {};
-        auto state=std::make_unique<SimulationState>();
-        if (!Codec::restore(Bytes(bytes.begin()+reader.pos,bytes.begin()+reader.pos+length),content,*state)) return {};
-        reader.pos+=length;
-        auto& model=state->model;
-        auto& mission=state->mission;
-        Id count=0;
+            reader.pos>=end || length>=end-reader.pos) return false;
+        pos=reader.pos+length;
+        return Codec::restore(Bytes(bytes.begin()+reader.pos,bytes.begin()+pos),content,state);
+    }
+    static HistoryResult next(const Bytes& bytes,size_t& pos,SimulationState& state,Id count) {
         using Status=HistoryResult::Status;
-        while (reader.pos<end) {
-            Frame frame;
-            frame.transfer(reader);
-            if (!reader.ok || reader.pos>end || frame.tick!=model.time()+1 || model.outcome().ended) return {};
-            count+=frame.count();
-            const bool accepted=admit(frame,model,mission);
-            const auto before=model.diagnosticHash();
-            if (!accepted || before!=frame.before)
-                return {Status::Diverged,frame.tick,frame.before,before,count,"admission"};
-            model.runTick();
-            mission.advanceTick(model);
-            const auto after=model.diagnosticHash();
-            if (after!=frame.after) return {Status::Diverged,frame.tick,frame.after,after,count,"model"};
-            const auto systems=systemsHash(model,mission);
-            if (systems!=frame.systems) return {Status::Diverged,frame.tick,frame.systems,systems,count,"mission/planner"};
-            model.drain();
-            model.drainNotices();
-            model.economy().drain();
+        auto& model=state.model;
+        auto& mission=state.mission;
+        Codec reader;
+        reader.input=&bytes;
+        reader.pos=pos;
+        Frame frame;
+        frame.transfer(reader);
+        if (!reader.ok || reader.pos>bytes.size()-8 || frame.tick!=model.time()+1 || model.outcome().ended) return {};
+        count+=frame.count();
+        const bool accepted=admit(frame,model,mission);
+        const auto before=model.diagnosticHash();
+        if (!accepted || before!=frame.before)
+            return {Status::Diverged,frame.tick,frame.before,before,count,"admission"};
+        model.runTick();
+        mission.advanceTick(model);
+        const auto after=model.diagnosticHash();
+        if (after!=frame.after) return {Status::Diverged,frame.tick,frame.after,after,count,"model"};
+        const auto systems=systemsHash(model,mission);
+        if (systems!=frame.systems) return {Status::Diverged,frame.tick,frame.systems,systems,count,"mission/planner"};
+        model.drain();
+        model.drainNotices();
+        model.economy().drain();
+        pos=reader.pos;
+        return {Status::Verified,model.time(),0,after,count,"complete"};
+    }
+public:
+    static HistoryResult verifyBytes(const Bytes& bytes,const std::string& map,Id content) {
+        auto state=std::make_unique<SimulationState>();
+        size_t pos=0;
+        if (!seed(bytes,map,content,*state,pos)) return {};
+        HistoryResult result;
+        while (pos<bytes.size()-8) {
+            result=next(bytes,pos,*state,result.orders);
+            if (!result.verified()) break;
         }
-        return {Status::Verified,model.time(),0,model.diagnosticHash(),count,"complete"};
+        return result;
     }
 };
 }

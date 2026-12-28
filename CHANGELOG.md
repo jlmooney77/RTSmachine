@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 7.3 — Command History and Determinism
+### Phase 7.4 — Replay Viewer
 
-- Record admitted authority inputs and per-tick fingerprints in [command histories](docs/CommandHistory.md).
-- Replay from a snapshot in a detached simulation and report the first differing tick and stage.
-- Add history files, host commands and portable, Unreal, multiplayer and packaged regression checks.
+- Watch stopped and saved [recordings](docs/ReplayViewer.md) with a scrub bar, single-tick stepping, camera controls and adjustable playback speed.
+- Verify each recording before display and filter entities by the recorded seat's visibility.
+- Cover rewind, live state isolation, file playback, network restrictions and packaged playback in regression tests.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.3
+
+### Phase 7.3 — Command History and Determinism
+
+- Record admitted authority inputs and per-tick fingerprints in [command histories](docs/CommandHistory.md).
+- Replay from a snapshot in a detached simulation and report the first differing tick and stage.
+- Add history files, host commands and portable, Unreal, multiplayer and packaged regression checks.
 
 ## v0.7.2
 

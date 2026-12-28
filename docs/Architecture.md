@@ -10,6 +10,10 @@ The [standalone save adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/R
 
 [Command history](CommandHistory.md) is optional and owned by the authority. The live and replay paths share the model tick and `MissionRuntime::advanceTick`. Unreal handles logging and presentation separately. The verifier restores a seed, submits external inputs through model admission, regenerates internal decisions and checks each completed tick without publishing replay events.
 
+The standalone [replay viewer](ReplayViewer.md) validates the entire history with the same seed and tick checks as the verifier. It indexes simulation snapshots and stream offsets every ten simulated seconds, doubling the interval as needed to fit 128 snapshots and 32 MiB of archive data. Seeking restores a preceding snapshot when needed and runs forward to the requested tick. Playback accumulates fractional ticks at the recorded rate, counting at most one second of elapsed time per frame.
+
+While the viewer owns the match clock, the live simulation stays frozen. The controller hides the live presenter and updates a separate presenter from seat-filtered reports. Closing or ending play releases that presenter and restores the live camera.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.
