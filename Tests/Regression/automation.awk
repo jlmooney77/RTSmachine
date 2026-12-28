@@ -1,7 +1,7 @@
 # Require a complete, nonempty run even if the editor exits successfully.
 # Keep the established tests as a baseline. Additional RTS.* tests run automatically.
 BEGIN {
-    split("Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial StatusEffects Territory Upgrades Visibility Visuals", names)
+    split("Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial StatusEffects Territory Upgrades Visibility Visuals", names)
     for (i in names) required["RTS.Foundation." names[i]]=1
 }
 /Found [0-9]+ automation tests based on/ {

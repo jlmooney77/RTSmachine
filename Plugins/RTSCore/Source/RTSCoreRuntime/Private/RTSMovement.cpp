@@ -216,6 +216,10 @@ void ARTSCommander::RTSRoutes()
     const auto& Model=Match->Simulation;
     SpatialMessage(FString::Printf(TEXT("Navigation: %d barriers, %d selected"),
         static_cast<int32>(Model.barriers().size()),static_cast<int32>(Picked.ids().size())));
+    const auto& Lanes=Model.navigationRules();
+    if (Lanes.enabled())
+        SpatialMessage(FString::Printf(TEXT("Navigation air=K%d altitude=%d ground=%d air=%d spacing=%d yield=%d"),
+            Lanes.airType,Lanes.altitude,int32(Lanes.ground.size()),int32(Lanes.air.size()),Lanes.spacing,Lanes.yieldTicks));
     for (auto Id:Picked.ids())
     {
         const auto* Path=Model.route(Id);

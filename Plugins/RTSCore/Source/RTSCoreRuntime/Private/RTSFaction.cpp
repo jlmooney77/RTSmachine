@@ -152,7 +152,8 @@ struct FactionLibrary
         return {};
     }
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
-        rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr) const
+        rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr,
+        rts::NavigationRules* Navigation=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -187,6 +188,16 @@ struct FactionLibrary
             Zones.push_back({TCHAR_TO_UTF8(*Z.TerritoryId),{{Z.Lower.X,Z.Lower.Y,Z.Lower.Z},
                 {Z.Upper.X,Z.Upper.Y,Z.Upper.Z}},Z.CaptureTicks,Z.IncomeTicks,Z.ResourceKey,Z.Amount});
         if (!rts::validTerritories(Zones,{})) return TEXT("Invalid territories in ")+Id;
+        rts::NavigationRules Lanes;
+        const auto& Nav=Match->Navigation;
+        if (Nav.bEnabled)
+        {
+            Lanes={Nav.AirType,Nav.AltitudeCm,Nav.SpacingCm,Nav.YieldTicks};
+            for (const auto& B:Nav.Ground) Lanes.ground.push_back({B.Lower.X,B.Lower.Y,B.Upper.X,B.Upper.Y});
+            for (const auto& B:Nav.Air) Lanes.air.push_back({B.Lower.X,B.Lower.Y,B.Upper.X,B.Upper.Y});
+            if (!Lanes.valid({})) return TEXT("Invalid navigation in ")+Id;
+        }
+        if (Navigation) *Navigation=std::move(Lanes);
         if (Territories) *Territories=std::move(Zones);
         if (Intel) *Intel={Match->Intelligence.bReportForeignCargo,Match->Intelligence.bReportForeignStatuses};
         if (Sight) *Sight=Vision;
@@ -262,8 +273,20 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     FString West=TEXT("Reference"),East=West;
     if (const FString* Id=Args.Find(TEXT("-RTSStrategy")))
     {
-        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules);
+        rts::NavigationRules Lanes;
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes);
         if (!Error.IsEmpty()) return false;
+        if (Lanes.enabled())
+        {
+            const auto* A=Library.Catalog.find(TCHAR_TO_UTF8(*West));
+            const auto* B=Library.Catalog.find(TCHAR_TO_UTF8(*East));
+            if (!A || !B || !Simulation.bindNavigation(Lanes) ||
+                !rts::validDeployment(Simulation,-1,A->starters) || !rts::validDeployment(Simulation,1,B->starters))
+            {
+                Error=TEXT("Invalid navigation or obstructed deployment in ")+*Id;
+                return false;
+            }
+        }
     }
     else
     {
@@ -413,6 +436,65 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLaneTest,"RTS.Foundation.Navigation",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSLaneTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateNavigationExamples")))
+    {
+        for (bool Storm:{false,true})
+        {
+            const FString Name=Storm ? TEXT("StormFront") : TEXT("SkyPass");
+            TestTrue(TEXT("Save navigation strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                auto& Nav=A.Navigation;
+                Nav.bEnabled=true;
+                (Storm ? Nav.Air : Nav.Ground).AddDefaulted();
+                auto& EastBox=(Storm ? Nav.Ground : Nav.Air).AddDefaulted_GetRef();
+                EastBox.Lower={650,-120};
+                EastBox.Upper={1100,120};
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Navigation catalog"),LoadNativeLibrary(Library),FString())) return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    for (bool Storm:{false,true})
+    {
+        FString West,East;
+        rts::NavigationRules Nav;
+        if (!Side || !Library.Strategy(Storm ? TEXT("StormFront") : TEXT("SkyPass"),
+            West,East,nullptr,nullptr,nullptr,nullptr,&Nav).IsEmpty() ||
+            Nav.airType!=5 || Nav.ground.size()!=1 || Nav.air.size()!=1) return false;
+        rts::Model Model;
+        if (!Model.configure(20,rts::referenceTypes(),{},{},160,2,rts::headquarters) ||
+            !rts::configureNativeEconomy(Model.economy()) || !Model.bindNavigation(Nav) ||
+            !rts::validDeployment(Model,-1,Side->starters) ||
+            !Side->assign(Model,7) || !Side->assign(Model,2) ||
+            !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+        Model.setPaused(true);
+        Model.step();
+        if (!Model.state().count(4) || Model.state().at(4).transform.position.z!=600) return false;
+        for (int Id:{2,4}) Model.submit({rts::Action::Move,7,0,rts::Id(Id),{{0,700,0},{}}});
+        Model.step();
+        if (!Model.route(2) || !Model.route(4)) return false;
+        TestTrue(TEXT("Only blocked layer detours"),(Model.route(2)->size()>1)==!Storm &&
+            (Model.route(4)->size()>1)==Storm);
+        for (int I=0;I<150;++I) Model.step();
+        TestTrue(TEXT("Both arrive on assigned planes"),!Model.route(2) && !Model.route(4) &&
+            Model.state().at(2).transform.position.y==700 && Model.state().at(4).transform.position.y==700 &&
+            Model.state().at(4).transform.position.z==600);
+        FRTSNetSnapshot Late;
+        Late.Seed(Model);
+        TestTrue(TEXT("Late view gets both layers"),Late.Header()->Lanes.Num()==2 &&
+            Late.Header()->AirType==5 && Late.Header()->FlightHeight==600);
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSTerritoryTest,"RTS.Foundation.Territory",

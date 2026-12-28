@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.8 — Territory control](Territory.md) (unreleased).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog. Next up is [Phase 6.9 navigation](Phase6.md).
+**[Phase 6.9 — Navigation](Navigation.md) (unreleased).** Route ground and air groups around separate obstacles and recover from friendly traffic. Next up is [Phase 6.10 formations](Phase6.md).
+
+**[Phase 6.8 — Territory control](Territory.md) (v0.6.8).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog.
 
 **[Phase 6.7 — Intelligence and networking](Intelligence.md) (v0.6.7).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
 

@@ -1229,6 +1229,96 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void navigationTests() {
+    using namespace rts;
+    NavigationRules rules{5,600,90,4,{{-250,-120,250,120}},{{650,-120,1100,120}}};
+    Model lanes;
+    assert(lanes.configure(20,referenceTypes(),{},{},160));
+    auto bad=rules;
+    bad.airType=3;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.ground[0].x0=300;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.yieldTicks=0;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.altitude=0;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.air.resize(13,bad.air.front());
+    assert(!lanes.bindNavigation(bad));
+    assert(lanes.bindNavigation(rules) && !lanes.bindNavigation(rules));
+    assert(validDeployment(lanes,-1,{3,3,5}));
+    assert(!lanes.clearFor(3,{0,0,0}) && lanes.clearFor(5,{0,0,600}));
+    assert(lanes.clearFor(3,{800,0,0}) && !lanes.clearFor(5,{800,0,600}));
+    lanes.setPaused(true);
+    for (int key:{3,5}) assert(lanes.submit({Action::SpawnAt,0,key,0,{{0,-1000,0},{}}}));
+    assert(lanes.step() && lanes.state().at(2).transform.position.z==600);
+    for (Id id:{1,2}) assert(lanes.submit({Action::Move,0,0,id,{{0,1000,0},{}}}));
+    assert(lanes.step() && lanes.route(1)->size()==3 && lanes.route(2)->size()==1);
+    assert(lanes.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    assert(lanes.submit({Action::Teleport,0,0,2,{{0,0,0},{}}}));
+    assert(lanes.submit({Action::AppendMove,0,0,2,{{800,0,0},{}}}));
+    for (int i=0;i<160;++i) {
+        assert(lanes.step());
+        for (Id id:{1,2}) {
+            const auto& e=lanes.state().at(id);
+            assert(lanes.clearFor(e.key,e.transform.position));
+            assert(e.transform.position.z==(id==1 ? 0 : 600));
+        }
+    }
+    assert(lanes.state().at(1).transform.position.y==1000 && lanes.state().at(2).transform.position.y==1000);
+    Model crowd;
+    assert(crowd.configure(20,referenceTypes()) && crowd.bindNavigation({5,600,90,4}));
+    crowd.setPaused(true);
+    for (double x:{-300.,0.}) assert(crowd.submit({Action::SpawnAt,0,3,0,{{x,0,0},{}}}));
+    assert(crowd.submit({Action::Move,0,0,1,{{300,0,0},{}}}));
+    assert(crowd.submit({Action::AppendMove,0,0,1,{{300,150,0},{}}}));
+    for (int i=0;i<80;++i) {
+        assert(crowd.step());
+        auto p=crowd.state().at(1).transform.position;
+        assert(std::abs(p.x)>90 || std::abs(p.y)>90);
+    }
+    assert(!crowd.route(1) && crowd.state().at(1).transform.position.y==150);
+    const auto notes=crowd.drainNotices();
+    assert(notes.size()==1 && notes[0].text=="Traffic detour #1");
+    crowd.drain();
+    assert(crowd.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    for (int i=0;i<80;++i) assert(crowd.step());
+    const auto events=crowd.drain();
+    assert(!crowd.route(1) && events.back().result==Result::Blocked);
+    assert(crowd.submit({Action::Destroy,0,0,2}) && crowd.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    for (int i=0;i<20;++i) assert(crowd.step());
+    assert(!crowd.route(1) && pathLength(crowd.state().at(1).transform.position,{})==0);
+    // Opposing orders must resolve in both axes, with no overlapping centers.
+    for (bool horizontal:{false,true}) {
+        Model crossing;
+        assert(crossing.configure(20,referenceTypes()) && crossing.bindNavigation({5,600,90,4}));
+        crossing.setPaused(true);
+        auto point=[&](double v){return Vector3{horizontal?v:0,horizontal?0:v,0};};
+        for (double v:{-500.,500.})
+            assert(crossing.submit({Action::SpawnAt,0,3,0,{point(v),{}}}));
+        for (Id id:{1,2})
+            assert(crossing.submit({Action::Move,0,0,id,{point(id==1?500:-500),{}}}));
+        for (int n=0;n<220;++n) {
+            assert(crossing.step());
+            const auto a=crossing.state().at(1).transform.position,b=crossing.state().at(2).transform.position;
+            assert(std::abs(a.x-b.x)>90 || std::abs(a.y-b.y)>90);
+        }
+        for (Id id:{1,2}) assert(pathLength(crossing.state().at(id).transform.position,point(id==1?500:-500))==0);
+    }
+    Model factory;
+    assert(factory.configure(20,referenceTypes()) && configureNativeEconomy(factory.economy()));
+    assert(factory.economy().open(0) && factory.bindNavigation(rules));
+    factory.setPaused(true);
+    assert(factory.submit({Action::SpawnAt,0,4,0,{{420,-800,0},{}}}));
+    assert(factory.submit({Action::Rally,0,0,1,{{800,800,0},{}}}));
+    assert(factory.submit({Action::Produce,0,0,1}));
+    for (int n=0;n<40;++n) assert(factory.step());
+    assert(factory.route(2) && factory.route(2)->size()>1 && factory.state().at(2).transform.position.z==600);
+    for (int n=0;n<100;++n) assert(factory.step());
+    assert(pathLength(factory.state().at(2).transform.position,{800,800,600})==0);
+    std::puts("RTS navigation tests passed");
+}
+
 static void territoryTests() {
     using namespace rts;
     TerritorySpec ridge{"Ridge",{{-100,-100,-50},{100,100,50}},3,20,1,25};
@@ -3094,6 +3184,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    navigationTests();
     territoryTests();
     intelligenceTests();
     visibilityTests();

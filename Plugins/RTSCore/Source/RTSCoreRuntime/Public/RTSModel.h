@@ -473,7 +473,15 @@ class Model {
     int hz=20;
     bool ready=false, paused=false;
 
-    Navigation navigation;
+    Navigation navigation,airNavigation;
+    NavigationRules lanes;
+    std::vector<Barrier> airTerrain;
+    const Navigation& planner(int key) const {
+        return lanes.enabled() && key==lanes.airType ? airNavigation : navigation;
+    }
+    double flightLevel(int key) const { return key==lanes.airType ? lanes.altitude : 0.; }
+    struct Traffic { int wait=0, attempts=0; };
+    std::map<Id,Traffic> traffic;
     std::map<int,Definition> types;
     std::map<Id,Route> routes;
 
@@ -510,7 +518,7 @@ class Model {
         const double dx=a.x-b.x,dy=a.y-b.y,length=std::hypot(dx,dy);
         auto tryPoint=[&](Vector3 point) {
             if (!world.contains(point) || !spec.spatial.allows(point) || pathLength(point,b)>range) return false;
-            path=navigation.plan(a,point);
+            path=planner(unit.key).plan(a,point);
             return !path.empty();
         };
         const double scale=(range/pathLength(a,b))*(1.-1.e-9);
@@ -577,6 +585,7 @@ class Model {
     }
 
     void cancel(Id id) {
+        traffic.erase(id);
         interrupt(id);
         clearAttack(id);
         routes.erase(id);
@@ -700,6 +709,35 @@ class Model {
         }
     }
 
+    // Explicit movement and rallies yield to same-owner traffic. Gathering,
+    // pursuit and building already have their own approach and arrival semantics.
+    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path) {
+        if (!lanes.enabled() || jobs.count(id) || attackers.count(id) || gathering.count(id)) return false;
+        const auto start=unit.transform.position;
+        for (const auto& pair:entities) {
+            const auto& other=pair.second;
+            if (pair.first==id || other.owner!=unit.owner || types.at(other.key).spatial.stationary) continue;
+            const auto center=other.transform.position;
+            if (center.z!=start.z) continue;
+            const auto box=footprint(center,lanes.spacing);
+            if (!box.intersects(start,end)) continue;
+            // Allow already overlapping spawns to separate.
+            if (box.intersects(start,start) && pathLength(end,center)>pathLength(start,center)) continue;
+            auto& state=traffic[id];
+            if (++state.wait>=lanes.yieldTicks) {
+                state.wait=0;
+                if (++state.attempts>8) {
+                    path.clear();
+                    events.push_back({tick,Result::Blocked,id,unit.owner});
+                } else if (planner(unit.key).bypass(world,start,box,path)) {
+                    playerNotices.push_back({unit.owner,"Traffic detour #"+std::to_string(id)});
+                }
+            }
+            return true;
+        }
+        if (auto it=traffic.find(id);it!=traffic.end()) it->second.wait=0;
+        return false;
+    }
     void advanceRoutes() {
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
@@ -714,6 +752,8 @@ class Model {
                 const double length=pathLength(p,b);
                 if (length>0) {
                     const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
+                    const double fraction=std::min(1.,remaining/length);
+                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path)) break;
                     faceTravel(e.transform.rotation,delta);
                     moved=true;
                     if (length>remaining) {
@@ -728,10 +768,11 @@ class Model {
                 p=b;
                 remaining-=length;
                 path.pop_front();
+                if (goal.destination) traffic.erase(id);
                 if (goal.destination) events.push_back({tick,Result::Arrived,id,e.owner});
             }
             if (moved) events.push_back({tick,Result::Moved,id,e.owner});
-            if (path.empty()) it=routes.erase(it);
+            if (path.empty()) { traffic.erase(id); it=routes.erase(it); }
             else ++it;
         }
     }
@@ -769,7 +810,8 @@ class Model {
         const auto box=footprint(point,spec->halfWidth);
         if (!box.valid() || !world.contains({box.x0,box.y0,point.z}) ||
             !world.contains({box.x1,box.y1,point.z})) return Result::OutsideBounds;
-        if (navigation.barriers().size()+jobs.size()>=32) return Result::Blocked;
+        const auto count=std::max(navigation.barriers().size(),airNavigation.barriers().size());
+        if (count+jobs.size()>=(lanes.enabled()?31u:32u)) return Result::Blocked;
         const auto exclusion=navigation.expanded(box);
         for (auto b:terrain) if (overlaps(exclusion,b)) return Result::Occupied;
         for (const auto& pair:entities) {
@@ -816,6 +858,11 @@ class Model {
             if (e.site.complete()) blocks.push_back(footprint(e.transform.position,types.at(e.key).halfWidth));
         }
         navigation.setup(world,blocks,buildingClearance);
+        if (lanes.enabled()) {
+            auto sky=airTerrain;
+            sky.insert(sky.end(),blocks.begin()+terrain.size(),blocks.end());
+            airNavigation.setup(world,sky,buildingClearance);
+        }
         // Keep user destinations, replacing only routes cut by a new footprint.
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
@@ -824,14 +871,14 @@ class Model {
             auto previous=unit.transform.position;
             bool clear=true;
             for (const auto& step:path) {
-                if (!navigation.clear(previous,step.position)) { clear=false; break; }
+                if (!planner(unit.key).clear(previous,step.position)) { clear=false; break; }
                 previous=step.position;
             }
             if (clear) continue;
             previous=unit.transform.position;
             Route replacement;
             for (const auto& step:path) if (step.destination) {
-                auto leg=navigation.plan(previous,step.position);
+                auto leg=planner(unit.key).plan(previous,step.position);
                 if (leg.empty() || replacement.size()+leg.size()>256) { replacement.clear(); break; }
                 replacement.insert(replacement.end(),leg.begin(),leg.end());
                 previous=step.position;
@@ -881,6 +928,7 @@ class Model {
 
     Vector3 exitPoint(const Entity& factory) const {
         auto point=factory.transform.position;
+        if (lanes.enabled()) point.z=flightLevel(factory.production.product);
         point.x+=types.at(factory.key).halfWidth+std::max(160.,buildingClearance)+40.;
         return point;
     }
@@ -924,8 +972,9 @@ class Model {
             auto goal=c.transform.position;
             if (!goal.valid()) return Result::Invalid;
             if (!world.contains(goal)) return Result::OutsideBounds;
+            if (lanes.enabled()) goal.z=flightLevel(q.product);
             if (!policy.allows(goal)) return Result::Restricted;
-            if (navigation.plan(exit,goal).empty()) return Result::Blocked;
+            if (planner(q.product).plan(exit,goal).empty()) return Result::Blocked;
             q.hasRally=true;
             q.rally=goal;
             return Result::RallySet;
@@ -938,7 +987,7 @@ class Model {
         return Result::Training;
     }
     bool canDeploy(const Entity& factory,Vector3 point,Route& path) const {
-        if (!next || !navigation.clear(point,point)) return false;
+        if (!next || !planner(factory.production.product).clear(point,point)) return false;
         const auto area=footprint(point,std::max(150.,buildingClearance));
         for (const auto& pair:entities) {
             const auto& other=pair.second;
@@ -947,7 +996,7 @@ class Model {
             if (&other!=&factory && overlaps(area,footprint(other.transform.position,radius))) return false;
         }
         if (!factory.production.hasRally) return true;
-        path=navigation.plan(point,factory.production.rally);
+        path=planner(factory.production.product).plan(point,factory.production.rally);
         return !path.empty();
     }
     void productionTick() {
@@ -1129,6 +1178,10 @@ class Model {
             Transform pose=c.action==Action::Spawn ? Transform{policy.spawn,{}} : c.transform;
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
             if (!world.contains(pose.position)) return report(Result::OutsideBounds,0);
+            if (lanes.enabled() && !policy.stationary) {
+                pose.position.z=flightLevel(c.key);
+                if (!planner(c.key).clear(pose.position,pose.position)) return report(Result::Blocked,0);
+            }
             if (!policy.allows(pose.position)) return report(Result::Restricted,0);
             if (insideBuilding(pose.position)) return report(Result::Occupied,0);
             const Id id=next++;
@@ -1230,14 +1283,15 @@ class Model {
             if (c.keepAltitude) goal.z=start.z;
             if (!goal.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(goal)) return report(Result::OutsideBounds,c.target);
+            if (lanes.enabled()) goal.z=flightLevel(entity.key);
             if (!policy.allows(goal)) return report(Result::Restricted,c.target);
-            auto path=navigation.plan(start,goal);
+            auto path=planner(entity.key).plan(start,goal);
             if (path.empty()) return report(Result::Blocked,c.target);
             if (append) {
                 auto& queue=current->second;
                 if (queue.size()+path.size()>256) return report(Result::RouteFull,c.target);
                 queue.insert(queue.end(),path.begin(),path.end());
-            } else routes[c.target]=std::move(path);
+            } else { traffic.erase(c.target); routes[c.target]=std::move(path); }
             clearAttack(c.target);
             gathering.erase(c.target);
             entity.harvest.source=entity.harvest.destination=0;
@@ -1248,6 +1302,7 @@ class Model {
             if (!p.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(p)) return report(Result::OutsideBounds,c.target);
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
+            if (lanes.enabled() && !planner(entity.key).clear(p,p)) return report(Result::Blocked,c.target);
             if (insideBuilding(p)) return report(Result::Occupied,c.target);
             cancel(c.target);
             recordMotion(SpatialChange::Teleport,c.target,entity,p);
@@ -1271,6 +1326,37 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    bool clearFor(int key,Vector3 point) const { return planner(key).clear(point,point); }
+    const NavigationRules& navigationRules() const { return lanes; }
+    bool bindNavigation(const NavigationRules& rules) {
+        if (!ready || lanes.enabled() || !rules.valid(world) || !types.count(rules.airType) ||
+            types.at(rules.airType).spatial.stationary || !entities.empty() || !pending.empty() ||
+            outcomeState.started || outcomeState.missionControlled) return false;
+        auto ground=terrain,sky=terrain;
+        ground.insert(ground.end(),rules.ground.begin(),rules.ground.end());
+        sky.insert(sky.end(),rules.air.begin(),rules.air.end());
+        Navigation floorGraph,skyGraph;
+        if (std::max(ground.size(),sky.size())>31 || !floorGraph.setup(world,ground,buildingClearance) ||
+            !skyGraph.setup(world,sky,buildingClearance)) return false;
+        for (const auto& pair:types) {
+            const auto& policy=pair.second.spatial;
+            if (!policy.stationary && !policy.allows({0,0,pair.first==rules.airType ? double(rules.altitude) : 0.}))
+                return false;
+        }
+        lanes=rules;
+        for (auto& pair:types) {
+            auto& policy=pair.second.spatial;
+            if (policy.stationary) continue;
+            policy.restrictZ=true;
+            policy.spawn.z=policy.lowZ=policy.highZ=flightLevel(pair.first);
+        }
+        navigation=std::move(floorGraph);
+        airNavigation=std::move(skyGraph);
+        terrain=std::move(ground);
+        airTerrain=std::move(sky);
+        mapObstacles=terrain.size();
+        return true;
+    }
     bool bindTerritories(const std::vector<TerritorySpec>& specs,int west,int east) {
         if (!ready || !zones.empty() || outcomeState.started || outcomeState.missionControlled ||
             west<0 || east<0 || west==east || !accessFor(west) || !accessFor(east) ||

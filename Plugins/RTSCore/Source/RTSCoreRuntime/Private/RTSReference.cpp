@@ -226,6 +226,28 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     FVector Eye;
     FRotator Rotation;
     PC.GetPlayerViewPoint(Eye,Rotation);
+    if (Row && Row->AirType)
+    {
+        const float Y=T+(60+27*((Row->Territories.Num()+3)/4))*S;
+        Box(L,Y,376,24,Panel);
+        Text(TEXT("GROUND EXCLUSION"),L+8*S,Y+3*S,145,1.f,Amber);
+        Text(FString::Printf(TEXT("AIR K%d  /  %d cm  /  EXCLUSION"),Row->AirType,Row->FlightHeight),
+            L+164*S,Y+3*S,204,1.f,Blue);
+        for (const auto& Lane:Row->Lanes)
+        {
+            const double Z=Lane.Height;
+            const FVector Points[]={{Lane.Lower.X,Lane.Lower.Y,Z},{Lane.Upper.X,Lane.Lower.Y,Z},
+                {Lane.Upper.X,Lane.Upper.Y,Z},{Lane.Lower.X,Lane.Upper.Y,Z}};
+            for (int32 J=0;J<6;++J)
+            {
+                const auto& A=Points[J%4];
+                const auto& C=Points[(J+(J<4?1:2))%4];
+                if (((A-Eye)|Rotation.Vector())<=0 || ((C-Eye)|Rotation.Vector())<=0) continue;
+                const auto Start=Project(A),End=Project(C);
+                DrawLine(Start.X,Start.Y,End.X,End.Y,Lane.Height ? Blue : Amber,(J<4?3:1)*S);
+            }
+        }
+    }
     if (Row) for (int32 I=0;I<Row->Territories.Num();++I)
     {
         const auto& Z=Row->Territories[I];

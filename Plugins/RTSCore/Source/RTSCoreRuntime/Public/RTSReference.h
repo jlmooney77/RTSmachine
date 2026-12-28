@@ -18,6 +18,16 @@ inline std::vector<Definition> referenceTypes() {
     return types;
 }
 
+inline bool validDeployment(const Model& model,int side,const std::vector<int>& starters) {
+    for (size_t i=0;i<starters.size();++i)
+        if (!model.clearFor(starters[i],{0,(1150.+450.*i)*side,0})) return false;
+    for (auto p:std::initializer_list<Vector3>{{420,1600,0},{550,920,0},{1080,1450,0},{1030,2140,0}}) {
+        p.y*=side;
+        if (!model.clearFor(3,p)) return false;
+    }
+    return true;
+}
+
 inline bool deployBases(Model& model,int west,int east,const std::vector<int>& westUnits={3,3,3},
                         const std::vector<int>& eastUnits={3,3,3}) {
     if (west<0 || east<0 || west==east || model.queued() || !model.state().empty() ||

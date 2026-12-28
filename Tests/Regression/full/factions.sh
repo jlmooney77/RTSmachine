@@ -19,6 +19,10 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == navigation ]]; then
+  strategy=SkyPass
+  west=Alchemists
+  client_flags=(-RTSLaneSmoke)
 elif [[ ${1:-} == territory ]]; then
   strategy=RidgeControl
   west=Alchemists
@@ -73,6 +77,11 @@ if [[ $strategy == SilentWatch ]]; then
     grep -F 'Snapshot match' "$logs/$file.txt"
     if grep -F 'Snapshot mismatch' "$logs/$file.txt"; then exit 1; fi
   done
+  exit 0
+fi
+if [[ $strategy == SkyPass ]]; then
+  grep -F 'Navigation mixed group arrived' "$logs/client.txt"
+  grep -F 'Snapshot match' "$logs/client.txt"
   exit 0
 fi
 if [[ $strategy == RidgeControl ]]; then

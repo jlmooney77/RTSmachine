@@ -229,8 +229,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |
 | `RTSQueueMove X Y Z` | Host or client | Append a group destination in centimeters. |
 | `RTSStop` | Host or client | Cancel selected routes on the next tick. |
-| `RTSRoutes` | Host | Log selected routes and barrier count. |
-| `RTSNavigation` | Host | Toggle paths, goals and blocked areas. |
+| `RTSRoutes` | Host | Log selected routes, ground barrier count and [navigation settings](Navigation.md). |
+| `RTSNavigation` | Host | Toggle paths, goals and ground barriers. Strategy lane markers remain visible. |
 
 ### Selection and groups
 

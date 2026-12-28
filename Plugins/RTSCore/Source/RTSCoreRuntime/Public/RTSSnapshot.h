@@ -7,6 +7,15 @@
 #include "RTSSnapshot.generated.h"
 
 USTRUCT()
+struct FRTSNetLane
+{
+    GENERATED_BODY()
+    UPROPERTY() FVector2D Lower=FVector2D::ZeroVector;
+    UPROPERTY() FVector2D Upper=FVector2D::ZeroVector;
+    UPROPERTY() int32 Height=0;
+};
+
+USTRUCT()
 struct FRTSNetTerritory
 {
     GENERATED_BODY()
@@ -72,6 +81,9 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 CoWinnerId=-1;
     UPROPERTY() FString DiplomacyText;
     UPROPERTY() TArray<FRTSNetTerritory> Territories;
+    UPROPERTY() TArray<FRTSNetLane> Lanes;
+    UPROPERTY() int32 AirType=0;
+    UPROPERTY() int32 FlightHeight=0;
     UPROPERTY() TArray<FRTSNetSight> Sight;
     UPROPERTY() FString OutcomeRule;
     UPROPERTY() TArray<int32> Participants;

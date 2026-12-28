@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Navigation](Navigation.md).** Development packages cook SkyPass and StormFront and stage their matching scripts. Use `navigation` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot layout.
+
 **[Territory](Territory.md).** Development packages cook RidgeControl and TwinWells and stage their matching scripts. Use `territory` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated snapshot header.
 
 **[Intelligence](Intelligence.md).** Development packages include SilentWatch and FieldReports under Strategies and stage `Scripts/SilentWatch.rts`. Use `intelligence` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the owner-only snapshot layout.

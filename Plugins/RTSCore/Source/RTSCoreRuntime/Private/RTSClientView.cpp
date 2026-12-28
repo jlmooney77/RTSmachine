@@ -46,6 +46,27 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSLaneSmoke")) && Remote.visible.count(10) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (!SmokeStage && Row && Row->AirType==5 && Row->FlightHeight==600 && Row->Lanes.Num()==2)
+        {
+            Picked.apply({10,12},rts::SelectionOp::Replace);
+            RTSMove(0,-1100,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Remote.active.empty())
+        {
+            const auto A=Remote.visible.at(10).transform.position,B=Remote.visible.at(12).transform.position;
+            if (A.y==-1550 && A.z==0 && B.y==-650 && B.z==600)
+            {
+                SpatialMessage(TEXT("Navigation mixed group arrived"));
+                RTSNetCompare();
+                SmokeStage=2;
+            }
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSTerritorySmoke")) && Remote.visible.count(12) &&
         PrivateView.Header() && !PrivateView.Header()->Territories.IsEmpty())
     {
@@ -354,6 +375,11 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            Mix(Row.AirType); Mix(Row.FlightHeight);
+            for (const auto& Lane:Row.Lanes)
+            {
+                Mix(Lane.Lower.X); Mix(Lane.Lower.Y); Mix(Lane.Upper.X); Mix(Lane.Upper.Y); Mix(Lane.Height);
+            }
             for (const auto& Z:Row.Territories)
             {
                 for (TCHAR Letter:Z.Name) Mix(static_cast<uint32>(Letter));

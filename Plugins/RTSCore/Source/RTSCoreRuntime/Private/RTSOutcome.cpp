@@ -16,6 +16,18 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.WinnerId=State.winner;
     Row.CoWinnerId=State.coWinner;
     const auto& D=Model.diplomacy();
+    const auto& Nav=Model.navigationRules();
+    Row.AirType=Nav.airType;
+    Row.FlightHeight=Nav.altitude;
+    Row.Lanes.Reset();
+    for (const auto* Layer:{&Nav.ground,&Nav.air})
+        for (auto B:*Layer)
+        {
+            auto& Lane=Row.Lanes.AddDefaulted_GetRef();
+            Lane.Lower={B.x0,B.y0};
+            Lane.Upper={B.x1,B.y1};
+            Lane.Height=Layer==&Nav.air ? Nav.altitude : 0;
+        }
     Row.Territories.Reset();
     for (const auto& Zone:Model.territories())
     {

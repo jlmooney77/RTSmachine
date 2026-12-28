@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 6.8 — Territory control
+### Phase 6.9 — Navigation
 
-- Capture and contest 3D regions, transfer ownership and earn storage-limited Metal or Energy.
-- Show objective outlines, progress and public status under fog. Send payments privately.
-- Add [RidgeControl and TwinWells](docs/Territory.md), scripts and simulation, automation, multiplayer and packaged regression checks.
+- Plan ground and air routes separately for movement, pursuit and factory rallies.
+- Yield to same-owner traffic and replan interrupted legs while preserving queued destinations.
+- Add [SkyPass and StormFront](docs/Navigation.md), public obstacle overlays, scripts, authoring guidance and simulation, editor, multiplayer and packaged regression checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.8
+
+### Phase 6.8 — Territory control
+
+- Capture and contest 3D regions, transfer ownership and earn storage-limited Metal or Energy.
+- Show objective outlines, progress and public status under fog. Send payments privately.
+- Add [RidgeControl and TwinWells](docs/Territory.md), scripts and simulation, automation, multiplayer and packaged regression checks.
 
 ## v0.6.7
 

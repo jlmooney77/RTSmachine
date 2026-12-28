@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Ground and air navigation
+
+[Navigation rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) select separate visibility graphs for the two planes. Both graphs rebuild when construction changes the shared footprint list. Each affected route replans its ordered destinations on the correct plane. During explicit travel the model checks same-owner traffic in entity ID order and can insert a temporary obstacle into a local graph. [Strategy examples and limits](Navigation.md) describe replanning and blocked goals.
+
 ## Territory control
 
 [Territory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSTerritory.h) bind to two faction seats before deployment. The model samples final positions once per live tick and credits the existing economy. Ownership, progress and contest changes advance a revision independent of entity movement. Public and private snapshot headers carry the same [objective facts](Territory.md). Only the owner receives a balance update.

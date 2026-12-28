@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.8 — Territory control](Territory.md) (unreleased).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog. Next up is [Phase 6.9 navigation](Phase6.md).
+**[Phase 6.9 — Navigation](Navigation.md) (unreleased).** Route ground and air groups around separate obstacles and recover from friendly traffic. Next up is [Phase 6.10 formations](Phase6.md).
+
+Windows UE 5.9 verification passed 35 portable test groups, the regression framework self-tests and all 47 Unreal automation tests. SkyPass and StormFront passed in practice and the rendered Windows Development package. A two-process loopback match verified a remote mixed group and matching snapshots. Targeted compatibility checks passed for PreciseMove, the rendered movement viewport and both territory strategies.
+
+**[Phase 6.8 — Territory control](Territory.md) (v0.6.8).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog.
 
 Windows UE 5.9 verification passed 34 portable test groups, the regression framework self-tests and all 46 Unreal automation tests. Both strategies passed practice and rendered Windows Development package checks. A loopback listen-server game verified remote capture, private income and snapshot agreement. The intelligence practice and multiplayer checks also passed. Transfer between owners was tested in the simulation. The manual two-player transfer checklist remains available in [Testing](Testing.md#phase-68-territory-control).
 

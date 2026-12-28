@@ -245,6 +245,36 @@ struct FRTSTerritoryDefinition
     int32 Amount=25;
 };
 
+USTRUCT(BlueprintType)
+struct FRTSLaneObstacle
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    FVector2D Lower=FVector2D(-250,-120);
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    FVector2D Upper=FVector2D(250,120);
+};
+
+USTRUCT(BlueprintType)
+struct FRTSNavigationDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    bool bEnabled=false;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    int32 AirType=5;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    int32 AltitudeCm=600;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    int32 SpacingCm=90;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    int32 YieldTicks=4;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    TArray<FRTSLaneObstacle> Ground;
+    UPROPERTY(EditAnywhere,Category="Navigation")
+    TArray<FRTSLaneObstacle> Air;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -266,4 +296,6 @@ public:
     FRTSIntelligenceDefinition Intelligence;
     UPROPERTY(EditAnywhere,Category="Strategy")
     TArray<FRTSTerritoryDefinition> Territories;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FRTSNavigationDefinition Navigation;
 };

@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.9 navigation
+
+- [ ] [Run SkyPass and StormFront](Navigation.md#compare-two-routes) separately. Check the amber ground and blue air obstacles. Verify only the unit on the obstructed plane has initial waypoints.
+- [ ] Confirm StormFront reports `Traffic detour #3`. Both units should finish at X 0, Y 700 with heights 0 and 600 cm.
+- [ ] Launch `bash play.sh host-strategy SkyPass` and connect locally with `bash play.sh join`. On East select workers and a soldier together. Order a crossing toward West and check that the group separates around the obstacle and retains its destination offsets. Once idle, run `RTSNetCompare` on East.
+- [ ] In a new SkyPass practice session, try sending worker 2 to (0, 0, 0). Confirm the blocked goal leaves the worker outside. Soldier 4 can reach the same XY point at flight height.
+- [ ] Replay [PreciseMove](Movement.md#reproduce-a-precise-move) in the standard sandbox and verify unrestricted altitude changes.
+
 ## Phase 6.8 territory control
 
 - [ ] [Run both examples](Territory.md#try-a-capture). Check the outline and status bar, the first 25 Metal payment and Spring changing from held to contested and back.
