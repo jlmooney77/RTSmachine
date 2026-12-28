@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.1 — Simulation state serialization](Serialization.md) (unreleased).** Restore authority state into a detached simulation and verify continued play. Next is [Phase 7.2 save and load](Phase7.md).
+**[Phase 7.2 — Save and load](SaveLoad.md) (unreleased).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave. Next is [Phase 7.3 command history and determinism](Phase7.md).
+
+Windows UE 5.9 verification passed 44 portable groups, 31 framework tests and 57 Unreal automation tests. A new process restored SummitRush at tick 250, reproduced tick 251 and reached the original ending at 341. Quicksave, autosave recovery, mismatched content, campaign persistence and multiplayer restrictions passed. The packaged Windows Development game restored a slot in a fresh profile with an identical state hash. Native macOS and Linux runs remain unverified for this revision.
+
+**[Phase 7.1 — Simulation state serialization](Serialization.md) (v0.7.1).** Restore authority state into a detached simulation and verify continued play.
 
 Windows UE 5.9 verification passed 43 portable groups, 30 regression framework tests and 56 Unreal automation tests. Restored battles matched every tick through both victories. GCC and MSVC exchanged identical schema 1 fixture bytes. Two fresh sandbox runs, the multiplayer case with simulated lag and packet loss, and the Windows Development package in SummitRush practice passed. Native macOS, Linux and dedicated server runs were outside this verification.
 

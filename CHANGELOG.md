@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 7.1 — Simulation State Serialization
+### Phase 7.2 — Save and Load
 
-- Capture and restore [versioned authority snapshots](docs/Serialization.md) in memory, including pending commands, mission and campaign state, AI and navigation.
-- Add the host command `RTSSnapshotCheck`, corruption and continuation tests, and editor and packaged runtime checks.
-- Enable large object files for the Windows portable test build.
+- Add [standalone match saves](docs/SaveLoad.md), quicksave, quickload, timed autosaves and backup recovery.
+- Validate the selected scenario before restoring simulation state, local visibility, snapshots and mission displays. Keep campaign checkpoints separate.
+- Add a launcher shortcut and tests for cross-process continuation, incompatible files, backup recovery and packaged games.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.1
+
+### Phase 7.1 — Simulation State Serialization
+
+- Capture and restore [versioned authority snapshots](docs/Serialization.md) in memory, including pending commands, mission and campaign state, AI and navigation.
+- Add the host command `RTSSnapshotCheck`, corruption and continuation tests, and editor and packaged runtime checks.
+- Enable large object files for the Windows portable test build.
 
 ## v0.7.0
 

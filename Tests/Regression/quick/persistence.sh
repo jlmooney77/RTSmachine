@@ -12,7 +12,10 @@ play_case() {
 }
 
 play_case Save -RTSCampaign=ReliefWatch \
-  "-ExecCmds=RTSCampaignValidate CheckpointTrail,RTSCampaignSave First,RTSCampaignSave First,RTSPause,RTSStartTimer Deadline 1,RTSStep,RTSCampaignSave Route,RTSCampaignSaves"
+  "-ExecCmds=RTSCampaignValidate CheckpointTrail,RTSCampaignSave First,RTSCampaignSave First,RTSPause,RTSStartTimer Deadline 1,RTSSave First,RTSStartTimer Deadline 99,RTSLoad First,RTSStep,RTSCampaignSave Route,RTSCampaignSaves"
+grep -F 'RTS saved slot=first ' "$log"
+grep -F 'RTS loaded slot=first ' "$log"
+test -s "$profile/Saved/SaveGames/Matches/slot_first.rtsg"
 grep -F 'Campaign validation passed: CheckpointTrail' "$log"
 grep -F 'Campaign saved slot=Auto id=ReliefWatch state=BetweenMissions' "$log"
 grep -F 'Campaign slot=route id=ReliefWatch state=BetweenMissions' "$log"

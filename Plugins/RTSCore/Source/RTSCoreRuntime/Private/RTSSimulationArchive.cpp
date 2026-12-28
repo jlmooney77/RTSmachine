@@ -4,34 +4,38 @@
 #include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
 
+void ARTSCommander::CaptureState(const ARTSMatch& Match,rts::SimulationState& Output)
+{
+    Output.matchId=TCHAR_TO_UTF8(*Match.RuntimeMatchId.ToString(EGuidFormats::Digits));
+    Output.participants=Match.RuntimePlayers;
+    Output.model=Match.Simulation;
+    Output.mission=Match.Mission;
+    Output.campaign=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
+    Output.pendingCampaign=Match.PendingCampaign;
+    Output.campaignWorld=Match.bCampaignWorld;
+    Output.checkpointTravel=Match.bCheckpointTravel;
+    Output.practice=Match.bPractice;
+    Output.reference=Match.bReference;
+    Output.firstOwner=Match.FirstOwner;
+    Output.joinIndex=Match.NativeJoinIndex;
+    Output.starter=Match.Starter;
+    Output.intelligence=Match.IntelRules;
+    Output.sharedToken=TCHAR_TO_UTF8(*Match.SharedToken.ToString(EGuidFormats::Digits));
+    Output.shared=Match.Shared;
+    Output.clock=GetWorld()->GetTimeSeconds();
+    for (const auto& Viewer:Match.Viewers)
+    {
+        const auto* PS=Viewer.IsValid()? Viewer->GetPlayerState<APlayerState>() : nullptr;
+        Output.viewers.push_back(PS ? PS->GetPlayerId() : -1);
+    }
+}
+
 void ARTSCommander::RTSSnapshotCheck()
 {
     const auto* Match=Diagnostics();
     if (!Match) return;
     auto Source=std::make_unique<rts::SimulationState>();
-    Source->matchId=TCHAR_TO_UTF8(*Match->RuntimeMatchId.ToString(EGuidFormats::Digits));
-    Source->participants=Match->RuntimePlayers;
-    Source->model=Match->Simulation;
-    Source->mission=Match->Mission;
-    Source->campaign=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();
-    Source->pendingCampaign=Match->PendingCampaign;
-    Source->campaignWorld=Match->bCampaignWorld;
-    Source->checkpointTravel=Match->bCheckpointTravel;
-    Source->practice=Match->bPractice;
-    Source->reference=Match->bReference;
-    Source->firstOwner=Match->FirstOwner;
-    Source->joinIndex=Match->NativeJoinIndex;
-    Source->starter=Match->Starter;
-    Source->intelligence=Match->IntelRules;
-    Source->sharedToken=TCHAR_TO_UTF8(*Match->SharedToken.ToString(EGuidFormats::Digits));
-    Source->shared=Match->Shared;
-    Source->clock=GetWorld()->GetTimeSeconds();
-    for (const auto& Viewer:Match->Viewers)
-    {
-        const auto* PS=Viewer.IsValid()? Viewer->GetPlayerState<APlayerState>() : nullptr;
-        Source->viewers.push_back(PS ? PS->GetPlayerId() : -1);
-    }
-
+    CaptureState(*Match,*Source);
     using Archive=rts::SimulationArchive;
     Archive::Bytes Bytes,Again;
     auto Restored=std::make_unique<rts::SimulationState>();

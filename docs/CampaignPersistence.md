@@ -1,5 +1,7 @@
 # Phase 5.2 — Campaign persistence
 
+For an exact in-battle restore use [match slots](SaveLoad.md). The commands below retain their original mission-boundary behavior.
+
 Save **standalone campaign progress** at a mission boundary. You can close the game, restart and follow the same earned route. Each mission starts with authored units, positions and timers. [Carryover limits](MissionTransitions.md) can increase its opening balances. Saving during a battle creates a checkpoint at the beginning of that mission.
 
 ## Try a save across launches

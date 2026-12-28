@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Save and load](SaveLoad.md).** Portable tests cover slot grammar, truncation and failed restores. `RTS.Foundation.SaveLoad` verifies overwrite and recovery. [Quick save-load](../Tests/Regression/quick/save-load.sh) restarts SummitRush at tick 250, compares ticks 250 and 251 and verifies the outcome at 341. It also checks autosave rotation and rejects SummitSiege. [Persistence](../Tests/Regression/quick/persistence.sh) exercises both formats in one profile. The multiplayer case checks refusal on a listen server. The packaged runtime case copies a slot to a fresh profile and checks the resumed hash.
+
 **[Simulation serialization](Serialization.md).** Portable fixtures compare resumed battles through victory and verify atomic failure. The automation baseline includes `RTS.Foundation.Serialization`. The quick runtime and packaged runtime cases require `RTSSnapshotCheck` success on a sandbox and SummitRush respectively. The multiplayer case checks that the host can verify a queued move and that the verification message stays off the client.
 
 **[Runtime contracts](Runtime.md).** Portable tests cover admission, phases, seats and digest comparisons. `RTS.Foundation.RuntimeContract` checks Unreal version registration and capture boundaries. [Quick runtime](../Tests/Regression/quick/runtime.sh) compares isolated launches. [Multiplayer](../Tests/multiplayer.sh) checks the replicated GUID and owner keys. The focused Development package mode is `runtime`.

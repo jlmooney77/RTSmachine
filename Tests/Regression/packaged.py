@@ -387,10 +387,20 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
                       "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 1 1,RTSMatchInfo,RTSStep,"
-                      "RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSResume")
+                      "RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSSave Package,RTSResume")
         check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=1 content=1 wire=65793",
                                 "RTS compatible", " owner=1 seat=West", "RTS phase=Paused tick=1 hz=20",
                                 "RTS state tick=1 hash=", "RTS snapshot verified schema=1 tick=1 bytes=", "AI assigned East profile=Marshal"])
+        slot = Path("Saved/SaveGames/Matches/slot_package.rtsg")
+        target = runtime / "restore" / slot
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(runtime / "runtime" / slot, target)
+        restored = launch("restore", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
+                          "-ExecCmds=RTSPause,RTSLoad Package,RTSStateHash,RTSStep,RTSSimulationInfo,RTSResume")
+        check("restore", restored, ["RTS loaded slot=package tick=1 ", "RTS phase=Paused tick=2 hz=20"])
+        expected = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("runtime"))
+        if len(expected) != 1 or expected != re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("restore")):
+            raise RuntimeError("Restored practice state diverged")
         if mode == "runtime":
             return
     if mode in ("package", "strategy-integration"):

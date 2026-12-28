@@ -139,6 +139,14 @@ struct FRTSNetSnapshot : public FFastArraySerializer
 
     void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
     void Seed(const rts::Model& Model);
+    void ResetAuthority()
+    {
+        Items.Reset();
+        Slots.Reset();
+        SightRevision=Received=0;
+        Seat=-1;
+        MarkArrayDirty();
+    }
     void PublishSight(const rts::Model& Model,TOptional<int32> Viewer={});
     void ProjectFor(const rts::Model& Model,int32 Viewer,const rts::Intelligence& Rules,
         const std::vector<rts::Event>& Events,bool PublicChange);
@@ -174,6 +182,7 @@ public:
     void OnRep_RuntimeMatchId();
     const FString& CampaignStatus() const { return CampaignSummary; }
     const FRTSNetSnapshot& View() const;
+    void SeedAuthority(const rts::Model& Model,bool PrivateSight);
     bool HasSharedEntities() const { return Snapshot.Items.Num()>1 || (Snapshot.Header() && !Snapshot.Header()->Sight.IsEmpty()); }
 
 private:

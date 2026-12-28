@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Match saves](SaveLoad.md).** The Development package runtime test writes a SummitRush slot, copies it to a fresh profile, loads it in a second process and compares hashes. To resume your own slot with `RTS_ARCHIVE` set, run `bash play.sh load Battle strategy SummitRush`.
+
 **[Strategy integration](StrategyIntegration.md).** Development archives include SummitOpening.rts. The `strategy-integration` check verifies both cooked strategies through victory against the isolated results.
 
 **[Strategy browser](StrategyAuthoring.md).** Launch the packaged executable without arguments to see Strategies. The browser discovers cooked definitions under `/Game/Strategies`. Save dependencies and repackage after editing. Use `strategy-ui` for the focused package check. A failed Windows build can leave a previous executable in the archive. Check the packaging exit status before testing.

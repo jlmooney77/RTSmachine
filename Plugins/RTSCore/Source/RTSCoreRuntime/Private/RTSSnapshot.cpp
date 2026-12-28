@@ -67,6 +67,19 @@ void FRTSNetSnapshot::ProjectFor(const rts::Model& Model,int32 Viewer,const rts:
     });
 }
 
+void ARTSSnapshotState::SeedAuthority(const rts::Model& Model,bool PrivateSight)
+{
+    check(HasAuthority());
+    Snapshot.ResetAuthority();
+    if (PrivateSight)
+    {
+        // Public match facts only. Never stage a fogged world seed on GameState.
+        Snapshot.Items.AddDefaulted();
+        Snapshot.PublishOutcome(Model);
+    }
+    else Snapshot.Seed(Model);
+}
+
 void FRTSNetSnapshot::Seed(const rts::Model& Model)
 {
     check(Items.IsEmpty());

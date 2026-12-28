@@ -267,6 +267,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
         Session=std::move(PendingCampaign);
+        PendingCampaign={};
         bCampaignWorld=true;
     }
     else if (Session.phase()==rts::CampaignPhase::Active)
@@ -289,13 +290,7 @@ void ARTSMatch::InitGameState()
     if (auto* State=GetGameState<ARTSSnapshotState>())
     {
         State->RuntimeMatchId=RuntimeMatchId;
-        if (SightRules.mobile)
-        {
-            // Public match facts only. Never stage a world seed on GameState.
-            State->Snapshot.Items.AddDefaulted();
-            State->Snapshot.PublishOutcome(Simulation);
-        }
-        else State->Snapshot.Seed(Simulation);
+        State->SeedAuthority(Simulation,SightRules.mobile!=0);
     }
 }
 
@@ -460,6 +455,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
 #endif
     PublishEvents();
+    CheckAutoSave();
     if (Mission.active() && Mission.definition().schema==2 && (ViewDelay-=DeltaSeconds)<=0)
     {
         ViewDelay=.25f;
@@ -742,6 +738,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("Standalone: RTSSave slot | RTSLoad slot | RTSLoadBackup slot | RTSSaves | RTSQuickSave | RTSQuickLoad"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
     ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
     ClientMessage(TEXT("RTSSubtitles | RTSDialogueStatus"));
@@ -902,6 +899,7 @@ void ARTSCommander::RTSStep()
         {
             M->AdvanceMissionState();
             M->PublishEvents();
+            M->CheckAutoSave();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
         else ClientMessage(M->Simulation.outcome().ended ? TEXT("Match finished.") : TEXT("Use RTSPause before RTSStep."));

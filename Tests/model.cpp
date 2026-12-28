@@ -1,5 +1,5 @@
 #include "RTSModel.h"
-#include "RTSSimulationArchive.h"
+#include "RTSMatchSave.h"
 #include "RTSBalance.h"
 #include <chrono>
 #include "RTSIntelligence.h"
@@ -1343,6 +1343,49 @@ static rts::SimulationState roundTrip(const rts::SimulationState& source) {
     assert(SimulationArchive::capture(destination,again) && bytes==again);
     assert(source.model.diagnosticHash()==destination.model.diagnosticHash());
     return destination;
+}
+
+static void matchSaveTests() {
+    using namespace rts;
+    assert(MatchSave::validSlot("Quick") && MatchSave::validSlot("Auto"));
+    assert(!MatchSave::manualSlot("qUick") && !MatchSave::manualSlot("AUTO"));
+    for (const auto* value:{"","../out","/out","a.b","a b","A\\B","A:out","1start"})
+        assert(!MatchSave::validSlot(value));
+    assert(MatchSave::manualSlot(std::string(32,'A')) && !MatchSave::validSlot(std::string(33,'B')));
+    SimulationState source;
+    assert(source.model.configure(20,prototypeTypes()));
+    source.matchId="match";
+    assert(source.participants.assign(source.participants.allocate(),"West"));
+    auto setup=source;
+    assert(source.model.submit({Action::Spawn,1,1,0}));
+    source.model.advance(.0625);
+    assert(source.model.time()==1 && source.model.damage(1,10));
+    MatchSave::Bytes bytes;
+    assert(MatchSave::encode(source,"/Game/A",bytes));
+    SimulationState result;
+    result.matchId="unchanged";
+    assert(!MatchSave::decode(bytes,"/Game/B",setup,1,result));
+    assert(!MatchSave::decode(bytes,"/Game/A",setup,2,result));
+    setup.practice=true;
+    assert(!MatchSave::decode(bytes,"/Game/A",setup,1,result));
+    setup.practice=false;
+    for (size_t n=0;n<bytes.size();++n)
+        assert(!MatchSave::decode({bytes.begin(),bytes.begin()+n},"/Game/A",setup,1,result));
+    for (auto index:{size_t(0),size_t(4),size_t(6),bytes.size()/2,bytes.size()-1}) {
+        auto bad=bytes;
+        bad[index]^=1;
+        assert(!MatchSave::decode(bad,"/Game/A",setup,1,result));
+    }
+    assert(result.matchId=="unchanged" && result.model.phase()==Phase::Uninitialized);
+    assert(MatchSave::decode(bytes,"/Game/A",setup,1,result));
+    assert(result.matchId=="match" && result.model.phase()==Phase::Running);
+    result.model.advance(.04);
+    source.model.advance(.04);
+    assert(result.model.state().at(1).health==90 && result.model.diagnosticHash()==source.model.diagnosticHash());
+    const auto before=bytes;
+    source.checkpointTravel=true;
+    assert(!MatchSave::encode(source,"/Game/A",bytes) && bytes==before);
+    std::puts("RTS match save tests passed");
 }
 
 static void serializationTests() {
@@ -3776,6 +3819,7 @@ static void runtimeContractTests() {
 
 int main() {
     serializationTests();
+    matchSaveTests();
     runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();

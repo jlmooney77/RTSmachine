@@ -6,6 +6,8 @@
 
 [Simulation state serialization](Serialization.md) captures a detached authority state at a tick boundary. Restore validates a candidate and rebuilds navigation before publishing the state. The server keeps private intelligence, timers and queued commands out of client replication.
 
+The [standalone save adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatchSave.cpp) writes a verified temporary file, rotates one backup and checks the world and seat before restoring a candidate. Startup and load share the authority snapshot seeding path. Fogged games publish public outcomes and rebuild private visibility for the local owner. [Match saves](SaveLoad.md) and [campaign checkpoints](CampaignPersistence.md) have independent formats and directories.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.

@@ -2,7 +2,22 @@
 # Native desktop Development build.
 set -euo pipefail
 cd "$(dirname "$0")"
+match_slot=
+if [[ ${1:-} == load ]]; then
+  if [[ ! ${2:-} =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$ ]]; then
+    echo 'Supply a match slot name.' >&2
+    exit 2
+  fi
+  match_slot=$2
+  shift 2
+  case "${1:-}" in
+    sandbox|practice) [[ $# == 1 ]] || exit 2 ;;
+    strategy|mission|campaign) ;;
+    *) echo 'Choose the same standalone scenario used to save the match.' >&2; exit 2 ;;
+  esac
+fi
 case "${1:-}" in
+  sandbox) mode=(/Engine/Maps/Entry) ;;
   mission|host-mission|campaign|host-campaign)
     if [[ $# != 2 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
       echo 'Supply a mission or campaign ID.' >&2
@@ -32,8 +47,9 @@ case "${1:-}" in
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [load SLOT] sandbox | practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
+if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi
 case "$OSTYPE" in
   darwin*|linux*)
     exec "${RTS_PYTHON:-python3}" -B Tests/Regression/desktop.py play "${mode[@]}" -windowed -ResX=1280 -ResY=720 ;;

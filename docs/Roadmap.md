@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.1 — Simulation state serialization](Serialization.md) (unreleased).** Restore authority state into a detached simulation and verify continued play. Next is [Phase 7.2 save and load](Phase7.md).
+**[Phase 7.2 — Save and load](SaveLoad.md) (unreleased).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave. Next is [Phase 7.3 command history and determinism](Phase7.md).
+
+**[Phase 7.1 — Simulation state serialization](Serialization.md) (v0.7.1).** Restore authority state into a detached simulation and verify continued play.
 
 **[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics.
 

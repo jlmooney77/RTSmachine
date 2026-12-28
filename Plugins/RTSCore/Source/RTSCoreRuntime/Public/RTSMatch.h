@@ -83,6 +83,8 @@ struct RTSCORERUNTIME_API FRTSCost
     int32 Amount=1;
 };
 
+namespace rts { struct SimulationState; }
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
 {
@@ -378,6 +380,18 @@ public:
     void RTSStateHash();
     UFUNCTION(Exec)
     void RTSSnapshotCheck();
+    UFUNCTION(Exec)
+    void RTSSave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSLoad(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSLoadBackup(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSSaves();
+    UFUNCTION(Exec)
+    void RTSQuickSave();
+    UFUNCTION(Exec)
+    void RTSQuickLoad();
     UFUNCTION(Exec)
     void RTSCompatibility(int32 SimulationVersion,int32 ProtocolVersion,int32 ContentVersion);
     UFUNCTION(Exec)
@@ -709,6 +723,10 @@ private:
     bool bShowLabels=true;
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
+    class ARTSMatch* SaveContext();
+    void SaveMatch(const FString& Slot);
+    void LoadMatch(const FString& Slot,bool Backup);
+    void CaptureState(const ARTSMatch& Match,rts::SimulationState& Output);
     void SubmitSpatial(rts::Command Cmd);
     void SpatialMessage(const FString& Line);
     void QueryNearby(rts::Vector3 Center,double Radius,rts::DistanceMode Mode);
@@ -740,6 +758,7 @@ class RTSCORERUNTIME_API ARTSMatch : public AGameModeBase
     GENERATED_BODY()
 public:
     ARTSMatch();
+    virtual void StartPlay() override;
     virtual void InitGameState() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
@@ -760,6 +779,8 @@ private:
     TMap<int32,FString> ResourceNames;
     FString BalanceFor(int32 Player);
     void PublishEvents();
+    uint64 LastAutoTick=0,AutoInterval=0;
+    void CheckAutoSave();
     FString Summary() const;
     TArray<FString> Recent;
     bool bPanelVisible = true;

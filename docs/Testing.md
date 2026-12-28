@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.2 Save and load
+
+- [ ] Follow the [two-launch example](SaveLoad.md#try-it-across-two-launches). Match the saved and subsequent hash, visible units, fog, resource balances and pause state.
+- [ ] Select a unit, save with a move pending, step and reload. Check that the old selection clears and the pending order executes once. Issue a new order after loading.
+- [ ] Save twice under the same name at different ticks. Use `RTSSaves` and `RTSLoadBackup` to recover the earlier tick. Check that a different strategy refuses the save without changing the paused hash.
+- [ ] In a standalone campaign, save a checkpoint and a match under the same name. Verify the checkpoint restarts the mission and the match restores the saved tick.
+- [ ] Run the [automated save regressions](Regression.md) and confirm a network host cannot replace a live session.
+
 ## Phase 7.1 Simulation state serialization
 
 - [ ] Run the [sandbox walkthrough](Serialization.md#check-a-running-game). Confirm both verified messages, unchanged paused hashes and exactly one tick of progress.

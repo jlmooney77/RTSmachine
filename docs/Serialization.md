@@ -2,7 +2,7 @@
 
 [Runtime](Runtime.md) · [Acceptance checklist](Testing.md#phase-71-simulation-state-serialization) · [Phase 7](Phase7.md)
 
-A snapshot holds the authority's simulation at a stable boundary between ticks. The host can restore it into a detached state and continue stepping. Phase 7.2 will handle file storage, world creation and binding the restored state to a running game. Existing campaign checkpoint slots keep their format.
+A snapshot holds the authority's simulation at a stable boundary between ticks. The host can restore it into a detached state and continue stepping. [Phase 7.2](SaveLoad.md) stores the archive in a match slot and binds restored state to a compatible standalone world. Existing campaign checkpoint slots keep their format.
 
 ## Check a running game
 
@@ -45,7 +45,7 @@ The caller supplies the expected content fingerprint independently. It covers wo
 | Mission and campaign | Named bindings, variables, clocks, objective dependencies, regions, delayed triggers, notices, outcome, campaign history, decisions, carryover and pending travel |
 | Shared playback | Token, ordered viewer keys, readiness, votes, deadlines and the sampled world clock |
 
-Navigation graphs are rebuilt from recorded barriers and clearance without replanning saved routes. Historical event IDs, fog contacts and pending targets may refer to removed entities. Active work indexes must refer to live entities. Shared deadlines use the captured world's clock. A future world adapter must account for a new clock origin and rebind viewers.
+Navigation graphs are rebuilt from recorded barriers and clearance without replanning saved routes. Historical event IDs, fog contacts and pending targets may refer to removed entities. Active work indexes must refer to live entities. Shared deadlines use the captured world's clock. Match saves exclude shared playback. A future network adapter must account for a new clock origin and rebind viewers.
 
 The archive excludes Unreal objects, connections, replication caches, HUD, local camera, input, audio and Sequencer instances. It contains private intelligence for every seat. Keep it on the authority. Continue using [filtered replication](Snapshots.md) for clients.
 

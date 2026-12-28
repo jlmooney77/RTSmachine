@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Save and resume a battle
+
+In a standalone Development game use `RTSSave Battle`, `RTSSaves` and `RTSLoad Battle`. To resume a SummitRush match after exiting, run `bash play.sh load Battle strategy SummitRush`. See [save and load](docs/SaveLoad.md) for quicksaves, autosaves, recovery and scenario requirements.
+
 ## Inspect the Phase 7 runtime
 
 In a Development sandbox use `RTSVersion`, `RTSMatchInfo`, `RTSSimulationInfo` and `RTSStateHash` to inspect a session. Run `RTSSnapshotCheck` to verify an in-memory [simulation snapshot](docs/Serialization.md) without changing the game. See [runtime contracts](docs/Runtime.md) and the [Phase 7 roadmap](docs/Phase7.md).
