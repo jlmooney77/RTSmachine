@@ -1,8 +1,13 @@
 #include "RTSModel.h"
+#include "RTSBalance.h"
+#include <chrono>
+#include "RTSIntelligence.h"
 #include "RTSCampaign.h"
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
+#include "RTSStrategyMenu.h"
 #include "RTSReference.h"
+#include "RTSFaction.h"
 #include "RTSMission.h"
 #include "RTSClientView.h"
 #include "RTSScript.h"
@@ -1227,6 +1232,1232 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void strategyMenuTests() {
+    using Menu=rts::StrategyMenu;
+    Menu menu;
+    for (int count:{0,1,6,7,8,14,15,31}) {
+        menu.index=0;
+        menu.move(-1,count);
+        assert(menu.index==std::max(0,count-1));
+        menu.page(1,count);
+        assert(!menu.index);
+        menu.page(-1,count);
+        assert(menu.index==std::max(0,count-1)/Menu::rows*Menu::rows);
+        for (int i=0;i<Menu::rows;++i) {
+            auto r=Menu::rect(i);
+            assert(menu.hit(r.x,r.y,count,true)==(menu.first()+i<count ? i : Menu::none));
+            assert(menu.hit(r.x+r.w,r.y,count,true)==Menu::none);
+            assert(menu.hit(r.x,r.y+r.h,count,true)==Menu::none);
+        }
+        menu.move(0,0);
+        assert(!menu.index);
+    }
+    for (int id=Menu::open;id<=Menu::close;++id) {
+        auto r=Menu::rect(id);
+        assert(menu.hit(r.x+r.w/2,r.y+r.h/2,8,id!=Menu::open)==id);
+        assert(menu.hit(r.x,r.y,8,id==Menu::open)==Menu::none);
+    }
+    std::puts("RTS strategy browser tests passed");
+}
+
+static void gameModeTests() {
+    using namespace rts;
+    GameModeRules hill{"Hill",VictoryMode::Hill,"RIDGE",3};
+    GameModeRules siege{"Siege",VictoryMode::Headquarters};
+    GameModeRules all{"Last",VictoryMode::Elimination};
+    assert(hill.valid() && siege.valid() && all.valid());
+    auto bad=hill;
+    bad.holdTicks=0;
+    assert(!bad.valid());
+    bad.holdTicks=72001;
+    assert(!bad.valid());
+    bad=hill;
+    bad.kind=VictoryMode::Elimination;
+    assert(!bad.valid());
+    bad=hill;
+    bad.kind=static_cast<VictoryMode>(99);
+    assert(!bad.valid());
+    auto start=[&](Model& game,const GameModeRules& rules) {
+        assert(game.configure(20,referenceTypes(),{},referenceObstacles(),160,2,headquarters));
+        assert(configureNativeEconomy(game.economy()));
+        Faction side;
+        side.id=side.title="Arena";
+        side.starters={3,3,5};
+        assert(side.assign(game,0) && side.assign(game,7));
+        assert(!game.bindGameMode(hill));
+        assert(game.bindTerritories({{"Ridge",{{-350,-350,-100},{350,350,100}},2,40,1,25}},0,7));
+        auto wrong=hill;
+        wrong.hill="Missing";
+        assert(!game.bindGameMode(wrong) && game.bindGameMode(rules) && !game.bindGameMode(all));
+        assert(deployBases(game,0,7,side.starters,side.starters));
+        game.setPaused(true);
+        assert(game.step() && game.outcome().started==1 && !game.bindGameMode(hill));
+    };
+    for (const auto& rules:{siege,all,hill}) {
+        Model game;
+        start(game,rules);
+        assert(game.damage(9,150) && game.step());
+        if (rules.kind==VictoryMode::Elimination) {
+            assert(!game.outcome().ended && game.canPlay(7));
+            for (int id:{10,11,12}) assert(game.damage(id,150));
+            assert(game.step() && !game.outcome().ended);
+            assert(game.damage(13,100) && game.step());
+        }
+        assert(game.outcome().winner==0 && !game.step() && !game.canPlay(0));
+    }
+    Model game;
+    start(game,hill);
+    auto move=[](Model& m,int player,Id unit,double y) {
+        assert(m.submit({Action::Teleport,player,0,unit,{{0,y,0},{}}}) && m.step());
+    };
+    move(game,0,4,0);
+    assert(!game.score().ticks && game.step() && game.score().ticks==1);
+    game.advance(3);
+    assert(game.score().ticks==1);
+    move(game,7,12,0);
+    assert(!game.score().ticks && game.territories()[0].contested);
+    move(game,7,12,2050);
+    assert(game.score().ticks==1);
+    move(game,0,4,-2050);
+    assert(game.score().player==-1 && game.territories()[0].owner==0);
+    move(game,7,12,0);
+    assert(!game.score().ticks && game.step() && game.score().player==7);
+    assert(game.step() && game.score().ticks==2 && !game.outcome().ended);
+    Model destruction=game,draw=game;
+    assert(game.step() && game.outcome().winner==7 && game.score().ticks==3 &&
+        game.outcome().defeated.count(0) && !game.step() && !game.damage(9,150));
+    assert(destruction.damage(9,150) && destruction.step() && destruction.outcome().winner==0);
+    assert(draw.damage(9,150) && draw.damage(1,150) && draw.step() && draw.outcome().ended &&
+        draw.outcome().winner==-1);
+    std::puts("RTS game mode tests passed");
+}
+
+static void integrationBalanceTests(const rts::Model& base,const rts::AIProfile& plan) {
+    using namespace rts;
+    for (bool hill:{false,true}) {
+        Model game=base;
+        assert(game.bindTerritories({{"Ridge",{{-900,-600,-100},{900,600,100}},40,40,1,25}},7,2));
+        assert(game.bindGameMode(hill ? GameModeRules{"KingOfTheHill",VictoryMode::Hill,"Ridge",100} :
+            GameModeRules{"Stronghold",VictoryMode::Headquarters}));
+        assert(game.bindAI(plan,2) && deployBases(game,7,2));
+        game.setPaused(true);
+        assert(game.step());
+        if (hill) {
+            // One ordinary West order should deny the idle opening without granting resources.
+            auto defense=game;
+            assert(defense.submit({Action::Move,7,0,4,{{0,-500,0},{}}}));
+            const auto contested=measureOpening(defense,2,2);
+            assert(contested.capture==393 && contested.assault==321 && contested.ended &&
+                contested.ticks==492 && contested.winner==2 && contested.hold==100);
+        }
+        auto partial=game;
+        const auto early=measureOpening(partial,2,2,96);
+        assert(!early.ended && early.ticks==96 && !early.capture && !early.research && !early.assault);
+        assert(game.time()==1 && game.state().size()==16);
+        // Additional idle West units are outside the battle and must not change its result.
+        for (int count:{16,64,256}) {
+            Model trial=game;
+            for (int i=16;i<count;++i) {
+                const Vector3 pos{5000.+200*(i%16),5000.+200*(i/16),0};
+                assert(trial.submit({Action::SpawnAt,7,1,0,{pos,{}}}));
+            }
+            const auto begin=std::chrono::steady_clock::now();
+            const auto report=measureOpening(trial,2,2);
+            const auto elapsed=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-begin);
+            assert(report.ended && report.winner==2 && report.ticks==(hill ? 341u : 704u));
+            assert(report.capture==97 && report.research==101 && report.assault==301);
+            assert(report.hold==(hill ? 100 : 0) && report.peak==count+4);
+            assert(report.trained==2 && !report.rejected && !trial.step() && !trial.queued());
+            std::printf("RTS balance %s initial=%d peak=%d ticks=%d us/step=%.2f\n",
+                hill ? "SummitRush" : "SummitSiege",count,report.peak,static_cast<int>(report.ticks),
+                elapsed.count()/(report.ticks-1));
+        }
+    }
+    std::puts("RTS strategy integration tests passed");
+}
+
+static void strategicAITests() {
+    using namespace rts;
+    for (int wave:{1,2}) {
+        Model m;
+        assert(m.configure(20,referenceTypes(),{},referenceObstacles(),160,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Academy";
+        side.resources={{1,1100},{2,400}};
+        side.technologies={"Metallurgy","Armaments"};
+        TechnologyCatalog catalog;
+        assert(catalog.add(m.economy(),{"Metallurgy",{{1,50},{2,25}},40}).empty());
+        assert(catalog.add(m.economy(),{"Armaments",{{1,100},{2,50}},60,{"Metallurgy"},{5}}).empty());
+        assert(side.resolve(catalog).empty() && side.assign(m,7) && side.assign(m,2));
+        assert(m.bindSight({1400,1000,40,false},7,2));
+        AIProfile plan{"Marshal",10,3,1400,{{400,-2050,0}},wave,{-700,1300,0},{-850,250,0},{0,550,0},side.technologies};
+        if (wave==2) integrationBalanceTests(m,plan);
+        auto bad=plan;
+        bad.posts.front()={400,-2540,0};
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.wave=-1;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.research.pop_back();
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        std::reverse(bad.research.begin(),bad.research.end());
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.research.push_back("metallurgy");
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.budget=1;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.outpost=bad.factory;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.rally.z=100001;
+        assert(!m.bindAI(bad,2));
+        assert(m.bindAI(plan,2) && deployBases(m,7,2));
+        m.setPaused(true);
+        const auto& stats=m.computerStats();
+        // No funds means no holds or free purchases. Workers can still
+        // bootstrap research by actually delivering both resource types.
+        Model poor=m;
+        assert(poor.economy().adjust(2,1,-1100) && poor.economy().adjust(2,2,-400));
+        for (int i=0;i<12;++i) assert(poor.step());
+        assert(poor.computerStats().gathers && !poor.computerStats().studies &&
+            !poor.computerStats().training && !poor.computerStats().builds);
+        for (int i=0;i<250;++i) assert(poor.step());
+        assert(poor.computerStats().studies && !poor.computerStats().rejected);
+        assert(poor.economy().find(7)->available==side.resources);
+        for (int i=0;i<1000 && !m.outcome().ended;++i) {
+            assert(m.step() && m.queued()<=3);
+            if (!i) assert(m.queued()==2 && !stats.studies && !stats.gathers);
+            if (i==1) {
+                const auto& wallet=*m.economy().find(2);
+                assert(wallet.available.at(1)==1050 && wallet.held.at(1)==50);
+                assert(wallet.available.at(2)==375 && wallet.held.at(2)==25);
+            }
+            if (i==299 && wave==2) assert(stats.training==2 && !stats.attacking);
+            if (i==449) {
+                Model losses=m;
+                int deployed=0;
+                for (const auto& pair:losses.state()) {
+                    if (pair.second.owner!=2 || pair.second.key!=5) continue;
+                    ++deployed;
+                    assert(losses.damage(pair.first,150));
+                }
+                assert(deployed==wave && stats.attacking);
+                for (int j=0;j<12;++j) assert(losses.step());
+                assert(!losses.computerStats().attacking);
+                if (wave==1) assert(losses.computerStats().training==2);
+            }
+            if (stats.attacking) assert(stats.training>=static_cast<Id>(wave));
+        }
+        assert(m.outcome().winner==2 && !m.step() && !m.queued());
+        assert(stats.gathers>=2 && stats.studies==2 && stats.builds==2 && !stats.rejected);
+        assert(stats.training==static_cast<Id>(wave) && stats.attacks && m.research(2)->completed.size()==2);
+    }
+    std::puts("RTS strategic AI tests passed");
+}
+
+static void aiFrameworkTests() {
+    using namespace rts;
+    AIProfile guard{"Sentinel",10,1,5000,{{0,900,0}}};
+    assert(guard.valid({}));
+    auto bad=guard; bad.interval=0;
+    assert(!bad.valid({}));
+    bad=guard; bad.budget=17;
+    assert(!bad.valid({}));
+    bad=guard; bad.posts.push_back(bad.posts.front());
+    assert(!bad.valid({}));
+    bad=guard; bad.posts[0].z=100001;
+    assert(!bad.valid({}));
+    bad=guard; bad.posts.clear();
+    assert(!bad.valid({}));
+    AIPlanner planner;
+    AIObservation board{{{10,{},false,false},{12,{},false,false}},{{9,{100,0,0}},{2,{-100,0,0}}}};
+    auto first=planner.decide(guard,board);
+    assert(first.size()==1 && first.front().unit==10 && first.front().target==2);
+    assert(planner.decide(guard,board).front().unit==12);
+    board.contacts.clear();
+    board.units[0].engaged=true;
+    board.units[1].moving=true;
+    assert(planner.decide(guard,board).empty());
+
+    auto prepare=[&](Model& m,bool wall,bool sealed) {
+        std::vector<Barrier> blocks;
+        if (sealed) blocks.push_back({-100000,1400,100000,1450});
+        assert(m.configure(20,referenceTypes(),{},blocks,0,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Patrol";
+        side.starters={3,3,5};
+        assert(side.assign(m,7) && side.assign(m,2));
+        assert(!m.bindAI(guard,2) && m.bindTeams({"A","B"},7,2,true));
+        SightRules sight{1400,1000,40,false};
+        if (wall) sight.walls.push_back({{-10000,500,10000,700},500});
+        assert(m.bindSight(sight,7,2) && !m.bindAI(guard,99) && m.bindAI(guard,2) && !m.bindAI(guard,7));
+        assert(deployBases(m,7,2,side.starters,side.starters));
+        m.setPaused(true);
+    };
+    Model open,hidden;
+    prepare(open,false,false);
+    prepare(hidden,true,false);
+    for (auto* m:{&open,&hidden}) {
+        assert(m->step() && m->queued()==1 && !m->route(12));
+        m->advance(10);
+        assert(m->time()==1 && m->computerStats().decisions==1);
+        for (int i=1;i<60;++i) assert(m->step());
+        const auto& stats=m->computerStats();
+        assert(stats.moves==1 && !stats.attacks && stats.decisions==6 && stats.lastTick==51);
+        assert(m->state().at(12).transform.position.y==900);
+        assert(m->submit({Action::Teleport,7,0,4,{{0,450,0},{}}}));
+        assert(m->step() && !stats.attacks);
+    }
+    assert(open.queued()==1 && !hidden.queued());
+    assert(open.step() && open.state().at(4).health==135 && open.computerStats().attacks==1);
+    assert(hidden.step() && hidden.state().at(4).health==150 && !hidden.computerStats().attacks);
+    assert(open.submit({Action::Teleport,7,0,4,{{0,-2050,0},{}}}) && open.step());
+    // The old location is still in sight, so the marker is cleared immediately.
+    assert(!open.state().at(12).attackTarget && !open.sight(2)->live.count(4) && !open.sight(2)->contacts.count(4));
+    for (int i=0;i<10;++i) assert(open.step());
+    assert(!open.queued() && open.computerStats().attacks==1);
+    assert(open.requestTreaty(7,2) && open.submit({Action::Teleport,7,0,4,{{0,450,0},{}}}));
+    for (int i=0;i<20;++i) assert(open.step());
+    assert(open.computerStats().attacks==1 && open.state().at(4).health==135);
+    assert(open.damage(9,150) && open.step() && open.outcome().ended && !open.queued() && !open.step());
+
+    // Depart before the next decision. Even a retained sighting is not a live target.
+    Model memory;
+    prepare(memory,false,false);
+    for (int i=0;i<51;++i) assert(memory.step());
+    assert(memory.submit({Action::Teleport,7,0,4,{{0,-400,0},{}}}) && memory.step());
+    assert(memory.sight(2)->live.count(4));
+    assert(memory.submit({Action::Teleport,2,0,12,{{0,2050,0},{}}}) && memory.step());
+    for (int i=0;i<10;++i) assert(memory.step());
+    assert(memory.sight(2)->contacts.count(4) && !memory.sight(2)->live.count(4));
+    assert(memory.computerStats().moves==2 && !memory.computerStats().attacks && !memory.computerStats().rejected);
+
+    // Fixed-step decisions do not depend on how many ticks a render frame processes.
+    Model stepped,batched;
+    prepare(stepped,false,false);
+    prepare(batched,false,false);
+    batched.setPaused(false);
+    for (int frame=0;frame<20;++frame) {
+        batched.advance(.25);
+        for (int i=0;i<5;++i) assert(stepped.step());
+        assert(stepped.time()==batched.time() && stepped.queued()==batched.queued());
+        assert(stepped.computerStats().lastTick==batched.computerStats().lastTick);
+        assert(stepped.computerStats().decisions==batched.computerStats().decisions);
+        assert(pathLength(stepped.state().at(12).transform.position,batched.state().at(12).transform.position)==0);
+    }
+    // A later order cannot make another player's soldier an AI-controlled unit.
+    assert(stepped.submit({Action::Move,2,0,4,{{0,0,0},{}}}) && stepped.step());
+    assert(stepped.computerStats().rejected==1 && !stepped.route(4));
+    assert(stepped.damage(12,150) && stepped.step());
+    for (int i=0;i<20;++i) assert(stepped.step());
+    assert(!stepped.state().count(12) && !stepped.queued() && stepped.computerStats().moves==1);
+
+    // A valid post beyond an impassable map barrier must use normal path validation.
+    Model sealed;
+    prepare(sealed,false,true);
+    for (int i=0;i<12;++i) assert(sealed.step());
+    assert(sealed.computerStats().rejected==2 && !sealed.computerStats().moves && !sealed.route(12));
+    assert(sealed.state().at(12).transform.position.y==2050);
+    std::puts("RTS AI framework tests passed");
+}
+
+static void formationTests() {
+    using namespace rts;
+    std::vector<ScriptLine> ops;
+    assert(compileScript("RTSAddSelection 2\nRTSFormation Line",ops).empty());
+    assert(!compileScript("RTSFormation Scatter",ops).empty());
+    Shape mode;
+    assert(parseShape("wEDge",mode) && mode==Shape::Wedge && !parseShape("Unknown",mode));
+    auto east=formationSlots({{-100,0,0},{-200,0,600},{-300,0,0}},{900,0,0},Shape::Column,300);
+    assert(east.size()==3 && east[0].x==1200 && east[1].x==900 && east[1].z==600 && east[2].x==600);
+    // A queued mixed group keeps the assigned planes and counts against the
+    // same admission budget as individual orders.
+    Model mixed;
+    assert(mixed.configure(20,referenceTypes()) && mixed.bindNavigation({5,600,90,4}));
+    assert(mixed.bindFormation({Shape::Line,300}));
+    mixed.setPaused(true);
+    assert(mixed.submit({Action::SpawnAt,0,3,0,{{-150,0,0},{}}}));
+    assert(mixed.submit({Action::SpawnAt,0,5,0,{{150,0,0},{}}}) && mixed.step());
+    assert(mixed.submitFormation({0,{1,2},{0,500,0},Shape::Line,false,1}));
+    assert(mixed.step() && mixed.route(1)->back().position.z==0 && mixed.route(2)->back().position.z==600);
+    for (size_t i=0;i<Model::commandLimit-1;++i) assert(mixed.submit({Action::Stop,0,0,1}));
+    assert(!mixed.submitFormation({0,{1,2},{0,800,0},Shape::Line,true,2}));
+    assert(mixed.queued()==Model::commandLimit-1);
+    for (auto shape:{Shape::Line,Shape::Wedge,Shape::Column}) {
+        std::vector<Vector3> starts(64);
+        const auto slots=formationSlots(starts,{50,-25,0},shape,300);
+        assert(slots.size()==64);
+        double x=0,y=0;
+        for (size_t i=0;i<slots.size();++i) {
+            x+=slots[i].x;
+            y+=slots[i].y;
+            for (size_t j=0;j<i;++j) assert(pathLength(slots[i],slots[j])>299.99);
+        }
+        assert(std::abs(x/64-50)<1.e-6 && std::abs(y/64+25)<1.e-6);
+        starts.push_back({});
+        assert(formationSlots(starts,{},shape,300).empty());
+    }
+    for (bool wide:{false,true}) for (auto shape:{Shape::Line,Shape::Wedge,Shape::Column}) {
+        Model m;
+        NavigationRules lanes{5,600,90,4,{{-3500,-120,-220,120},{220,-120,3500,120}}};
+        assert(m.configure(20,referenceTypes(),{},{},160) && !m.bindFormation({shape,300}));
+        assert(m.bindNavigation(lanes) && !m.bindFormation({shape,179}) && m.bindFormation({shape,300}));
+        assert(!m.bindFormation({shape,300}));
+        m.setPaused(true);
+        if (wide) {
+            for (double x:{0.,-300.,300.}) assert(m.submit({Action::SpawnAt,0,3,0,{{x,-1000,0},{}}}));
+        } else {
+            for (double y:{-1150.,-1600.,-2050.}) assert(m.submit({Action::SpawnAt,0,3,0,{{0,y,0},{}}}));
+        }
+        assert(m.step());
+        assert(!m.submitFormation({1,{1,2},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{1,1},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{2,1},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{1,2},{0,900,0},Shape::Free,false,1}));
+        assert(m.submitFormation({0,{1,2,3},{0,900,0},Shape::Default,false,1}));
+        assert(m.queued()==3 && m.step() && !m.queued());
+        assert(m.submitFormation({0,{1,2,3},{800,0,0},Shape::Line,false,2}));
+        assert(m.step());
+        auto results=m.drain();
+        assert(std::any_of(results.begin(),results.end(),[](auto e){return e.request==2 && e.result==Result::Blocked;}));
+        std::set<Id> crossed;
+        for (int i=0;i<210;++i) {
+            assert(m.step());
+            for (const auto& pair:m.state()) {
+                const auto p=pair.second.transform.position;
+                assert(std::abs(p.x)<=300);
+                if (std::abs(p.y)<=280) {
+                    assert(std::abs(p.x)<60);
+                    crossed.insert(pair.first);
+                }
+            }
+        }
+        assert(crossed.size()==3);
+        const auto a=m.state().at(1).transform.position,b=m.state().at(2).transform.position,c=m.state().at(3).transform.position;
+        assert(a.x==0 && a.y==(shape==Shape::Line ? 900 : shape==Shape::Wedge ? 1100 : 1200));
+        assert(b.x==(shape==Shape::Column ? 0 : -300) && c.x==-b.x && a.y+b.y+c.y==2700);
+        assert(m.submitFormation({0,{1,2,3},{0,1700,0},shape,false,3}));
+        assert(m.submitFormation({0,{1,2,3},{0,2500,0},shape,true,4}));
+        assert(m.step() && m.route(1)->size()==2 && m.route(1)->back().position.y==a.y+1600);
+        assert(m.submit({Action::Destroy,0,0,2}) && m.submitFormation({0,{1,2,3},{0,4000,0},shape,false,5}));
+        assert(m.step() && m.route(1)->back().position.y==a.y+1600);
+    }
+    std::puts("RTS formation tests passed");
+}
+
+static void navigationTests() {
+    using namespace rts;
+    NavigationRules rules{5,600,90,4,{{-250,-120,250,120}},{{650,-120,1100,120}}};
+    Model lanes;
+    assert(lanes.configure(20,referenceTypes(),{},{},160));
+    auto bad=rules;
+    bad.airType=3;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.ground[0].x0=300;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.yieldTicks=0;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.altitude=0;
+    assert(!lanes.bindNavigation(bad));
+    bad=rules; bad.air.resize(13,bad.air.front());
+    assert(!lanes.bindNavigation(bad));
+    assert(lanes.bindNavigation(rules) && !lanes.bindNavigation(rules));
+    assert(validDeployment(lanes,-1,{3,3,5}));
+    assert(!lanes.clearFor(3,{0,0,0}) && lanes.clearFor(5,{0,0,600}));
+    assert(lanes.clearFor(3,{800,0,0}) && !lanes.clearFor(5,{800,0,600}));
+    lanes.setPaused(true);
+    for (int key:{3,5}) assert(lanes.submit({Action::SpawnAt,0,key,0,{{0,-1000,0},{}}}));
+    assert(lanes.step() && lanes.state().at(2).transform.position.z==600);
+    for (Id id:{1,2}) assert(lanes.submit({Action::Move,0,0,id,{{0,1000,0},{}}}));
+    assert(lanes.step() && lanes.route(1)->size()==3 && lanes.route(2)->size()==1);
+    assert(lanes.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    assert(lanes.submit({Action::Teleport,0,0,2,{{0,0,0},{}}}));
+    assert(lanes.submit({Action::AppendMove,0,0,2,{{800,0,0},{}}}));
+    for (int i=0;i<160;++i) {
+        assert(lanes.step());
+        for (Id id:{1,2}) {
+            const auto& e=lanes.state().at(id);
+            assert(lanes.clearFor(e.key,e.transform.position));
+            assert(e.transform.position.z==(id==1 ? 0 : 600));
+        }
+    }
+    assert(lanes.state().at(1).transform.position.y==1000 && lanes.state().at(2).transform.position.y==1000);
+    Model crowd;
+    assert(crowd.configure(20,referenceTypes()) && crowd.bindNavigation({5,600,90,4}));
+    crowd.setPaused(true);
+    for (double x:{-300.,0.}) assert(crowd.submit({Action::SpawnAt,0,3,0,{{x,0,0},{}}}));
+    assert(crowd.submit({Action::Move,0,0,1,{{300,0,0},{}}}));
+    assert(crowd.submit({Action::AppendMove,0,0,1,{{300,150,0},{}}}));
+    for (int i=0;i<80;++i) {
+        assert(crowd.step());
+        auto p=crowd.state().at(1).transform.position;
+        assert(std::abs(p.x)>90 || std::abs(p.y)>90);
+    }
+    assert(!crowd.route(1) && crowd.state().at(1).transform.position.y==150);
+    const auto notes=crowd.drainNotices();
+    assert(notes.size()==1 && notes[0].text=="Traffic detour #1");
+    crowd.drain();
+    assert(crowd.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    for (int i=0;i<80;++i) assert(crowd.step());
+    const auto events=crowd.drain();
+    assert(!crowd.route(1) && events.back().result==Result::Blocked);
+    assert(crowd.submit({Action::Destroy,0,0,2}) && crowd.submit({Action::Move,0,0,1,{{0,0,0},{}}}));
+    for (int i=0;i<20;++i) assert(crowd.step());
+    assert(!crowd.route(1) && pathLength(crowd.state().at(1).transform.position,{})==0);
+    // Opposing orders must resolve in both axes, with no overlapping centers.
+    for (bool horizontal:{false,true}) {
+        Model crossing;
+        assert(crossing.configure(20,referenceTypes()) && crossing.bindNavigation({5,600,90,4}));
+        crossing.setPaused(true);
+        auto point=[&](double v){return Vector3{horizontal?v:0,horizontal?0:v,0};};
+        for (double v:{-500.,500.})
+            assert(crossing.submit({Action::SpawnAt,0,3,0,{point(v),{}}}));
+        for (Id id:{1,2})
+            assert(crossing.submit({Action::Move,0,0,id,{point(id==1?500:-500),{}}}));
+        for (int n=0;n<220;++n) {
+            assert(crossing.step());
+            const auto a=crossing.state().at(1).transform.position,b=crossing.state().at(2).transform.position;
+            assert(std::abs(a.x-b.x)>90 || std::abs(a.y-b.y)>90);
+        }
+        for (Id id:{1,2}) assert(pathLength(crossing.state().at(id).transform.position,point(id==1?500:-500))==0);
+    }
+    Model factory;
+    assert(factory.configure(20,referenceTypes()) && configureNativeEconomy(factory.economy()));
+    assert(factory.economy().open(0) && factory.bindNavigation(rules));
+    factory.setPaused(true);
+    assert(factory.submit({Action::SpawnAt,0,4,0,{{420,-800,0},{}}}));
+    assert(factory.submit({Action::Rally,0,0,1,{{800,800,0},{}}}));
+    assert(factory.submit({Action::Produce,0,0,1}));
+    for (int n=0;n<40;++n) assert(factory.step());
+    assert(factory.route(2) && factory.route(2)->size()>1 && factory.state().at(2).transform.position.z==600);
+    for (int n=0;n<100;++n) assert(factory.step());
+    assert(pathLength(factory.state().at(2).transform.position,{800,800,600})==0);
+    std::puts("RTS navigation tests passed");
+}
+
+static void territoryTests() {
+    using namespace rts;
+    TerritorySpec ridge{"Ridge",{{-100,-100,-50},{100,100,50}},3,20,1,25};
+    auto bad=ridge;
+    bad.id="riDGe";
+    assert(!validTerritories({ridge,bad},{}));
+    std::vector<TerritorySpec> limit;
+    for (int i=0;i<9;++i) {
+        auto box=ridge;
+        box.id+=std::to_string(i);
+        limit.push_back(box);
+        assert(validTerritories(limit,{})==(i<8));
+    }
+    bad=ridge; bad.captureTicks=0;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.period=19;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.box.upper.z=100001;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.amount=-1;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.resource=3;
+    assert(!validTerritories({bad},{}));
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Guard";
+    assert(side.assign(m,0) && side.assign(m,1) && m.bindTeams({"A","B"},0,1));
+    TerritorySpec base{"Base",{{300,-2600,-100},{500,-2400,100}},1,20,2,10};
+    assert(!m.bindTerritories({ridge,bad},0,1) && m.territories().empty());
+    assert(!m.bindTerritories({ridge},0,0) && m.bindTerritories({ridge,base},0,1));
+    assert(!m.bindTerritories({ridge},0,1) && deployBases(m,0,1));
+    m.setPaused(true);
+    auto steps=[&](int n){while (n-->0) assert(m.step());};
+    auto jump=[&](int player,Id id,double y){assert(m.submit({Action::Teleport,player,0,id,{{0,y,0},{}}}));};
+    auto funds=[&](int player){return m.economy().find(player)->available.at(1);};
+    const auto& z=m.territories()[0];
+    steps(1);
+    assert(z.owner==-1 && m.territories()[1].owner==-1);
+    // An airborne unit outside the slab cannot claim it. The upper face counts.
+    assert(m.submit({Action::Teleport,0,0,4,{{400,-2540,101},{}}}));
+    steps(1);
+    assert(m.territories()[1].owner==-1);
+    assert(m.submit({Action::Teleport,0,0,4,{{400,-2540,100},{}}}));
+    steps(1);
+    assert(m.territories()[1].owner==0);
+    assert(m.damage(4,80));
+    steps(20);
+    assert(!m.state().count(4) && m.economy().find(0)->available.at(2)==260);
+    assert(m.drainNotices().size()==1);
+    jump(0,2,-100); jump(0,3,0); steps(2);
+    assert(z.progress==2 && z.claimant==0);
+    m.advance(10);
+    assert(z.progress==2);
+    jump(1,10,100); steps(3);
+    assert(z.contested && !z.progress && z.owner==-1);
+    jump(1,10,101); steps(3);
+    assert(z.owner==0 && !z.contested && z.elapsed==0);
+    jump(0,2,-500); jump(0,3,-600); steps(19);
+    assert(funds(0)==500 && z.elapsed==19);
+    jump(1,10,0); steps(2);
+    assert(z.claimant==1 && z.elapsed==19 && funds(0)==500);
+    jump(1,10,500); steps(1);
+    assert(funds(0)==525 && funds(1)==500 && !z.progress);
+    assert(m.requestTreaty(0,2) && m.requestTreaty(1,2));
+    jump(1,10,0); steps(4);
+    assert(z.owner==0 && !z.progress && z.elapsed==4);
+    assert(m.requestTreaty(0,0)); steps(3);
+    assert(z.owner==1 && z.elapsed==0);
+    assert(m.economy().credit(1,1,1498));
+    steps(19);
+    assert(funds(1)==1998);
+    steps(21);
+    assert(funds(1)==2000 && funds(0)==525);
+    auto notices=m.drainNotices();
+    assert(std::count_if(notices.begin(),notices.end(),[](const auto& notice){
+        return notice.player==1 && notice.text=="Territory Ridge +2 Metal";
+    })==1);
+    assert(std::count_if(notices.begin(),notices.end(),[](const auto& notice){
+        return notice.text.find("Territory Ridge ")==0;
+    })==2);
+    steps(19);
+    assert(m.damage(1,150) && m.step() && m.outcome().ended && z.elapsed==19 && !m.step());
+    std::puts("RTS territory tests passed");
+}
+
+static void intelligenceTests() {
+    using namespace rts;
+    SightView view;
+    view.live={1,2};
+    view.contacts.emplace(3,Sighting{5,false,{1,2,3},42});
+    Intelligence policy{false,false};
+    assert(!policy.permits(nullptr,1) && policy.permits(&view,1) && !policy.permits(&view,3));
+    Entity unit{7,3,0,0};
+    unit.harvest.cargo=25;
+    unit.harvest.cargoKey=1;
+    unit.harvest.source=3;
+    unit.harvest.destination=1;
+    unit.site.builder=3;
+    unit.attackTarget=3;
+    unit.nextFire=100;
+    unit.production.hasRally=true;
+    unit.production.orders={42};
+    unit.statuses.push_back({{},1,90,0});
+    const auto own=policy.report(view,7,unit);
+    assert(!own.harvest.source && !own.site.builder && !own.attackTarget && own.harvest.destination==1);
+    assert(own.nextFire==100 && own.production.hasRally && own.production.orders.size()==1 &&
+           own.harvest.cargo==25 && !own.statuses.empty());
+    const auto limited=policy.report(view,2,unit);
+    assert(!limited.harvest.cargo && !limited.harvest.cargoKey && limited.statuses.empty());
+    assert(!limited.production.hasRally && limited.production.orders.empty() && !limited.nextFire);
+    policy={true,true};
+    view.live.insert(3);
+    const auto detailed=policy.report(view,2,unit);
+    assert(detailed.harvest.cargo==25 && detailed.harvest.cargoKey==1 && detailed.statuses.size()==1);
+    assert(!detailed.attackTarget && !detailed.harvest.source && !detailed.harvest.destination);
+    assert(detailed.production.orders.empty() && !detailed.production.hasRally);
+    assert(policy.report(view,7,unit).attackTarget==3 && unit.harvest.source==3);
+    Script script;
+    std::ifstream input("Scripts/SilentWatch.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(!source.str().empty() && compileScript(source.str(),script.code).empty());
+    std::puts("RTS intelligence tests passed");
+}
+
+static void visibilityTests() {
+    using namespace rts;
+    SightRules rules{1400,1000,3,true};
+    assert(rules.valid() && !SightRules{}.valid());
+    auto bad=rules;
+    bad.memory=-1;
+    assert(!bad.valid());
+    bad=rules;
+    bad.walls={{{0,0,0,1},200}};
+    assert(!bad.valid());
+    assert(rules.reaches({},{300,400,0},500) && !rules.reaches({},{300,400,1},500));
+    SightRules ridge{3000,800,0,false,{{{-100,-10,100,10},200}}};
+    assert(ridge.valid() && !ridge.reaches({0,-500,100},{0,500,100},3000));
+    assert(ridge.reaches({0,-500,101},{0,500,101},3000));
+    assert(ridge.reaches({0,-500,0},{0,500,300},3000));
+    assert(!ridge.reaches({0,500,200},{0,-500,0},3000));
+    assert(ridge.reaches({101,-500,0},{101,500,0},3000));
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Scouts";
+    side.abilities={"Shot"};
+    side.book={{"shot",{"Shot",5,AbilityEffect::EnemyDamage,10,5000,5,1,{{2,10}}}}};
+    assert(side.assign(m,0) && side.assign(m,1));
+    assert(!m.bindSight(rules,0,1) && m.bindTeams({"A","B"},0,1));
+    assert(!m.bindSight(bad,0,1) && m.bindSight(rules,0,1) && !m.bindSight(rules,0,1));
+    assert(deployBases(m,0,1,{3,3,5},{3,3,5}));
+    m.setPaused(true);
+    assert(m.step());
+    const auto& west=*m.sight(0);
+    const auto& east=*m.sight(1);
+    assert(!m.sight(3) && west.live.count(4) && !west.live.count(12) && !east.live.count(4));
+    assert(!west.live.count(14) && !east.live.count(6));
+    const int tile=18*SightView::width+12;
+    assert(!west.ground[tile] && east.ground[tile]==2);
+    Command attack{Action::Attack,0,0,4,{},false,0,12};
+    assert(m.submit(attack) && m.requestAbility(0,4,"Shot",12) && m.step());
+    assert(!m.state().at(4).attackTarget && !m.casting(4));
+    auto jump=[&](int player,Id id,double y){assert(m.submit({Action::Teleport,player,0,id,{{0,y,0},{}}}));};
+    jump(0,2,850);
+    assert(m.requestAbility(0,4,"Shot",12) && m.step() && m.casting(4));
+    assert(west.live.count(12) && west.ground[tile]==2);
+    jump(0,2,-1150);
+    assert(m.step() && !m.casting(4) && m.economy().find(0)->available.at(2)==250);
+    assert(!west.live.count(12) && west.ground[tile]==1 && west.contacts.at(12).seen==3);
+    jump(1,12,2700);
+    assert(m.step() && west.contacts.at(12).point.y==2050);
+    m.advance(5);
+    assert(m.time()==5 && m.step() && west.contacts.count(12));
+    assert(m.step() && !west.contacts.count(12) && m.sightChanged()==7);
+    assert(m.requestTreaty(0,2) && m.requestTreaty(1,2) && m.step());
+    assert(west.live.count(12) && east.live.count(4));
+    assert(m.requestTreaty(1,0) && m.step() && !west.live.count(12));
+    jump(0,2,1400);
+    assert(m.submit(attack) && m.step() && m.state().at(4).attackTarget==12);
+    jump(0,2,-1150);
+    assert(m.step() && !m.state().at(4).attackTarget && !m.route(4));
+    assert(m.damage(12,999) && m.step() && west.contacts.count(12));
+    jump(0,2,1400);
+    assert(m.step() && !west.contacts.count(12));
+    Script script;
+    std::ifstream input("Scripts/ScoutWatch.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    jump(0,4,-8000);
+    assert(m.step() && west.live.count(4));
+    assert(m.damage(4,999) && m.step() && !west.contacts.count(4));
+    std::puts("RTS visibility tests passed");
+}
+
+static void diplomacyTests() {
+    using namespace rts;
+    TeamRules rules{"Dawn","Dusk",0,true};
+    assert(rules.valid());
+    assert((!TeamRules{"A","a"}.valid() && !TeamRules{"","B"}.valid() &&
+            !TeamRules{"A","B",3}.valid()));
+    auto setup=[&](Model& m,bool practice=false) {
+        assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Envoys";
+        side.abilities={"Heal","Shot"};
+        side.book={{"heal",{"Heal",3,AbilityEffect::FriendlyHeal,10,5000,1,1,{{2,1}}}},
+                   {"shot",{"Shot",5,AbilityEffect::EnemyDamage,10,5000,5,1,{{2,10}}}}};
+        assert(side.assign(m,7) && side.assign(m,0));
+        assert(!m.bindTeams(rules,7,7) && !m.bindTeams(rules,7,3));
+        assert(m.bindTeams(rules,7,0,practice) && !m.bindTeams(rules,7,0));
+        assert(!m.requestTreaty(7,2));
+        assert(deployBases(m,7,0,{3,3,5},{3,3,5}));
+        m.setPaused(true);
+        assert(m.step() && m.outcome().started);
+    };
+    Model m;
+    setup(m);
+    assert(!m.requestTreaty(9,2) && !m.requestTreaty(7,-1) && !m.requestTreaty(0,4));
+    Command attack{Action::Attack,7,0,4,{},false,0,12};
+    assert(m.submit(attack) && m.requestTreaty(7,2) && m.step());
+    assert(m.diplomacy().agreement()==0 && m.state().at(4).attackTarget==12);
+    assert(m.requestAbility(0,12,"Shot",4) && m.step() && m.casting(12));
+    assert(m.requestTreaty(0,1) && m.diplomacy().agreement()==0 && m.step());
+    assert(m.diplomacy().agreement()==1 && !m.state().at(4).attackTarget && !m.route(4));
+    assert(!m.casting(12) && m.economy().find(0)->available.at(2)==250);
+    assert(m.damage(12,40) && m.requestAbility(7,2,"Heal",12) && m.step());
+    assert(m.state().at(12).health==110);
+    assert(m.requestTreaty(0,2) && m.submit(attack) && m.requestAbility(7,2,"Heal",12));
+    assert(m.submit({Action::Destroy,7,0,12}) && m.step());
+    assert(m.state().at(12).health==120 && !m.state().at(4).attackTarget && !m.outcome().ended);
+    assert(m.requestTreaty(7,0) && m.step() && m.diplomacy().eastOffer==0);
+    assert(m.requestTreaty(7,3) && m.step() && !m.outcome().ended);
+    assert(m.requestTreaty(0,3) && m.step() && m.outcome().ended);
+    assert(m.outcome().winner==7 && m.outcome().coWinner==0 && !m.requestTreaty(0,0));
+    Model loss;
+    setup(loss,true);
+    assert(!loss.requestTreaty(0,3) && loss.requestTreaty(7,3) && loss.damage(1,999) && loss.step());
+    assert(loss.outcome().ended && loss.outcome().winner==0 && loss.outcome().coWinner==-1);
+    rules={"River","Hill",1,false};
+    Model truce;
+    setup(truce);
+    assert(!truce.requestTreaty(0,3) && truce.diplomacy().between(7,0)==Relation::Neutral);
+    Script script;
+    std::ifstream input("Scripts/TreatyTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    assert(!compileScript("RTSTreaty 4",script.code).empty());
+    std::puts("RTS diplomacy tests passed");
+}
+
+static void statusTests() {
+    using namespace rts;
+    using Effect=AbilityEffect;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    StatusEffect poison{"Venom",8,2,2,-5,0,0,true};
+    StatusEffect slow{"Chill",4,1,0,0,-50,0,true};
+    StatusEffect ward{"Sanctuary",6,1,2,10,0,50,false};
+    assert(poison.valid() && slow.valid() && ward.valid());
+    auto reject=[&](auto fn){auto invalid=poison;fn(invalid);assert(!invalid.valid());};
+    reject([](auto& s){s.duration=0;});
+    reject([](auto& s){s.maxStacks=33;});
+    reject([](auto& s){s.maxStacks=0;});
+    reject([](auto& s){s.interval=s.duration;});
+    reject([](auto& s){s.interval=0;});
+    reject([](auto& s){s.pulse=5;});
+    reject([](auto& s){s.speedPercent=-101;});
+    reject([](auto& s){s.protection=50;});
+    reject([](auto& s){s.id="bad id";});
+    reject([](auto& s){s.schema=2;});
+    Faction side;
+    side.id=side.title="Alchemists";
+    side.abilities={"Dart","Frost","Guard","Clean"};
+    side.book={{"dart",{"Dart",5,Effect::ApplyStatus,0,2000,1,1,{{2,1}},0,1,poison}},
+               {"frost",{"Frost",5,Effect::ApplyStatus,0,2000,1,1,{},0,1,slow}},
+               {"guard",{"Guard",3,Effect::ApplyStatus,0,2000,1,1,{},0,1,ward}},
+               {"clean",{"Clean",3,Effect::Cleanse,0,2000,1,1,{{2,1}}}}};
+    auto bad=side;
+    bad.book.at("guard").status={};
+    assert(!bad.assign(m,0));
+    bad=side;
+    bad.book.at("clean").status=ward;
+    assert(!bad.assign(m,0));
+    Technology tech{"Drill",{{1,20}},1};
+    tech.upgrades={{"Training",5,{{Stat::Speed,0,10}}}};
+    side.technologies={"Drill"};
+    side.tree.emplace("drill",tech);
+    assert(side.assign(m,0) && side.assign(m,1));
+    m.setPaused(true);
+    for (int player:{0,1}) {
+        assert(m.submit({Action::SpawnAt,player,5,0,{{500.*player,0,0},{}}}));
+        assert(m.submit({Action::SpawnAt,player,3,0,{{500.*player,100,0},{}}}));
+    }
+    assert(m.step());
+    auto cast=[&](Id caster,const char* ability,Id target) {
+        assert(m.requestAbility(m.state().at(caster).owner,caster,ability,target));
+    };
+    auto step=[&](int count=1){while (count-->0) assert(m.step());};
+    const auto& unit=m.state().at(3);
+    cast(1,"Dart",1); cast(2,"Guard",3); cast(4,"Clean",3);
+    step();
+    assert(unit.statuses.empty() && m.economy().find(0)->available.at(2)==250 &&
+           m.economy().find(1)->available.at(2)==250);
+    cast(1,"Dart",3); step();
+    const auto first=m.time();
+    m.advance(8);
+    assert(m.time()==first && unit.statuses.at(0).expires==first+8);
+    cast(1,"Dart",3); step();
+    assert(unit.statuses.at(0).stacks==2 && unit.statuses.at(0).nextPulse==first+2);
+    cast(1,"Dart",3); step();
+    assert(unit.health==140 && unit.statuses.at(0).stacks==2 && unit.statuses.at(0).expires==first+10);
+    step(7);
+    assert(unit.health==110 && unit.statuses.size()==1);
+    step();
+    assert(unit.health==110 && unit.statuses.empty());
+    cast(1,"Frost",3); step();
+    assert(m.requestResearch(1,"Drill"));
+    assert(m.submit({Action::Move,1,0,3,{{500,1000,0},{}}}));
+    step();
+    assert(unit.transform.position.y==12.5);
+    step(2);
+    assert(unit.transform.position.y==40 && m.effectiveDefinition(1,5)->speed==550);
+    step();
+    assert(unit.statuses.empty() && unit.transform.position.y==67.5);
+    cast(1,"Dart",3); cast(4,"Guard",3); step();
+    assert(unit.statuses.size()==2 && protectionPercent(unit.statuses)==50);
+    assert(m.damage(3,20));
+    cast(4,"Clean",3); step();
+    assert(unit.health==100 && unit.statuses.size()==1 && unit.statuses.front().effect.id=="Sanctuary");
+    step(5);
+    assert(unit.health==120 && unit.statuses.empty());
+    // A lethal pulse removes the record safely even while other targets remain active.
+    assert(m.submit({Action::Stop,1,0,3}) && m.damage(3,119));
+    cast(1,"Dart",3); cast(3,"Dart",1); step();
+    cast(1,"Dart",4); step(2);
+    assert(!m.state().count(3) && m.state().at(1).health==145 && m.state().at(4).statuses.size()==1);
+    step(10);
+    assert(m.state().at(1).health==135 && m.state().at(4).statuses.empty());
+    assert(m.startMatch(0));
+    cast(2,"Guard",1);
+    step();
+    assert(m.outcome().started && m.state().at(1).statuses.size()==1);
+    assert(m.damage(4,999));
+    step();
+    assert(m.outcome().ended && m.outcome().winner==0 && m.state().at(1).statuses.empty());
+    ClientView view;
+    Entity sample=m.state().at(1);
+    sample.statuses.push_back({slow,1,100,0});
+    assert(view.receive(1,1,sample) && view.visible.at(1).statuses.size()==1);
+    sample.statuses.clear();
+    assert(view.receive(1,2,sample) && view.visible.at(1).statuses.empty());
+    Script script;
+    std::ifstream input("Scripts/StatusTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS status effect tests passed");
+}
+
+static void abilityTests() {
+    using namespace rts;
+    using Effect=AbilityEffect;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Wardens";
+    side.abilities={"Shot","Wind","Mend"};
+    side.book={{"shot",{"Shot",5,Effect::EnemyDamage,90,500,3,5,{{1,20},{2,40}}}},
+               {"wind",{"Wind",5,Effect::PassiveHeal,15,0,0,10,{},50}},
+               {"mend",{"Mend",3,Effect::FriendlyHeal,30,500,1,3,{{2,20}}}}};
+    auto reject=[&](auto change){
+        auto bad=side;
+        change(bad.book);
+        assert(!bad.assign(m,0) && !m.economy().find(0));
+    };
+    reject([](auto& b){b.erase("shot");});
+    reject([](auto& b){b.at("wind").threshold=101;});
+    reject([](auto& b){b.at("wind").costs={{2,1}};});
+    reject([](auto& b){b.at("mend").unit=9;});
+    reject([](auto& b){b.at("shot").castTicks=0;});
+    reject([](auto& b){b.at("shot").amount=0;});
+    reject([](auto& b){b.at("shot").rangeCm=-1;});
+    reject([](auto& b){b.at("shot").cooldownTicks=0;});
+    reject([](auto& b){b.at("shot").costs={{2,1001}};});
+    assert(side.assign(m,0) && side.assign(m,1));
+    m.setPaused(true);
+    auto spawn=[&](int owner,int key,double x){
+        assert(m.submit({Action::SpawnAt,owner,key,0,{{x,0,0},{}}}));
+    };
+    spawn(0,5,0); spawn(1,5,500); spawn(1,3,450); spawn(0,5,-800); spawn(1,6,100);
+    assert(m.step());
+    auto wallet=m.economy().find(0);
+    auto cast=[&](int player,Id id,const std::string& name,Id target){
+        assert(m.requestAbility(player,id,name,target));
+    };
+    auto receipt=[&](const std::string& text) {
+        const auto notices=m.drainNotices();
+        assert(std::any_of(notices.begin(),notices.end(),[&](const auto& n){return n.text==text;}));
+    };
+    assert(!m.requestAbility(2,1,"Shot",2) && !m.requestAbility(0,1,"Shot",0));
+    cast(1,1,"Shot",2); cast(0,1,"Shot",4); cast(0,1,"Shot",5); cast(0,1,"Mend",1);
+    cast(0,1,"Wind",1); cast(0,4,"Shot",2); cast(1,3,"Mend",2); cast(0,1,"Missing",2);
+    assert(m.step() && !m.casting(1) && wallet->available==side.resources);
+    auto invalid=m.drainNotices();
+    assert(invalid.size()==8 && invalid[0].text=="Ability forbidden #1" &&
+        invalid[1].text=="Ability invalid target Shot #1" && invalid[2].text==invalid[1].text &&
+        invalid[3].text=="Ability unavailable #1" && invalid[4].text=="Ability passive Wind #1" &&
+        invalid[5].text=="Ability out of range Shot #4" && invalid[6].text=="Ability full health Mend #3");
+    cast(0,1,"SHOT",2); cast(0,1,"Shot",2);
+    assert(m.step() && m.casting(1) && wallet->held.at(1)==20 && wallet->held.at(2)==40);
+    receipt("Ability busy Shot #1");
+    m.advance(10);
+    assert(m.casting(1)->finish==m.time()+2);
+    cast(1,1,"",0);
+    assert(m.step() && m.casting(1));
+    cast(0,1,"",0);
+    assert(m.step() && !m.casting(1) && wallet->available==side.resources && !m.cooldown(1,"shot"));
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.damage(1,1) && m.step() && !m.casting(1));
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.submit({Action::Move,1,0,2,{{900,0,0},{}}}) && m.step());
+    assert(!m.casting(1) && wallet->available==side.resources);
+    assert(m.submit({Action::Teleport,1,0,2,{{500,0,0},{}}}) && m.step());
+    cast(0,1,"Shot",2); cast(1,2,"Shot",1);
+    assert(m.step() && m.step() && m.step());
+    // Lower entity ID completes first, interrupting the other cast and triggering its passive.
+    assert(m.state().at(2).health==75 && m.state().at(1).health==149);
+    assert(m.cooldown(1,"Shot")==5 && m.cooldown(2,"Wind")==10 && !m.cooldown(2,"Shot"));
+    assert(wallet->available.at(2)==210 && wallet->held.at(2)==0 && m.economy().find(1)->available==side.resources);
+    cast(0,1,"Shot",2);
+    assert(m.damage(2,10) && m.step() && m.state().at(2).health==65);
+    receipt("Ability cooldown Shot #1");
+    cast(1,3,"Mend",2);
+    assert(m.step() && m.state().at(2).health==95);
+    assert(m.step() && m.step() && m.cooldown(1,"Shot")==1);
+    cast(0,1,"Shot",2);
+    assert(m.step() && m.casting(1) && m.damage(2,95) && m.step());
+    assert(!m.casting(1) && !m.state().count(2) && !m.cooldown(2,"wind") && wallet->available.at(2)==210);
+    assert(m.economy().adjust(0,2,-200));
+    cast(0,1,"Shot",3);
+    assert(m.step() && wallet->available.at(1)==480 && !m.casting(1));
+    receipt("Ability unaffordable Shot #1");
+    assert(m.economy().credit(0,2,40));
+    cast(0,1,"Shot",3);
+    assert(m.step() && m.damage(1,999) && m.step() && !m.casting(1) && wallet->available.at(2)==50);
+    Model end;
+    assert(end.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(end.economy()) && side.assign(end,0) && side.assign(end,1));
+    end.setPaused(true);
+    assert(end.submit({Action::SpawnAt,0,headquarters,0,{{-900,0,0},{}}}));
+    assert(end.submit({Action::SpawnAt,1,headquarters,0,{{900,0,0},{}}}));
+    assert(end.submit({Action::SpawnAt,0,5,0}));
+    assert(end.submit({Action::SpawnAt,1,5,0,{{400,0,301},{}}}) && end.step());
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && !end.casting(3));
+    assert(end.drainNotices().back().text=="Ability out of range Shot #3");
+    assert(end.submit({Action::Teleport,1,0,4,{{400,0,300},{}}}));
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && end.casting(3));
+    assert(end.submit({Action::Stop,0,0,3}) && end.step() && !end.casting(3));
+    assert(end.requestAbility(0,3,"Shot",4) && end.step() && end.casting(3));
+    assert(end.damage(2,999) && end.step() && end.outcome().ended && !end.casting(3));
+    assert(end.economy().find(0)->available==side.resources && !end.requestAbility(0,3,"Shot",4));
+    Script script;
+    for (const auto* bad:{"RTSCast Shot 0","RTSCast ../x 2","RTSCast Shot 2 extra","RTSCast Shot"})
+        assert(!compileScript(bad,script.code).empty());
+    std::ifstream input("Scripts/AbilityTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS ability tests passed");
+}
+
+static void upgradeTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes()) && configureNativeEconomy(m.economy()));
+    Upgrade steel{"SteelKit",5,{{Stat::MaxHealth,30},{Stat::Damage,5}}};
+    Upgrade drill{"FieldTraining",5,{{Stat::MaxHealth,0,20},{Stat::Damage,0,25},{Stat::Speed,0,10}}};
+    Upgrade tools{"Tools",3,{{Stat::BuildRate,1},{Stat::GatherRate,0,100}}};
+    auto rejects=[&](Upgrade u){assert(!validUpgrade(u,m.definition(u.unit)));};
+    rejects({"NoTarget",999,{{Stat::Damage,1}}});
+    rejects({"Stationary",4,{{Stat::MaxHealth,1}}});
+    rejects({"Invalid",3,{{Stat::Damage,1}}});
+    rejects({"Duplicate",5,{{Stat::Speed,1},{Stat::Speed,2}}});
+    rejects({"Empty",5,{}});
+    rejects({"Zero",5,{{Stat::Damage,0}}});
+    rejects({"Bad",5,{{Stat::Count,5}}});
+    rejects({"Bad",5,{{Stat::Damage,0,1001}}});
+    rejects({"Bad",5,{{Stat::Speed,0,-101}}});
+    assert((StatTotals{-500,0}.value(150)==1 && StatTotals{1000000,1000}.value(150)==1000000));
+    TechnologyCatalog catalog;
+    Technology a{"Tempering",{{1,50}},2}, b{"Drill",{{1,100}},1};
+    a.upgrades={steel,tools};
+    b.upgrades={drill};
+    assert(catalog.add(m.economy(),a).empty() && catalog.add(m.economy(),b).empty());
+    Faction faction;
+    faction.id=faction.title="Vanguard";
+    faction.technologies={"Tempering","Drill"};
+    assert(faction.resolve(catalog).empty());
+    auto bad=faction;
+    bad.tree.at("drill").upgrades.push_back(steel);
+    assert(!bad.assign(m,0));
+    bad=faction;
+    bad.tree.at("drill").upgrades[0].unit=1;
+    assert(!bad.assign(m,0));
+    assert(faction.assign(m,0) && faction.assign(m,1));
+    m.setPaused(true);
+    assert(m.submit({Action::SpawnAt,0,5,0,{{0,0,0},{}}}));
+    assert(m.submit({Action::SpawnAt,1,5,0,{{400,0,0},{}}}));
+    assert(m.step() && m.damage(1,20) && m.step());
+    assert(!m.requestUpgrade(2,"SteelKit",true) && !m.requestUpgrade(0,"bad id",true));
+    assert(m.requestUpgrade(0,"SteelKit",true) && m.requestResearch(0,"Tempering") && m.step());
+    assert(!m.upgradeActive(0,"SteelKit") && m.state().at(1).maxHealth==150);
+    assert(m.requestResearch(0,"",true) && m.step() && !m.upgradeActive(0,"SteelKit"));
+    assert(m.requestResearch(0,"Tempering") && m.step());
+    m.drain();
+    assert(m.step());
+    int changes=0;
+    presentChanges(m,m.drain(),[&](Id id,const Entity* e){
+        assert(id==1 && e && e->health==130 && e->maxHealth==180);
+        ++changes;
+    });
+    assert(changes==1 && m.state().at(2).maxHealth==150 && m.definition(5)->attributes.maxHealth==150);
+    assert(m.effectiveDefinition(0,3)->attributes.buildRate==3 && m.effectiveDefinition(0,3)->attributes.gatherRate==10);
+    assert(m.requestResearch(0,"Drill") && m.step());
+    assert(m.requestUpgrade(0,"STEELKIT",true) && m.step());
+    assert(m.state().at(1).maxHealth==216 && m.state().at(1).health==130);
+    assert(m.submit({Action::Attack,0,0,1,{},false,0,2}) && m.step());
+    assert(m.state().at(2).health==125);
+    assert(m.submit({Action::Move,0,0,1,{{0,500,0},{}}}) && m.step());
+    assert(m.state().at(1).transform.position.y==27.5);
+    assert(m.submit({Action::SpawnAt,0,5,0,{{-500,0,0},{}}}) && m.step());
+    assert(m.state().at(3).health==216);
+    // Reverse research order on the other seat. Both sets converge.
+    assert(m.requestResearch(1,"Drill") && m.step() && m.requestResearch(1,"Tempering") && m.step() && m.step());
+    assert(m.state().at(2).maxHealth==216 && m.effectiveDefinition(1,5)->attributes.damage==25);
+    assert(m.requestUpgrade(0,"steelkit",false) && m.step());
+    assert(m.state().at(3).health==180 && m.effectiveDefinition(0,5)->attributes.damage==18);
+    assert(m.requestUpgrade(0,"FieldTraining",false) && m.step());
+    assert(m.state().at(3).maxHealth==150 && m.effectiveDefinition(0,5)->speed==500);
+    assert(m.requestUpgrade(0,"FieldTraining",true) && m.requestUpgrade(0,"SteelKit",true) && m.step());
+    assert(m.state().at(3).health==150 && m.state().at(3).maxHealth==216);
+    assert(m.economy().find(0)->available.at(1)==350);
+
+    // A newly spawned worker uses both rates. Removing Tools mid-job
+    // changes the next increment without resetting accumulated work.
+    assert(m.submit({Action::SpawnAt,0,3,0,{{1800,0,0},{}}}));
+    assert(m.submit({Action::SpawnAt,0,6,0,{{1900,0,0},{}}}) && m.step());
+    assert(m.submit({Action::Gather,0,0,4,{},false,0,5}));
+    for (int i=0;i<20 && !m.state().at(4).harvest.cargo;++i) assert(m.step());
+    assert(m.state().at(4).harvest.cargo==10);
+    assert(m.submit({Action::Stop,0,0,4}) && m.step());
+    assert(m.submit({Action::Build,0,11,4,{{2400,0,0},{}}}) && m.step());
+    for (int i=0;i<60 && !m.state().at(6).site.done;++i) assert(m.step());
+    assert(m.state().at(6).site.done==3);
+    assert(m.requestUpgrade(0,"Tools",false) && m.step());
+    assert(m.state().at(6).site.done==5);
+    Script script;
+    assert(!compileScript("RTSEnableUpgrade bad/id",script.code).empty());
+    std::ifstream input("Scripts/FieldTrials.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS upgrade tests passed");
+}
+
+static void researchTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(m.economy()));
+    TechnologyCatalog catalog;
+    auto add=[&](Technology t){return catalog.add(m.economy(),t).empty();};
+    assert(!add({"Bad ID",{{1,1}},1}) && !add({"Free",{},1}) && !add({"Instant",{{1,1}},0}));
+    assert(!add({"Bad",{{1,2001}},1}) && !add({"Bad",{{2,-1}},1}) && !add({"Bad",{{3,1}},1}));
+    assert(!add({"Bad",{{1,1}},1,{"A","a"}}) && !add({"Bad",{{1,1}},1,{},{5,5}}));
+    assert(add({"Armaments",{{1,100},{2,50}},3,{"metallurgy"},{5}}));
+    assert(!catalog.validate().empty());
+    assert(add({"Metallurgy",{{1,50},{2,25}},2}) && catalog.validate().empty());
+    assert(!add({"METALLURGY",{{1,1}},1}));
+    auto cycle=catalog;
+    cycle.entries.at("metallurgy").prerequisites={"Armaments"};
+    assert(!cycle.validate().empty());
+    Faction academy;
+    academy.id=academy.title="Academy";
+    academy.technologies={"Armaments"};
+    assert(academy.resolve(catalog).empty() && !academy.assign(m,1));
+    academy.technologies={"Missing"};
+    assert(!academy.resolve(catalog).empty());
+    academy.technologies={"Armaments","METALLURGY"};
+    assert(academy.resolve(catalog).empty());
+    auto invalid=academy;
+    invalid.starters={3,5};
+    assert(!invalid.assign(m,1));
+    invalid=academy;
+    invalid.products.clear();
+    assert(!invalid.assign(m,1));
+    invalid=academy;
+    invalid.tree.at("metallurgy").unlocks={5};
+    assert(!invalid.assign(m,1));
+    assert(academy.assign(m,0));
+    academy.resources[2]=24;
+    assert(academy.assign(m,1) && deployBases(m,0,1,academy.starters,academy.starters));
+    m.setPaused(true);
+    assert(m.step() && !m.requestResearch(2,"Metallurgy") && !m.requestResearch(0,".."));
+    assert(m.requestResearch(0,"Unknown") && m.requestResearch(0,"Armaments"));
+    assert(m.requestResearch(1,"Metallurgy"));
+    assert(m.submit({Action::SpawnAt,0,4,0,{{-800,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,0,5,0}));
+    assert(m.step() && m.state().size()==17);
+    auto notices=m.drainNotices();
+    assert(notices.size()==3 && notices[0].text=="Research unknown Unknown" &&
+        notices[1].text=="Research prerequisites missing Armaments" && notices[2].text=="Research unaffordable Metallurgy");
+    auto wallet=m.economy().find(0);
+    assert(m.economy().find(1)->available==academy.resources && wallet->available.at(1)==500);
+    assert(m.requestResearch(0,"metallurgy") && m.requestResearch(0,"Metallurgy"));
+    assert(m.submit({Action::Produce,0,0,17}) && m.step());
+    assert(m.state().at(17).production.orders.empty() && wallet->held.at(1)==50 && wallet->held.at(2)==25);
+    assert(m.drainNotices().back().text=="Research busy Metallurgy");
+    m.advance(10);
+    assert(m.research(0)->progress==1 && m.requestResearch(0,"",true) && m.step());
+    assert(wallet->available.at(1)==500 && wallet->held.at(2)==0 && m.research(0)->completed.empty());
+    assert(m.requestResearch(0,"Metallurgy") && m.step() && m.step());
+    assert(m.requestResearch(0,"Metallurgy") && m.requestResearch(0,"Armaments") && m.step() && m.step());
+    assert(wallet->available.at(1)==350 && wallet->held.at(1)==100 && m.research(0)->locked(5));
+    assert(m.submit({Action::Produce,0,0,17}) && m.step() && m.state().at(17).production.orders.empty());
+    assert(!m.research(0)->locked(5) && m.research(1)->locked(5) && wallet->held.at(1)==0);
+    assert(m.submit({Action::Produce,0,0,17}) && m.step() && m.state().at(17).production.orders.size()==1);
+    for (int i=0;i<40;++i) assert(m.step());
+    assert(m.state().at(18).key==5 && wallet->available.at(1)==50 && wallet->held.at(1)==0);
+    assert(m.economy().credit(1,2,1) && m.requestResearch(1,"Metallurgy"));
+    assert(m.damage(9,1000000) && m.step() && m.outcome().ended);
+    assert(!m.requestResearch(1,"Armaments") && m.economy().find(1)->held.at(1)==0 &&
+        m.economy().find(1)->available.at(2)==25 && m.research(1)->active.empty());
+    Script script;
+    assert(!compileScript("RTSResearch ../x",script.code).empty());
+    assert(!compileScript("RTSResearch X Y",script.code).empty());
+    std::ifstream input("Scripts/ArmsRace.rts");
+    std::ostringstream source;
+    source<<input.rdbuf();
+    assert(compileScript(source.str(),script.code).empty());
+    std::puts("RTS research tests passed");
+}
+
+static void factionTests() {
+    using namespace rts;
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},160,2,headquarters));
+    assert(configureNativeEconomy(m.economy()));
+    Faction west;
+    west.id="Fey";
+    west.title="Fey";
+    west.starters={3,3,1};
+    west.builds={4};
+    west.buildings={4,8,12};
+    west.resources={{1,650},{2,350}};
+    Faction east;
+    east.id="Infernal";
+    east.title="Infernal";
+    east.units={3,5};
+    east.starters={3,5};
+    east.resources={{1,700},{2,250}};
+    FactionCatalog catalog;
+    assert(catalog.add(m,west).empty() && catalog.add(m,east).empty());
+    assert(catalog.find("FeY")->title=="Fey" && !catalog.find("Unknown"));
+    auto bad=west;
+    bad.id="fey";
+    assert(!catalog.add(m,bad).empty() && catalog.entries.size()==2);
+    auto rejects=[&](auto change) {
+        auto copy=west;
+        change(copy);
+        assert(!copy.validate(m).empty() && !copy.assign(m,3) && !m.economy().find(3));
+    };
+    rejects([](auto& f){f.id="../Bad";});
+    rejects([](auto& f){f.schema=2;});
+    rejects([](auto& f){f.title=" ";});
+    rejects([](auto& f){f.units.push_back(99);});
+    rejects([](auto& f){f.units.push_back(3);});
+    rejects([](auto& f){f.buildings={4,8};});
+    rejects([](auto& f){f.buildings.push_back(6);});
+    rejects([](auto& f){f.starters={5};});
+    rejects([](auto& f){f.starters={3,3,3,3};});
+    rejects([](auto& f){f.resources[1]=2001;});
+    rejects([](auto& f){f.resources[2]=-1;});
+    rejects([](auto& f){f.builds={11};});
+    rejects([](auto& f){f.products={3};});
+    rejects([](auto& f){f.abilities={"Dash","dash"};});
+    rejects([](auto& f){f.technologies={"Bad ID"};});
+    // Disable training independently of catalog membership.
+    west.products.clear();
+    assert(west.assign(m,10) && east.assign(m,20) && !east.assign(m,10));
+    assert(deployBases(m,10,20,west.starters,east.starters));
+    m.setPaused(true);
+    assert(m.step() && m.state().size()==15 && m.state().at(4).key==1 && m.state().at(11).key==5);
+    assert(!west.assign(m,30) && !m.economy().find(30));
+    assert(m.preview(10,2,11,{-600,-1150,0})==Result::Restricted);
+    assert(m.preview(20,2,11,{-600,-1150,0})==Result::Forbidden);
+    assert(m.preview(20,10,11,{-600,1150,0})==Result::Started);
+    m.drain();
+    assert(m.submit({Action::Build,10,11,2,{{-600,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,20,1,0}));
+    assert(m.submit({Action::SpawnAt,10,4,0,{{-800,-1150,0},{}}}));
+    assert(m.submit({Action::SpawnAt,20,4,0,{{-800,1150,0},{}}}));
+    assert(m.step());
+    auto events=m.drain();
+    assert(std::count_if(events.begin(),events.end(),[](const Event& e){return e.result==Result::Restricted;})==2);
+    assert(m.state().size()==17 && m.submit({Action::Produce,10,0,16}) && m.submit({Action::Produce,20,0,17}));
+    assert(m.step());
+    events=m.drain();
+    assert(std::any_of(events.begin(),events.end(),[](const Event& e){return e.id==16 && e.result==Result::Restricted;}));
+    assert(m.state().at(16).production.orders.empty() && m.state().at(17).production.orders.size()==1);
+    assert(m.economy().find(10)->available==west.resources && m.economy().find(10)->held.at(1)==0);
+    assert(m.economy().find(20)->available.at(1)==400 && m.economy().find(20)->held.at(1)==300);
+}
+
 static void referenceTests() {
     using namespace rts;
     for (auto size:{std::pair<int,int>{800,600},{1280,720},{2560,1080},{3840,2160}}) {
@@ -2374,6 +3605,21 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    strategyMenuTests();
+    gameModeTests();
+    strategicAITests();
+    aiFrameworkTests();
+    formationTests();
+    navigationTests();
+    territoryTests();
+    intelligenceTests();
+    visibilityTests();
+    diplomacyTests();
+    statusTests();
+    abilityTests();
+    upgradeTests();
+    researchTests();
+    factionTests();
     referenceTests();
     outcomeTests();
     combatTests();

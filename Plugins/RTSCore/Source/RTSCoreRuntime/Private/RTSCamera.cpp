@@ -87,7 +87,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         return;
     }
     if (ReportInput()) return;
-    if (ProcessPad(DeltaTime)) return;
+    if (StrategyInput() || ProcessPad(DeltaTime)) return;
     if (!MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))
     {

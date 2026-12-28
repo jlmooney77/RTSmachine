@@ -2,6 +2,38 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Strategy integration](StrategyIntegration.md).** Development archives include SummitOpening.rts. The `strategy-integration` check verifies both cooked strategies through victory against the isolated results.
+
+**[Strategy browser](StrategyAuthoring.md).** Launch the packaged executable without arguments to see Strategies. The browser discovers cooked definitions under `/Game/Strategies`. Save dependencies and repackage after editing. Use `strategy-ui` for the focused package check. A failed Windows build can leave a previous executable in the archive. Check the packaging exit status before testing.
+
+**[Game modes](GameModes.md).** Cook `/Game/GameModes` with the strategy assets. Development packages stage FortressDuel, LastForce and RidgeCrown scripts. Run the focused `game-modes` package check with matching client and host builds.
+
+**[Strategic AI](StrategicAI.md).** Development packages stage FirstStrike and TwinSpear scripts. Run the focused `strategic-ai` package check to verify both profiles through victory.
+
+**[AI framework](AIFramework.md).** Development packages cook data assets under `/Game/AI` and strategies under `/Game/Strategies`. They stage GuardPost and RiverPatrol scripts. Use `ai-framework` in the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot header.
+
+**[Formations](Formations.md).** Development packages cook LinePass and WedgePass and stage their scripts. Use `formations` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated movement RPC and snapshot format.
+
+**[Navigation](Navigation.md).** Development packages cook SkyPass and StormFront and stage their matching scripts. Use `navigation` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot layout.
+
+**[Territory](Territory.md).** Development packages cook RidgeControl and TwinWells and stage their matching scripts. Use `territory` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated snapshot header.
+
+**[Intelligence](Intelligence.md).** Development packages include SilentWatch and FieldReports under Strategies and stage `Scripts/SilentWatch.rts`. Use `intelligence` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the owner-only snapshot layout.
+
+**[Visibility](Visibility.md).** The strategy cook includes ScoutWatch and HighPass. Development packages stage `Scripts/ScoutWatch.rts`. Use `visibility` for the [focused package check](CampaignIntegration.md#regression-coverage).
+
+**[Diplomacy](Diplomacy.md).** Both strategies cook under `/Game/Strategies`. Development builds stage `Scripts/TreatyTrials.rts`. Use `diplomacy` in the [focused package check](CampaignIntegration.md#regression-coverage).
+
+**[Status effects](StatusEffects.md).** The cook includes `/Game/StatusEffects` and Development packages stage `Scripts/StatusTrials.rts`. For an existing archive follow the [focused verification procedure](CampaignIntegration.md#regression-coverage) with `status-effects` as the argument to packaged.py.
+
+**[Abilities](Abilities.md).** Cook `/Game/Abilities` alongside factions and strategies. Development packages stage `Scripts/AbilityTrials.rts`. Follow the [archive procedure](CampaignIntegration.md#regression-coverage) with `abilities` as the argument to packaged.py.
+
+**[Upgrade definitions](Upgrades.md).** The cook includes `/Game/Upgrades`. Development packages stage `Scripts/FieldTrials.rts`. Follow the [archive testing procedure](CampaignIntegration.md#regression-coverage) using `upgrades` as the argument to packaged.py.
+
+**[Technology definitions](Research.md).** Cook `/Game/Technologies` with the faction and strategy directories. Development builds stage `Scripts/ArmsRace.rts`. Test a fresh package with `bash play.sh strategy ArmsRace` after setting `RTS_ARCHIVE` to the archive root.
+
+**[Faction presets](Factions.md).** The cook includes `/Game/Factions` and `/Game/Strategies`. Development packages stage `Scripts/BorderClash.rts`. Run `bash play.sh strategy BorderClash` with `RTS_ARCHIVE` set to the rebuilt archive. For a focused check use the [existing archive procedure](CampaignIntegration.md#regression-coverage) with `factions` as the argument to packaged.py.
+
 **[Campaign integration](CampaignIntegration.md).** The package suite checks a complete three-mission SignalChain run with a listen server and rendered client. It also tests both PassageOfDawn choices across profiles. See [focused verification](CampaignIntegration.md#regression-coverage) for an existing archive.
 
 **[Multiplayer cinematics](MultiplayerCinematics.md).** The package suite launches a loopback SharedApproach listen host and rendered client. A single host vote should leave both cameras playing through the second caption and normal release.

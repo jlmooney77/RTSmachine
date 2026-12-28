@@ -193,6 +193,18 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             desktop.platform_name("unknown")
 
+    @unittest.skipUnless(os.name == "nt", "Windows batch wrapper")
+    def test_windows_package_rejects_stale_launcher(self):
+        self.write("package.cmd", (CHECKER.parents[2] / "package.cmd").read_text(encoding="utf-8"))
+        self.write("Archive/Windows/RTSmachine.exe", "previous package")
+        env = dict(os.environ, RTS_ARCHIVE=str(Path("Archive").resolve()))
+        for code in (-532462766, 1, 0):
+            self.write("Mock engine/Engine/Build/BatchFiles/RunUAT.bat", f"exit /b {code}")
+            result = subprocess.run(["cmd.exe", "/d", "/c", "package.cmd"], env=env,
+                                    capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode == 0, code == 0, result.stderr)
+            self.assertEqual("Game ready" in result.stdout, code == 0)
+
     def test_native_shell_commands(self):
         # Stub UE and Python, exercising the real wrappers with spaces in paths.
         root = CHECKER.parents[2]
@@ -248,6 +260,11 @@ class RunnerTests(unittest.TestCase):
                 mock_archive("Mac/")
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
+            self.assertIn("-RTSStrategy=BorderClash", invoke("play.sh", "strategy", "BorderClash"))
+            host_args = invoke("play.sh", "host-strategy", "BorderClash")
+            self.assertIn("/Engine/Maps/Entry?listen", host_args)
+            self.assertIn("-RTSReference", host_args)
+            self.assertIn("-RTSStrategy=BorderClash", host_args)
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
             self.assertIn("-ExecCmds=RTSCampaignResume Quick", invoke("play.sh", "resume", "Quick"))
 
@@ -465,7 +482,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Economy Gamepad Harvest Health Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Outcome Production Reference Scripts Selection SharedPlayback Snapshots Spatial Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

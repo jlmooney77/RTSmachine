@@ -1,0 +1,11 @@
+# Capture the ridge, collect a payout, then withdraw.
+RTSResume
+RTSTerritory
+RTSTeleport 4 0 0 0
+RTSWait 20
+RTSTerritory
+RTSWait 65
+RTSTerritory
+RTSTeleport 4 0 -2050 0
+RTSWait 2
+RTSTerritory

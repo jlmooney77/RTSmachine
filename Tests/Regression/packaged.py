@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -54,6 +54,14 @@ def validate_log(text, markers):
     for marker in markers:
         if marker not in text:
             raise ValueError(f"Missing game evidence: {marker}")
+
+
+def faction_checks(launch, check, video):
+    game = launch("factions", *video, "-seconds=10", "-RTSPractice", "-RTSStrategy=BorderClash",
+                  "-ExecCmds=RTSPause,RTSStep,RTSFactions,RTSFactionValidate Fey,RTSRun BorderClash")
+    check("factions", game, [ASSETS, "Faction available: Reference", "Faction validation passed: Fey",
+                             "Faction assigned seat=West id=Fey", "Faction assigned seat=East id=Infernal",
+                             "Faction seat=West id=Fey", "Restricted   #2", "Started   #17", "Script complete"])
 
 
 def verify_chain(host, client):
@@ -302,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -376,6 +384,143 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "strategy-integration"):
+        for strategy, tick, hold, rule in (("SummitRush", 341, 100, "KingOfTheHill"),
+                                           ("SummitSiege", 704, 0, "Stronghold")):
+            game = launch(strategy, *video, "-seconds=50", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          f"-ExecCmds=RTSPause,RTSStep,RTSBalance {strategy},RTSRun SummitOpening")
+            check(strategy, game, [ASSETS, "Script complete", "AI assigned East profile=Marshal",
+                                   f"Balance {strategy} result=East tick={tick} research=101 capture=97 "
+                                   f"assault=301 training=2 rejected=0 hold={hold} peak=20",
+                                   f"Defeat | Match ended winner=P2147483647 tick={tick} objective=12 mode={rule}",
+                                   *([" hold=100/100"] if hold else [])])
+        if mode == "strategy-integration":
+            return
+    if mode in ("package", "strategy-ui"):
+        game = launch("browser", *video, "-seconds=18", "-RTSPadTest=7",
+                      "-ExecCmds=RTSStrategyValidate CrownCrossing")
+        check("browser", game, [ASSETS, "Strategy validation passed: CrownCrossing", "2 workers, 1 soldier",
+                                "Strategy browser opened", "Strategy configured BastionWatch practice=1",
+                                "AI assigned East profile=Sentinel", "mode=Stronghold"])
+        if mode == "strategy-ui":
+            return
+    if mode in ("package", "game-modes"):
+        for strategy, rule, extra in (("FortressDuel", "Stronghold", []),
+                                      ("LastForce", "Elimination", ["Playing | objective=0 remaining=2"]),
+                                      ("RidgeCrown", "KingOfTheHill", [" hold=1/100", " hold=100/100"])):
+            game = launch(strategy, *video, "-seconds=14", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            check(strategy, game, [ASSETS, "mode=" + rule, "Victory | Match ended", "Script complete", *extra])
+        if mode == "game-modes":
+            return
+    if mode in ("package", "strategic-ai"):
+        for strategy, profile, wave in (("FirstStrike", "Raider", 1), ("TwinSpear", "Marshal", 2)):
+            game = launch(strategy, *video, "-seconds=65", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            check(strategy, game, [ASSETS, f"Strategy East={profile} research=2 builds=2 training={wave}",
+                                   "assault=1", "Script complete", "Victory   #0   P2147483647"])
+        if mode == "strategic-ai":
+            return
+    if mode in ("package", "ai-framework"):
+        for strategy in ("GuardPost", "RiverPatrol"):
+            game = launch(strategy, *video, "-seconds=16", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            markers = (["AI East=Sentinel decisions=11 moves=1 attacks=1 rejected=0", "Health #4 HP 135/150"]
+                       if strategy == "GuardPost" else ["AI East=Outrider decisions=14 moves=3 attacks=0 rejected=0"])
+            check(strategy, game, [ASSETS, *markers, "Script complete"])
+        if mode == "ai-framework":
+            return
+    if mode in ("package", "formations"):
+        for shape, front, wing in (("Line", 900, 900), ("Wedge", 1100, 800)):
+            strategy = shape + "Pass"
+            game = launch(strategy, *video, "-seconds=24", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            check(strategy, game, [ASSETS, f"Formation {shape} slots=3 spacing=300",
+                                   f"XYZ (0.000, {front}.000, 0.000)", f"XYZ (-300.000, {wing}.000, 0.000)",
+                                   f"XYZ (300.000, {wing}.000, 0.000)", "Script complete"])
+        if mode == "formations":
+            return
+    if mode in ("package", "navigation"):
+        for strategy in ("SkyPass", "StormFront"):
+            game = launch(strategy, *video, "-seconds=18", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            extra = ["#2 via("] if strategy == "SkyPass" else ["#4 via(", "Traffic detour #3"]
+            check(strategy, game, [ASSETS, *extra, "XYZ (0.000, 700.000, 0.000)",
+                                   "XYZ (0.000, 700.000, 600.000)", "Script complete"])
+        if mode == "navigation":
+            return
+    if mode in ("package", "territory"):
+        for strategy in ("RidgeControl", "TwinWells"):
+            game = launch(strategy, *video, "-seconds=14", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            extra = "contested=1 +10 Energy" if strategy == "TwinWells" else "Territory Ridge owner=-1"
+            check(strategy, game, [ASSETS, extra, "Territory Ridge +25 Metal | Metal 525/2000", "Script complete"])
+        if mode == "territory":
+            return
+    if mode in ("package", "intelligence"):
+        game = launch("intelligence", *video, "-seconds=14", "-RTSPractice", "-RTSStrategy=SilentWatch",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun SilentWatch")
+        check("intelligence", game, [ASSETS, "Intelligence rows=8 maps=1 remembered=0 shared=0",
+                                     "Intelligence rows=16 maps=1 remembered=0 shared=0",
+                                     "Status #12 none", "Visibility #12 remembered", "Script complete"])
+        if mode == "intelligence":
+            return
+    if mode in ("package", "visibility"):
+        game = launch("visibility", *video, "-seconds=14", "-RTSPractice", "-RTSStrategy=ScoutWatch",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun ScoutWatch")
+        check("visibility", game, [ASSETS, "Visibility #12 hidden", "Ability invalid target VenomDart #4",
+                                   "Visibility #12 visible", "Health #12 HP 150/150",
+                                   "Visibility #12 remembered K5 at 0 2050 0", "Health target missing", "Script complete"])
+        if mode == "visibility":
+            return
+    if mode in ("package", "diplomacy"):
+        game = launch("diplomacy", *video, "-seconds=14", "-RTSPractice", "-RTSStrategy=TreatyTrials",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun TreatyTrials")
+        check("diplomacy", game, [ASSETS, "Diplomacy Neutral West=Dawn", "Ability invalid target VenomDart #4",
+                                  "Diplomacy Allied West=Dawn", "Status #12 Sanctuary stacks=1",
+                                  "Script complete", "Victory | Match ended winner=P"])
+        if mode == "diplomacy":
+            return
+    if mode in ("package", "status-effects"):
+        game = launch("status-effects", *video, "-seconds=16", "-RTSPractice", "-RTSStrategy=StatusTrials",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun StatusTrials")
+        check("status-effects", game, [ASSETS, "Status #12 Venom stacks=2", "Status #12 Chill stacks=1",
+                                       "Status #4 Sanctuary stacks=1", "Health #4 HP 140/150", "Status #4 none",
+                                       "Status #12 none", "Health #12 HP 110/150", "Energy 200/1000 (0 held)",
+                                       "Script complete"])
+        if mode == "status-effects":
+            return
+    if mode in ("package", "abilities"):
+        game = launch("abilities", *video, "-seconds=15", "-RTSPractice", "-RTSStrategy=AbilityTrials",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun AbilityTrials")
+        check("abilities", game, [ASSETS, "Ability invalid target ArcShot #4", "Ability interrupted ArcShot #4",
+                                  "Ability cooldown ArcShot #4", "Health #12 HP 75/150", "Ability triggered SecondWind #4",
+                                  "Ability completed Mend #2", "Health #4 HP 105/150", "Energy 190/1000 (0 held)",
+                                  "Script complete"])
+        if mode == "abilities":
+            return
+    if mode in ("package", "upgrades"):
+        game = launch("upgrades", *video, "-seconds=25", "-RTSPractice", "-RTSStrategy=FieldTrials",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun FieldTrials")
+        check("upgrades", game, [ASSETS, "Upgrade unavailable SteelKit", "Upgrade enabled FieldTraining",
+                                 "Attributes K5 MaxHealth=216 Damage=25 Speed=550", "Health #4 HP 150/216",
+                                 "Health #12 HP 150/150", "Health #18 HP 216/216", "Health #18 HP 180/216",
+                                 "Script complete"])
+        if mode == "upgrades":
+            return
+    if mode in ("package", "research"):
+        game = launch("research", *video, "-seconds=25", "-RTSPractice", "-RTSStrategy=ArmsRace",
+                      "-ExecCmds=RTSPause,RTSStep,RTSRun ArmsRace")
+        check("research", game, [ASSETS, "Research prerequisites missing Armaments", "Restricted   #17",
+                                 "Research refunded Metallurgy", "Research completed Armaments",
+                                 "Production completed | Metal 50/2000 (0 held) | Energy 25/1000 (0 held)",
+                                 "Script complete"])
+        if mode == "research":
+            return
+    if mode in ("package", "factions"):
+        faction_checks(launch, check, video)
+        if mode == "factions":
+            return
     if mode == "editor-chain":
         return campaign_integration(launch, check, read, ["-NullRHI"], port)
     if mode == "editor-dawn":

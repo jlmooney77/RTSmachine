@@ -1,0 +1,31 @@
+# Fresh AbilityTrials practice map. Start after the two bases deploy.
+RTSPause
+RTSSelect 4
+RTSAbilities
+RTSCast ArcShot 2
+RTSStep
+RTSCast SecondWind 4
+RTSStep
+RTSCast ArcShot 12
+RTSStep
+RTSAbilities
+RTSCancelCast
+RTSStep
+RTSResources
+RTSCast arcshot 12
+RTSResume
+RTSWait 20
+RTSHealth 12
+RTSAbilities
+RTSCast ArcShot 12
+RTSWait 1
+# Wound the West soldier to trigger its passive, then heal it with worker 2.
+RTSDamage 4 90
+RTSWait 1
+RTSHealth 4
+RTSSelect 2
+RTSAbilities
+RTSCast Mend 4
+RTSWait 10
+RTSHealth 4
+RTSResources

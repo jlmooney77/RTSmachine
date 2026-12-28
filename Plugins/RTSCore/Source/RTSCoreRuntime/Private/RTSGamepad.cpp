@@ -80,7 +80,7 @@ void ARTSCommander::InitPad()
         [this](EInputDeviceConnectionState,FPlatformUserId,FInputDeviceId){ ResetPad(); });
 #if WITH_DEV_AUTOMATION_TESTS
     if (FParse::Value(FCommandLine::Get(),TEXT("RTSPadTest="),PadScenario))
-        PadInjecting=PadScenario>=1 && PadScenario<=6;
+        PadInjecting=PadScenario>=1 && PadScenario<=8;
 #endif
     PadSettings(false);
 }
@@ -377,6 +377,11 @@ bool ARTSCommander::ProcessPad(float Delta)
             }
         return true;
     }
+    if (Hit(gp::Panel) && Pad.page==gp::Page::Field && CanBrowseStrategies())
+    {
+        RTSStrategies();
+        return true;
+    }
     if (Hit(gp::Menu) || Hit(gp::Back))
     {
         const bool WasHolding=Pad.selecting;
@@ -627,6 +632,16 @@ void ARTSCommander::InjectPad(float Delta)
         UE_LOG(LogTemp,Display,TEXT("Pad input %s step=%d"),Actions[Key],PadSmokeStep);
         ++PadSmokeStep;
     };
+    if (PadScenario==7 || PadScenario==8)
+    {
+        if (!CanBrowseStrategies() || GetWorld()->GetTimeSeconds()<1.) return;
+        if (!bStrategyOpen) { if (!PadSmokeStep) Tap(gp::Panel); return; }
+        if (StrategyIds.IsEmpty() || PadSmokeStep>StrategyIds.Num()+1) return;
+        const FString Target=PadScenario==7 ? TEXT("BastionWatch") : TEXT("CrownCrossing");
+        if (StrategyIds[StrategyMenu.index]!=Target) Tap(gp::Next);
+        else if (GetWorld()->GetTimeSeconds()>3.) Tap(PadScenario==7 ? gp::Select : gp::Order);
+        return;
+    }
     if (PadScenario==6)
     {
         const auto& Run=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->GetCampaign();

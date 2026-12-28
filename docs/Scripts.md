@@ -1,5 +1,9 @@
 # Phase 2.4.1 | Command scripts
 
+Run [FortressDuel](../Scripts/FortressDuel.rts), [LastForce](../Scripts/LastForce.rts) or [RidgeCrown](../Scripts/RidgeCrown.rts) with `RTSRun` in the matching fresh [game mode](GameModes.md). Each demonstrates a terminal result.
+
+Run [FirstStrike](../Scripts/FirstStrike.rts) or [TwinSpear](../Scripts/TwinSpear.rts) in the matching [strategic AI](StrategicAI.md) game to sample East's opening and attack.
+
 Run `RTSRun SupplyLine` in a fresh [Waypoints mission](MissionView.md) to exercise the marker transitions.
 
 Use [Opening](../Scripts/Opening.rts) and [Reference](../Scripts/Reference.rts) only in a fresh [practice match](Reference.md). They assume the mirrored 16-entity setup. Run [SupplyLine](../Scripts/SupplyLine.rts) in a fresh [SupplyLine or RushOrder mission](MissionObjectives.md). Run [GateRun](../Scripts/GateRun.rts) in a fresh [GateRun mission](MissionRegions.md). Use [SignalGate](../Scripts/SignalGate.rts) in a fresh [SignalGate mission](MissionTriggers.md). For [mission actions](MissionActions.md), use the script matching the mission ID on the host. The other examples use the ordinary sandbox.
@@ -59,7 +63,7 @@ RTSEnd
 RTSEcho Samples complete
 ```
 
-Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. Script management, RTSNetCompare, RTSNetOverlay, RTSNetReset, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
+Use one command per line with the exact capitalization in [Controls](Controls.md). Blank lines and whole lines starting with `#` after indentation are ignored. Enter plain numeric arguments without punctuation between them. For technology orders use one identifier, for example `RTSResearch Metallurgy`. The [ArmsRace script](../Scripts/ArmsRace.rts) also demonstrates `RTSTechTree` and `RTSCancelResearch`. Script management, RTSNetCompare, RTSNetOverlay, RTSNetReset, arbitrary engine commands, pipes and nested scripts are unavailable inside files.
 
 | Script directive | Behavior |
 | --- | --- |
@@ -67,6 +71,26 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSRepeat N` | Execute the following block 1 to 100 times. Blocks cannot nest. |
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
+
+[GuardPost](../Scripts/GuardPost.rts) demonstrates engagement and withdrawal. [RiverPatrol](../Scripts/RiverPatrol.rts) samples patrol orders with `RTSAIStatus`. Start each in its [matching AI strategy](AIFramework.md).
+
+[LinePass](../Scripts/LinePass.rts) and [WedgePass](../Scripts/WedgePass.rts) use `RTSAddSelection` and `RTSFormation Default` in the [matching practice strategy](Formations.md). They assemble three workers, cross the pass and print final positions.
+
+[SkyPass](../Scripts/SkyPass.rts) and [StormFront](../Scripts/StormFront.rts) print initial routes and final XYZ positions. Start the [corresponding navigation strategy](Navigation.md) in a fresh practice game.
+
+[RidgeControl](../Scripts/RidgeControl.rts) and [TwinWells](../Scripts/TwinWells.rts) use `RTSTerritory` to inspect captures, income and contests. Launch the [matching practice strategy](Territory.md) before running each script.
+
+[SilentWatch](../Scripts/SilentWatch.rts) uses `RTSIntelligence` and `RTSNetEntities` to check live rows, remembered contacts and allied vision. Run in fresh [SilentWatch or FieldReports practice](Intelligence.md).
+
+[ScoutWatch](../Scripts/ScoutWatch.rts) uses `RTSVisibility 12` to inspect a contact before scouting, after withdrawal and during an alliance. Run it in fresh [ScoutWatch practice](Visibility.md).
+
+[TreatyTrials](../Scripts/TreatyTrials.rts) uses `RTSDiplomacy` and `RTSTreaty 0` through `RTSTreaty 3`. Run in fresh [TreatyTrials practice](Diplomacy.md). In multiplayer the other player must make their own offer.
+
+[StatusTrials](../Scripts/StatusTrials.rts) uses `RTSStatus 12` to inspect effects on an entity. Use `RTSWait` or a paused step to advance the simulation after casting. Reapplying the same effect resets its expiration and preserves the next pulse.
+
+[AbilityTrials](../Scripts/AbilityTrials.rts) uses `RTSSelect 4`, `RTSAbilities`, `RTSCast ArcShot 12` and `RTSCancelCast`. Supply one ability ID and a positive target entity ID. Wait the cast duration before inspecting the result.
+
+[FieldTrials](../Scripts/FieldTrials.rts) demonstrates `RTSAttributes 5`, `RTSDisableUpgrade SteelKit` and `RTSEnableUpgrade SteelKit`. Use a unit type key for attributes and an entity ID for `RTSHealth`. Wait a tick or step after changing activation.
 
 ## Timing and recovery
 

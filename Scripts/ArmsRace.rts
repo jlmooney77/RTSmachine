@@ -1,0 +1,31 @@
+# Fresh ArmsRace practice game. Build a factory, then unlock its soldier.
+RTSPause
+RTSTechTree
+RTSResearch Armaments
+RTSStep
+RTSResearch Metallurgy
+RTSStep
+RTSTechTree
+RTSCancelResearch
+RTSStep
+RTSSelect 2
+RTSBuild 4 -600 -1150 0
+RTSResume
+RTSWait 180
+# Clear the factory exit before ordering the first soldier.
+RTSMove -1250 -1150 0
+RTSClearSelection
+RTSSelect 17
+RTSPause
+RTSProduce
+RTSStep
+RTSResearch metallurgy
+RTSResume
+RTSWait 40
+RTSResearch Armaments
+RTSWait 60
+RTSTechTree
+RTSProduce
+RTSWait 60
+RTSResources
+RTSPosition 18

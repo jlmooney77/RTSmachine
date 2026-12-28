@@ -1,5 +1,134 @@
 # Regression and acceptance checklist
 
+## Phase 6.15 Strategy integration and balancing
+
+- [ ] Run `bash check.sh` and compare the six balance rows with the [scale fixture](StrategyIntegration.md#measure-simulation-cost). Record timing separately from pass or fail.
+- [ ] In a paused standalone sandbox run `RTSBalance SummitRush` and `RTSBalance SummitSiege`. Verify the sandbox tick and roster stay unchanged. Expect East wins at 341 and 704. Try ArmsRace and expect a strategic AI requirement.
+- [ ] Replay SummitRush with West active. Move into Ridge to interrupt the countdown. In SummitSiege verify that uninterrupted ownership alone cannot win.
+- [ ] Run `bash regression.sh full` for automated practice, observer, mission, campaign and legacy coverage. Run `bash regression.sh package` to rebuild and test the Development archive.
+
+## Phase 6.14 Strategy UI and authoring
+
+- [ ] Open [RTS Strategy Authoring](StrategyAuthoring.md#create-or-edit-a-strategy) from Window. Duplicate CrownCrossing with a fresh ID. Check that deleting Ridge blocks validation. Restore the territory, preview, save and launch the duplicate in practice.
+- [ ] From a standalone sandbox click Strategies. Scroll the list, change pages, select BastionWatch and verify the East AI and mode. Right-click to close. Check that no orders were issued by clicking menu controls.
+- [ ] On a physical Xbox Series S controller use View, D-pad and B to browse and close. Reopen and launch BastionWatch with A. Verify Sentinel and Stronghold. Repeat with keyboard and mouse.
+- [ ] From a fresh sandbox select CrownCrossing and press X to host. Connect a second player and confirm East receives Infernal. Capture Ridge on East. Verify both players agree on the winner and final tick.
+- [ ] Confirm direct strategy arguments, the existing controller menu and mission launches still work. Repeat browsing in the packaged game.
+
+## Phase 6.13 Game modes
+
+- [ ] Launch [FortressDuel, LastForce and RidgeCrown](GameModes.md#play-on-entry) in separate fresh games. Check that each opens on Entry with identical starting forces and the expected mode name and objective.
+- [ ] Run `RTSRun FortressDuel`. Verify headquarters loss ends the game. Run `RTSRun LastForce` in its own game. Check the log for Playing after headquarters loss and again with just the depot left, then Victory.
+- [ ] In RidgeCrown, run `RTSRun RidgeCrown`. Verify `hold=1/100` after capture and `hold=100/100` at victory with both headquarters intact.
+- [ ] In a fresh [two-player RidgeCrown match](GameModes.md#demonstrations-and-multiplayer), move a unit to the center. Vacate it, then return. Check that hold progress resets and restarts. Contest with the opposing soldier and check another reset.
+- [ ] Let East hold alone through victory. Compare `RTSOutcome` on both machines. Expect Victory on East, Defeat on West, identical winner and tick, and a stable final `RTSNetCompare`.
+
+## Phase 6.12 Strategic AI
+
+- [ ] Launch [FirstStrike and TwinSpear](StrategicAI.md) separately. Check the HUD for Raider and Marshal. Leave West idle and run the matching script immediately after deployment.
+- [ ] At the second sample check two research starts, two builds, one or two training orders respectively, positive gather orders, `assault=1` and zero rejections. Allow the match to finish. Check `RTSOutcome` for defeat and confirm `RTSAIStatus` stops advancing.
+- [ ] In a fresh game defend the West headquarters. Verify East soldiers disappear outside sight and cannot attack hidden targets.
+- [ ] Host TwinSpear with `bash play.sh host-strategy TwinSpear` and connect with `bash play.sh join`. Verify the observer cannot control East or see its economy. Compare snapshots with `RTSNetCompare`.
+- [ ] Recheck GuardPost and RiverPatrol. Neither should start research or construction.
+
+## Phase 6.11 AI framework
+
+- [ ] [Try GuardPost and RiverPatrol](AIFramework.md#play-against-east) in separate fresh games. Verify the HUD names Sentinel and Outrider respectively.
+- [ ] Run `RTSRun GuardPost` in GuardPost. Confirm one attack order and 135/150 HP both before and after withdrawal.
+- [ ] Run `RTSRun RiverPatrol` in RiverPatrol. With no nearby enemies the move count increases while attacks remain at zero. Pause and verify `RTSAIStatus` counters stop.
+- [ ] Host `bash play.sh host-strategy GuardPost` and join locally with `bash play.sh join`. Verify the newcomer observes and sees the profile name. `RTSIntelligence` should report zero live rows, maps and remembered contacts. Run `RTSNetCompare` and check for a match.
+- [ ] Launch SilentWatch without a profile. Check that the second human can still join East and that the host reports `AI inactive`.
+
+## Phase 6.10 formations
+
+- [ ] [Run both examples](Formations.md#watch-a-group-cross-the-pass) in fresh games. Verify the displayed mode, 300 cm spacing, passage between the walls and three idle workers at the documented positions.
+- [ ] Try the [manual column and queued wedge](Formations.md#command-a-formation). Confirm the original leg remains a column and the queued leg ends in a wedge.
+- [ ] While moving, select Line and order `RTSMove 800 0 0` into the wall. Confirm rejection preserves all existing routes.
+- [ ] Host `bash play.sh host-strategy LinePass` and connect with `bash play.sh join`. On East select 10, 11 and 12, enter `RTSFormation Wedge`, then `RTSMove 0 -900 0`. Verify the tip at Y −1100 and wings at Y −800. Check `RTSNetCompare` after arrival. West should still show Line.
+- [ ] Try SkyPass with its original script and verify that ground and air units retain their assigned heights.
+
+## Phase 6.9 navigation
+
+- [ ] [Run SkyPass and StormFront](Navigation.md#compare-two-routes) separately. Check the amber ground and blue air obstacles. Verify only the unit on the obstructed plane has initial waypoints.
+- [ ] Confirm StormFront reports `Traffic detour #3`. Both units should finish at X 0, Y 700 with heights 0 and 600 cm.
+- [ ] Launch `bash play.sh host-strategy SkyPass` and connect locally with `bash play.sh join`. On East select workers and a soldier together. Order a crossing toward West and check that the group separates around the obstacle and retains its destination offsets. Once idle, run `RTSNetCompare` on East.
+- [ ] In a new SkyPass practice session, try sending worker 2 to (0, 0, 0). Confirm the blocked goal leaves the worker outside. Soldier 4 can reach the same XY point at flight height.
+- [ ] Replay [PreciseMove](Movement.md#reproduce-a-precise-move) in the standard sandbox and verify unrestricted altitude changes.
+
+## Phase 6.8 territory control
+
+- [ ] [Run both examples](Territory.md#try-a-capture). Check the outline and status bar, the first 25 Metal payment and Spring changing from held to contested and back.
+- [ ] Host `bash play.sh host-strategy RidgeControl` and join locally with `bash play.sh join`. West selects soldier 4 and orders `RTSMove 0 -100 0`. Wait for ownership and a payment.
+- [ ] East selects soldier 12 and orders `RTSMove 0 100 0`. Check `RTSTerritory` on both peers. West retains the ridge while contested. Confirm no payments for at least three simulation seconds.
+- [ ] West orders `RTSMove 0 -2050 0`. Verify East captures after 40 exclusive ticks, then earns 25 Metal after another 40. Check that West receives no East payment notices.
+- [ ] Join a third observer. Check that `RTSTerritory` agrees with East and `RTSIntelligence` shows zero live rows and maps. Try a normal practice launch and verify that no territory strip appears.
+
+## Phase 6.7 intelligence and networking
+
+- [ ] [Run the example](Intelligence.md#try-the-examples) in both strategies. Check 8 → 14 → 8 → 8 → 16 → 8 live rows and a single private map. Verify Venom is reported only in FieldReports.
+- [ ] Host `bash play.sh host-strategy SilentWatch` and connect with `bash play.sh join`. On East, enter `RTSIntelligence` and `RTSNetEntities`. Confirm 8 rows, one map and no West soldier 4.
+- [ ] On East enter `RTSSelect 12` and `RTSMove 0 -900 0`. Verify 4 enters the network listing. Return with `RTSMove 0 2050 0`. Check that 4 disappears from live rows while `RTSVisibility 4` temporarily reports its last location.
+- [ ] After motion and memory expiry, run `RTSNetReset` and `RTSNetCompare` on East. Expect a match. Both players offer `RTSTreaty 2`. Confirm 16 rows but only one map per connection. Break the alliance and check the live rows drop back to 8.
+- [ ] Join another client after deployment. Verify `RTSIntelligence` reports zero rows, maps and remembered contacts. Check that `RTSOutcome` still shows public match state and `RTSNetCompare` matches the observer publication.
+
+## Phase 6.6 visibility and fog of war
+
+- [ ] Run `bash play.sh strategy ScoutWatch` and enter `RTSRun ScoutWatch`. Check the [expected sequence](Visibility.md#scout-a-base), rejected blind VenomDart and the missing health result after withdrawal.
+- [ ] On a fresh launch use `RTSTeleport 4 0 850 0`. Confirm East soldier 12 appears, then return with `RTSTeleport 4 0 -2050 0`. Verify its mesh and label disappear and a hollow contact replaces its map dot. Verify explored ground remains after the marker expires.
+- [ ] Repeat withdrawal while paused. Step once and inspect `RTSVisibility 12`. Confirm the tick stays fixed until more steps or resume.
+- [ ] In HighPass raise and lower worker 2 using the [height test](Visibility.md#example-definitions). Expect hidden, visible and hidden for worker 10.
+- [ ] Host `bash play.sh host-strategy ScoutWatch` and join using `bash play.sh join`. Have East select 12 and move to (0, −900, 0). Check `RTSVisibility 4` on East, then return to (0, 2050, 0). Confirm memory expires after two seconds. Both offer `RTSTreaty 2` and verify shared vision. Break the alliance with offer 0 and check that sight separates.
+
+## Phase 6.5 diplomacy and teams
+
+- [ ] In a fresh `bash play.sh strategy TreatyTrials` session run `RTSRun TreatyTrials`. Check neutral rejection of VenomDart, allied Sanctuary on 12 and two winners.
+- [ ] [Start two players](Diplomacy.md#try-a-treaty). West offers `RTSTreaty 2`. Both inspect `RTSDiplomacy`. Confirm Hostile until East offers `RTSTreaty 1`. Verify Neutral, then Allied after East offers 2.
+- [ ] Confirm West cannot select East soldier 12 or attack it with soldier 4. Move worker 2 within 1,200 cm of 12 and cast `RTSCast Safeguard 12`. Both clients should see Sanctuary via `RTSStatus 12`.
+- [ ] Have East enter `RTSTreaty 0`. Both offers reset to zero. Have West offer 3, verify play continues, then East offer 3. Both should see Victory and the same two IDs in `RTSOutcome`.
+- [ ] Start `bash play.sh strategy BorderTruce`. Verify neutral teams River and Hill, rejection of offer 3 and successful withdrawal with offer 0.
+
+## Phase 6.4 status effects
+
+- [ ] Launch `bash play.sh strategy StatusTrials` and run `RTSRun StatusTrials` after deployment. Verify Venom reaches two stacks and the third cast extends its expiration. Check that Chill disappears first.
+- [ ] Check the West soldier at 120/150 after the protected hit and 140/150 after regeneration. East should finish at 110/150. Verify both lists clear and West has 200 Energy available.
+- [ ] On a fresh map cast FrostBolt at 12, then pause. Verify `RTSStatus 12` reports the same expiry while paused. Advance 40 ticks and check that the effect clears.
+- [ ] Host `bash play.sh host-strategy StatusTrials` and join with `bash play.sh join`. East casts VenomDart at West soldier 4. Check the selected-unit title and `RTSStatus 4` on West. With no intervention the effect expires after three hits at 135/150 HP.
+- [ ] Repeat the attack. West selects worker 2 and casts Safeguard then Purify at 4. Confirm both peers retain Sanctuary and lose Venom.
+
+## Phase 6.3 abilities
+
+- [ ] Launch `bash play.sh strategy AbilityTrials`. Select West soldier 4. Check `RTSAbilities` for ArcShot and SecondWind. Try `RTSCast ArcShot 2` and verify friendly-target rejection without a charge.
+- [ ] Pause, cast ArcShot at 12 and step once. Expect 40 Energy held and 19 cast ticks remaining. Use `RTSCancelCast`, step again and confirm 250 Energy available and zero held.
+- [ ] Resume. Fire at 12 and observe 75/150 HP after the hit and passive heal. Immediately retry and verify cooldown rejection. The remaining balance should be 210 Energy.
+- [ ] On a fresh practice map run `RTSRun AbilityTrials`. Expect soldier 4 at 105/150 HP after Mend, soldier 12 at 75/150 and 190 Energy available.
+- [ ] Host `bash play.sh host-strategy AbilityTrials` and join with `bash play.sh join`. On East select 12 and cast ArcShot at 4. Both peers should see 75/150 on soldier 4. Only East pays 40 Energy. Only West receives the SecondWind notice.
+
+## Phase 6.2 upgrades
+
+- [ ] Start `bash play.sh strategy FieldTrials`. Confirm Vanguard. Enter `RTSAttributes 5` for 150 maximum HP, 15 damage and 500 cm/s. Attempt `RTSEnableUpgrade SteelKit` before research and verify rejection.
+- [ ] Run `RTSResearch Tempering`. After completion check `RTSHealth 4` for 150/180 and `RTSHealth 12` for 150/150.
+- [ ] Run `RTSResearch Drill`. After completion verify both upgrades active in `RTSTechTree` and 216 maximum HP, 25 damage and 550 cm/s in `RTSAttributes 5`.
+- [ ] On a fresh map run `RTSRun FieldTrials`. Check the log for soldier 18 at 216/216, then 180/180 and finally 180/216. Check that toggles leave 50 Metal and 25 Energy.
+- [ ] Host `bash play.sh host-strategy FieldTrials` and join with `bash play.sh join`. Research Tempering only on East. Verify both players see the East soldier at 150/180 and West at 150/150. Only East should receive the upgrade receipt.
+
+## Phase 6.1 research
+
+- [ ] Launch `bash play.sh strategy ArmsRace`. Confirm Academy, three workers, 1100 Metal and 400 Energy. Run `RTSTechTree`. Expect Metallurgy available and Armaments locked.
+- [ ] Try `RTSResearch Armaments` first. Check the prerequisite denial and unchanged funds.
+- [ ] Enter `RTSPause`, `RTSResearch Metallurgy`, `RTSStep`, then `RTSTechTree`. Expect progress 1/40 and 50 Metal plus 25 Energy held. Wait without stepping and verify progress stays fixed.
+- [ ] Enter `RTSCancelResearch`, then `RTSStep`. Verify a full refund. Use `RTSResume` to continue.
+- [ ] In a fresh practice game run `RTSRun ArmsRace`. Confirm denied training at factory 17, both completions, one soldier (18) and final balances of 50 Metal and 25 Energy with no holds.
+- [ ] Host `bash play.sh host-strategy ArmsRace` and join from a second process with `bash play.sh join`. Research only on East. Check both trees and balances. West must still require both technologies and retain its opening funds.
+- [ ] Launch BorderClash separately. Check that `RTSTechTree` reports no tree and training needs no research.
+
+## Phase 6.0 factions
+
+- [ ] Launch [BorderClash](Factions.md) in practice. Check the Fey label, 650 Metal and 350 Energy. Inspect units 4 and 12 for scout and soldier respectively.
+- [ ] Run `RTSRun BorderClash`. Check the denied outpost, accepted factory and single 600 Metal / 200 Energy reservation.
+- [ ] Launch with `-RTSPractice -RTSWestFaction=Infernal`. Select worker 2 and run `RTSBuild 11 -600 -1150 0`. Confirm construction starts and the unspecified opponent uses Reference.
+- [ ] Host BorderClash and connect a client. Confirm East receives Infernal and 700 Metal / 250 Energy even if its local command line requests Fey.
+- [ ] Verify original practice and a campaign without faction arguments. Rebuild the archive and repeat the faction script in a packaged Development game.
+
 ## Phase 5.12 campaign integration
 
 - [ ] Use [SignalChain](CampaignIntegration.md) in separate editor processes. Confirm three openings, one host choice, two travels and three results. Check that East cannot choose the route.

@@ -1,0 +1,17 @@
+# Development host demonstration in a fresh LastForce match.
+RTSResume
+RTSWait 50
+RTSPause
+RTSOutcome
+# HQ loss alone is not fatal. Remove the remaining units and finally the depot.
+RTSDamage 9 150
+RTSStep
+RTSOutcome
+RTSDamage 10 80
+RTSDamage 11 80
+RTSDamage 12 150
+RTSStep
+RTSOutcome
+RTSDamage 13 100
+RTSStep
+RTSOutcome

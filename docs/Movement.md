@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Controls](Controls.md) · [Selection](Selection.md) · [Testing](Testing.md)
 
+[Formation strategies](Formations.md) assign individual destinations for group moves. Use `RTSFormation Free` to keep the original offsets.
+
+For an opt-in strategy with [ground and air navigation](Navigation.md), movement and rally targets project onto the unit's assigned plane. Same-owner traffic can delay or redirect a route. The free XYZ controls below describe the default rules.
+
 ## First order
 
 Start a standalone session with the default game mode. Click the starter vehicle, then right-click an open point on the grid. The vehicle turns to face travel and advances over successive simulation ticks. Shift-right-click another point to add a destination. Press **X** to stop all selected entities and discard their routes on the next tick.

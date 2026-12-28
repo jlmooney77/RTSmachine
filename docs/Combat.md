@@ -34,7 +34,7 @@ Alternatively, after selecting the soldier, close the console and right-click th
 
 ## Combat rules
 
-The server checks selection ownership, capability and target identity. Attackers need positive damage, range and cooldown. Unfinished sites cannot fire. Other owners' units, depots, sites and buildings are eligible targets. Friendly entities, the attacker itself and shared resource deposits are excluded. Invalid orders preserve the current assignment. In mixed selections each owned unit is evaluated separately.
+The server checks selection ownership, capability and target identity. Attackers need positive damage, range and cooldown. Unfinished sites cannot fire. Hostile units, depots, sites and buildings are eligible targets. In [visibility strategies](Visibility.md) losing contact cancels pursuit and prevents further shots. A [truce or alliance](Diplomacy.md) stops pursuit before the next shot. Friendly entities, the attacker itself and shared resource deposits are excluded. Invalid orders preserve the current assignment. In mixed selections each owned unit is evaluated separately.
 
 The native soldier has 150 HP, moves at 500 cm/s and deals 15 damage every 20 ticks. At the default 20 Hz that is one shot per second. Range is inclusive at 800 cm between entity centers in XYZ. A height difference counts toward range. Terrain and buildings constrain movement. This version has no line-of-sight check, so a shot can cross a barrier.
 

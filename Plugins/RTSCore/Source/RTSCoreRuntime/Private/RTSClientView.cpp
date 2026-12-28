@@ -8,7 +8,10 @@
 
 const std::map<rts::Id,rts::Entity>& ARTSCommander::LocalEntities() const
 {
-    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>()) return Match->Simulation.state();
+    if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
+    {
+        return Match->SightRules.mobile ? Match->LocalSight : Match->Simulation.state();
+    }
     return Remote.visible;
 }
 
@@ -43,6 +46,185 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSFormationSmoke")) &&
+        Remote.visible.count(10) && Remote.visible.count(11) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (!SmokeStage && Row && Row->FormationName==TEXT("Line") && Row->SlotSpacing==300)
+        {
+            RTSSelect(10);
+            RTSAddSelection(11);
+            RTSAddSelection(12);
+            RTSFormation(TEXT("Wedge"));
+            RTSMove(0,-900,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Remote.active.empty())
+        {
+            const auto A=Remote.visible.at(10).transform.position;
+            const auto B=Remote.visible.at(11).transform.position;
+            const auto C=Remote.visible.at(12).transform.position;
+            if (A.x==0 && A.y==-1100 && B.x==300 && B.y==-800 && C.x==-300 && C.y==-800)
+            {
+                SpatialMessage(TEXT("Remote wedge reformed"));
+                RTSNetCompare();
+                SmokeStage=2;
+            }
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSLaneSmoke")) && Remote.visible.count(10) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (!SmokeStage && Row && Row->AirType==5 && Row->FlightHeight==600 && Row->Lanes.Num()==2)
+        {
+            Picked.apply({10,12},rts::SelectionOp::Replace);
+            RTSMove(0,-1100,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Remote.active.empty())
+        {
+            const auto A=Remote.visible.at(10).transform.position,B=Remote.visible.at(12).transform.position;
+            if (A.y==-1550 && A.z==0 && B.y==-650 && B.z==600)
+            {
+                SpatialMessage(TEXT("Navigation mixed group arrived"));
+                RTSNetCompare();
+                SmokeStage=2;
+            }
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSTerritorySmoke")) && Remote.visible.count(12) &&
+        PrivateView.Header() && !PrivateView.Header()->Territories.IsEmpty())
+    {
+        const auto& Zone=PrivateView.Header()->Territories[0];
+        if (!SmokeStage)
+        {
+            RTSTerritory();
+            RTSSelect(12);
+            RTSMove(0,0,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Zone.Holder==ViewPlayer && Remote.active.empty() &&
+            (!PrivateView.Header()->HoldRequired || PrivateView.Header()->EndedAt))
+        {
+            RTSTerritory();
+            RTSOutcome();
+            RTSNetCompare();
+            SmokeStage=2;
+        }
+    }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSObserverSmoke")) &&
+        GetPlayerState<APlayerState>() && GetWorld()->GetGameState<ARTSSnapshotState>() &&
+        PrivateView.Header() && PrivateView.Header()->StartedAt)
+    {
+        if (!PrivateView.Header()->ComputerName.IsEmpty())
+            SpatialMessage(TEXT("Observer East AI=")+PrivateView.Header()->ComputerName);
+        RTSIntelligence();
+        RTSNetCompare();
+        SmokeStage=1;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisibilitySmoke")) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Sight=State ? State->View().SightFor(ViewPlayer) : nullptr;
+        if (Sight && !SmokeStage && !Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            RTSSelect(12);
+            RTSCast(TEXT("VenomDart"),4);
+            RTSMove(0,-900,0);
+            SmokeStage=1;
+        }
+        else if (Sight && SmokeStage==1 && Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            RTSMove(0,2050,0);
+            SmokeStage=2;
+        }
+        else if (Sight && SmokeStage==2 && !Remote.visible.count(4))
+        {
+            RTSVisibility(4);
+            SmokeStage=3;
+        }
+        else if (Sight && SmokeStage==3 && Sight->Memory.IsEmpty() &&
+            Remote.active.empty() && Remote.visible.at(12).transform.position.y==2050)
+        {
+            RTSVisibility(4);
+            RTSIntelligence();
+            RTSNetReset();
+            RTSNetCompare();
+            SmokeStage=4;
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSDiplomacySmoke")) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (Row && !SmokeStage && Row->DiplomacyText.Contains(TEXT("Hostile West=Dawn")))
+        {
+            RTSDiplomacy();
+            RTSTreaty(4);
+            RTSTreaty(3);
+            SmokeStage=1;
+        }
+        else if (Row && SmokeStage==1 && Row->CoWinnerId>=0)
+        {
+            RTSDiplomacy();
+            RTSOutcome();
+            SmokeStage=2;
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSStatusSmoke")) && Remote.visible.count(4) && Remote.visible.count(12))
+    {
+        const auto& West=Remote.visible.at(4);
+        if (!SmokeStage)
+        {
+            SmokeStage=1;
+            RTSSelect(12);
+            RTSCast(TEXT("VenomDart"),4);
+        }
+        else if (SmokeStage==1 && !West.statuses.empty())
+        {
+            SmokeStage=2;
+            RTSStatus(4);
+        }
+        else if (SmokeStage==2 && West.statuses.empty() && West.health==135)
+        {
+            SmokeStage=3;
+            RTSStatus(4);
+            RTSHealth(4);
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSAbilitySmoke")) && Remote.visible.count(4) && Remote.visible.count(12))
+    {
+        if (!SmokeStage)
+        {
+            SmokeStage=1;
+            ServerAbility(++NextRequest,4,TEXT("ArcShot"),12);
+            RTSSelect(12);
+            RTSCast(TEXT("ArcShot"),4);
+            RTSCancelCast();
+            RTSCast(TEXT("ArcShot"),4);
+        }
+        else if (SmokeStage==1 && Remote.visible.at(4).health==75)
+        {
+            SmokeStage=2;
+            RTSHealth(4);
+            RTSHealth(12);
+            RTSAbilities();
+            RTSCast(TEXT("ArcShot"),4);
+        }
+    }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSUpgradeSmoke")) &&
+        Remote.visible.count(4) && Remote.visible.count(12) &&
+        Remote.visible.at(4).maxHealth==150 && Remote.visible.at(12).maxHealth==180)
+    {
+        SmokeStage=1;
+        RTSHealth(4);
+        RTSHealth(12);
+        RTSAttributes(5);
+    }
     if (!SmokeStage && Remote.visible.size()==2 && FParse::Param(FCommandLine::Get(),TEXT("RTSStateSmoke")))
     {
         SmokeStage=1;
@@ -128,13 +310,17 @@ void ARTSCommander::RefreshView(float DeltaTime)
             for (const auto& Type:RemoteRules->Types)
                 if (Type) RemoteMeshes->Configure(*Type);
     }
-    if (LastDelivery!=View.Received)
+    // GameState and the owner-only array each start at delivery one. Include
+    // the source so a public header cannot mask the first private snapshot.
+    const uint64 Delivery=(View.Received<<1) | (&View==&PrivateView ? 1ULL : 0ULL);
+    if (LastDelivery!=Delivery)
     {
-        LastDelivery=View.Received;
+        LastDelivery=Delivery;
+        const auto* Sight=View.SightFor(ViewPlayer);
         TSet<uint64> Live;
         for (const auto& Row:View.Items)
         {
-            if (!Row.EntityId) continue;
+            if (!Row.EntityId || (Sight && !Sight->Has(Row.EntityId))) continue;
             Live.Add(Row.EntityId);
             const auto& P=Row.Position;
             const auto& Q=Row.Orientation;
@@ -147,6 +333,15 @@ void ARTSCommander::RefreshView(float DeltaTime)
             E.nextFire=Row.NextFire;
             E.health=Row.Health;
             E.maxHealth=Row.MaxHealth;
+            for (const auto& Status:Row.Statuses)
+            {
+                rts::StatusEffect Effect;
+                Effect.id=TCHAR_TO_UTF8(*Status.Id);
+                Effect.speedPercent=Status.SpeedPercent;
+                Effect.protection=Status.Protection;
+                Effect.harmful=Status.bHarmful;
+                E.statuses.push_back({Effect,Status.Stacks,Status.Expires,0});
+            }
             Queue.product=Row.Product;
             Queue.done=Row.TrainingDone;
             Queue.required=Row.TrainingRequired;
@@ -169,6 +364,21 @@ void ARTSCommander::RefreshView(float DeltaTime)
     Remote.advance(DeltaTime,[this](rts::Id Id,const rts::Entity& E){
         RemoteMeshes->Sync(Id,&E,ViewPlayer);
     });
+}
+
+void ARTSCommander::RTSVisibility(int32 EntityNumber)
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    const auto* Sight=State && PS ? State->View().SightFor(PS->GetPlayerId()) : nullptr;
+    if (!Sight || EntityNumber<=0) return SpatialMessage(TEXT("Visibility unavailable"));
+    const uint64 Id=static_cast<uint64>(EntityNumber);
+    const auto* Last=Sight->Memory.FindByPredicate([Id](const auto& Item){return Item.Id==Id;});
+    if (Last)
+        return SpatialMessage(FString::Printf(TEXT("Visibility #%d remembered K%d at %.0f %.0f %.0f tick=%llu"),
+            EntityNumber,Last->Key,Last->Point.X,Last->Point.Y,Last->Point.Z,static_cast<unsigned long long>(Last->Seen)));
+    SpatialMessage(FString::Printf(TEXT("Visibility #%d %s"),EntityNumber,
+        Sight->Has(Id) ? TEXT("visible") : TEXT("hidden")));
 }
 
 void ARTSCommander::RTSNetOverlay()
@@ -195,8 +405,37 @@ uint32 FRTSNetSnapshot::Digest() const
         auto Mix=[&](auto Value){ H=HashCombineFast(H,GetTypeHash(Value)); };
         if (!Row.EntityId)
         {
-            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId);
+            Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            for (TCHAR Letter:Row.ModeName) Mix(static_cast<uint32>(Letter));
+            for (TCHAR Letter:Row.ModeGoal) Mix(static_cast<uint32>(Letter));
+            Mix(Row.HoldPlayer); Mix(Row.HoldProgress); Mix(Row.HoldRequired);
+            for (TCHAR Letter:Row.ComputerName) Mix(static_cast<uint32>(Letter));
+            Mix(Row.SlotSpacing);
+            for (TCHAR Letter:Row.FormationName) Mix(static_cast<uint32>(Letter));
+            Mix(Row.AirType); Mix(Row.FlightHeight);
+            for (const auto& Lane:Row.Lanes)
+            {
+                Mix(Lane.Lower.X); Mix(Lane.Lower.Y); Mix(Lane.Upper.X); Mix(Lane.Upper.Y); Mix(Lane.Height);
+            }
+            for (const auto& Z:Row.Territories)
+            {
+                for (TCHAR Letter:Z.Name) Mix(static_cast<uint32>(Letter));
+                Mix(Z.Lower); Mix(Z.Upper); Mix(Z.Holder); Mix(Z.Claimant); Mix(Z.Progress);
+                Mix(Z.Required); Mix(int32(Z.bContested)); Mix(Z.Resource); Mix(Z.Amount); Mix(Z.Period);
+            }
+            for (TCHAR Letter:Row.DiplomacyText) Mix(static_cast<uint32>(Letter));
             for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
+            for (const auto& Vision:Row.Sight)
+            {
+                Mix(Vision.Viewer);
+                for (auto Id:Vision.Live) Mix(Id);
+                for (auto Cell:Vision.Ground) Mix(Cell);
+                for (const auto& Last:Vision.Memory)
+                {
+                    Mix(Last.Id); Mix(Last.Seen); Mix(Last.Key);
+                    Mix(Last.Point.X); Mix(Last.Point.Y); Mix(Last.Point.Z);
+                }
+            }
             Mix(Row.Participants.Num());
             for (int32 Player:Row.Participants) Mix(Player);
             Mix(Row.DefeatedPlayers.Num());
@@ -206,6 +445,12 @@ uint32 FRTSNetSnapshot::Digest() const
         Mix(Row.BuilderId); Mix(Row.WorkDone); Mix(Row.WorkRequired);
         Mix(Row.AttackTarget); Mix(Row.NextFire);
         Mix(Row.Health); Mix(Row.MaxHealth);
+        for (const auto& Status:Row.Statuses)
+        {
+            for (TCHAR Letter:Status.Id) Mix(static_cast<uint32>(Letter));
+            Mix(Status.Stacks); Mix(Status.Expires); Mix(Status.SpeedPercent);
+            Mix(Status.Protection); Mix(Status.bHarmful);
+        }
         Mix(Row.Product); Mix(Row.TrainingDone); Mix(Row.TrainingRequired);
         Mix(Row.bExitBlocked); Mix(Row.bHasRally); Mix(Row.ProductionOrders.Num());
         for (uint64 Order:Row.ProductionOrders) Mix(Order);
@@ -234,9 +479,10 @@ void ARTSCommander::RTSNetCompare()
 void ARTSCommander::ServerCheckView_Implementation(uint64 Tick,uint32 Digest)
 {
     const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
-    if (!State || !State->View().Header() || GetWorld()->GetTimeSeconds()<NextCheck) return;
+    if (!State || GetWorld()->GetTimeSeconds()<NextCheck) return;
     NextCheck=GetWorld()->GetTimeSeconds()+.5;
-    const auto& View=State->View();
+    const auto& View=PrivateView.Header() ? PrivateView : State->View();
+    if (!View.Header()) return;
     const TCHAR* Result=Tick!=View.Header()->ChangedAt ? TEXT("Different ticks, retry when idle") :
         (Digest==View.Digest() ? TEXT("Snapshot match") : TEXT("Snapshot mismatch"));
     ClientOrderResult(0,Result);

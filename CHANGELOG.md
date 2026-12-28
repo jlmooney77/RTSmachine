@@ -8,6 +8,126 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.6.15
+
+### Phase 6.15 — Strategy integration and balancing
+
+- Add [SummitRush and SummitSiege](docs/StrategyIntegration.md), the SummitOpening demonstration and RTSBalance for isolated strategic AI simulations.
+- Check complete match outcomes, observer privacy, packaged playback and simulation cost at 16, 64 and 256 starting entities.
+
+## v0.6.14
+
+### Phase 6.14 — Strategy UI and authoring
+
+- Add a standalone strategy browser with mouse, keyboard and controller support, previews, practice and listen hosting.
+- Add [RTS Strategy Authoring](docs/StrategyAuthoring.md), shared deployment validation, BastionWatch and CrownCrossing, plus editor, input, network and packaged tests.
+- Report Windows packaging failures even when a previous executable remains in the archive.
+
+## v0.6.13
+
+### Phase 6.13 — Game modes
+
+- Add [Stronghold, Elimination and KingOfTheHill](docs/GameModes.md) as reusable victory rules with matching strategies and demonstration scripts.
+- Publish mode objectives and hill progress to the HUD and snapshots. Cover victory precedence, contested control, remote wins and packaged matches in automated tests.
+
+## v0.6.12
+
+### Phase 6.12 — Strategic AI
+
+- Add paid research, gathering, construction, production and headquarters assaults to optional East AI profiles.
+- Include [FirstStrike and TwinSpear](docs/StrategicAI.md), example scripts, automated match tests and observer checks.
+
+## v0.6.11
+
+### Phase 6.11 — AI framework
+
+- Assign an optional AI profile to East and schedule decisions from live, permitted contacts.
+- Apply move and attack orders through the simulation queue and show host diagnostics.
+- Add [Sentinel and Outrider](docs/AIFramework.md), two strategies, demonstration scripts and automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.10
+
+### Phase 6.10 — Formations
+
+- Assign line, wedge and column slots on the server and validate group routes together.
+- Follow moving traffic through narrow passes and reform at the destination.
+- Add [LinePass and WedgePass](docs/Formations.md), selection and formation commands, scripts and automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.9
+
+### Phase 6.9 — Navigation
+
+- Plan ground and air routes separately for movement, pursuit and factory rallies.
+- Yield to same-owner traffic and replan interrupted legs while preserving queued destinations.
+- Add [SkyPass and StormFront](docs/Navigation.md), public obstacle overlays, scripts, authoring guidance and simulation, editor, multiplayer and packaged regression checks.
+
+## v0.6.8
+
+### Phase 6.8 — Territory control
+
+- Capture and contest 3D regions, transfer ownership and earn storage-limited Metal or Energy.
+- Show objective outlines, progress and public status under fog. Send payments privately.
+- Add [RidgeControl and TwinWells](docs/Territory.md), scripts and simulation, automation, multiplayer and packaged regression checks.
+
+## v0.6.7
+
+### Phase 6.7 — Intelligence and networking
+
+- Publish owner-only snapshots for fog matches. Limit observers to public match facts, remove hidden rows and redact references to unseen contacts.
+- Configure cargo and status reporting on visible foreign units. Compare each client against its own server publication.
+- Add [SilentWatch and FieldReports](docs/Intelligence.md), an example script and automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.6
+
+### Phase 6.6 — Visibility and fog of war
+
+- Add height-aware sight, last sightings, explored terrain, optional allied vision and server validation of visible targets.
+- Filter local meshes and interactions and draw the reference sight map. The wire snapshot remains shared until Phase 6.7.
+- Add [ScoutWatch and HighPass](docs/Visibility.md), an example script and simulation, editor, multiplayer and packaged checks.
+
+## v0.6.5
+
+### Phase 6.5 — Diplomacy and teams
+
+- Add opt-in team definitions, bilateral offers, allied support and joint victory to two-seat strategy games.
+- Replicate treaty state and outcomes. Add [TreatyTrials and BorderTruce](docs/Diplomacy.md), a script and automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.4
+
+### Phase 6.4 — Status effects
+
+- Add temporary movement changes, damage prevention, periodic damage and healing, capped stacking, refresh, cleansing and expiration.
+- Replicate status changes, add [Alchemists and StatusTrials](docs/StatusEffects.md) and cover simulation, editor, multiplayer and packaged gameplay.
+
+## v0.6.3
+
+### Phase 6.3 — Active and passive abilities
+
+- Validate server-owned casts, costs, targets, cooldowns, interruption refunds and automatic healing.
+- Add [Wardens and AbilityTrials](docs/Abilities.md), three ability assets, script and console controls, automated simulation, editor, multiplayer and packaged checks.
+
+## v0.6.2
+
+### Phase 6.2 — Attributes, modifiers and upgrades
+
+- Recompute unit stats from active research grants and update existing and future units. Support removal and reactivation without healing.
+- Add [Vanguard and FieldTrials](docs/Upgrades.md), two upgrade assets, two technologies, script and console controls, automated simulation, editor, multiplayer and package checks.
+
+## v0.6.1
+
+### Phase 6.1 — Technology trees and research
+
+- Validate technology graphs and faction unlocks. Reserve resources, refund cancelled work and unlock training on the simulation clock.
+- Add [Academy and ArmsRace](docs/Research.md), two example technologies, console and script commands, portable tests, editor automation, multiplayer checks and packaged coverage.
+
+## v0.6.0
+
+### Phase 6.0 — Faction definitions and strategy foundation
+
+- Add [Reference, Fey and Infernal](docs/Factions.md) plus the BorderClash strategy for headquarters matches.
+- Validate starting resources, mobile forces and catalogs. Enforce player-specific construction and production rights before reserving funds.
+- Add launch options, HUD identity, faction diagnostics, a practice script and portable, editor, multiplayer and package regressions.
+
 ## v0.5.12
 
 Phase 5.12 — Campaign integration

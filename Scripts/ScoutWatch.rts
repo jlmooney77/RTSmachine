@@ -1,0 +1,22 @@
+# Fresh ScoutWatch practice. Teleport the West scout for repeatable sight checks.
+RTSResume
+RTSVisibility 12
+RTSSelect 4
+RTSCast VenomDart 12
+RTSWait 2
+RTSTeleport 4 0 850 0
+RTSWait 2
+RTSVisibility 12
+RTSHealth 12
+RTSTeleport 4 0 -2050 0
+RTSWait 2
+RTSVisibility 12
+RTSHealth 12
+RTSWait 40
+RTSVisibility 12
+RTSTreaty 2
+RTSWait 2
+RTSVisibility 12
+RTSTreaty 0
+RTSWait 2
+RTSVisibility 12

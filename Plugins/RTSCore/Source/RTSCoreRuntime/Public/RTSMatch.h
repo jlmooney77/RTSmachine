@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSSnapshot.h"
 #include "RTSMission.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSClientView.h"
@@ -13,7 +14,9 @@
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
+#include "RTSStrategyMenu.h"
 #include "RTSSharedPlayback.h"
+#include "RTSFaction.h"
 #include "RTSMatch.generated.h"
 
 USTRUCT()
@@ -217,7 +220,7 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerCheckView(uint64 Tick,uint32 Digest);
     UFUNCTION(Server, Reliable)
-    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId);
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId,uint8 Pattern=0);
     UFUNCTION(Client, Reliable)
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
@@ -285,6 +288,26 @@ public:
     UFUNCTION(Exec)
     void RTSAttack(int32 EnemyId);
     UFUNCTION(Exec)
+    void RTSAbilities();
+    UFUNCTION(Exec)
+    void RTSVisibility(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSTreaty(int32 Offer);
+    UFUNCTION(Exec)
+    void RTSDiplomacy();
+    UFUNCTION(Server,Reliable)
+    void ServerTreaty(uint64 Sequence,int32 Offer);
+    UFUNCTION(Exec)
+    void RTSStatus(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSCast(const FString& Id,int32 TargetId);
+    UFUNCTION(Exec)
+    void RTSCancelCast();
+    UFUNCTION(Server,Reliable)
+    void ServerAbility(uint64 Sequence,uint64 Caster,const FString& Id,uint64 Target);
+    UFUNCTION(Server,Reliable)
+    void ServerAbilityStatus(uint64 Caster);
+    UFUNCTION(Exec)
     void RTSCombat();
     UFUNCTION(Exec)
     void RTSSpawnEnemy(int32 TypeKey,double X,double Y,double Z);
@@ -325,6 +348,11 @@ public:
     UFUNCTION(Exec)
     void RTSSelect(int32 EntityNumber);
     UFUNCTION(Exec)
+    void RTSAddSelection(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSFormation(const FString& Pattern);
+    uint8 FormationChoice=0;
+    UFUNCTION(Exec)
     void RTSClearSelection();
     UFUNCTION(Exec)
     void RTSSaveGroup(int32 Slot);
@@ -346,6 +374,42 @@ public:
     void RTSOutcome();
     UFUNCTION(Exec)
     void RTSMissions();
+    UFUNCTION(Exec)
+    void RTSFactions();
+    UFUNCTION(Exec)
+    void RTSStrategies();
+    UFUNCTION(Exec)
+    void RTSStrategyValidate(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSTechTree();
+    UFUNCTION(Exec)
+    void RTSAttributes(int32 UnitKey);
+    UFUNCTION(Exec)
+    void RTSEnableUpgrade(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSDisableUpgrade(const FString& Id);
+    UFUNCTION(Server,Reliable)
+    void ServerAttributes(int32 UnitKey);
+    UFUNCTION(Exec)
+    void RTSResearch(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSCancelResearch();
+    UFUNCTION(Server,Reliable)
+    void ServerResearch(uint8 Mode,const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientTechTree(const FString& Line);
+    UFUNCTION(Exec)
+    void RTSFactionStatus();
+    UFUNCTION(Exec)
+    void RTSFactionInfo(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionValidate(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionUnits(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSFactionBuildings(const FString& Id);
+    UFUNCTION(Client,Reliable)
+    void ClientFaction(const FString& Seat,const FString& Id,FLinearColor Accent);
     UFUNCTION(Exec)
     void RTSCampaigns();
     UFUNCTION(Exec)
@@ -444,6 +508,12 @@ public:
     UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
+    void RTSIntelligence();
+    UFUNCTION(Exec)
+    void RTSAIStatus();
+    UFUNCTION(Exec)
+    void RTSTerritory();
+    UFUNCTION(Exec)
     void RTSNetStats();
     UFUNCTION(Exec)
     void RTSNetEntities();
@@ -480,6 +550,9 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerRemove(int32 EntityNumber);
 private:
+    friend class ARTSSnapshotState;
+    UPROPERTY(Replicated)
+    FRTSNetSnapshot PrivateView;
     friend class ARTSCameraManager;
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
@@ -498,6 +571,14 @@ private:
     TArray<TObjectPtr<class UInputAction>> PadActions;
     rts::pad::State Pad;
     FDelegateHandle PadDeviceHandle;
+    rts::StrategyMenu StrategyMenu;
+    TArray<FString> StrategyIds,StrategyPreview;
+    FString StrategyError;
+    bool bStrategyOpen=false;
+    bool CanBrowseStrategies() const;
+    void PreviewStrategy();
+    void ActivateStrategy(int32 Action);
+    bool StrategyInput();
     void InitPad();
     void ReleasePad();
     void ResetPad();
@@ -535,6 +616,8 @@ private:
     int32 MissionPage=0;
     FString MissionNotice;
     double MissionNoticeUntil=0;
+    FString LocalFaction,LocalSeat;
+    FLinearColor FactionAccent=FLinearColor::White;
     bool bReference=false;
     bool bPlacingFactory=false;
     FString BuildPrice,TrainPrice,Feedback;
@@ -627,6 +710,7 @@ public:
     virtual void DrawHUD() override;
 private:
     bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
     void DrawMission(const ARTSCommander& PC);
@@ -701,6 +785,22 @@ private:
     FString MissionMap() const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
+    struct FactionSeat {
+        rts::Faction Data;
+        FLinearColor Accent=FLinearColor::White;
+    };
+    TArray<FactionSeat> FactionSeats;
+    rts::TeamRules TeamRules;
+    rts::AIProfile EastAI;
+    rts::GameModeRules VictoryRules;
+    rts::SightRules SightRules;
+    rts::Intelligence IntelRules;
+    std::vector<rts::TerritorySpec> TerritoryRules;
+    uint64 PublishedTerritory=0;
+    uint64 PublishedSight=0;
+    std::map<rts::Id,rts::Entity> LocalSight;
+    bool ConfigureFactions(const FString& Options,FString& Error);
+    bool OpenReferenceSeat(int32 Index,int32 Player,ARTSCommander* PC);
     int32 FirstOwner=-1;
     void JoinReference(APlayerController* Controller,int32 Player);
     int32 NativeJoinIndex = 0;

@@ -184,6 +184,16 @@ void ARTSCommander::RTSSelect(int32 EntityNumber)
     RTSSelection();
 }
 
+void ARTSCommander::RTSAddSelection(int32 EntityNumber)
+{
+    const auto& State=LocalEntities();
+    const auto It=State.find(static_cast<rts::Id>(EntityNumber));
+    if (EntityNumber<=0 || It==State.end() || !CanSelect(It->second))
+        return SpatialMessage(TEXT("No selectable owned entity with that ID."));
+    Picked.apply({It->first},rts::SelectionOp::Add);
+    RTSSelection();
+}
+
 void ARTSCommander::RTSSelection()
 {
     FString Line=FString::Printf(TEXT("Selected %d"),static_cast<int32>(Picked.ids().size()));

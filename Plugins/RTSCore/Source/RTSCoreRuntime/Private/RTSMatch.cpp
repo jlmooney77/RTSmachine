@@ -148,7 +148,7 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
-    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice"));
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Options,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
         UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
     if (bReference && Rules)
@@ -197,7 +197,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     {
         Players=2;
         Objective=rts::headquarters;
-        for (double Y:{-2540.,2540.}) Obstacles.push_back({255,Y-145,545,Y+145});
+        for (const auto& Block:rts::referenceObstacles()) Obstacles.push_back(Block);
     }
     if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
         Rules ? Rules->NavigationClearance : 160.,Players,Objective))
@@ -232,6 +232,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
+    if (!ConfigureFactions(Options,ErrorMessage))
+    {
+        UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);
+        return;
+    }
     if (!ApplyCampaignGrants(Input,ErrorMessage) || !ConfigureMission(Input,ErrorMessage)) return;
     auto& Session=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>()->Session;
     if (PendingCampaign.phase()!=rts::CampaignPhase::Empty)
@@ -263,7 +268,16 @@ void ARTSMatch::InitGameState()
     {
         UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
     }
-    if (auto* State=GetGameState<ARTSSnapshotState>()) State->Snapshot.Seed(Simulation);
+    if (auto* State=GetGameState<ARTSSnapshotState>())
+    {
+        if (SightRules.mobile)
+        {
+            // Public match facts only. Never stage a world seed on GameState.
+            State->Snapshot.Items.AddDefaulted();
+            State->Snapshot.PublishOutcome(Simulation);
+        }
+        else State->Snapshot.Seed(Simulation);
+    }
 }
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
@@ -284,7 +298,14 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
         const int32 Player=PS->GetPlayerId();
-        if (bReference) return JoinReference(NewPlayer,Player);
+        if (bReference)
+        {
+            JoinReference(NewPlayer,Player);
+            if (SightRules.mobile)
+                if (auto* PC=Cast<ARTSCommander>(NewPlayer))
+                    PC->PrivateView.ProjectFor(Simulation,Player,IntelRules,{},true);
+            return;
+        }
         if (Mission.active() && Mission.definition().schema==2) return JoinRoster(NewPlayer,Player);
         if (Mission.active())
         {
@@ -402,6 +423,16 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    for (const auto& Notice:Simulation.drainNotices())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* PC=Cast<ARTSCommander>(It->Get());
+            const auto* PS=PC ? PC->GetPlayerState<APlayerState>() : nullptr;
+            if (PS && PS->GetPlayerId()==Notice.player)
+                PC->ClientFunds(BalanceFor(Notice.player),UTF8_TO_TCHAR(Notice.text.c_str()));
+        }
+    }
     for (const auto& Receipt:Simulation.economy().drain())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -435,7 +466,14 @@ void ARTSMatch::PublishEvents()
         }
     }
 #endif
-    if (!Events.empty())
+    const bool SightChanged=PublishedSight!=Simulation.sightChanged();
+    const bool TerritoryChanged=PublishedTerritory!=Simulation.territoryChanged();
+    const bool PublicChange=TerritoryChanged || std::any_of(Events.begin(),Events.end(),[](const auto& E)
+    {
+        return E.result==rts::Result::TreatyChanged || E.result==rts::Result::MatchStarted ||
+            E.result==rts::Result::Defeated || E.result==rts::Result::Victory || E.result==rts::Result::Draw;
+    });
+    if (SightChanged || TerritoryChanged || !Events.empty())
     {
         if (!Presenter && GetNetMode()!=NM_DedicatedServer)
         {
@@ -447,20 +485,65 @@ void ARTSMatch::PublishEvents()
         const auto* PC=GetWorld()->GetFirstPlayerController();
         const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
         const int32 LocalId=PS ? PS->GetPlayerId() : -1;
-        rts::presentChanges(Simulation,Events,[this,State,LocalId](rts::Id Id,const rts::Entity* Entity)
+        if (State && TerritoryChanged)
         {
-            if (State) State->Snapshot.Apply(Simulation.time(),Id,Entity);
+            PublishedTerritory=Simulation.territoryChanged();
+            State->Snapshot.PublishOutcome(Simulation);
+            State->ForceNetUpdate();
+        }
+        const auto* Sight=Simulation.sight(LocalId);
+        if (SightRules.mobile)
+        {
+            PublishedSight=Simulation.sightChanged();
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            {
+                auto* Commander=Cast<ARTSCommander>(It->Get());
+                const auto* Identity=Commander ? Commander->GetPlayerState<APlayerState>() : nullptr;
+                if (!Identity) continue;
+                Commander->PrivateView.ProjectFor(Simulation,Identity->GetPlayerId(),IntelRules,Events,PublicChange);
+                if (SightChanged || PublicChange) Commander->ForceNetUpdate();
+            }
+        }
+        if (Sight && SightChanged)
+        {
+            // An idle entity can enter or leave sight when only a scout moved.
+            for (auto It=LocalSight.begin();It!=LocalSight.end();)
+            {
+                if (Sight->live.count(It->first)) { ++It; continue; }
+                if (Presenter) Presenter->Sync(It->first,nullptr,LocalId);
+                It=LocalSight.erase(It);
+            }
+            for (auto Id:Sight->live)
+            {
+                const auto Unit=IntelRules.report(*Sight,LocalId,Simulation.state().at(Id));
+                LocalSight.insert_or_assign(Id,Unit);
+                if (Presenter) Presenter->Sync(Id,&Unit,LocalId);
+            }
+        }
+        rts::presentChanges(Simulation,Events,[this,State,LocalId,Sight](rts::Id Id,const rts::Entity* Entity)
+        {
+            if (!SightRules.mobile && State) State->Snapshot.Apply(Simulation.time(),Id,Entity);
+            if (SightRules.mobile)
+            {
+                if (!Entity || !IntelRules.permits(Sight,Id) || !Presenter) return;
+                Entity=&LocalSight.insert_or_assign(Id,IntelRules.report(*Sight,LocalId,*Entity)).first->second;
+            }
             if (Presenter) Presenter->Sync(Id,Entity,LocalId);
         });
     }
     // A result can change with no changed entity (for example, manual start).
     for (const auto& E:Events)
     {
-        if (E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
+        if (E.result!=rts::Result::TreatyChanged && E.result!=rts::Result::MatchStarted && E.result!=rts::Result::Defeated &&
             E.result!=rts::Result::Victory && E.result!=rts::Result::Draw) continue;
         if (auto* State=GetGameState<ARTSSnapshotState>())
         {
             State->Snapshot.PublishOutcome(Simulation);
+#if WITH_DEV_AUTOMATION_TESTS
+            if (E.result==rts::Result::TreatyChanged && Simulation.diplomacy().eastOffer==3 &&
+                !Simulation.outcome().ended && FParse::Param(FCommandLine::Get(),TEXT("RTSAcceptTreatySmoke")))
+                Simulation.requestTreaty(Simulation.diplomacy().west,3);
+#endif
             CaptureCampaignOutcome();
             const auto* Host=GetWorld()->GetFirstPlayerController();
             const auto* HostState=Host && Host->IsLocalController() ? Host->GetPlayerState<APlayerState>() : nullptr;
@@ -517,7 +600,7 @@ void ARTSMatch::PublishEvents()
             TEXT("ExitBlocked"),TEXT("QueueFull"),TEXT("UnknownOrder"),TEXT("RallySet"),TEXT("RallyCleared"),
             TEXT("Damaged"),TEXT("Healed"),TEXT("FullHealth"),TEXT("Killed"),
             TEXT("Attacking"),TEXT("Fired"),TEXT("AttackEnded"),TEXT("InvalidTarget"),
-            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw")};
+            TEXT("MatchStarted"),TEXT("MatchNotReady"),TEXT("Defeated"),TEXT("Victory"),TEXT("Draw"),TEXT("AttributesChanged"),TEXT("TreatyChanged")};
         Recent.Insert(FString::Printf(TEXT("T%llu   %s   #%llu   P%d"),
             static_cast<unsigned long long>(E.tick),Labels[static_cast<int>(E.result)],
             static_cast<unsigned long long>(E.id),E.player),0);
@@ -562,6 +645,24 @@ ARTSMatch* ARTSCommander::Diagnostics()
     return nullptr;
 }
 
+void ARTSCommander::RTSAIStatus()
+{
+    const auto* Match=Diagnostics();
+    if (!Match) return;
+    const auto& Profile=Match->Simulation.computerProfile();
+    if (!Profile.enabled()) return SpatialMessage(TEXT("AI inactive"));
+    const auto& Stats=Match->Simulation.computerStats();
+    SpatialMessage(FString::Printf(TEXT("AI East=%s decisions=%llu moves=%llu attacks=%llu rejected=%llu lastTick=%llu"),
+        UTF8_TO_TCHAR(Profile.id.c_str()),static_cast<unsigned long long>(Stats.decisions),
+        static_cast<unsigned long long>(Stats.moves),static_cast<unsigned long long>(Stats.attacks),
+        static_cast<unsigned long long>(Stats.rejected),static_cast<unsigned long long>(Stats.lastTick)));
+    if (Profile.strategic())
+        SpatialMessage(FString::Printf(TEXT("Strategy East=%s research=%llu builds=%llu training=%llu gathers=%llu assault=%d"),
+            UTF8_TO_TCHAR(Profile.id.c_str()),static_cast<unsigned long long>(Stats.studies),
+            static_cast<unsigned long long>(Stats.builds),static_cast<unsigned long long>(Stats.training),
+            static_cast<unsigned long long>(Stats.gathers),Stats.attacking ? 1 : 0));
+}
+
 void ARTSCommander::RTSLabels()
 {
     bShowLabels=!bShowLabels;
@@ -585,8 +686,9 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
-    ClientMessage(TEXT("RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
+    ClientMessage(TEXT("RTSAIStatus | RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
+    ClientMessage(TEXT("RTSAddSelection ID | RTSFormation Default/Line/Wedge/Column/Free"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));
@@ -735,7 +837,10 @@ void ARTSDebugHUD::DrawHUD()
         DrawReport(*Commander);
         return;
     }
+    if (Canvas && Commander && Commander->bStrategyOpen) return DrawStrategies(*Commander);
     DrawSimulation();
+    if (Canvas && Commander && Commander->CanBrowseStrategies() && Commander->Pad.page==rts::pad::Page::Field)
+        DrawStrategies(*Commander);
     if (Report) DrawReport(*Commander);
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))

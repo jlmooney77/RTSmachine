@@ -27,6 +27,22 @@ struct Barrier {
     }
 };
 
+// Opt-in native strategy planes. Existing map columns apply to both.
+struct NavigationRules {
+    int airType=0, altitude=0, spacing=0, yieldTicks=0;
+    std::vector<Barrier> ground{},air{};
+    bool enabled() const { return airType!=0; }
+    bool valid(const Bounds& world) const {
+        if ((airType!=1 && airType!=5) || altitude<100 || altitude>5000 ||
+            world.lower.z>0 || world.upper.z<altitude || spacing<25 || spacing>150 ||
+            yieldTicks<1 || yieldTicks>20 || ground.size()>12 || air.size()>12) return false;
+        for (const auto* layer:{&ground,&air})
+            for (auto b:*layer)
+                if (!b.valid() || !world.contains({b.x0,b.y0,0}) || !world.contains({b.x1,b.y1,0})) return false;
+        return true;
+    }
+};
+
 inline double pathLength(Vector3 a,Vector3 b) {
     return std::hypot(std::hypot(a.x-b.x,a.y-b.y),a.z-b.z);
 }
@@ -67,6 +83,22 @@ public:
         for (size_t i=0;i<corners.size();++i) for (size_t j=0;j<i;++j)
             if (clear(corners[i],corners[j]))
                 links[i][j]=links[j][i]=horizontal(corners[i],corners[j]);
+        return true;
+    }
+
+    // Replan only the interrupted leg. Preserve all later waypoints and destinations.
+    bool bypass(const Bounds& world,Vector3 from,Barrier occupied,Route& path) const {
+        auto goal=std::find_if(path.begin(),path.end(),[](const auto& step){return step.destination;});
+        if (goal==path.end() || occupied.intersects(goal->position,goal->position)) return false;
+        std::vector<Barrier> obstacles;
+        for (auto b:blocks) obstacles.push_back(expanded(b));
+        obstacles.push_back(occupied);
+        Navigation temporary;
+        if (!temporary.setup(world,obstacles)) return false;
+        auto leg=temporary.plan(from,goal->position);
+        if (leg.empty() || leg.size()+static_cast<size_t>(path.end()-goal-1)>256) return false;
+        leg.insert(leg.end(),goal+1,path.end());
+        path.swap(leg);
         return true;
     }
 

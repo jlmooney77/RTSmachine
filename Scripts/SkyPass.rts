@@ -1,0 +1,14 @@
+# SkyPass practice. Compare ground and flight routes to the same point.
+RTSResume
+RTSNavigation
+RTSSelect 2
+RTSMove 0 700 0
+RTSWait 2
+RTSRoutes
+RTSSelect 4
+RTSMove 0 700 0
+RTSWait 2
+RTSRoutes
+RTSWait 160
+RTSPosition 2
+RTSPosition 4

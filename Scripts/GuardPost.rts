@@ -1,0 +1,12 @@
+# On a fresh GuardPost host, enter sight and withdraw after one shot.
+RTSResume
+RTSWait 60
+RTSAIStatus
+RTSTeleport 4 0 450 0
+RTSWait 15
+RTSHealth 4
+RTSAIStatus
+RTSTeleport 4 0 -2050 0
+RTSWait 30
+RTSHealth 4
+RTSAIStatus

@@ -14,6 +14,62 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.EndedAt=State.ended;
     Row.ObjectiveKey=State.objective;
     Row.WinnerId=State.winner;
+    Row.CoWinnerId=State.coWinner;
+    const auto& D=Model.diplomacy();
+    const auto& Nav=Model.navigationRules();
+    const auto& Pattern=Model.formationRules();
+    Row.FormationName=Pattern.enabled() ? UTF8_TO_TCHAR(rts::shapeName(Pattern.shape)) : TEXT("");
+    Row.SlotSpacing=Pattern.spacing;
+    Row.ComputerName=UTF8_TO_TCHAR(Model.computerProfile().id.c_str());
+    const auto& Mode=Model.gameMode();
+    Row.ModeName=UTF8_TO_TCHAR(Mode.id.c_str());
+    Row.ModeGoal.Reset();
+    if (Mode.enabled())
+    {
+        if (Mode.kind==rts::VictoryMode::Hill)
+            Row.ModeGoal=FString::Printf(TEXT("Hold %s or destroy the enemy HQ"),UTF8_TO_TCHAR(Mode.hill.c_str()));
+        else if (Mode.kind==rts::VictoryMode::Elimination) Row.ModeGoal=TEXT("Eliminate all enemy units and buildings");
+        else Row.ModeGoal=TEXT("Destroy the enemy headquarters");
+    }
+    Row.HoldPlayer=Model.score().player;
+    Row.HoldProgress=Model.score().ticks;
+    Row.HoldRequired=Mode.holdTicks;
+    Row.AirType=Nav.airType;
+    Row.FlightHeight=Nav.altitude;
+    Row.Lanes.Reset();
+    for (const auto* Layer:{&Nav.ground,&Nav.air})
+        for (auto B:*Layer)
+        {
+            auto& Lane=Row.Lanes.AddDefaulted_GetRef();
+            Lane.Lower={B.x0,B.y0};
+            Lane.Upper={B.x1,B.y1};
+            Lane.Height=Layer==&Nav.air ? Nav.altitude : 0;
+        }
+    Row.Territories.Reset();
+    for (const auto& Zone:Model.territories())
+    {
+        auto& Z=Row.Territories.AddDefaulted_GetRef();
+        const auto& Spec=Zone.spec;
+        Z.Name=UTF8_TO_TCHAR(Spec.id.c_str());
+        Z.Lower={Spec.box.lower.x,Spec.box.lower.y,Spec.box.lower.z};
+        Z.Upper={Spec.box.upper.x,Spec.box.upper.y,Spec.box.upper.z};
+        Z.Holder=Zone.owner;
+        Z.Claimant=Zone.claimant;
+        Z.Progress=Zone.progress;
+        Z.Required=Spec.captureTicks;
+        Z.bContested=Zone.contested;
+        Z.Resource=Spec.resource;
+        Z.Amount=Spec.amount;
+        Z.Period=Spec.period;
+    }
+    Row.DiplomacyText.Reset();
+    if (D.enabled())
+    {
+        static const TCHAR* Names[]={TEXT("Hostile"),TEXT("Neutral"),TEXT("Allied"),TEXT("JointVictory")};
+        Row.DiplomacyText=FString::Printf(TEXT("Diplomacy %s West=%s(P%d):%d East=%s(P%d):%d shared=%d"),
+            Names[D.agreement()],UTF8_TO_TCHAR(D.teams.west.c_str()),D.west,D.westOffer,
+            UTF8_TO_TCHAR(D.teams.east.c_str()),D.east,D.eastOffer,D.teams.sharedVictory?1:0);
+    }
     Row.OutcomeRule=UTF8_TO_TCHAR(State.rule.c_str());
     Row.Participants.Reset();
     Row.DefeatedPlayers.Reset();
@@ -23,25 +79,64 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     MarkItemDirty(Row);
 }
 
+void ARTSCommander::RTSTerritory()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Row=State ? State->View().Header() : nullptr;
+    if (!Row || Row->Territories.IsEmpty()) return SpatialMessage(TEXT("Territory unavailable"));
+    for (const auto& Z:Row->Territories)
+        SpatialMessage(FString::Printf(TEXT("Territory %s owner=%d claimant=%d progress=%d/%d contested=%d +%d %s/%d ticks %s to %s"),
+            *Z.Name,Z.Holder,Z.Claimant,Z.Progress,Z.Required,Z.bContested?1:0,Z.Amount,
+            Z.Resource==1 ? TEXT("Metal") : TEXT("Energy"),Z.Period,*Z.Lower.ToString(),*Z.Upper.ToString()));
+}
+
 FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
 {
     const auto* Row=Header();
     if (!Row) return TEXT("Snapshot pending");
     if (!Row->StartedAt) return TEXT("Match not started");
+    FString Mode;
+    if (!Row->ModeName.IsEmpty()) Mode=TEXT(" mode=")+Row->ModeName;
+    if (Row->HoldRequired)
+        Mode+=FString::Printf(TEXT(" holder=%d hold=%d/%d"),Row->HoldPlayer,Row->HoldProgress,Row->HoldRequired);
     const bool Playing=Row->Participants.Contains(LocalId);
     const bool Lost=Row->DefeatedPlayers.Contains(LocalId);
     if (!Row->EndedAt)
         return FString::Printf(TEXT("%s | objective=%d remaining=%d"),
             Lost ? TEXT("Defeat") : Playing ? TEXT("Playing") : TEXT("Observing"),
-            Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num());
+            Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num())+Mode;
     // Native elimination marks every participant defeated on simultaneous extinction.
     const bool Draw=Row->WinnerId<0 && (Row->OutcomeRule.IsEmpty() || Row->DefeatedPlayers.IsEmpty());
     const TCHAR* Status=Draw ? TEXT("Draw") :
-        Row->WinnerId>=0 && LocalId==Row->WinnerId ? TEXT("Victory") : Playing ? TEXT("Defeat") : TEXT("Observer");
-    const FString Winner=Row->WinnerId<0 ? TEXT("none") : FString::Printf(TEXT("P%d"),Row->WinnerId);
+        LocalId>=0 && (LocalId==Row->WinnerId || LocalId==Row->CoWinnerId) ? TEXT("Victory") : Playing ? TEXT("Defeat") : TEXT("Observer");
+    const FString Winner=Row->CoWinnerId>=0 ? FString::Printf(TEXT("P%d+P%d"),Row->WinnerId,Row->CoWinnerId) :
+        Row->WinnerId<0 ? TEXT("none") : FString::Printf(TEXT("P%d"),Row->WinnerId);
     return FString::Printf(TEXT("%s | Match ended winner=%s tick=%llu objective=%d"),Status,*Winner,
         static_cast<unsigned long long>(Row->EndedAt),Row->ObjectiveKey) +
-        (Row->OutcomeRule.IsEmpty() ? FString() : FString(TEXT(" rule="))+Row->OutcomeRule);
+        (Row->OutcomeRule.IsEmpty() ? FString() : FString(TEXT(" rule="))+Row->OutcomeRule)+Mode;
+}
+
+void ARTSCommander::RTSDiplomacy()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Row=State ? State->View().Header() : nullptr;
+    SpatialMessage(Row && !Row->DiplomacyText.IsEmpty() ? Row->DiplomacyText : FString(TEXT("Diplomacy unavailable")));
+}
+
+void ARTSCommander::RTSTreaty(int32 Offer)
+{
+    ServerTreaty(++NextRequest,Offer);
+}
+
+void ARTSCommander::ServerTreaty_Implementation(uint64 Sequence,int32 Offer)
+{
+    auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Match || !PS || Sequence<=LastRequest) return ClientTechTree(TEXT("Invalid treaty request"));
+    LastRequest=Sequence;
+    if (!Match->Simulation.requestTreaty(PS->GetPlayerId(),Offer))
+        ClientTechTree(TEXT("Treaty rejected"));
+    else ClientTechTree(TEXT("Treaty queued"));
 }
 
 void ARTSCommander::RTSStartMatch(int32 ObjectiveKey)

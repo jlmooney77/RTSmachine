@@ -34,6 +34,7 @@ struct ClientView {
             it->second.nextFire=incoming.nextFire;
             it->second.health=incoming.health;
             it->second.maxHealth=incoming.maxHealth;
+            it->second.statuses=incoming.statuses;
             track.start=it->second.transform;
             track.elapsed=0;
             active.insert(id);

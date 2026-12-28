@@ -2,7 +2,7 @@
 
 For schema 2 [mission outcomes](MissionOutcomes.md), authored rules decide when play ends. `RTSOutcome` includes the rule ID. A defeat for all participants and a draw both show `winner=none`. Only the defeat marks participants as lost.
 
-The [reference match](Reference.md) starts automatically with two sides and the headquarters objective (type 12). The sandbox examples below use the original catalog.
+The [reference match](Reference.md) defaults to two sides and the headquarters objective (type 12). [Game modes](GameModes.md) can select elimination or add a territory hold victory. The sandbox examples below use the original catalog.
 
 [Controls](Controls.md) · [Combat](Combat.md) · [Multiplayer](Multiplayer.md) · [Acceptance tests](Testing.md)
 
@@ -56,7 +56,7 @@ In the match rules asset, set **Match Players** to the expected number of owners
 
 ## Reading the result
 
-The server evaluates all owners after commands, expiry, construction, production, harvesting, combat and movement. It determines every loss before cleaning up defeated players. Any number of players can be eliminated together. More than one survivor continues play. One survivor wins. Zero survivors produce a draw. [Combat](Combat.md) still resolves shots in ID order. Two weapons ready on the same tick do not guarantee a draw.
+The server evaluates all owners after commands, expiry, construction, production, harvesting, combat and movement. It determines every loss before cleaning up defeated players. Any number of players can be eliminated together. More than one survivor continues play unless both teams have agreed to [joint victory](Diplomacy.md). One survivor wins. Zero survivors produce a draw. [Combat](Combat.md) still resolves shots in ID order. Two weapons ready on the same tick do not guarantee a draw.
 
 Elimination removes remaining non-deposit assets through normal destruction and releases unfinished construction and production holds. A defeated player cannot submit new gameplay orders. Later connections observe without a starter or a new economy account. Disconnection alone does not eliminate an owner.
 

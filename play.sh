@@ -20,10 +20,19 @@ case "${1:-}" in
     fi
     mode=(/Engine/Maps/Entry "-ExecCmds=RTSCampaignResume $2")
     ;;
+  strategy|host-strategy)
+    if [[ $# != 2 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
+      echo 'Supply a strategy ID.' >&2
+      exit 2
+    fi
+    if [[ $1 == strategy ]]; then mode=(/Engine/Maps/Entry -RTSPractice)
+    else mode=('/Engine/Maps/Entry?listen' -RTSReference); fi
+    mode+=("-RTSStrategy=$2")
+    ;;
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh practice | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 case "$OSTYPE" in
   darwin*|linux*)

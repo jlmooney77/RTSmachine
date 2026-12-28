@@ -1,0 +1,14 @@
+# StormFront practice. Compare ground and flight routes to the same point.
+RTSResume
+RTSNavigation
+RTSSelect 3
+RTSMove 0 700 0
+RTSWait 2
+RTSRoutes
+RTSSelect 4
+RTSMove 0 700 0
+RTSWait 2
+RTSRoutes
+RTSWait 160
+RTSPosition 3
+RTSPosition 4

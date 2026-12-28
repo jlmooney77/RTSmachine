@@ -1,5 +1,6 @@
 #include "CoreMinimal.h"
 #include "RTSCampaignDefinition.h"
+#include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -741,12 +742,200 @@ bool FRTSCampaignAuthorTest::RunTest(const FString& Parameters)
 
 }
 
+namespace StrategyAuthor
+{
+const FName StrategyTab(TEXT("RTSStrategyAuthoring"));
+const FString StrategyRoot(TEXT("/Game/Strategies/"));
+
+FString CheckId(const FString& Id,const URTSStrategyDefinition* Current)
+{
+    if (!rts::missionName(TCHAR_TO_UTF8(*Id))) return TEXT("Use 1–64 ASCII letters, digits or underscores, starting with a letter.");
+    auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+    Registry.ScanPathsSynchronous({TEXT("/Game/Strategies")});
+    TArray<FAssetData> Entries;
+    Registry.GetAssetsByPath(TEXT("/Game/Strategies"),Entries,true);
+    for (const auto& Entry:Entries)
+    {
+        if (Entry.AssetClassPath!=URTSStrategyDefinition::StaticClass()->GetClassPathName()) continue;
+        const auto* Other=Cast<URTSStrategyDefinition>(Entry.GetAsset());
+        if (!Other) return TEXT("Cannot read ")+Entry.PackageName.ToString();
+        if (Other!=Current && Other->StrategyId.Equals(Id,ESearchCase::IgnoreCase))
+            return TEXT("Strategy ID already used by ")+Entry.PackageName.ToString();
+    }
+    return {};
+}
+
+URTSStrategyDefinition* CreateDraft(const FString& Id,const URTSStrategyDefinition* Source,FString& Error)
+{
+    Error=CheckId(Id,nullptr);
+    if (!Error.IsEmpty()) return nullptr;
+    const FString Path=StrategyRoot+Id;
+    if (!FPackageName::IsValidLongPackageName(Path) || FPackageName::DoesPackageExist(Path) || FindPackage(nullptr,*Path))
+    {
+        Error=TEXT("Package unavailable. Choose a new ID.");
+        return nullptr;
+    }
+    UPackage* Package=CreatePackage(*Path);
+    auto* Asset=Source ? DuplicateObject<URTSStrategyDefinition>(Source,Package,*Id) :
+        NewObject<URTSStrategyDefinition>(Package,*Id,RF_Public|RF_Standalone|RF_Transactional);
+    Asset->SetFlags(RF_Public|RF_Standalone|RF_Transactional);
+    Asset->StrategyId=Id;
+    FAssetRegistryModule::AssetCreated(Asset);
+    Asset->MarkPackageDirty();
+    return Asset;
+}
+
+FString CheckStrategy(const URTSStrategyDefinition& Asset,TArray<FString>& Summary)
+{
+    if (!Asset.GetOutermost()->GetName().StartsWith(StrategyRoot)) return TEXT("Save under /Game/Strategies.");
+    const FString Error=CheckId(Asset.StrategyId,&Asset);
+    return Error.IsEmpty() ? Asset.ValidateStrategy(Summary) : Error;
+}
+
+FString TestArguments(const URTSStrategyDefinition& Asset,bool Host)
+{
+    return FString::Printf(TEXT("\"%s\" \"/Engine/Maps/Entry%s\" -game -windowed -ResX=1600 -ResY=900 %s -RTSStrategy=%s"),
+        *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Host ? TEXT("?listen") : TEXT(""),
+        Host ? TEXT("-RTSReference") : TEXT("-RTSPractice"),*Asset.StrategyId);
+}
+
+class SStrategyAuthor : public SCompoundWidget
+{
+    TStrongObjectPtr<URTSStrategyDefinition> Draft;
+    TSharedPtr<IDetailsView> Details;
+    TSharedPtr<SEditableTextBox> NewId;
+    TSharedPtr<STextBlock> Feedback;
+
+    FReply Report(const FString& Text)
+    {
+        Feedback->SetText(FText::FromString(Text));
+        return FReply::Handled();
+    }
+
+    void Select(URTSStrategyDefinition* Asset)
+    {
+        Draft.Reset(Asset);
+        Details->SetObject(Asset);
+        Report(Asset ? TEXT("Editing ")+Asset->GetPathName() : TEXT("Select a strategy or enter a new ID."));
+    }
+
+    FReply Create(bool Copy)
+    {
+        if (Copy && !Draft.IsValid()) return Report(TEXT("Select a strategy to copy."));
+        FString Error;
+        auto* Asset=CreateDraft(NewId->GetText().ToString().TrimStartAndEnd(),Copy ? Draft.Get() : nullptr,Error);
+        if (!Asset) return Report(Error);
+        Select(Asset);
+        NewId->SetText(FText::GetEmpty());
+        return Report(TEXT("New unsaved strategy: ")+Asset->StrategyId);
+    }
+
+    FReply Check(bool Save,bool Launch,bool Host=false)
+    {
+        if (!Draft.IsValid()) return Report(TEXT("Select a strategy first."));
+        TArray<FString> Summary;
+        const FString Error=CheckStrategy(*Draft.Get(),Summary);
+        if (!Error.IsEmpty()) return Report(Error);
+        if (!Save) return Report(FString::Join(Summary,TEXT("\n")));
+        UPackage* Package=Draft->GetOutermost();
+        if (!UEditorLoadingAndSavingUtils::SavePackages({Package},true) || Package->IsDirty())
+            return Report(TEXT("Strategy save cancelled or failed."));
+        if (!Launch) return Report(TEXT("Saved ")+Draft->StrategyId);
+        const FString Args=TestArguments(*Draft.Get(),Host);
+        auto Handle=LaunchGame(Args);
+        if (!Handle.IsValid()) return Report(TEXT("Saved, but the test game could not start."));
+        FPlatformProcess::CloseProc(Handle);
+        return Report(TEXT("Started test game for ")+Draft->StrategyId);
+    }
+
+public:
+    SLATE_BEGIN_ARGS(SStrategyAuthor) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&)
+    {
+        auto& Properties=FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+        FDetailsViewArgs Args;
+        Args.NameAreaSettings=FDetailsViewArgs::HideNameArea;
+        Details=Properties.CreateDetailView(Args);
+        auto Tools=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));
+        auto Button=[&](const TCHAR* Text,TFunction<FReply()> Click)
+        {
+            Tools->AddSlot()[SNew(SButton).Text(FText::FromString(Text)).OnClicked_Lambda(MoveTemp(Click))];
+        };
+        Button(TEXT("Validate & Preview"),[this]{return Check(false,false);});
+        Button(TEXT("Save"),[this]{return Check(true,false);});
+        Button(TEXT("Save & Test"),[this]{return Check(true,true);});
+        Button(TEXT("Save & Host"),[this]{return Check(true,true,true);});
+        ChildSlot.Padding(10)
+        [
+            SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)
+            [
+                SNew(SObjectPropertyEntryBox).AllowedClass(URTSStrategyDefinition::StaticClass())
+                .ObjectPath_Lambda([this](){return Draft.IsValid() ? Draft->GetPathName() : FString();})
+                .OnObjectChanged_Lambda([this](const FAssetData& Data){Select(Cast<URTSStrategyDefinition>(Data.GetAsset()));})
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot()[SAssignNew(NewId,SEditableTextBox).HintText(FText::FromString(TEXT("New strategy ID")))]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("New"))).OnClicked(this,&SStrategyAuthor::Create,false)]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Duplicate"))).OnClicked(this,&SStrategyAuthor::Create,true)]
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5)[Tools]
+            +SVerticalBox::Slot().FillHeight(2)[Details.ToSharedRef()]
+            +SVerticalBox::Slot().FillHeight(1).Padding(0,6)
+            [SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(Feedback,STextBlock).AutoWrapText(true)
+                .Text(FText::FromString(TEXT("Choose a strategy or enter a new ID.")))]]
+        ];
+        Details->OnFinishedChangingProperties().AddLambda([this](const FPropertyChangedEvent&){
+            Report(TEXT("Draft changed. Validate & Preview to refresh."));
+        });
+    }
+};
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategyAuthorTest,"RTS.Foundation.StrategyAuthoring",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSStrategyAuthorTest::RunTest(const FString&)
+{
+    auto Tabs=FGlobalTabmanager::Get();
+    if (!IsRunningCommandlet() && FApp::IsUnattended() && !Tabs->FindExistingLiveTab(FTabId(StrategyTab)))
+    {
+        auto Tab=Tabs->TryInvokeTab(FTabId(StrategyTab));
+        if (!TestTrue(TEXT("Strategy tab opens"),Tab.IsValid())) return false;
+        Tab->RequestCloseTab();
+    }
+    auto* Asset=LoadObject<URTSStrategyDefinition>(nullptr,TEXT("/Game/Strategies/BastionWatch.BastionWatch"));
+    TArray<FString> Lines;
+    if (!Asset || !CheckStrategy(*Asset,Lines).IsEmpty()) return false;
+    TestTrue(TEXT("Practice launch"),TestArguments(*Asset,false).EndsWith(TEXT("-RTSPractice -RTSStrategy=BastionWatch")));
+    TestTrue(TEXT("Listen launch"),TestArguments(*Asset,true).Contains(TEXT("?listen")));
+    auto* Copy=DuplicateObject<URTSStrategyDefinition>(Asset,GetTransientPackage());
+    TestFalse(TEXT("Duplicate ID"),Copy->ValidateStrategy(Lines).IsEmpty());
+    Copy->StrategyId=TEXT("TemporaryDraft614");
+    TestTrue(TEXT("Independent draft"),Copy->ValidateStrategy(Lines).IsEmpty());
+    Copy->EastAIProfile=TEXT("MissingAI614");
+    TestFalse(TEXT("Invalid AI"),Copy->ValidateStrategy(Lines).IsEmpty());
+    Copy->EastAIProfile.Reset();
+    Copy->GameModeId=TEXT("KingOfTheHill");
+    TestFalse(TEXT("Missing ridge"),Copy->ValidateStrategy(Lines).IsEmpty());
+    return true;
+}
+#endif
+}
+
 class FRTSCoreEditorModule : public IModuleInterface
 {
 public:
     void StartupModule() override
     {
         if (!GIsEditor || IsRunningCommandlet()) return;
+        FGlobalTabmanager::Get()->RegisterNomadTabSpawner(StrategyAuthor::StrategyTab,FOnSpawnTab::CreateLambda(
+            [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(StrategyAuthor::SStrategyAuthor)];}))
+            .SetDisplayName(NSLOCTEXT("RTS","StrategyAuthoring","RTS Strategy Authoring"))
+            .SetGroup(WorkspaceMenu::GetMenuStructure().GetLevelEditorCategory());
         FGlobalTabmanager::Get()->RegisterNomadTabSpawner(CampaignAuthor::CampaignTab,FOnSpawnTab::CreateLambda(
             [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(CampaignAuthor::SCampaignAuthor)];}))
             .SetDisplayName(NSLOCTEXT("RTS","CampaignAuthoring","RTS Campaign Authoring"))
@@ -760,6 +949,7 @@ public:
     {
         if (GIsEditor && !IsRunningCommandlet() && FSlateApplication::IsInitialized())
         {
+            FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(StrategyAuthor::StrategyTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CampaignAuthor::CampaignTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(AuthorTab);
         }

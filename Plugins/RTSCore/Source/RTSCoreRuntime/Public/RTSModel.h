@@ -1,7 +1,12 @@
 #pragma once
 #include <cstdint>
 #include "RTSNavigation.h"
-#include "RTSEconomy.h"
+#include "RTSAI.h"
+#include "RTSFormation.h"
+#include "RTSResearch.h"
+#include "RTSAbility.h"
+#include "RTSVisibility.h"
+#include "RTSGameMode.h"
 #include <map>
 #include <set>
 #include <string>
@@ -61,6 +66,21 @@ struct Definition {
     }
 };
 
+inline bool validUpgrade(const Upgrade& upgrade,const Definition* type) {
+    if (!type || type->spatial.stationary || type->lifetime || upgrade.schema!=1 ||
+        !missionName(upgrade.id) || upgrade.modifiers.empty()) return false;
+    std::set<Stat> seen;
+    for (const auto& mod:upgrade.modifiers) {
+        if (mod.stat<Stat::MaxHealth || mod.stat>=Stat::Count || !seen.insert(mod.stat).second ||
+            (!mod.flat && !mod.percent) || mod.flat < -1000000 || mod.flat>1000000 ||
+            mod.percent < -100 || mod.percent>1000) return false;
+        if ((mod.stat==Stat::Damage && !type->supports(Capability::Attack)) ||
+            (mod.stat==Stat::GatherRate && !type->supports(Capability::Gather)) ||
+            (mod.stat==Stat::BuildRate && !type->supports(Capability::Build))) return false;
+    }
+    return true;
+}
+
 inline std::vector<Definition> prototypeTypes() {
     Definition worker{3,0};
     worker.speed=350;
@@ -109,6 +129,7 @@ struct Production {
 };
 struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id discontinuity=0; Harvest harvest{}; Construction site{}; Production production{}; int health=100, maxHealth=100;
     Id attackTarget=0, nextFire=0;
+    StatusList statuses{};
 };
 enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally, Attack };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
@@ -118,11 +139,11 @@ enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Tele
     Started, Progress, Completed, Cancelled, Occupied, Unaffordable, Busy, NoSite,
     Training, TrainingProgress, ProductionCancelled, Produced, ExitBlocked, QueueFull, UnknownOrder, RallySet, RallyCleared,
     Damaged, Healed, FullHealth, Killed, Attacking, Fired, AttackEnded, InvalidTarget,
-    MatchStarted, MatchNotReady, Defeated, Victory, Draw };
+    MatchStarted, MatchNotReady, Defeated, Victory, Draw, AttributesChanged, TreatyChanged };
 struct Event { Id tick; Result result; Id id; int player; Id request=0; int subject=0, amount=0; };
 
 struct Outcome {
-    int objective=0, winner=-1;
+    int objective=0, winner=-1, coWinner=-1;
     Id started=0, ended=0;
     std::set<int> players,defeated;
     bool missionControlled=false;
@@ -137,7 +158,20 @@ struct SpatialDelta {
     Vector3 from, to;
 };
 
+struct FactionAccess {
+    std::set<int> entities, builds, products;
+    ResearchState research{};
+    AbilityBook book{};
+    std::map<std::string,Upgrade> activeUpgrades;
+    std::map<int,Definition> effective;
+};
+
 class Model {
+    std::map<int,FactionAccess> factions;
+    const FactionAccess* accessFor(int player) const {
+        auto it=factions.find(player);
+        return it==factions.end()?nullptr:&it->second;
+    }
     friend class MissionRuntime;
     friend class MissionActions;
     // Only region missions retain this tick's accepted spatial changes.
@@ -153,14 +187,330 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange>> pending;
+    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder,TreatyOrder,FormationOrder>> pending;
+    size_t extraMembers=0;
+    FormationRules formation;
+    std::vector<PlayerNotice> playerNotices;
+    std::map<Id,Cast> casts;
+    std::map<Id,std::map<std::string,Id>> cooldowns;
+    void abilityNotice(int player,Id caster,const std::string& message) {
+        playerNotices.push_back({player,"Ability "+message+" #"+std::to_string(caster)});
+    }
+    void interrupt(Id caster) {
+        const auto it=casts.find(caster);
+        if (it==casts.end()) return;
+        const auto& order=it->second.order;
+        const auto& spec=factions.at(order.player).book.at(order.key);
+        if (!spec.costs.empty()) ledger.settleJob(JobKind::Ability,caster,true);
+        abilityNotice(order.player,caster,"interrupted "+spec.id);
+        casts.erase(it);
+    }
+    std::set<Id> affected;
+    void statusChanged(Id id,Entity& unit) {
+        if (unit.statuses.empty()) affected.erase(id);
+        else affected.insert(id);
+        events.push_back({tick,Result::AttributesChanged,id,unit.owner});
+    }
+    void applyStatus(Id id,const Ability& spec) {
+        auto& unit=entities.at(id);
+        auto& list=unit.statuses;
+        if (spec.cleanses()) {
+            list.erase(std::remove_if(list.begin(),list.end(),[](const auto& s){return s.effect.harmful;}),list.end());
+        } else {
+            const auto& effect=spec.status;
+            const auto key=missionKey(effect.id);
+            auto it=std::lower_bound(list.begin(),list.end(),key,
+                [](const auto& s,const auto& k){return missionKey(s.effect.id)<k;});
+            if (it==list.end() || missionKey(it->effect.id)!=key)
+                list.insert(it,ActiveStatus{effect,1,tick+effect.duration,effect.interval ? tick+effect.interval : 0});
+            else {
+                it->stacks=std::min(it->stacks+1,effect.maxStacks);
+                it->expires=tick+effect.duration; // Refresh never delays a pending pulse.
+            }
+        }
+        statusChanged(id,unit);
+    }
+    void statusTick() {
+        for (auto it=affected.begin();it!=affected.end();) {
+            const auto id=*it++;
+            auto& unit=entities.at(id);
+            auto& list=unit.statuses;
+            const auto size=list.size();
+            list.erase(std::remove_if(list.begin(),list.end(),[&](const auto& s){return s.expires<=tick;}),list.end());
+            if (size!=list.size()) statusChanged(id,unit);
+            // A lethal pulse destroys the unit and its list immediately.
+            for (auto& s:list) {
+                if (!s.nextPulse || tick<s.nextPulse) continue;
+                s.nextPulse+=s.effect.interval;
+                const int amount=s.effect.pulse*s.stacks;
+                apply(HealthChange{id,std::abs(amount),amount>0});
+                if (!entities.count(id)) break;
+            }
+        }
+    }
+    void clearStatuses() {
+        while (!affected.empty()) {
+            const auto id=*affected.begin();
+            auto& unit=entities.at(id);
+            unit.statuses.clear();
+            statusChanged(id,unit);
+        }
+    }
+    Diplomacy diplomacyState;
+    int territoryWest=-1, territoryEast=-1;
+    std::vector<Territory> zones;
+    GameModeRules modeRules;
+    HillScore hillScore;
+    Id territoryRevision=0;
+    void territoryTick() {
+        if (zones.empty() || !outcomeState.started || outcomeState.ended) return;
+        const bool allied=diplomacyState.between(territoryWest,territoryEast)==Relation::Allied;
+        for (auto& zone:zones) {
+            bool west=false,east=false;
+            for (const auto& pair:entities) {
+                const auto& unit=pair.second;
+                if (types.at(unit.key).spatial.stationary || !zone.spec.box.contains(unit.transform.position)) continue;
+                west|=unit.owner==territoryWest;
+                east|=unit.owner==territoryEast;
+                if (west && east) break;
+            }
+            const int previous=zone.owner, progress=zone.progress, claimant=zone.claimant;
+            const bool contested=zone.contested;
+            zone.advance(territoryWest,territoryEast,allied,west,east);
+            if (previous!=zone.owner || progress!=zone.progress || claimant!=zone.claimant || contested!=zone.contested)
+                territoryRevision=tick;
+            if (modeRules.scores(zone.spec)) {
+                const int occupant=west==east ? -1 : west ? territoryWest : territoryEast;
+                if (hillScore.advance(occupant,zone)) territoryRevision=tick;
+                if (hillScore.ticks==modeRules.holdTicks) {
+                    outcomeState.winner=hillScore.player;
+                    outcomeState.ended=tick;
+                    const int loser=hillScore.player==territoryWest ? territoryEast : territoryWest;
+                    outcomeState.defeated.insert(loser);
+                    events.push_back({tick,Result::Defeated,0,loser});
+                    events.push_back({tick,Result::Victory,0,hillScore.player});
+                    ledger.finish();
+                    return;
+                }
+            }
+            if (zone.owner<0 || previous!=zone.owner || zone.contested || zone.claimant>=0) continue;
+            if (++zone.elapsed<zone.spec.period) continue;
+            zone.elapsed=0;
+            const int key=zone.spec.resource;
+            const int paid=std::min(zone.spec.amount,ledger.space(zone.owner,key));
+            if (paid && ledger.credit(zone.owner,key,paid))
+                playerNotices.push_back({zone.owner,"Territory "+zone.spec.id+" +"+std::to_string(paid)+
+                    (key==1 ? " Metal" : " Energy")});
+        }
+    }
+    SightRules sightRules;
+    std::map<int,SightView> views;
+    Id sightRevision=0;
+    struct Sensors {
+        const Model& model;
+        int player;
+        std::vector<std::pair<Vector3,int>> eyes;
+        bool friendly(int owner) const {
+            return owner==player || (model.sightRules.share &&
+                model.diplomacyState.between(player,owner)==Relation::Allied);
+        }
+        Sensors(const Model& m,int viewer):model(m),player(viewer) {
+            for (const auto& pair:m.entities) {
+                const auto& e=pair.second;
+                if (!friendly(e.owner) || e.harvest.depositKey || e.site.builder) continue;
+                eyes.emplace_back(e.transform.position,m.types.at(e.key).spatial.stationary ?
+                    m.sightRules.building : m.sightRules.mobile);
+            }
+        }
+        bool sees(Vector3 point) const {
+            for (const auto& eye:eyes)
+                if (model.sightRules.reaches(eye.first,point,eye.second)) return true;
+            return false;
+        }
+        bool knows(const Entity& e) const {
+            return (!e.harvest.depositKey && friendly(e.owner)) || sees(e.transform.position);
+        }
+    };
+    // Orders can follow movement, destruction or a treaty in the same tick.
+    bool targetVisible(int player,const Entity& target) const {
+        return views.empty() || (views.count(player) && Sensors(*this,player).knows(target));
+    }
+    void apply(TreatyOrder order) {
+        if (diplomacyState.change(order))
+            events.push_back({tick,Result::TreatyChanged,0,order.player});
+    }
+    const char* targetError(const AbilityOrder& order,const Ability& spec) const {
+        const auto target=entities.find(order.target);
+        if (target==entities.end() || target->second.harvest.depositKey || target->second.site.builder)
+            return "invalid target";
+        const auto& dest=target->second;
+        if (!targetVisible(order.player,dest)) return "invalid target";
+        const auto relation=diplomacyState.between(order.player,dest.owner);
+        if (relation==Relation::Neutral) return "invalid target";
+        if (spec.appliesStatus() || spec.cleanses()) {
+            if (types.at(dest.key).spatial.stationary ||
+                (relation==Relation::Allied)==spec.status.harmful) return "invalid target";
+            if (spec.cleanses() && std::none_of(dest.statuses.begin(),dest.statuses.end(),
+                [](const auto& s){return s.effect.harmful;})) return "nothing to cleanse";
+            if (spec.appliesStatus() && dest.statuses.size()>=16 &&
+                std::none_of(dest.statuses.begin(),dest.statuses.end(),[&](const auto& s){
+                    return missionKey(s.effect.id)==missionKey(spec.status.id);
+                })) return "status limit";
+        }
+        const bool healing=spec.effect==AbilityEffect::FriendlyHeal;
+        if (!spec.appliesStatus() && !spec.cleanses() && (relation==Relation::Allied)!=healing) return "invalid target";
+        if (healing && dest.health==dest.maxHealth) return "full health";
+        if (pathLength(entities.at(order.caster).transform.position,dest.transform.position)>spec.rangeCm)
+            return "out of range";
+        return nullptr;
+    }
+    void apply(const AbilityOrder& order) {
+        const auto id=order.caster;
+        auto report=[&](const std::string& text){ abilityNotice(order.player,id,text); };
+        const auto unit=entities.find(id);
+        if (unit==entities.end() || unit->second.owner!=order.player) return report("forbidden");
+        if (order.key.empty()) {
+            if (!casts.count(id)) return report("idle");
+            return interrupt(id);
+        }
+        const auto& book=factions.at(order.player).book;
+        const auto it=book.find(order.key);
+        if (it==book.end() || it->second.unit!=unit->second.key) return report("unavailable");
+        const auto& spec=it->second;
+        if (spec.passive()) return report("passive "+spec.id);
+        if (casts.count(id) || jobs.count(id) || gathering.count(id) || routes.count(id) || attackers.count(id))
+            return report("busy "+spec.id);
+        if (cooldown(id,order.key)) return report("cooldown "+spec.id);
+        if (const auto* error=targetError(order,spec)) return report(std::string(error)+" "+spec.id);
+        if (!spec.costs.empty() && !ledger.reserveCosts(JobKind::Ability,id,order.player,spec.costs))
+            return report("unaffordable "+spec.id);
+        casts.emplace(id,Cast{order,tick+spec.castTicks-1});
+        report("started "+spec.id);
+    }
+    void abilityTick() {
+        // Earlier hits may interrupt or kill later casters. Resolve by entity ID.
+        for (auto it=casts.begin();it!=casts.end();) {
+            const auto id=it->first;
+            const auto order=it->second.order;
+            const auto& spec=factions.at(order.player).book.at(order.key);
+            if (!entities.count(id) || targetError(order,spec)) interrupt(id);
+            else if (tick>=it->second.finish) {
+                casts.erase(it);
+                if (!spec.costs.empty()) ledger.settleJob(JobKind::Ability,id,false);
+                cooldowns[id][order.key]=tick+spec.cooldownTicks;
+                abilityNotice(order.player,id,"completed "+spec.id);
+                if (spec.appliesStatus() || spec.cleanses()) applyStatus(order.target,spec);
+                else apply(HealthChange{order.target,spec.amount,spec.effect==AbilityEffect::FriendlyHeal});
+            }
+            it=casts.upper_bound(id);
+        }
+    }
+    void afterDamage(Id id,Entity& entity) {
+        interrupt(id);
+        const auto* access=accessFor(entity.owner);
+        if (!access) return;
+        for (const auto& pair:access->book) {
+            const auto& spec=pair.second;
+            if (!spec.passive() || spec.unit!=entity.key || cooldown(id,pair.first) ||
+                100LL*entity.health>static_cast<std::int64_t>(entity.maxHealth)*spec.threshold) continue;
+            cooldowns[id][pair.first]=tick+spec.cooldownTicks;
+            abilityNotice(entity.owner,id,"triggered "+spec.id);
+            apply(HealthChange{id,spec.amount,true});
+        }
+    }
+    void apply(const ResearchOrder& order) {
+        auto& state=factions.at(order.player).research;
+        const bool idle=state.active.empty();
+        playerNotices.push_back({order.player,state.apply(ledger,order)});
+        if (aiSeat>=0 && order.player==aiSeat && !order.cancel) {
+            if (idle && !state.active.empty()) ++aiStats.studies;
+            else ++aiStats.rejected;
+        }
+    }
+    const Definition& stats(const Entity& entity) const {
+        return *effectiveDefinition(entity.owner,entity.key);
+    }
+    void refreshStats(int player,int key) {
+        auto& access=factions.at(player);
+        std::array<StatTotals,static_cast<size_t>(Stat::Count)> sums{};
+        for (const auto& pair:access.activeUpgrades) {
+            if (pair.second.unit!=key) continue;
+            for (const auto& mod:pair.second.modifiers) {
+                auto& sum=sums.at(static_cast<size_t>(mod.stat));
+                sum.flat+=mod.flat;
+                sum.percent+=mod.percent;
+            }
+        }
+        auto current=types.at(key);
+        auto adjust=[&](Stat stat,auto& value) {
+            const auto& sum=sums.at(static_cast<size_t>(stat));
+            if (sum.flat || sum.percent) value=sum.value(value);
+        };
+        auto& a=current.attributes;
+        adjust(Stat::MaxHealth,a.maxHealth);
+        adjust(Stat::Damage,a.damage);
+        adjust(Stat::Speed,current.speed);
+        adjust(Stat::GatherRate,a.gatherRate);
+        adjust(Stat::BuildRate,a.buildRate);
+        access.effective.insert_or_assign(key,current);
+        for (auto& pair:entities) {
+            auto& entity=pair.second;
+            if (entity.owner!=player || entity.key!=key) continue;
+            if (entity.maxHealth==a.maxHealth) continue;
+            events.push_back({tick,Result::AttributesChanged,pair.first,player});
+            entity.maxHealth=a.maxHealth;
+            entity.health=std::min(entity.health,entity.maxHealth);
+        }
+    }
+    void apply(const UpgradeOrder& order) {
+        auto& access=factions.at(order.player);
+        const auto id=missionKey(order.id);
+        for (const auto& completed:access.research.completed) {
+            for (const auto& upgrade:access.research.tree.at(completed).upgrades) {
+                if (missionKey(upgrade.id)!=id) continue;
+                const bool changed=order.enable ? access.activeUpgrades.emplace(id,upgrade).second :
+                    access.activeUpgrades.erase(id)!=0;
+                if (changed) refreshStats(order.player,upgrade.unit);
+                const char* status=!changed ? "Upgrade unchanged " :
+                    order.enable ? "Upgrade enabled " : "Upgrade disabled ";
+                playerNotices.push_back({order.player,status+upgrade.id});
+                return;
+            }
+        }
+        playerNotices.push_back({order.player,"Upgrade unavailable "+order.id});
+    }
+    void researchTick() {
+        for (auto& pair:factions) {
+            auto& state=pair.second.research;
+            if (state.active.empty()) continue;
+            const bool refund=!canPlay(pair.first);
+            if (!refund && ++state.progress<state.tree.at(state.active).ticks) continue;
+            const auto source=state.active;
+            playerNotices.push_back({pair.first,state.finish(ledger,pair.first,refund)});
+            if (state.completed.count(source))
+                for (const auto& upgrade:state.tree.at(source).upgrades)
+                    apply(UpgradeOrder{pair.first,upgrade.id,true});
+        }
+    }
     std::vector<Event> events;
     Id next=1, tick=0;
     double debt=0;
     int hz=20;
     bool ready=false, paused=false;
 
-    Navigation navigation;
+    Navigation navigation,airNavigation;
+    NavigationRules lanes;
+    std::vector<Barrier> airTerrain;
+    const Navigation& planner(int key) const {
+        return lanes.enabled() && key==lanes.airType ? airNavigation : navigation;
+    }
+    double flightLevel(int key) const { return key==lanes.airType ? lanes.altitude : 0.; }
+    struct Traffic {
+        int wait=0, attempts=0;
+        Id blocker=0;
+        Vector3 last{};
+    };
+    std::map<Id,Traffic> traffic;
     std::map<int,Definition> types;
     std::map<Id,Route> routes;
 
@@ -168,7 +518,7 @@ class Model {
     std::set<Id> gathering;
 
     void insertEntity(Id id,Entity entity) {
-        entity.health=entity.maxHealth=types.at(entity.key).attributes.maxHealth;
+        entity.health=entity.maxHealth=stats(entity).attributes.maxHealth;
         recordMotion(SpatialChange::Spawn,id,entity,entity.transform.position);
         entities.emplace(id,std::move(entity));
     }
@@ -197,7 +547,7 @@ class Model {
         const double dx=a.x-b.x,dy=a.y-b.y,length=std::hypot(dx,dy);
         auto tryPoint=[&](Vector3 point) {
             if (!world.contains(point) || !spec.spatial.allows(point) || pathLength(point,b)>range) return false;
-            path=navigation.plan(a,point);
+            path=planner(unit.key).plan(a,point);
             return !path.empty();
         };
         const double scale=(range/pathLength(a,b))*(1.-1.e-9);
@@ -214,8 +564,8 @@ class Model {
         if (!types.at(unit.key).supports(Capability::Attack) || unit.site.builder || unit.harvest.depositKey)
             return Result::Restricted;
         const auto enemy=entities.find(c.source);
-        if (enemy==entities.end()) return Result::Missing;
-        if (enemy->second.owner==unit.owner || enemy->second.harvest.depositKey) return Result::InvalidTarget;
+        if (enemy==entities.end() || !targetVisible(unit.owner,enemy->second)) return Result::Missing;
+        if (diplomacyState.between(unit.owner,enemy->second.owner)!=Relation::Hostile || enemy->second.harvest.depositKey) return Result::InvalidTarget;
         Route path;
         if (!approachEnemy(unit,enemy->second,path)) return Result::Blocked;
         cancel(c.target);
@@ -233,9 +583,13 @@ class Model {
             if (!attackers.count(id)) continue;
             auto& unit=entities.at(id);
             const auto target=entities.find(unit.attackTarget);
-            if (target==entities.end()) { cancel(id); continue; }
+            if (target==entities.end() || !targetVisible(unit.owner,target->second) ||
+                diplomacyState.between(unit.owner,target->second.owner)!=Relation::Hostile) {
+                cancel(id);
+                continue;
+            }
             const auto a=unit.transform.position,b=target->second.transform.position;
-            const auto& weapon=types.at(unit.key).attributes;
+            const auto& weapon=stats(unit).attributes;
             if (pathLength(a,b)>weapon.rangeCm) {
                 const auto current=routes.find(id);
                 if (current!=routes.end() && pathLength(current->second.back().position,b)<=weapon.rangeCm)
@@ -260,6 +614,8 @@ class Model {
     }
 
     void cancel(Id id) {
+        traffic.erase(id);
+        interrupt(id);
         clearAttack(id);
         routes.erase(id);
         gathering.erase(id);
@@ -334,7 +690,7 @@ class Model {
             auto& worker=entities.at(id);
             auto& load=worker.harvest;
             const auto node=entities.find(load.source);
-            const auto& spec=types.at(worker.key).attributes;
+            const auto& spec=stats(worker).attributes;
             if (load.destination || node==entities.end() || routes.count(id)) continue;
             auto& stock=node->second.harvest;
             if (stock.remaining) {
@@ -382,13 +738,54 @@ class Model {
         }
     }
 
+    // Explicit movement and rallies yield to same-owner traffic. Gathering,
+    // pursuit and building already have their own approach and arrival semantics.
+    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path) {
+        if (!lanes.enabled() || jobs.count(id) || attackers.count(id) || gathering.count(id)) return false;
+        const auto start=unit.transform.position;
+        for (const auto& pair:entities) {
+            const auto& other=pair.second;
+            if (pair.first==id || other.owner!=unit.owner || types.at(other.key).spatial.stationary) continue;
+            const auto center=other.transform.position;
+            if (center.z!=start.z) continue;
+            const auto box=footprint(center,lanes.spacing);
+            if (!box.intersects(start,end)) continue;
+            // Allow already overlapping spawns to separate.
+            if (box.intersects(start,start) && pathLength(end,center)>pathLength(start,center)) continue;
+            auto& state=traffic[id];
+            // A file of units already moving toward the same exit should drain
+            // through the opening. Replan only after the blocker stalls.
+            if (formation.enabled() && routes.count(pair.first)) {
+                const auto a=path.back().position,b=routes.at(pair.first).back().position;
+                const double alignment=(a.x-start.x)*(b.x-center.x)+(a.y-start.y)*(b.y-center.y);
+                if (alignment>0 && (state.blocker!=pair.first || pathLength(state.last,center)>0)) {
+                    state.blocker=pair.first;
+                    state.last=center;
+                    state.wait=0;
+                    return true;
+                }
+            }
+            if (++state.wait>=lanes.yieldTicks) {
+                state.wait=0;
+                if (++state.attempts>8) {
+                    path.clear();
+                    events.push_back({tick,Result::Blocked,id,unit.owner});
+                } else if (planner(unit.key).bypass(world,start,box,path)) {
+                    playerNotices.push_back({unit.owner,"Traffic detour #"+std::to_string(id)});
+                }
+            }
+            return true;
+        }
+        if (auto it=traffic.find(id);it!=traffic.end()) it->second.wait=0;
+        return false;
+    }
     void advanceRoutes() {
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
             auto& e=entities.at(id);
             auto& p=e.transform.position;
             auto& path=it->second;
-            double remaining=types.at(e.key).speed/hz;
+            double remaining=statusSpeed(e.statuses,stats(e).speed)/hz;
             bool moved=false;
             while (!path.empty() && remaining>0) {
                 const auto goal=path.front();
@@ -396,6 +793,8 @@ class Model {
                 const double length=pathLength(p,b);
                 if (length>0) {
                     const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
+                    const double fraction=std::min(1.,remaining/length);
+                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path)) break;
                     faceTravel(e.transform.rotation,delta);
                     moved=true;
                     if (length>remaining) {
@@ -410,10 +809,11 @@ class Model {
                 p=b;
                 remaining-=length;
                 path.pop_front();
+                if (goal.destination) traffic.erase(id);
                 if (goal.destination) events.push_back({tick,Result::Arrived,id,e.owner});
             }
             if (moved) events.push_back({tick,Result::Moved,id,e.owner});
-            if (path.empty()) it=routes.erase(it);
+            if (path.empty()) { traffic.erase(id); it=routes.erase(it); }
             else ++it;
         }
     }
@@ -443,6 +843,7 @@ class Model {
         const auto& unit=found->second;
         if (unit.owner!=player) return Result::Forbidden;
         if (!spec || !spec->buildWork || !ledger.price(key) || !point.valid()) return Result::Invalid;
+        if (const auto* access=accessFor(player); access && !access->builds.count(key)) return Result::Restricted;
         const auto& builder=types.at(unit.key);
         if (!builder.supports(Capability::Build) || !builder.spatial.allows(point) ||
             !spec->spatial.allows(point)) return Result::Restricted;
@@ -450,7 +851,8 @@ class Model {
         const auto box=footprint(point,spec->halfWidth);
         if (!box.valid() || !world.contains({box.x0,box.y0,point.z}) ||
             !world.contains({box.x1,box.y1,point.z})) return Result::OutsideBounds;
-        if (navigation.barriers().size()+jobs.size()>=32) return Result::Blocked;
+        const auto count=std::max(navigation.barriers().size(),airNavigation.barriers().size());
+        if (count+jobs.size()>=(lanes.enabled()?31u:32u)) return Result::Blocked;
         const auto exclusion=navigation.expanded(box);
         for (auto b:terrain) if (overlaps(exclusion,b)) return Result::Occupied;
         for (const auto& pair:entities) {
@@ -497,6 +899,11 @@ class Model {
             if (e.site.complete()) blocks.push_back(footprint(e.transform.position,types.at(e.key).halfWidth));
         }
         navigation.setup(world,blocks,buildingClearance);
+        if (lanes.enabled()) {
+            auto sky=airTerrain;
+            sky.insert(sky.end(),blocks.begin()+terrain.size(),blocks.end());
+            airNavigation.setup(world,sky,buildingClearance);
+        }
         // Keep user destinations, replacing only routes cut by a new footprint.
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
@@ -505,14 +912,14 @@ class Model {
             auto previous=unit.transform.position;
             bool clear=true;
             for (const auto& step:path) {
-                if (!navigation.clear(previous,step.position)) { clear=false; break; }
+                if (!planner(unit.key).clear(previous,step.position)) { clear=false; break; }
                 previous=step.position;
             }
             if (clear) continue;
             previous=unit.transform.position;
             Route replacement;
             for (const auto& step:path) if (step.destination) {
-                auto leg=navigation.plan(previous,step.position);
+                auto leg=planner(unit.key).plan(previous,step.position);
                 if (leg.empty() || replacement.size()+leg.size()>256) { replacement.clear(); break; }
                 replacement.insert(replacement.end(),leg.begin(),leg.end());
                 previous=step.position;
@@ -534,7 +941,7 @@ class Model {
             if (routes.count(worker)) continue;
             auto& site=entities.at(id);
             auto& work=site.site;
-            const auto rate=types.at(entities.at(worker).key).attributes.buildRate;
+            const auto rate=stats(entities.at(worker)).attributes.buildRate;
             if (work.done<work.required) {
                 work.done+=std::min(rate,work.required-work.done);
                 events.push_back({tick,Result::Progress,id,site.owner});
@@ -562,6 +969,7 @@ class Model {
 
     Vector3 exitPoint(const Entity& factory) const {
         auto point=factory.transform.position;
+        if (lanes.enabled()) point.z=flightLevel(factory.production.product);
         point.x+=types.at(factory.key).halfWidth+std::max(160.,buildingClearance)+40.;
         return point;
     }
@@ -581,6 +989,8 @@ class Model {
     Result productionCommand(const Command& c,Entity& factory) {
         auto& q=factory.production;
         if (!q.product) return Result::Restricted;
+        if (const auto* access=accessFor(factory.owner); access && c.action==Action::Produce &&
+            (!access->products.count(q.product) || access->research.locked(q.product))) return Result::Restricted;
         if (c.action==Action::CancelProduction) {
             auto item=std::find(q.orders.begin(),q.orders.end(),c.source);
             if (item==q.orders.end()) return Result::UnknownOrder;
@@ -603,8 +1013,9 @@ class Model {
             auto goal=c.transform.position;
             if (!goal.valid()) return Result::Invalid;
             if (!world.contains(goal)) return Result::OutsideBounds;
+            if (lanes.enabled()) goal.z=flightLevel(q.product);
             if (!policy.allows(goal)) return Result::Restricted;
-            if (navigation.plan(exit,goal).empty()) return Result::Blocked;
+            if (planner(q.product).plan(exit,goal).empty()) return Result::Blocked;
             q.hasRally=true;
             q.rally=goal;
             return Result::RallySet;
@@ -617,7 +1028,7 @@ class Model {
         return Result::Training;
     }
     bool canDeploy(const Entity& factory,Vector3 point,Route& path) const {
-        if (!next || !navigation.clear(point,point)) return false;
+        if (!next || !planner(factory.production.product).clear(point,point)) return false;
         const auto area=footprint(point,std::max(150.,buildingClearance));
         for (const auto& pair:entities) {
             const auto& other=pair.second;
@@ -626,7 +1037,7 @@ class Model {
             if (&other!=&factory && overlaps(area,footprint(other.transform.position,radius))) return false;
         }
         if (!factory.production.hasRally) return true;
-        path=navigation.plan(point,factory.production.rally);
+        path=planner(factory.production.product).plan(point,factory.production.rally);
         return !path.empty();
     }
     void productionTick() {
@@ -694,6 +1105,16 @@ class Model {
             events.push_back({tick,Result::MatchStarted,0,-1});
             return;
         }
+        // HQ loss on the ratification tick takes priority over a treaty.
+        if (diplomacyState.agreement()==static_cast<int>(Relation::JointVictory) &&
+            survivors.size()==2 && survivors.count(diplomacyState.west) && survivors.count(diplomacyState.east)) {
+            state.ended=tick;
+            state.winner=diplomacyState.west;
+            state.coWinner=diplomacyState.east;
+            ledger.finish();
+            for (int player:survivors) events.push_back({tick,Result::Victory,0,player});
+            return;
+        }
         if (state.players.size()-state.defeated.size()==survivors.size()) return;
         for (int player:state.players) {
             if (survivors.count(player) || !state.defeated.insert(player).second) continue;
@@ -715,6 +1136,143 @@ class Model {
         events.push_back({tick,state.winner<0 ? Result::Draw : Result::Victory,0,state.winner});
     }
 
+    int aiSeat=-1;
+    AIProfile aiProfile;
+    AIPlanner aiPlanner;
+    AIStats aiStats;
+    AIObservation observeAI() const {
+        AIObservation result;
+        const auto* view=sight(aiSeat);
+        if (!view) return result;
+        for (Id id:view->live) {
+            const auto& e=entities.at(id);
+            if (e.harvest.depositKey) continue;
+            if (e.owner==aiSeat) {
+                const auto& spec=types.at(e.key);
+                if (e.key==5 && !spec.spatial.stationary && spec.supports(Capability::Attack) &&
+                    !casts.count(id) && !jobs.count(id) && !gathering.count(id))
+                    result.units.push_back({id,e.transform.position,routes.count(id)!=0,e.attackTarget!=0});
+            } else if (diplomacyState.between(aiSeat,e.owner)==Relation::Hostile)
+                result.contacts.push_back({id,e.transform.position,e.key==outcomeState.objective});
+        }
+        return result;
+    }
+    // Read only our own economy and the live sight frame. Reserve at most one
+    // purchase per decision so pending orders cannot double-spend a balance.
+    void planBase(int& budget,size_t soldiers) {
+        const auto& tech=*research(aiSeat);
+        const auto& funds=ledger.find(aiSeat)->available;
+        Id factory=0,depot=0;
+        bool building=false,expanded=false;
+        std::vector<Id> workers,nodes;
+        std::set<int> assigned;
+        for (Id id:sight(aiSeat)->live) {
+            const auto& e=entities.at(id);
+            if (e.harvest.depositKey) {
+                if (e.harvest.remaining && ledger.space(aiSeat,e.harvest.depositKey)) nodes.push_back(id);
+                continue;
+            }
+            if (e.owner!=aiSeat) continue;
+            if (e.key==4) {
+                building=true;
+                if (e.site.complete() && !factory) factory=id;
+                soldiers+=e.production.orders.size();
+            } else if (e.key==11) expanded=true;
+            else if (e.harvest.storage) depot=id;
+            else if (e.key==3 && !jobs.count(id) && !casts.count(id)) {
+                workers.push_back(id);
+                if (gathering.count(id) &&
+                    sight(aiSeat)->live.count(e.harvest.source))
+                    assigned.insert(entities.at(e.harvest.source).harvest.depositKey);
+            }
+        }
+        auto issue=[&](Command order) {
+            --budget;
+            if (!submit(order)) ++aiStats.rejected;
+        };
+        bool purchased=false;
+        if (tech.active.empty()) for (const auto& name:aiProfile.research) {
+            const auto key=missionKey(name);
+            if (tech.completed.count(key)) continue;
+            const auto& cost=tech.tree.at(key).costs;
+            if (std::all_of(cost.begin(),cost.end(),[&](const auto& item){
+                    return funds.at(item.first)>=item.second;
+                })) {
+                --budget;
+                purchased=requestResearch(aiSeat,name);
+                if (!purchased) ++aiStats.rejected;
+            }
+            break;
+        }
+        if (budget && !purchased && factory && !tech.locked(5) && ledger.affordable(aiSeat,5) &&
+            soldiers<static_cast<size_t>(aiProfile.wave) && entities.at(factory).production.orders.empty()) {
+            issue({Action::Produce,aiSeat,0,factory});
+            purchased=true;
+        }
+        // A busy miner can be reassigned when a builder is lost. Prefer idle workers.
+        if (budget && !purchased && (!building || !expanded)) {
+            const int key=building ? 11 : 4;
+            const auto point=building ? aiProfile.outpost : aiProfile.factory;
+            if (ledger.affordable(aiSeat,key) && !workers.empty()) {
+                const auto idle=std::find_if(workers.begin(),workers.end(),[&](Id id){
+                    return !gathering.count(id) && !routes.count(id);
+                });
+                const Id builder=idle==workers.end() ? workers.front() : *idle;
+                issue({Action::Build,aiSeat,key,builder,{point,{}}});
+                workers.erase(std::find(workers.begin(),workers.end(),builder));
+            }
+        }
+        for (Id id:workers) {
+            if (!budget) break;
+            if (gathering.count(id) || routes.count(id)) continue;
+            const auto& worker=entities.at(id);
+            if (worker.harvest.cargo) {
+                if (depot && ledger.space(aiSeat,worker.harvest.cargoKey))
+                    issue({Action::Deliver,aiSeat,0,id,{},false,0,depot});
+                continue;
+            }
+            Id best=0;
+            double distance=0;
+            bool covered=false;
+            for (Id node:nodes) {
+                const auto& e=entities.at(node);
+                const bool taken=assigned.count(e.harvest.depositKey)!=0;
+                const double d=pathLength(worker.transform.position,e.transform.position);
+                if (!best || (covered && !taken) || (covered==taken && d<distance)) {
+                    best=node;
+                    distance=d;
+                    covered=taken;
+                }
+            }
+            if (best && depot) {
+                issue({Action::Gather,aiSeat,0,id,{},false,0,best});
+                assigned.insert(entities.at(best).harvest.depositKey);
+            }
+        }
+    }
+    void planAI() {
+        if (aiSeat<0 || !outcomeState.started || !canPlay(aiSeat) ||
+            (tick-outcomeState.started)%aiProfile.interval) return;
+        ++aiStats.decisions;
+        aiStats.lastTick=tick;
+        const auto view=observeAI();
+        auto orders=aiProfile;
+        if (aiProfile.strategic()) {
+            if (view.units.empty()) aiStats.attacking=false;
+            if (view.units.size()>=static_cast<size_t>(aiProfile.wave)) aiStats.attacking=true;
+            if (!aiStats.attacking) orders.posts.front()=aiProfile.rally;
+            // Always leave a tactical slot even under economic pressure.
+            int remaining=orders.budget-1;
+            planBase(remaining,view.units.size());
+            orders.budget=remaining+1;
+        }
+        for (const auto& intent:aiPlanner.decide(orders,view)) {
+            Command order{intent.target ? Action::Attack : Action::Move,aiSeat,0,intent.unit};
+            order.source=intent.target;
+            order.transform.position=intent.destination;
+            if (!submit(order)) ++aiStats.rejected;
+        }
+    }
     void runTick() {
         ++tick;
         motion.clear();
@@ -728,17 +1286,36 @@ class Model {
                 cancel(it->first);
                 releaseOrders(it->first,e);
                 recordMotion(SpatialChange::Remove,it->first,e);
+                affected.erase(it->first);
+                cooldowns.erase(it->first);
                 it=entities.erase(it);
             } else ++it;
         }
+        statusTick();
         for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry);
         pending.clear();
+        extraMembers=0;
         buildTick();
         productionTick();
         harvestTick();
         combatTick();
         advanceRoutes();
+        abilityTick();
         resolveOutcome();
+        // Resolve destruction and agreed victories before the last hill point.
+        if (modeRules.kind==VictoryMode::Hill) territoryTick();
+        if (outcomeState.ended) {
+            while (!casts.empty()) interrupt(casts.begin()->first);
+            clearStatuses();
+        }
+        researchTick();
+        if (modeRules.kind!=VictoryMode::Hill) territoryTick();
+        for (auto& pair:views)
+            if (pair.second.update(entities,Sensors(*this,pair.first),tick,sightRules.memory))
+                sightRevision=tick;
+        // Decide from the completed visibility frame. Normal orders execute
+        // on the following tick with fresh ownership, sight and route checks.
+        planAI();
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -753,28 +1330,99 @@ class Model {
             e.health+=restored;
             return report(restored ? Result::Healed : Result::FullHealth);
         }
+        const int reduction=protectionPercent(e.statuses);
+        if (reduction==100) return;
+        change.amount-=static_cast<int>(static_cast<std::int64_t>(change.amount)*reduction/100);
         if (change.amount<e.health) {
             e.health-=change.amount;
-            return report(Result::Damaged);
+            report(Result::Damaged);
+            return afterDamage(change.target,e);
         }
         // Killed is informational. Removed or Cancelled performs cleanup once.
         report(Result::Killed);
         apply(Command{Action::Destroy,e.owner,0,change.target});
     }
     bool enqueueHealth(HealthChange change) {
-        if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || pending.size()>=commandLimit) return false;
+        if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || queued()>=commandLimit) return false;
         pending.emplace_back(change);
         return true;
     }
+    void apply(const FormationOrder& order) {
+        auto reject=[&](Result reason,Id id) {
+            events.push_back({tick,reason,id,order.player,order.request});
+        };
+        std::vector<Vector3> starts;
+        for (Id id:order.members) {
+            auto it=entities.find(id);
+            if (it==entities.end()) return reject(Result::Missing,id);
+            const auto& e=it->second;
+            if (e.owner!=order.player) return reject(Result::Forbidden,id);
+            if (types.at(e.key).spatial.stationary) return reject(Result::Restricted,id);
+            if (jobs.count(id)) return reject(Result::Busy,id);
+            const bool append=order.append && !e.attackTarget && routes.count(id);
+            starts.push_back(append ? routes.at(id).back().position : e.transform.position);
+        }
+        auto slots=formationSlots(starts,order.goal,order.shape,formation.spacing);
+        std::vector<Route> legs;
+        for (size_t i=0;i<slots.size();++i) {
+            const Id id=order.members[i];
+            const auto& e=entities.at(id);
+            if (!world.contains(slots[i])) return reject(Result::OutsideBounds,id);
+            auto leg=planner(e.key).plan(starts[i],slots[i]);
+            if (leg.empty()) return reject(Result::Blocked,id);
+            if (order.append && !e.attackTarget && routes.count(id) && routes.at(id).size()+leg.size()>256)
+                return reject(Result::RouteFull,id);
+            legs.push_back(std::move(leg));
+        }
+        // Commit only after every slot is reachable. Each member follows its own
+        // obstacle path through narrow gaps and keeps its final slot.
+        for (size_t i=0;i<legs.size();++i) {
+            const Id id=order.members[i];
+            auto& e=entities.at(id);
+            const bool append=order.append && !e.attackTarget && routes.count(id);
+            if (append) {
+                auto& path=routes.at(id);
+                path.insert(path.end(),legs[i].begin(),legs[i].end());
+                gathering.erase(id);
+                e.harvest.source=e.harvest.destination=0;
+                interrupt(id);
+            } else {
+                cancel(id);
+                routes.emplace(id,std::move(legs[i]));
+            }
+            events.push_back({tick,append ? Result::Queued : Result::Moving,id,order.player,order.request});
+        }
+        playerNotices.push_back({order.player,std::string("Formation ")+shapeName(order.shape)+
+            " slots="+std::to_string(slots.size())+" spacing="+std::to_string(formation.spacing)});
+    }
     void apply(Command c) {
-        auto report=[&](Result r, Id id){ events.push_back({tick,r,id,c.issuer,c.request}); };
+        auto report=[&](Result r, Id id){
+            if (r==Result::Moving || r==Result::Queued || r==Result::Gathering || r==Result::Delivering)
+                interrupt(id);
+            if (aiSeat>=0 && c.issuer==aiSeat && (c.action==Action::Attack || c.action==Action::Move ||
+                c.action==Action::Build || c.action==Action::Produce || c.action==Action::Gather || c.action==Action::Deliver)) {
+                if (r==Result::Moving) ++aiStats.moves;
+                else if (r==Result::Attacking) ++aiStats.attacks;
+                else if (r==Result::Gathering || r==Result::Delivering) ++aiStats.gathers;
+                else if (r==Result::Started) ++aiStats.builds;
+                else if (r==Result::Training) ++aiStats.training;
+                else ++aiStats.rejected;
+            }
+            events.push_back({tick,r,id,c.issuer,c.request});
+        };
         if (c.issuer<0) return report(Result::Invalid,c.target);
         if (c.action==Action::Spawn || c.action==Action::SpawnAt) {
             if (c.target || !catalog.count(c.key) || !next) return report(Result::Invalid,c.target);
+            if (const auto* access=accessFor(c.issuer); access && !types.at(c.key).depositKey &&
+                (!access->entities.count(c.key) || access->research.locked(c.key))) return report(Result::Restricted,0);
             const auto& policy=types.at(c.key).spatial;
             Transform pose=c.action==Action::Spawn ? Transform{policy.spawn,{}} : c.transform;
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
             if (!world.contains(pose.position)) return report(Result::OutsideBounds,0);
+            if (lanes.enabled() && !policy.stationary) {
+                pose.position.z=flightLevel(c.key);
+                if (!planner(c.key).clear(pose.position,pose.position)) return report(Result::Blocked,0);
+            }
             if (!policy.allows(pose.position)) return report(Result::Restricted,0);
             if (insideBuilding(pose.position)) return report(Result::Occupied,0);
             const Id id=next++;
@@ -831,7 +1479,7 @@ class Model {
             const auto& type=types.at(entity.key);
             if (!type.supports(Capability::Gather)) return report(Result::Restricted,c.target);
             const auto node=entities.find(c.source);
-            if (node==entities.end()) return report(Result::Missing,c.target);
+            if (node==entities.end() || !targetVisible(c.issuer,node->second)) return report(Result::Missing,c.target);
             const auto& stock=node->second.harvest;
             auto& load=entity.harvest;
             if (c.action==Action::Deliver) {
@@ -876,14 +1524,15 @@ class Model {
             if (c.keepAltitude) goal.z=start.z;
             if (!goal.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(goal)) return report(Result::OutsideBounds,c.target);
+            if (lanes.enabled()) goal.z=flightLevel(entity.key);
             if (!policy.allows(goal)) return report(Result::Restricted,c.target);
-            auto path=navigation.plan(start,goal);
+            auto path=planner(entity.key).plan(start,goal);
             if (path.empty()) return report(Result::Blocked,c.target);
             if (append) {
                 auto& queue=current->second;
                 if (queue.size()+path.size()>256) return report(Result::RouteFull,c.target);
                 queue.insert(queue.end(),path.begin(),path.end());
-            } else routes[c.target]=std::move(path);
+            } else { traffic.erase(c.target); routes[c.target]=std::move(path); }
             clearAttack(c.target);
             gathering.erase(c.target);
             entity.harvest.source=entity.harvest.destination=0;
@@ -894,6 +1543,7 @@ class Model {
             if (!p.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(p)) return report(Result::OutsideBounds,c.target);
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
+            if (lanes.enabled() && !planner(entity.key).clear(p,p)) return report(Result::Blocked,c.target);
             if (insideBuilding(p)) return report(Result::Occupied,c.target);
             cancel(c.target);
             recordMotion(SpatialChange::Teleport,c.target,entity,p);
@@ -910,11 +1560,141 @@ class Model {
         releaseOrders(c.target,entity);
         const bool building=entity.site.complete();
         recordMotion(SpatialChange::Remove,c.target,entity);
+        affected.erase(c.target);
+        cooldowns.erase(c.target);
         entities.erase(it);
         if (building) rebuildNavigation();
         report(Result::Removed,c.target);
     }
 public:
+    const AIProfile& computerProfile() const { return aiProfile; }
+    const AIStats& computerStats() const { return aiStats; }
+    bool bindAI(const AIProfile& profile,int player) {
+        if (!ready || aiSeat>=0 || player<0 || !entities.empty() || !pending.empty() ||
+            outcomeState.started || outcomeState.missionControlled || !accessFor(player) ||
+            !sight(player) || !profile.valid(world) || !accessFor(player)->entities.count(5) ||
+            !types.count(5) || !types.at(5).supports(Capability::Attack) || types.at(5).spatial.stationary) return false;
+        for (const auto& point:profile.posts)
+            if (!types.at(5).spatial.allows(point) || !clearFor(5,point)) return false;
+        if (profile.strategic()) {
+            const auto& access=*accessFor(player);
+            if (!access.entities.count(3) || !access.builds.count(4) || !access.builds.count(11) ||
+                !access.products.count(5) || !ledger.find(player) || !clearFor(5,profile.rally) ||
+                !clearFor(4,profile.factory) || !clearFor(11,profile.outpost)) return false;
+            if (!profile.supportsTree(access.research.tree)) return false;
+        }
+        aiProfile=profile;
+        aiSeat=player;
+        return true;
+    }
+    const FormationRules& formationRules() const { return formation; }
+    bool bindFormation(FormationRules rules) {
+        if (!ready || formation.enabled() || !rules.valid(lanes) || !entities.empty() ||
+            !pending.empty() || outcomeState.started || outcomeState.missionControlled) return false;
+        formation=rules;
+        return true;
+    }
+    bool submitFormation(FormationOrder order) {
+        const size_t count=order.members.size();
+        if (order.shape==Shape::Default) order.shape=formation.shape;
+        if (!formation.enabled() || order.shape<Shape::Line || order.shape>Shape::Column ||
+            !canPlay(order.player) || order.player<0 || !world.contains(order.goal) ||
+            count<2 || count>64 || pending.size()+extraMembers+count>commandLimit) return false;
+        Id previous=0;
+        for (Id id:order.members) {
+            if (id<=previous || !entities.count(id) || entities.at(id).owner!=order.player) return false;
+            previous=id;
+        }
+        extraMembers+=count-1;
+        pending.emplace_back(std::move(order));
+        return true;
+    }
+    bool clearFor(int key,Vector3 point) const { return planner(key).clear(point,point); }
+    const NavigationRules& navigationRules() const { return lanes; }
+    bool bindNavigation(const NavigationRules& rules) {
+        if (!ready || lanes.enabled() || !rules.valid(world) || !types.count(rules.airType) ||
+            types.at(rules.airType).spatial.stationary || !entities.empty() || !pending.empty() ||
+            outcomeState.started || outcomeState.missionControlled) return false;
+        auto ground=terrain,sky=terrain;
+        ground.insert(ground.end(),rules.ground.begin(),rules.ground.end());
+        sky.insert(sky.end(),rules.air.begin(),rules.air.end());
+        Navigation floorGraph,skyGraph;
+        if (std::max(ground.size(),sky.size())>31 || !floorGraph.setup(world,ground,buildingClearance) ||
+            !skyGraph.setup(world,sky,buildingClearance)) return false;
+        for (const auto& pair:types) {
+            const auto& policy=pair.second.spatial;
+            if (!policy.stationary && !policy.allows({0,0,pair.first==rules.airType ? double(rules.altitude) : 0.}))
+                return false;
+        }
+        lanes=rules;
+        for (auto& pair:types) {
+            auto& policy=pair.second.spatial;
+            if (policy.stationary) continue;
+            policy.restrictZ=true;
+            policy.spawn.z=policy.lowZ=policy.highZ=flightLevel(pair.first);
+        }
+        navigation=std::move(floorGraph);
+        airNavigation=std::move(skyGraph);
+        terrain=std::move(ground);
+        airTerrain=std::move(sky);
+        mapObstacles=terrain.size();
+        return true;
+    }
+    bool bindTerritories(const std::vector<TerritorySpec>& specs,int west,int east) {
+        if (!ready || !zones.empty() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !accessFor(west) || !accessFor(east) ||
+            specs.empty() || !validTerritories(specs,world)) return false;
+        for (const auto& spec:specs)
+            for (int player:{west,east})
+                if (!ledger.find(player) || !ledger.find(player)->available.count(spec.resource)) return false;
+        territoryWest=west;
+        territoryEast=east;
+        for (const auto& spec:specs) zones.push_back({spec});
+        return true;
+    }
+    const auto& territories() const { return zones; }
+    Id territoryChanged() const { return territoryRevision; }
+    bool bindSight(const SightRules& rules,int west,int east) {
+        if (!ready || !views.empty() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !rules.valid() ||
+            !accessFor(west) || !accessFor(east) || (rules.share &&
+            (diplomacyState.west!=west || diplomacyState.east!=east))) return false;
+        sightRules=rules;
+        views.try_emplace(west);
+        views.try_emplace(east);
+        return true;
+    }
+    const auto& sightViews() const { return views; }
+    Id sightChanged() const { return sightRevision; }
+    const SightView* sight(int player) const {
+        const auto it=views.find(player);
+        return it==views.end() ? nullptr : &it->second;
+    }
+    const Diplomacy& diplomacy() const { return diplomacyState; }
+    bool bindTeams(const TeamRules& rules,int west,int east,bool practice=false) {
+        if (!ready || diplomacyState.enabled() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !rules.valid() || !accessFor(west) || !accessFor(east)) return false;
+        diplomacyState={rules,west,east,rules.initial,rules.initial,practice};
+        return true;
+    }
+    bool requestTreaty(int player,int offer) {
+        if (!outcomeState.started || !canPlay(player) || !diplomacyState.accepts(player,offer) ||
+            queued()>=commandLimit) return false;
+        pending.emplace_back(TreatyOrder{player,offer});
+        return true;
+    }
+    const GameModeRules& gameMode() const { return modeRules; }
+    const HillScore& score() const { return hillScore; }
+    bool bindGameMode(const GameModeRules& rules) {
+        if (!ready || modeRules.enabled() || !rules.valid() || expectedPlayers!=2 ||
+            !outcomeState.objective || outcomeState.started || outcomeState.missionControlled ||
+            !entities.empty() || !pending.empty()) return false;
+        if (rules.kind==VictoryMode::Hill && std::none_of(zones.begin(),zones.end(),
+            [&](const Territory& zone){return rules.scores(zone.spec);})) return false;
+        modeRules=rules;
+        if (rules.kind==VictoryMode::Elimination) outcomeState.objective=0;
+        return true;
+    }
     const Outcome& outcome() const { return outcomeState; }
     bool canPlay(int player) const {
         return !waitingForRoster && !outcomeState.ended && (!outcomeState.started ||
@@ -925,6 +1705,11 @@ public:
             return false;
         outcomeState.objective=key;
         startRequested=true;
+        return true;
+    }
+    bool openFaction(int player,const Amounts& resources,FactionAccess access) {
+        if (!ready || outcomeState.started || factions.count(player) || !ledger.open(player,resources)) return false;
+        factions.emplace(player,std::move(access));
         return true;
     }
     Result preview(int player,Id worker,int key,Vector3 point) const {
@@ -985,15 +1770,65 @@ public:
     static constexpr size_t commandLimit=1024;
     bool damage(Id target,int amount) { return enqueueHealth({target,amount,false}); }
     bool heal(Id target,int amount) { return enqueueHealth({target,amount,true}); }
+    const Definition* effectiveDefinition(int player,int key) const {
+        if (const auto* access=accessFor(player)) {
+            auto it=access->effective.find(key);
+            if (it!=access->effective.end()) return &it->second;
+        }
+        return definition(key);
+    }
+    bool upgradeActive(int player,const std::string& id) const {
+        const auto* access=accessFor(player);
+        return access && access->activeUpgrades.count(missionKey(id));
+    }
+    bool requestUpgrade(int player,const std::string& id,bool enable) {
+        if (!accessFor(player) || !canPlay(player) || !missionName(id) || queued()>=commandLimit)
+            return false;
+        pending.emplace_back(UpgradeOrder{player,id,enable});
+        return true;
+    }
+    const AbilityBook* abilities(int player) const {
+        const auto* a=accessFor(player);
+        return a ? &a->book : nullptr;
+    }
+    Id cooldown(Id id,const std::string& key) const {
+        const auto unit=cooldowns.find(id);
+        if (unit==cooldowns.end()) return 0;
+        const auto it=unit->second.find(missionKey(key));
+        return it!=unit->second.end() && it->second>tick ? it->second-tick : 0;
+    }
+    const Cast* casting(Id id) const {
+        auto it=casts.find(id);
+        return it==casts.end()?nullptr:&it->second;
+    }
+    bool requestAbility(int player,Id caster,const std::string& name,Id target) {
+        const auto* book=abilities(player);
+        if (!book || book->empty() || !caster || !canPlay(player) || queued()>=commandLimit ||
+            (name.empty() ? target!=0 : !missionName(name) || !target)) return false;
+        pending.emplace_back(AbilityOrder{player,caster,target,missionKey(name)});
+        return true;
+    }
+    const ResearchState* research(int player) const {
+        const auto* access=accessFor(player);
+        return access ? &access->research : nullptr;
+    }
+    auto drainNotices() { return std::exchange(playerNotices,std::vector<PlayerNotice>{}); }
+    bool requestResearch(int player,const std::string& id,bool cancel=false) {
+        const auto* state=research(player);
+        if (!state || state->tree.empty() || !canPlay(player) || queued()>=commandLimit ||
+            (cancel ? !id.empty() : !missionName(id))) return false;
+        pending.emplace_back(ResearchOrder{player,id,cancel});
+        return true;
+    }
     bool submit(Command c) {
-        if (!ready || !canPlay(c.issuer) || pending.size()>=commandLimit) return false;
+        if (!ready || !canPlay(c.issuer) || queued()>=commandLimit) return false;
         pending.push_back(c);
         return true;
     }
     int rate() const { return hz; }
     bool isPaused() const { return paused; }
     void setPaused(bool value) { paused=value; }
-    auto queued() const { return pending.size(); }
+    size_t queued() const { return pending.size()+extraMembers; }
     const Definition* definition(int key) const {
         const auto it=types.find(key);
         return it==types.end() ? nullptr : &it->second;

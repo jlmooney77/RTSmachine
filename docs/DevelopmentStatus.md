@@ -2,6 +2,68 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
+
+Windows UE 5.9 verification passed 41 portable groups, 30 framework tests and 54 Unreal automation tests. Practice and rendered Development package runs matched the isolated East wins at tick 341 for SummitRush and 704 for SummitSiege. A loopback SummitSiege observer received a matching snapshot without private intelligence. Legacy victory, draw, reference gameplay, three mission scenarios and PassageOfDawn save and resume checks passed. The [scale measurements](StrategyIntegration.md#measure-simulation-cost) cover up to 260 live entities. Human competitive balance remains unverified.
+
+**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups.
+
+Windows UE 5.9 verification passed 40 portable test groups, regression framework self-tests and all 53 Unreal automation tests. The browser validated 26 installed strategies. Simulated controller input launched BastionWatch in practice and in the rendered Windows Development package. A loopback CrownCrossing match hosted through the browser confirmed East victory, West defeat and matching snapshots. All three earlier game modes, a direct multiplayer hill match and three existing controller mission scenarios passed. Manual checks remain for mouse input, physical controllers and the editor save and launch buttons.
+
+**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry.
+
+Windows UE 5.9 verification passed 39 portable test groups, regression framework self-tests and all 51 Unreal automation tests. FortressDuel, LastForce and RidgeCrown passed in practice and in the rendered Windows Development package. A loopback RidgeCrown match verified East victory, West defeat, 100/100 hold progress and matching snapshots. Existing victory, draw and territory practice checks and the multiplayer territory check passed.
+
+**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory.
+
+Windows UE 5.9 verification passed 38 portable test groups, regression framework self-tests and all 50 Unreal automation tests. Against idle West, FirstStrike won at tick 964 and TwinSpear at tick 724 in both practice and the rendered Development package. A loopback TwinSpear match confirmed East victory, observer privacy and snapshot agreement. GuardPost and RiverPatrol passed their practice checks and GuardPost passed its multiplayer check.
+
+**[Phase 6.11 — AI framework](AIFramework.md) (v0.6.11).** Play against an East guard or patrol using seat visibility and ordinary validated orders.
+
+Windows UE 5.9 verification passed 37 portable test groups, regression framework self-tests and all 49 Unreal automation tests. GuardPost and RiverPatrol passed in practice and in the rendered Windows Development package. A loopback listen-server match verified East AI assignment, observer privacy and snapshot agreement. Targeted compatibility checks passed for intelligence in practice and multiplayer and for both formation examples.
+
+**[Phase 6.10 — Formations](Formations.md) (v0.6.10).** Assign line, wedge or column slots and regroup beyond a narrow pass.
+
+Windows UE 5.9 verification passed 36 portable test groups, regression framework self-tests and all 48 Unreal automation tests. LinePass and WedgePass passed in practice and in the rendered Windows Development package. A two-process loopback match verified a remote wedge override, final slots and snapshot agreement. Targeted compatibility checks passed for layered navigation in practice and multiplayer, PreciseMove and rendered selection.
+
+**[Phase 6.9 — Navigation](Navigation.md) (v0.6.9).** Route ground and air groups around separate obstacles and recover from friendly traffic.
+
+Windows UE 5.9 verification passed 35 portable test groups, the regression framework self-tests and all 47 Unreal automation tests. SkyPass and StormFront passed in practice and the rendered Windows Development package. A two-process loopback match verified a remote mixed group and matching snapshots. Targeted compatibility checks passed for PreciseMove, the rendered movement viewport and both territory strategies.
+
+**[Phase 6.8 — Territory control](Territory.md) (v0.6.8).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog.
+
+Windows UE 5.9 verification passed 34 portable test groups, the regression framework self-tests and all 46 Unreal automation tests. Both strategies passed practice and rendered Windows Development package checks. A loopback listen-server game verified remote capture, private income and snapshot agreement. The intelligence practice and multiplayer checks also passed. Transfer between owners was tested in the simulation. The manual two-player transfer checklist remains available in [Testing](Testing.md#phase-68-territory-control).
+
+**[Phase 6.7 — Intelligence and networking](Intelligence.md) (v0.6.7).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
+
+Windows UE 5.9 verification passed 33 portable test groups, the regression framework self-tests and all 45 Unreal automation tests. SilentWatch and FieldReports passed in practice. The loopback listen-server test checked received rows before presentation and matched both the remote commander and a late observer to their server views. The Windows Development package passed SilentWatch. Targeted compatibility checks passed for visibility, diplomacy and shared sandbox snapshots.
+
+**[Phase 6.6 — Visibility and fog of war](Visibility.md) (v0.6.6).** Scout unseen units, remember last contacts and share allied sight in ScoutWatch. Use HighPass for height-dependent occlusion.
+
+Windows UE 5.9 verification passed 32 portable test groups, the regression framework self-tests and all 44 Unreal automation tests. ScoutWatch passed in practice, a two-process listen match and the Windows Development package. HighPass passed the height check in practice. Both earlier diplomacy scenarios passed. The packaged 1600 × 900 capture showed the sight map, remembered contacts and concealed enemy HQ health. Verification covered targeted regression stages on Windows.
+
+**[Phase 6.5 — Diplomacy and teams](Diplomacy.md) (v0.6.5).** Negotiate a truce or alliance, support allies and agree on a shared victory in TreatyTrials. Try BorderTruce for a neutral opening with elimination victory.
+
+Windows UE 5.9 verification passed 31 portable test groups, the regression framework self-tests and all 43 Unreal automation tests. Both strategies passed in editor practice. TreatyTrials passed in a two-process listen match and a Windows Development package. The earlier StatusTrials practice scenario also passed. These were targeted regression stages on Windows.
+
+**[Phase 6.4 — Status effects](StatusEffects.md) (v0.6.4).** Play StatusTrials to stack poison, slow a soldier, mitigate damage and regenerate health. Use Purify to remove harmful effects.
+
+Windows UE 5.9 verification passed 30 portable test groups, regression framework self-tests and 42 Unreal automation tests. StatusTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier AbilityTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
+
+**[Phase 6.3 — Active and passive abilities](Abilities.md) (v0.6.3).** Play AbilityTrials to cast ArcShot and Mend, trigger SecondWind and inspect interruptions, costs and cooldowns.
+
+Windows UE 5.9 verification passed 29 portable test groups, the regression framework self-tests and 41 Unreal automation tests. AbilityTrials passed in editor practice, a two-process listen match and the Windows Development package. The previous FieldTrials practice scenario also passed. Verification covered targeted regression stages on Windows.
+
+**[Phase 6.2 — Attributes, modifiers and upgrades](Upgrades.md) (v0.6.2).** Research two soldier upgrades in FieldTrials. Compare existing and future units and remove one source without changing the other.
+
+Windows UE 5.9 verification passed 28 portable test groups, regression framework self-tests and 40 Unreal automation tests. FieldTrials passed in editor practice, a two-process listen match and the Windows Development package. The earlier ArmsRace scenario also passed. Verification was limited to targeted regression stages on Windows.
+
+**[Phase 6.1 — Technology trees and research](Research.md) (v0.6.1).** Try ArmsRace, pay for two technologies and unlock soldier production independently for each player.
+
+Windows UE 5.9 verification passed 27 portable test groups, framework self-tests and 39 Unreal automation tests. ArmsRace passed in editor practice, a two-process listen game and the Windows Development package. The practice and packaged runs produced one soldier with 50 Metal and 25 Energy remaining. BorderClash retained its original permissions. This checkpoint covers targeted scenarios. Full regression and native Mac and Linux testing remain outstanding.
+
+**[Phase 6.0 — Faction definitions and strategy foundation](Factions.md) (v0.6.0).** Launch BorderClash with Fey and Infernal, choose per-seat loadouts and enforce faction permissions in headquarters matches.
+
 **[Phase 5.12 — Campaign integration](CampaignIntegration.md) (v0.5.12).** Follow SignalChain through two multiplayer transitions and replay a saved PassageOfDawn decision in a fresh profile.
 
 **[Phase 5.11 — Campaign authoring](CampaignAuthoring.md) (v0.5.11).** Create or duplicate campaigns, validate routes, preview openings and launch standalone or listen-server games from the editor.

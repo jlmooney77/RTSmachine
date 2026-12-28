@@ -99,6 +99,12 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSBuild") RTSBuild(static_cast<int32>(A[0]),A[1],A[2],A[3]);
         else if (Op.name=="RTSCancelBuild") RTSCancelBuild();
         else if (Op.name=="RTSSites") RTSSites();
+        else if (Op.name=="RTSResearch") RTSResearch(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSAttributes") RTSAttributes(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSEnableUpgrade") RTSEnableUpgrade(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSDisableUpgrade") RTSDisableUpgrade(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSTechTree") RTSTechTree();
+        else if (Op.name=="RTSCancelResearch") RTSCancelResearch();
         else if (Op.name=="RTSProduce") RTSProduce();
         else if (Op.name=="RTSProduction") RTSProduction();
         else if (Op.name=="RTSCancelProduction") RTSCancelProduction(static_cast<int64>(A[0]));
@@ -110,6 +116,8 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSRoutes") RTSRoutes();
         else if (Op.name=="RTSNavigation") RTSNavigation();
         else if (Op.name=="RTSSelection") RTSSelection();
+        else if (Op.name=="RTSFormation") RTSFormation(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSAddSelection") RTSAddSelection(static_cast<int32>(A[0]));
         else if (Op.name=="RTSSelect") RTSSelect(static_cast<int32>(A[0]));
         else if (Op.name=="RTSClearSelection") RTSClearSelection();
         else if (Op.name=="RTSSaveGroup") RTSSaveGroup(static_cast<int32>(A[0]));
@@ -119,6 +127,9 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSVisuals") RTSVisuals();
         else if (Op.name=="RTSHUD") RTSHUD();
         else if (Op.name=="RTSStats") RTSStats();
+        else if (Op.name=="RTSTerritory") RTSTerritory();
+        else if (Op.name=="RTSAIStatus") RTSAIStatus();
+        else if (Op.name=="RTSIntelligence") RTSIntelligence();
         else if (Op.name=="RTSNetStats") RTSNetStats();
         else if (Op.name=="RTSNetEntities") RTSNetEntities();
         else if (Op.name=="RTSSpawn") RTSSpawn(static_cast<int32>(A[0]));
@@ -127,9 +138,16 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSStep") RTSStep();
         else if (Op.name=="RTSStartMatch") RTSStartMatch(static_cast<int32>(A[0]));
         else if (Op.name=="RTSOutcome") RTSOutcome();
+        else if (Op.name=="RTSVisibility") RTSVisibility(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSDiplomacy") RTSDiplomacy();
+        else if (Op.name=="RTSTreaty") RTSTreaty(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSCast") RTSCast(UTF8_TO_TCHAR(Op.message.c_str()),static_cast<int32>(A[0]));
+        else if (Op.name=="RTSCancelCast") RTSCancelCast();
+        else if (Op.name=="RTSAbilities") RTSAbilities();
         else if (Op.name=="RTSAttack") RTSAttack(static_cast<int32>(A[0]));
         else if (Op.name=="RTSCombat") RTSCombat();
         else if (Op.name=="RTSSpawnEnemy") RTSSpawnEnemy(static_cast<int32>(A[0]),A[1],A[2],A[3]);
+        else if (Op.name=="RTSStatus") RTSStatus(static_cast<int32>(A[0]));
         else if (Op.name=="RTSHealth") RTSHealth(static_cast<int32>(A[0]));
         else if (Op.name=="RTSDamage") RTSDamage(static_cast<int32>(A[0]),static_cast<int32>(A[1]));
         else if (Op.name=="RTSHeal") RTSHeal(static_cast<int32>(A[0]),static_cast<int32>(A[1]));

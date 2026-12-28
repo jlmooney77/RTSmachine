@@ -1,5 +1,6 @@
 #include "RTSMatch.h"
 #include "RTSVisuals.h"
+#include "RTSSnapshot.h"
 #include <limits>
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -119,6 +120,19 @@ void ARTSCommander::RTSHarvest()
     }
 }
 
+void ARTSCommander::RTSFormation(const FString& Pattern)
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Row=State ? State->View().Header() : nullptr;
+    if (!Row || !Row->SlotSpacing) return SpatialMessage(TEXT("Formations unavailable"));
+    rts::Shape Choice;
+    if (!rts::parseShape(TCHAR_TO_UTF8(*Pattern),Choice))
+        return SpatialMessage(TEXT("Expected Default, Line, Wedge, Column or Free"));
+    FormationChoice=static_cast<uint8>(Choice);
+    const FString Name=FormationChoice ? FString(UTF8_TO_TCHAR(rts::shapeName(Choice))) : Row->FormationName;
+    SpatialMessage(FString::Printf(TEXT("Formation mode=%s spacing=%d"),*Name,Row->SlotSpacing));
+}
+
 void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId)
 {
     if (!IsLocalController()) return;
@@ -129,7 +143,7 @@ void ARTSCommander::IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude
     }
     TArray<uint64> Targets;
     for (auto Id:Picked.ids()) Targets.Add(Id);
-    ServerOrder(++NextRequest,static_cast<uint8>(Action),Targets,Goal,KeepAltitude,SourceId);
+    ServerOrder(++NextRequest,static_cast<uint8>(Action),Targets,Goal,KeepAltitude,SourceId,FormationChoice);
 }
 
 void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FString& Status)
@@ -159,12 +173,12 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 }
 
 void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,
-    FVector Goal,bool KeepAltitude,uint64 SourceId)
+    FVector Goal,bool KeepAltitude,uint64 SourceId,uint8 Pattern)
 {
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
     const auto Action=static_cast<rts::Action>(Kind);
-    if (!Match || !PS || (Action==rts::Action::Gather || Action==rts::Action::Deliver || Action==rts::Action::Attack)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    if (!Match || !PS || Pattern>static_cast<uint8>(rts::Shape::Free) || (Action==rts::Action::Gather || Action==rts::Action::Deliver || Action==rts::Action::Attack)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
     {
         ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
         return;
@@ -194,6 +208,17 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
         Previous=Id;
         Center+=(MovementPoint(It->second.transform.position)-Center)/static_cast<double>(++Count);
     }
+    const auto Shape=static_cast<rts::Shape>(Pattern);
+    if (Count>1 && Model.formationRules().enabled() && Shape!=rts::Shape::Free &&
+        (Action==rts::Action::Move || Action==rts::Action::AppendMove))
+    {
+        rts::FormationOrder Order{PS->GetPlayerId(),{},{Goal.X,Goal.Y,Goal.Z},Shape,
+            Action==rts::Action::AppendMove,Sequence};
+        for (uint64 Id:Targets) Order.members.push_back(Id);
+        if (!Model.submitFormation(std::move(Order)))
+            return ClientOrderResult(Sequence,TEXT("Invalid formation goal or group size (2-64)"));
+        return ClientOrderResult(Sequence,FString::Printf(TEXT("Submitted formation for %d units."),Count));
+    }
     for (uint64 Id:Targets)
     {
         const FVector Offset=MovementPoint(State.at(Id).transform.position)-Center;
@@ -216,6 +241,10 @@ void ARTSCommander::RTSRoutes()
     const auto& Model=Match->Simulation;
     SpatialMessage(FString::Printf(TEXT("Navigation: %d barriers, %d selected"),
         static_cast<int32>(Model.barriers().size()),static_cast<int32>(Picked.ids().size())));
+    const auto& Lanes=Model.navigationRules();
+    if (Lanes.enabled())
+        SpatialMessage(FString::Printf(TEXT("Navigation air=K%d altitude=%d ground=%d air=%d spacing=%d yield=%d"),
+            Lanes.airType,Lanes.altitude,int32(Lanes.ground.size()),int32(Lanes.air.size()),Lanes.spacing,Lanes.yieldTicks));
     for (auto Id:Picked.ids())
     {
         const auto* Path=Model.route(Id);

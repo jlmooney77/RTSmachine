@@ -1,0 +1,16 @@
+# Development host demonstration in a fresh RidgeCrown match.
+RTSResume
+RTSWait 50
+RTSPause
+RTSOutcome
+# West soldier captures the Ridge in 40 ticks. Capture counts as hold tick one.
+RTSTeleport 4 0 0 0
+RTSRepeat 40
+RTSStep
+RTSEnd
+RTSTerritory
+RTSOutcome
+RTSRepeat 99
+RTSStep
+RTSEnd
+RTSOutcome

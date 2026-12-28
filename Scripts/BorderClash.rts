@@ -1,0 +1,8 @@
+# Start a fresh BorderClash practice game. Fey cannot build an outpost.
+RTSPause
+RTSSelect 2
+RTSBuild 11 -600 -1150 0
+RTSStep
+RTSBuild 4 -600 -1150 0
+RTSStep
+RTSResume

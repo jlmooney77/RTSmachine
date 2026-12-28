@@ -1,5 +1,11 @@
 # Controls and console quick reference
 
+**[Strategy browser](StrategyAuthoring.md).** Click Strategies, press F6 or use Xbox View in the standalone sandbox. `RTSStrategies` toggles the menu. `RTSStrategyValidate BastionWatch` checks a definition.
+
+**[Game modes](GameModes.md).** Use `RTSOutcome` to check the mode and result. In KingOfTheHill compare `RTSTerritory` capture progress with the separate continuous hold count.
+
+**[Strategic AI](StrategicAI.md).** `RTSAIStatus` reports East's economic orders and assault state on the Development host. Use `RTSOutcome` to check the result.
+
 **[Network campaign travel](MissionTransitions.md).** The listen host uses `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay. A dedicated server advances after an eligible result.
 
 **[Save commands](CampaignPersistence.md).** Enter `RTSCampaignSave Trail`, `RTSCampaignSaves` or `RTSCampaignResume Trail`. Resume the latest automatic checkpoint with `RTSCampaignResume Auto`.
@@ -45,6 +51,30 @@ Click the game viewport to give it focus. Use the tilde key to open the console.
 | Page Up / Page Down | Tilt toward the horizon / toward overhead |
 | Home | Reset focus, range, pitch and yaw |
 | Cursor within 16 px of an edge | Pan when edge scrolling is enabled. It starts off. |
+
+## Status effects
+
+Enter `RTSVisibility 12` to inspect the current or remembered contact for entity 12 in a [visibility strategy](Visibility.md). The lower-left sight map shows explored ground and last sightings.
+
+Use `RTSDiplomacy` to inspect both offers. In [team strategies](Diplomacy.md) use `RTSTreaty 0` for hostility, 1 for neutrality, 2 for alliance or 3 for joint victory. Inspect the result with `RTSOutcome`.
+
+Use `RTSStatus 12` to inspect an entity's stacks and expiration ticks. In [StatusTrials](StatusEffects.md), select West soldier 4 and enter `RTSCast VenomDart 12` or `RTSCast FrostBolt 12`. Worker 2 can cast Safeguard or Purify on friendly units.
+
+## Abilities
+
+Select one owned unit. Use `RTSAbilities` to inspect cast and cooldown ticks, `RTSCast ArcShot 12` to target entity 12 or `RTSCancelCast` to interrupt. A worker can use `RTSCast Mend 4` on a wounded friendly. SecondWind activates automatically. See [AbilityTrials](Abilities.md).
+
+## Attributes and upgrades
+
+Use `RTSAttributes 5` for your effective soldier stats and `RTSTechTree` for grant sources and activation state. After Tempering completes, use `RTSDisableUpgrade SteelKit` and `RTSEnableUpgrade SteelKit`. See [FieldTrials](Upgrades.md).
+
+## Technology and research
+
+Use `RTSTechTree` for your current tree, `RTSResearch ID` to begin a project and `RTSCancelResearch` for a full refund before completion. All three work in scripts. See [ArmsRace](Research.md).
+
+## Factions
+
+Use `RTSFactionStatus` to check your seat. Inspect available definitions with `RTSFactions`, `RTSFactionInfo ID`, `RTSFactionValidate ID`, `RTSFactionUnits ID` and `RTSFactionBuildings ID`. See [launch options](Factions.md#launch-options).
 
 ## Match outcome
 
@@ -131,7 +161,10 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | --- | --- | --- |
 | `RTSHelp` | Local player | Show a short command reminder. |
 | `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
-| `RTSNetCompare` | Host or client | Compare snapshot tick and fingerprint with the server. |
+| `RTSTerritory` | Host or client | Inspect public [territory bounds, capture progress and rewards](Territory.md). |
+| `RTSAIStatus` | Development host | Show the [East AI profile](AIFramework.md), decisions, accepted moves and attacks, rejections and last decision tick. |
+| `RTSIntelligence` | Host or client | Count private live rows, maps and remembered contacts in [fog matches](Intelligence.md). |
+| `RTSNetCompare` | Host or client | Compare the caller's snapshot tick and fingerprint with the matching server view. |
 | `RTSNetOverlay` | Local | Toggle publication and smoothing counters. |
 | `RTSNetReset` | Client | Rebuild the local view from received records and clear groups. |
 | `RTSNetStats` | Host or client | Show local [snapshot](Snapshots.md) readiness, publication tick and entity count. |
@@ -203,13 +236,15 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSMove X Y Z` | Host or client | Replace routes using the group target in centimeters. |
 | `RTSQueueMove X Y Z` | Host or client | Append a group destination in centimeters. |
 | `RTSStop` | Host or client | Cancel selected routes on the next tick. |
-| `RTSRoutes` | Host | Log selected routes and barrier count. |
-| `RTSNavigation` | Host | Toggle paths, goals and blocked areas. |
+| `RTSRoutes` | Host | Log selected routes, ground barrier count and [navigation settings](Navigation.md). |
+| `RTSNavigation` | Host | Toggle paths, goals and ground barriers. Strategy lane markers remain visible. |
 
 ### Selection and groups
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSAddSelection <id>` | Host or client | Add one owned ID to the selection. |
+| `RTSFormation <mode>` | Host or client | Set [future group moves](Formations.md) to Default, Line, Wedge, Column or Free in an enabled strategy. |
 | `RTSSelect <id>` | Host or client | Replace selection with one eligible owned ID. |
 | `RTSSelection` | Host or client | Print selected IDs in LogRTS. |
 | `RTSClearSelection` | Host or client | Clear the current set. |

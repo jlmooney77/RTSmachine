@@ -2,6 +2,68 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Compare two victory rules
+
+Play **SummitRush** to contest Ridge or **SummitSiege** to defend your headquarters against the same Marshal opening. Use `RTSBalance SummitRush` in a Development console to measure an isolated match. See [strategy integration and balancing](docs/StrategyIntegration.md).
+
+## Browse and author strategies
+
+Open **Strategies** in the standalone sandbox with a click, **F6** or Xbox **View**. Pick **BastionWatch** for AI practice or **CrownCrossing** to host a hill match. Use **Window → RTS Strategy Authoring** in Unreal Editor to create and test your own matchups. See the [strategy guide](docs/StrategyAuthoring.md).
+
+## Choose a game mode
+
+Run `bash play.sh strategy RidgeCrown` to capture and hold the center, `FortressDuel` for headquarters destruction or `LastForce` for complete elimination. See [game modes](docs/GameModes.md) for console demonstrations and multiplayer setup.
+
+## Play against the AI
+
+Play against [strategic AI](docs/StrategicAI.md) with `bash play.sh strategy FirstStrike` or `bash play.sh strategy TwinSpear`. East gathers, researches, expands and trains an assault force. Defend your headquarters.
+
+Launch `bash play.sh strategy GuardPost` with the editor built and `UE_ROOT` set. East automatically guards the approach. Enter `RTSRun GuardPost` after deployment for a short demonstration. See [AI framework](docs/AIFramework.md) for patrols, profile authoring and diagnostics.
+
+## Try formations
+
+Launch `bash play.sh strategy LinePass` with the editor built and `UE_ROOT` configured. Enter `RTSRun LinePass` after deployment. Watch three workers narrow through the opening and reform. See [Formations](docs/Formations.md) for the wedge example and manual controls.
+
+## Try ground and air navigation
+
+Run `bash play.sh strategy SkyPass` with the editor built and `UE_ROOT` set, then enter `RTSRun SkyPass` in the console. Compare the ground detour with the direct flight. Try [StormFront](docs/Navigation.md) to reverse the obstacle layers and see a worker avoid traffic.
+
+## Try territory control
+
+Run `bash play.sh strategy RidgeControl` with the editor built and `UE_ROOT` set. After deployment enter `RTSRun RidgeControl` in the console. Watch the central ridge change hands and earn Metal. See [Territory control](docs/Territory.md) for TwinWells, contest rules and authoring.
+
+## Try intelligence and networking
+
+With UE_ROOT configured and the editor built, run `bash play.sh strategy SilentWatch`. Enter `RTSRun SilentWatch` after deployment. Inspect live rows and last sightings with `RTSIntelligence`. See [Intelligence](docs/Intelligence.md) for the two-player test and the FieldReports variant.
+
+## Try visibility and fog of war
+
+With UE_ROOT configured and the editor built, run `bash play.sh strategy ScoutWatch`. After deployment, enter `RTSRun ScoutWatch` and watch the sight map. See [Visibility](docs/Visibility.md) for a manual walkthrough, HighPass and allied vision.
+
+## Try diplomacy and teams
+
+Run `bash play.sh strategy TreatyTrials` with UE_ROOT configured and the editor built. After deployment enter `RTSRun TreatyTrials` to test neutrality, allied protection and a shared victory. See [Diplomacy](docs/Diplomacy.md) for two-player commands and team definitions.
+
+## Try timed status effects
+
+With UE_ROOT set and the editor built, run `bash play.sh strategy StatusTrials`. After deployment, enter `RTSRun StatusTrials` in the console. The [status guide](docs/StatusEffects.md) covers stacking, healing, protection and cleansing.
+
+## Try active and passive abilities
+
+With UE_ROOT set and the editor built, run `bash play.sh strategy AbilityTrials`. After deployment, enter `RTSRun AbilityTrials` in the console to try ranged damage, automatic recovery and worker healing. See [Abilities](docs/Abilities.md) for manual controls and asset authoring.
+
+## Upgrade your soldiers
+
+With UE_ROOT set and the editor built, launch `bash play.sh strategy FieldTrials`. Enter `RTSRun FieldTrials` in the console on a fresh map. See the [upgrade guide](docs/Upgrades.md) for stacking rules, manual commands and example assets.
+
+## Research a unit
+
+With UE_ROOT set and the editor target built, run `bash play.sh strategy ArmsRace`. Open the console and enter `RTSRun ArmsRace` on a fresh practice map. The [research guide](docs/Research.md) explains the two technologies, costs and manual commands.
+
+## Try a faction matchup
+
+Set `UE_ROOT`, build with `bash build.sh` and run `bash play.sh strategy BorderClash`. West plays Fey against passive Infernal units. For multiplayer run `bash play.sh host-strategy BorderClash` and join with `bash play.sh join`. See the [faction guide](docs/Factions.md) and [Phase 6 roadmap](docs/Phase6.md).
+
 ## Start a campaign
 
 With `UE_ROOT` configured, run `bash build.sh` and `bash play.sh campaign NorthernFront`. Open the console, enter `RTSRun IndustrialExpansion` and wait for victory. Use `RTSCampaignNext` to play HoldTheLine. Try `bash play.sh campaign ForkedPass` for a route that changes when you miss a deadline. See the [campaign examples](docs/Campaigns.md) and [Phase 5 roadmap](docs/Phase5.md).
