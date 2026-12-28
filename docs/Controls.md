@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Game modes](GameModes.md).** Use `RTSOutcome` to check the mode and result. In KingOfTheHill compare `RTSTerritory` capture progress with the separate continuous hold count.
+
 **[Strategic AI](StrategicAI.md).** `RTSAIStatus` reports East's economic orders and assault state on the Development host. Use `RTSOutcome` to check the result.
 
 **[Network campaign travel](MissionTransitions.md).** The listen host uses `RTSCampaignNext` to continue and `RTSCampaignRetry` to replay. A dedicated server advances after an eligible result.

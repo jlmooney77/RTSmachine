@@ -1,0 +1,9 @@
+# Development host demonstration in a fresh FortressDuel match.
+RTSResume
+RTSWait 50
+RTSPause
+RTSOutcome
+# Remove only East headquarters. Surviving East units cannot save the match.
+RTSDamage 9 150
+RTSStep
+RTSOutcome

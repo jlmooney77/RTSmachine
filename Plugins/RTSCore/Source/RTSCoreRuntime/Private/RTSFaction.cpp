@@ -154,7 +154,7 @@ struct FactionLibrary
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
         rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr,
         rts::NavigationRules* Navigation=nullptr,rts::FormationRules* Formation=nullptr,
-        rts::AIProfile* Computer=nullptr) const
+        rts::AIProfile* Computer=nullptr,rts::GameModeRules* Mode=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -189,6 +189,24 @@ struct FactionLibrary
             Zones.push_back({TCHAR_TO_UTF8(*Z.TerritoryId),{{Z.Lower.X,Z.Lower.Y,Z.Lower.Z},
                 {Z.Upper.X,Z.Upper.Y,Z.Upper.Z}},Z.CaptureTicks,Z.IncomeTicks,Z.ResourceKey,Z.Amount});
         if (!rts::validTerritories(Zones,{})) return TEXT("Invalid territories in ")+Id;
+        rts::GameModeRules Selected;
+        if (!Match->GameModeId.IsEmpty())
+        {
+            for (const auto& Row:FactionAssets(TEXT("/Game/GameModes"),URTSGameModeDefinition::StaticClass()))
+            {
+                const auto* Asset=Cast<URTSGameModeDefinition>(Row.GetAsset());
+                if (!Asset) return TEXT("Unreadable game mode ")+Row.PackageName.ToString();
+                if (!Asset->ModeId.Equals(Match->GameModeId,ESearchCase::IgnoreCase)) continue;
+                if (Selected.enabled() || Asset->SchemaVersion!=1)
+                    return TEXT("Duplicate or incompatible game mode ")+Match->GameModeId;
+                Selected={TCHAR_TO_UTF8(*Asset->ModeId),static_cast<rts::VictoryMode>(Asset->Victory),
+                    TCHAR_TO_UTF8(*Asset->HillTerritory),Asset->HoldTicks};
+            }
+            if (!Selected.valid() || (Selected.kind==rts::VictoryMode::Hill &&
+                std::none_of(Zones.begin(),Zones.end(),[&](const auto& Zone){return Selected.scores(Zone);})))
+                return TEXT("Missing or invalid game mode or hill territory in ")+Id;
+        }
+        if (Mode) *Mode=Selected;
         rts::NavigationRules Lanes;
         const auto& Nav=Match->Navigation;
         if (Nav.bEnabled)
@@ -318,7 +336,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     {
         rts::NavigationRules Lanes;
         rts::FormationRules Pattern;
-        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI);
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI,&VictoryRules);
         if (!Error.IsEmpty()) return false;
         if (Lanes.enabled())
         {
@@ -494,6 +512,79 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSGameModesTest,"RTS.Foundation.GameModes",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSGameModesTest::RunTest(const FString&)
+{
+    for (const auto Kind:{ERTSVictoryMode::Headquarters,ERTSVictoryMode::Elimination,ERTSVictoryMode::Hill})
+    {
+        const bool Hill=Kind==ERTSVictoryMode::Hill;
+        const bool All=Kind==ERTSVictoryMode::Elimination;
+        const FString Name=Hill ? TEXT("RidgeCrown") : All ? TEXT("LastForce") : TEXT("FortressDuel");
+        const FString Id=Hill ? TEXT("KingOfTheHill") : All ? TEXT("Elimination") : TEXT("Stronghold");
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateGameModeExamples")))
+        {
+            TestTrue(TEXT("Save victory rules"),SaveFactionAsset<URTSGameModeDefinition>(
+                FString(TEXT("/Game/GameModes/"))+Id,[&](URTSGameModeDefinition& A)
+            {
+                A.ModeId=Id;
+                A.Victory=Kind;
+                if (Hill) { A.HillTerritory=TEXT("Ridge"); A.HoldTicks=100; }
+            }));
+            TestTrue(TEXT("Save game mode strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.GameModeId=Id;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                A.Visibility.bEnabled=true;
+                A.Territories.AddDefaulted_GetRef().TerritoryId=TEXT("Ridge");
+            }));
+        }
+        FactionLibrary Library;
+        if (!LoadNativeLibrary(Library).IsEmpty()) return false;
+        const auto* Side=Library.Catalog.find("Alchemists");
+        FString West,East;
+        rts::SightRules Sight;
+        rts::GameModeRules Mode;
+        std::vector<rts::TerritorySpec> Zones;
+        rts::Model Model;
+        if (!Side || !Library.Strategy(Name,West,East,nullptr,&Sight,nullptr,&Zones,nullptr,nullptr,nullptr,&Mode).IsEmpty() ||
+            Mode.id!=TCHAR_TO_UTF8(*Id) || West!=TEXT("Alchemists") || East!=West ||
+            !Model.configure(20,rts::referenceTypes(),{},rts::referenceObstacles(),160,2,rts::headquarters) ||
+            !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+            !Model.bindSight(Sight,7,2) || !Model.bindTerritories(Zones,7,2) || !Model.bindGameMode(Mode) ||
+            !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+        Model.setPaused(true);
+        Model.step();
+        if (Hill)
+        {
+            Model.submit({rts::Action::Teleport,7,0,4,{}});
+            for (int I=0;I<138;++I) Model.step();
+            FRTSNetSnapshot Late;
+            Late.ProjectFor(Model,99,{}, {},true);
+            if (!Late.Header() || Late.Header()->HoldProgress!=99 || Late.Header()->ModeName!=Id ||
+                Late.Items.Num()!=1 || Model.outcome().ended) return false;
+        }
+        else
+        {
+            Model.damage(9,150);
+            if (All)
+            {
+                Model.step();
+                if (Model.outcome().ended) return false;
+                for (int I=10;I<=13;++I) Model.damage(I,1000);
+            }
+        }
+        Model.step();
+        FRTSNetSnapshot Final;
+        Final.ProjectFor(Model,2,{}, {},true);
+        TestTrue(TEXT("Mode and defeat replicated"),Model.outcome().winner==7 && !Model.step() &&
+            Final.OutcomeText(2).StartsWith(TEXT("Defeat")) && Final.OutcomeText(2).Contains(Id));
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategicAITest,"RTS.Foundation.StrategicAI",

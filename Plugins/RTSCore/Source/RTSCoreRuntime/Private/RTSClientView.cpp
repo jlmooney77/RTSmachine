@@ -105,9 +105,11 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             RTSMove(0,0,0);
             SmokeStage=1;
         }
-        else if (SmokeStage==1 && Zone.Holder==ViewPlayer && Remote.active.empty())
+        else if (SmokeStage==1 && Zone.Holder==ViewPlayer && Remote.active.empty() &&
+            (!PrivateView.Header()->HoldRequired || PrivateView.Header()->EndedAt))
         {
             RTSTerritory();
+            RTSOutcome();
             RTSNetCompare();
             SmokeStage=2;
         }
@@ -404,6 +406,9 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            for (TCHAR Letter:Row.ModeName) Mix(static_cast<uint32>(Letter));
+            for (TCHAR Letter:Row.ModeGoal) Mix(static_cast<uint32>(Letter));
+            Mix(Row.HoldPlayer); Mix(Row.HoldProgress); Mix(Row.HoldRequired);
             for (TCHAR Letter:Row.ComputerName) Mix(static_cast<uint32>(Letter));
             Mix(Row.SlotSpacing);
             for (TCHAR Letter:Row.FormationName) Mix(static_cast<uint32>(Letter));

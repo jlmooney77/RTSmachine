@@ -778,6 +778,7 @@ private:
     TArray<FactionSeat> FactionSeats;
     rts::TeamRules TeamRules;
     rts::AIProfile EastAI;
+    rts::GameModeRules VictoryRules;
     rts::SightRules SightRules;
     rts::Intelligence IntelRules;
     std::vector<rts::TerritorySpec> TerritoryRules;

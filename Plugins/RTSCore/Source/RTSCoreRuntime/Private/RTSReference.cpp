@@ -51,6 +51,11 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Error,TEXT("Invalid territory assignment"));
         return;
     }
+    if (VictoryRules.enabled() && !Simulation.bindGameMode(VictoryRules))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Invalid game mode assignment"));
+        return;
+    }
     if (EastAI.enabled())
     {
         if (!Simulation.bindAI(EastAI,Player))
@@ -235,6 +240,16 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     FVector Eye;
     FRotator Rotation;
     PC.GetPlayerViewPoint(Eye,Rotation);
+    if (Row && !Row->ModeName.IsEmpty() && Playing)
+    {
+        const float X=L+620*S,Y=T+(60+27*((Row->Territories.Num()+3)/4))*S;
+        FString Label=Row->ModeName;
+        if (Row->HoldRequired)
+            Label+=FString::Printf(TEXT("   %s   %d / %d"),Row->HoldPlayer<0 ? TEXT("Open") :
+                Row->HoldPlayer==LocalId ? TEXT("You") : TEXT("Enemy"),Row->HoldProgress,Row->HoldRequired);
+        Box(X,Y,356,24,Panel);
+        Text(Label,X+8*S,Y+3*S,340,1.f,Mint);
+    }
     if (Row && !Row->ComputerName.IsEmpty())
     {
         const float X=L+980*S,Y=T+(60+27*((Row->Territories.Num()+3)/4))*S;
@@ -394,7 +409,7 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     {
         Box(L,B,1232,96,Panel);
         Box(L,B,4,96,Mint);
-        FString Title=TEXT("Destroy the enemy headquarters");
+        FString Title=Row && !Row->ModeGoal.IsEmpty() ? Row->ModeGoal : TEXT("Destroy the enemy headquarters");
         FString Hint=TEXT("Select workers and right-click Metal or Energy to gather");
         FString Primary=TEXT("Focus"),Secondary=TEXT("Stop"),Cost=TEXT("F");
         const auto It=PC.Picked.ids().size()==1 ? Entities.find(*PC.Picked.ids().begin()) : Entities.end();

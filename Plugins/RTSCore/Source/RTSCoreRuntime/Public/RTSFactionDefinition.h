@@ -318,6 +318,26 @@ public:
     TArray<FString> ResearchOrder;
 };
 
+UENUM(BlueprintType)
+enum class ERTSVictoryMode : uint8 { Headquarters, Elimination, Hill };
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSGameModeDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Mode")
+    int32 SchemaVersion=1;
+    UPROPERTY(EditAnywhere,Category="Mode",AssetRegistrySearchable)
+    FString ModeId;
+    UPROPERTY(EditAnywhere,Category="Mode")
+    ERTSVictoryMode Victory=ERTSVictoryMode::Headquarters;
+    UPROPERTY(EditAnywhere,Category="Mode")
+    FString HillTerritory;
+    UPROPERTY(EditAnywhere,Category="Mode")
+    int32 HoldTicks=0;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -345,4 +365,6 @@ public:
     FRTSFormationDefinition Formation;
     UPROPERTY(EditAnywhere,Category="Strategy")
     FString EastAIProfile;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FString GameModeId;
 };

@@ -6,7 +6,7 @@
 #include "RTSResearch.h"
 #include "RTSAbility.h"
 #include "RTSVisibility.h"
-#include "RTSTerritory.h"
+#include "RTSGameMode.h"
 #include <map>
 #include <set>
 #include <string>
@@ -259,6 +259,8 @@ class Model {
     Diplomacy diplomacyState;
     int territoryWest=-1, territoryEast=-1;
     std::vector<Territory> zones;
+    GameModeRules modeRules;
+    HillScore hillScore;
     Id territoryRevision=0;
     void territoryTick() {
         if (zones.empty() || !outcomeState.started || outcomeState.ended) return;
@@ -277,6 +279,20 @@ class Model {
             zone.advance(territoryWest,territoryEast,allied,west,east);
             if (previous!=zone.owner || progress!=zone.progress || claimant!=zone.claimant || contested!=zone.contested)
                 territoryRevision=tick;
+            if (modeRules.scores(zone.spec)) {
+                const int occupant=west==east ? -1 : west ? territoryWest : territoryEast;
+                if (hillScore.advance(occupant,zone)) territoryRevision=tick;
+                if (hillScore.ticks==modeRules.holdTicks) {
+                    outcomeState.winner=hillScore.player;
+                    outcomeState.ended=tick;
+                    const int loser=hillScore.player==territoryWest ? territoryEast : territoryWest;
+                    outcomeState.defeated.insert(loser);
+                    events.push_back({tick,Result::Defeated,0,loser});
+                    events.push_back({tick,Result::Victory,0,hillScore.player});
+                    ledger.finish();
+                    return;
+                }
+            }
             if (zone.owner<0 || previous!=zone.owner || zone.contested || zone.claimant>=0) continue;
             if (++zone.elapsed<zone.spec.period) continue;
             zone.elapsed=0;
@@ -1286,12 +1302,14 @@ class Model {
         advanceRoutes();
         abilityTick();
         resolveOutcome();
+        // Resolve destruction and agreed victories before the last hill point.
+        if (modeRules.kind==VictoryMode::Hill) territoryTick();
         if (outcomeState.ended) {
             while (!casts.empty()) interrupt(casts.begin()->first);
             clearStatuses();
         }
         researchTick();
-        territoryTick();
+        if (modeRules.kind!=VictoryMode::Hill) territoryTick();
         for (auto& pair:views)
             if (pair.second.update(entities,Sensors(*this,pair.first),tick,sightRules.memory))
                 sightRevision=tick;
@@ -1663,6 +1681,18 @@ public:
         if (!outcomeState.started || !canPlay(player) || !diplomacyState.accepts(player,offer) ||
             queued()>=commandLimit) return false;
         pending.emplace_back(TreatyOrder{player,offer});
+        return true;
+    }
+    const GameModeRules& gameMode() const { return modeRules; }
+    const HillScore& score() const { return hillScore; }
+    bool bindGameMode(const GameModeRules& rules) {
+        if (!ready || modeRules.enabled() || !rules.valid() || expectedPlayers!=2 ||
+            !outcomeState.objective || outcomeState.started || outcomeState.missionControlled ||
+            !entities.empty() || !pending.empty()) return false;
+        if (rules.kind==VictoryMode::Hill && std::none_of(zones.begin(),zones.end(),
+            [&](const Territory& zone){return rules.scores(zone.spec);})) return false;
+        modeRules=rules;
+        if (rules.kind==VictoryMode::Elimination) outcomeState.objective=0;
         return true;
     }
     const Outcome& outcome() const { return outcomeState; }

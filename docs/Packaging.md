@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Game modes](GameModes.md).** Cook `/Game/GameModes` with the strategy assets. Development packages stage FortressDuel, LastForce and RidgeCrown scripts. Run the focused `game-modes` package check with matching client and host builds.
+
 **[Strategic AI](StrategicAI.md).** Development packages stage FirstStrike and TwinSpear scripts. Run the focused `strategic-ai` package check to verify both profiles through victory.
 
 **[AI framework](AIFramework.md).** Development packages cook data assets under `/Game/AI` and strategies under `/Game/Strategies`. They stage GuardPost and RiverPatrol scripts. Use `ai-framework` in the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot header.

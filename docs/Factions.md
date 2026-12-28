@@ -4,6 +4,8 @@
 
 A faction describes which native entities a commander can use and what they start with. A strategy pairs two faction IDs with the West and East headquarters seats. An optional [diplomacy definition](Diplomacy.md#author-a-strategy) names each team, sets the opening relationship and controls eligibility for shared victory. An optional [visibility definition](Visibility.md#author-a-strategy) sets sight ranges, memory, barriers and allied sharing. [Intelligence](Intelligence.md#author-a-strategy) controls which foreign details accompany a visible unit. Optional [territories](Territory.md#author-a-strategy) define capture boxes and income. Optional [navigation rules](Navigation.md#author-a-strategy) assign a flight type, obstacles and traffic spacing. Optional [formations](Formations.md#author-a-strategy) set the default pattern and slot spacing. An [East AI profile](AIFramework.md#author-a-profile) reserves East for a computer commander. [Strategic profiles](StrategicAI.md#author-a-profile) can start with workers and unlock soldiers through research. The host chooses the matchup before play. An observer has no faction or resource account.
 
+A strategy can select a [game mode](GameModes.md#author-a-mode) by ID. Reuse a mode across multiple faction pairings.
+
 ## Start BorderClash
 
 Build with `bash build.sh` and set `UE_ROOT` to the UE 5.9 installation. For a packaged game set `RTS_ARCHIVE` to the archive root containing the platform folder. Use a fresh package after changing assets.

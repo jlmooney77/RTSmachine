@@ -85,6 +85,11 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 AirType=0;
     UPROPERTY() int32 FlightHeight=0;
     UPROPERTY() FString ComputerName;
+    UPROPERTY() FString ModeName;
+    UPROPERTY() FString ModeGoal;
+    UPROPERTY() int32 HoldPlayer=-1;
+    UPROPERTY() int32 HoldProgress=0;
+    UPROPERTY() int32 HoldRequired=0;
     UPROPERTY() FString FormationName;
     UPROPERTY() int32 SlotSpacing=0;
     UPROPERTY() TArray<FRTSNetSight> Sight;

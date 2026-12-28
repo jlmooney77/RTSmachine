@@ -1229,6 +1229,78 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void gameModeTests() {
+    using namespace rts;
+    GameModeRules hill{"Hill",VictoryMode::Hill,"RIDGE",3};
+    GameModeRules siege{"Siege",VictoryMode::Headquarters};
+    GameModeRules all{"Last",VictoryMode::Elimination};
+    assert(hill.valid() && siege.valid() && all.valid());
+    auto bad=hill;
+    bad.holdTicks=0;
+    assert(!bad.valid());
+    bad.holdTicks=72001;
+    assert(!bad.valid());
+    bad=hill;
+    bad.kind=VictoryMode::Elimination;
+    assert(!bad.valid());
+    bad=hill;
+    bad.kind=static_cast<VictoryMode>(99);
+    assert(!bad.valid());
+    auto start=[&](Model& game,const GameModeRules& rules) {
+        assert(game.configure(20,referenceTypes(),{},referenceObstacles(),160,2,headquarters));
+        assert(configureNativeEconomy(game.economy()));
+        Faction side;
+        side.id=side.title="Arena";
+        side.starters={3,3,5};
+        assert(side.assign(game,0) && side.assign(game,7));
+        assert(!game.bindGameMode(hill));
+        assert(game.bindTerritories({{"Ridge",{{-350,-350,-100},{350,350,100}},2,40,1,25}},0,7));
+        auto wrong=hill;
+        wrong.hill="Missing";
+        assert(!game.bindGameMode(wrong) && game.bindGameMode(rules) && !game.bindGameMode(all));
+        assert(deployBases(game,0,7,side.starters,side.starters));
+        game.setPaused(true);
+        assert(game.step() && game.outcome().started==1 && !game.bindGameMode(hill));
+    };
+    for (const auto& rules:{siege,all,hill}) {
+        Model game;
+        start(game,rules);
+        assert(game.damage(9,150) && game.step());
+        if (rules.kind==VictoryMode::Elimination) {
+            assert(!game.outcome().ended && game.canPlay(7));
+            for (int id:{10,11,12}) assert(game.damage(id,150));
+            assert(game.step() && !game.outcome().ended);
+            assert(game.damage(13,100) && game.step());
+        }
+        assert(game.outcome().winner==0 && !game.step() && !game.canPlay(0));
+    }
+    Model game;
+    start(game,hill);
+    auto move=[](Model& m,int player,Id unit,double y) {
+        assert(m.submit({Action::Teleport,player,0,unit,{{0,y,0},{}}}) && m.step());
+    };
+    move(game,0,4,0);
+    assert(!game.score().ticks && game.step() && game.score().ticks==1);
+    game.advance(3);
+    assert(game.score().ticks==1);
+    move(game,7,12,0);
+    assert(!game.score().ticks && game.territories()[0].contested);
+    move(game,7,12,2050);
+    assert(game.score().ticks==1);
+    move(game,0,4,-2050);
+    assert(game.score().player==-1 && game.territories()[0].owner==0);
+    move(game,7,12,0);
+    assert(!game.score().ticks && game.step() && game.score().player==7);
+    assert(game.step() && game.score().ticks==2 && !game.outcome().ended);
+    Model destruction=game,draw=game;
+    assert(game.step() && game.outcome().winner==7 && game.score().ticks==3 &&
+        game.outcome().defeated.count(0) && !game.step() && !game.damage(9,150));
+    assert(destruction.damage(9,150) && destruction.step() && destruction.outcome().winner==0);
+    assert(draw.damage(9,150) && draw.damage(1,150) && draw.step() && draw.outcome().ended &&
+        draw.outcome().winner==-1);
+    std::puts("RTS game mode tests passed");
+}
+
 static void strategicAITests() {
     using namespace rts;
     for (int wave:{1,2}) {
@@ -3457,6 +3529,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    gameModeTests();
     strategicAITests();
     aiFrameworkTests();
     formationTests();

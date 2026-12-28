@@ -41,6 +41,10 @@ elif [[ ${1:-} == territory ]]; then
   strategy=RidgeControl
   west=Alchemists
   client_flags=(-RTSTerritorySmoke)
+elif [[ ${1:-} == game-modes ]]; then
+  strategy=RidgeCrown
+  west=Alchemists
+  client_flags=(-RTSTerritorySmoke)
 elif [[ ${1:-} == intelligence ]]; then
   strategy=SilentWatch
   west=Alchemists
@@ -112,6 +116,13 @@ fi
 if [[ $strategy == SkyPass ]]; then
   grep -F 'Navigation mixed group arrived' "$logs/client.txt"
   grep -F 'Snapshot match' "$logs/client.txt"
+  exit 0
+fi
+if [[ $strategy == RidgeCrown ]]; then
+  grep -F 'Victory | Match ended' "$logs/client.txt" | grep -F 'mode=KingOfTheHill' | grep -F 'hold=100/100'
+  grep -F 'Defeat | Match ended' "$logs/host.txt" | grep -F 'mode=KingOfTheHill' | grep -F 'hold=100/100'
+  grep -F 'Snapshot match' "$logs/client.txt"
+  if grep -F 'Snapshot mismatch' "$logs/client.txt"; then exit 1; fi
   exit 0
 fi
 if [[ $strategy == RidgeControl ]]; then

@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory. Next up is [Phase 6.13 game modes](Phase6.md).
+**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry. Next up is [Phase 6.14 strategy UI and authoring](Phase6.md).
+
+Windows UE 5.9 verification passed 39 portable test groups, regression framework self-tests and all 51 Unreal automation tests. FortressDuel, LastForce and RidgeCrown passed in practice and in the rendered Windows Development package. A loopback RidgeCrown match verified East victory, West defeat, 100/100 hold progress and matching snapshots. Existing victory, draw and territory practice checks and the multiplayer territory check passed.
+
+**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory.
 
 Windows UE 5.9 verification passed 38 portable test groups, regression framework self-tests and all 50 Unreal automation tests. Against idle West, FirstStrike won at tick 964 and TwinSpear at tick 724 in both practice and the rendered Development package. A loopback TwinSpear match confirmed East victory, observer privacy and snapshot agreement. GuardPost and RiverPatrol passed their practice checks and GuardPost passed its multiplayer check.
 

@@ -2,7 +2,7 @@
 
 For schema 2 [mission outcomes](MissionOutcomes.md), authored rules decide when play ends. `RTSOutcome` includes the rule ID. A defeat for all participants and a draw both show `winner=none`. Only the defeat marks participants as lost.
 
-The [reference match](Reference.md) starts automatically with two sides and the headquarters objective (type 12). The sandbox examples below use the original catalog.
+The [reference match](Reference.md) defaults to two sides and the headquarters objective (type 12). [Game modes](GameModes.md) can select elimination or add a territory hold victory. The sandbox examples below use the original catalog.
 
 [Controls](Controls.md) · [Combat](Combat.md) · [Multiplayer](Multiplayer.md) · [Acceptance tests](Testing.md)
 

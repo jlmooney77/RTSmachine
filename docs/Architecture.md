@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Game modes
+
+[Victory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSGameMode.h) bind on the server before deployment. Elimination selects the existing all-assets survival rule. Hill scoring uses the same post-movement presence and ownership checks as territory capture. Score changes invalidate the public territory snapshot even on ticks with no entity changes. [Game modes](GameModes.md) describes priority and terminal behavior.
+
 ## Strategic AI
 
 [Strategic profiles](StrategicAI.md) extend the server's fixed-tick scheduler. Base planning reads owned jobs and balances plus the live sight set, submits at most one paid action per cycle and leaves at least one tactical slot. The tactical planner switches from assembly to the authored attack destination when the deployed force reaches its threshold. Only the profile ID is public.

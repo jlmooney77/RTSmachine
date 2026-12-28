@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory. Next up is [Phase 6.13 game modes](Phase6.md).
+**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry. Next up is [Phase 6.14 strategy UI and authoring](Phase6.md).
+
+**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory.
 
 **[Phase 6.11 — AI framework](AIFramework.md) (v0.6.11).** Play against an East guard or patrol using seat visibility and ordinary validated orders.
 

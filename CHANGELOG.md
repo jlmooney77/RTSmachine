@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.6.13
+
+### Phase 6.13 — Game modes
+
+- Add [Stronghold, Elimination and KingOfTheHill](docs/GameModes.md) as reusable victory rules with matching strategies and demonstration scripts.
+- Publish mode objectives and hill progress to the HUD and snapshots. Cover victory precedence, contested control, remote wins and packaged matches in automated tests.
+
 ## v0.6.12
 
 ### Phase 6.12 — Strategic AI

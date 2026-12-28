@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.13 Game modes
+
+- [ ] Launch [FortressDuel, LastForce and RidgeCrown](GameModes.md#play-on-entry) in separate fresh games. Check that each opens on Entry with identical starting forces and the expected mode name and objective.
+- [ ] Run `RTSRun FortressDuel`. Verify headquarters loss ends the game. Run `RTSRun LastForce` in its own game. Check the log for Playing after headquarters loss and again with just the depot left, then Victory.
+- [ ] In RidgeCrown, run `RTSRun RidgeCrown`. Verify `hold=1/100` after capture and `hold=100/100` at victory with both headquarters intact.
+- [ ] In a fresh [two-player RidgeCrown match](GameModes.md#demonstrations-and-multiplayer), move a unit to the center. Vacate it, then return. Check that hold progress resets and restarts. Contest with the opposing soldier and check another reset.
+- [ ] Let East hold alone through victory. Compare `RTSOutcome` on both machines. Expect Victory on East, Defeat on West, identical winner and tick, and a stable final `RTSNetCompare`.
+
 ## Phase 6.12 Strategic AI
 
 - [ ] Launch [FirstStrike and TwinSpear](StrategicAI.md) separately. Check the HUD for Raider and Marshal. Leave West idle and run the matching script immediately after deployment.

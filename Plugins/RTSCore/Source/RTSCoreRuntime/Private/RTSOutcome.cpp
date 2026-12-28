@@ -21,6 +21,19 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.FormationName=Pattern.enabled() ? UTF8_TO_TCHAR(rts::shapeName(Pattern.shape)) : TEXT("");
     Row.SlotSpacing=Pattern.spacing;
     Row.ComputerName=UTF8_TO_TCHAR(Model.computerProfile().id.c_str());
+    const auto& Mode=Model.gameMode();
+    Row.ModeName=UTF8_TO_TCHAR(Mode.id.c_str());
+    Row.ModeGoal.Reset();
+    if (Mode.enabled())
+    {
+        if (Mode.kind==rts::VictoryMode::Hill)
+            Row.ModeGoal=FString::Printf(TEXT("Hold %s or destroy the enemy HQ"),UTF8_TO_TCHAR(Mode.hill.c_str()));
+        else if (Mode.kind==rts::VictoryMode::Elimination) Row.ModeGoal=TEXT("Eliminate all enemy units and buildings");
+        else Row.ModeGoal=TEXT("Destroy the enemy headquarters");
+    }
+    Row.HoldPlayer=Model.score().player;
+    Row.HoldProgress=Model.score().ticks;
+    Row.HoldRequired=Mode.holdTicks;
     Row.AirType=Nav.airType;
     Row.FlightHeight=Nav.altitude;
     Row.Lanes.Reset();
@@ -82,12 +95,16 @@ FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
     const auto* Row=Header();
     if (!Row) return TEXT("Snapshot pending");
     if (!Row->StartedAt) return TEXT("Match not started");
+    FString Mode;
+    if (!Row->ModeName.IsEmpty()) Mode=TEXT(" mode=")+Row->ModeName;
+    if (Row->HoldRequired)
+        Mode+=FString::Printf(TEXT(" holder=%d hold=%d/%d"),Row->HoldPlayer,Row->HoldProgress,Row->HoldRequired);
     const bool Playing=Row->Participants.Contains(LocalId);
     const bool Lost=Row->DefeatedPlayers.Contains(LocalId);
     if (!Row->EndedAt)
         return FString::Printf(TEXT("%s | objective=%d remaining=%d"),
             Lost ? TEXT("Defeat") : Playing ? TEXT("Playing") : TEXT("Observing"),
-            Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num());
+            Row->ObjectiveKey,Row->Participants.Num()-Row->DefeatedPlayers.Num())+Mode;
     // Native elimination marks every participant defeated on simultaneous extinction.
     const bool Draw=Row->WinnerId<0 && (Row->OutcomeRule.IsEmpty() || Row->DefeatedPlayers.IsEmpty());
     const TCHAR* Status=Draw ? TEXT("Draw") :
@@ -96,7 +113,7 @@ FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
         Row->WinnerId<0 ? TEXT("none") : FString::Printf(TEXT("P%d"),Row->WinnerId);
     return FString::Printf(TEXT("%s | Match ended winner=%s tick=%llu objective=%d"),Status,*Winner,
         static_cast<unsigned long long>(Row->EndedAt),Row->ObjectiveKey) +
-        (Row->OutcomeRule.IsEmpty() ? FString() : FString(TEXT(" rule="))+Row->OutcomeRule);
+        (Row->OutcomeRule.IsEmpty() ? FString() : FString(TEXT(" rule="))+Row->OutcomeRule)+Mode;
 }
 
 void ARTSCommander::RTSDiplomacy()

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Game modes](GameModes.md).** Portable tests cover configuration, draws, interruption, recapture and simultaneous objectives. `RTS.Foundation.GameModes` loads all three pairs of assets and checks late and final snapshots. [Quick](../Tests/Regression/quick/game-modes.sh) checks three practice results. [Full](../Tests/Regression/full/game-modes.sh) checks a remote hill win and snapshot agreement. The focused package mode is `game-modes`.
+
 **[Strategic AI](StrategicAI.md).** Portable tests cover prerequisite validation, budgets, attack thresholds and victory. `RTS.Foundation.StrategicAI` plays both saved openings. [Quick](../Tests/Regression/quick/strategic-ai.sh) plays both scripts through victory. [Full](../Tests/Regression/full/strategic-ai.sh) checks TwinSpear with a remote observer. The focused package mode is `strategic-ai`.
 
 **[AI framework](AIFramework.md).** Portable tests check budgets, target selection, sight barriers, memory, diplomacy, path rejection and match end. `RTS.Foundation.AIFramework` loads both profiles and checks queued combat and observer privacy. [Quick](../Tests/Regression/quick/ai-framework.sh) runs both scripts. [Full](../Tests/Regression/full/ai-framework.sh) verifies a remote observer and snapshot agreement. Package checks run both strategies.
