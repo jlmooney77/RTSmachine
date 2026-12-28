@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+Choose **CrownCrossing → Host match** in the [standalone browser](StrategyAuthoring.md) for an Alchemists versus Infernal hill match.
+
 For [game modes](GameModes.md#demonstrations-and-multiplayer), the host selects the victory rules. Clients receive the public objective and hill progress. Use matching builds for the updated snapshot fields.
 
 In [AI strategies](AIFramework.md), the first human plays West and later connections observe. The computer occupies East. Try `bash play.sh host-strategy TwinSpear` for a [strategic match](StrategicAI.md) with a remote observer.

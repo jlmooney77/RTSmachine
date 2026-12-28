@@ -8,6 +8,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.6.14
+
+### Phase 6.14 — Strategy UI and authoring
+
+- Add a standalone strategy browser with mouse, keyboard and controller support, previews, practice and listen hosting.
+- Add [RTS Strategy Authoring](docs/StrategyAuthoring.md), shared deployment validation, BastionWatch and CrownCrossing, plus editor, input, network and packaged tests.
+- Report Windows packaging failures even when a previous executable remains in the archive.
+
 ## v0.6.13
 
 ### Phase 6.13 — Game modes

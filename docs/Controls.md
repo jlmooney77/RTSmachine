@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Strategy browser](StrategyAuthoring.md).** Click Strategies, press F6 or use Xbox View in the standalone sandbox. `RTSStrategies` toggles the menu. `RTSStrategyValidate BastionWatch` checks a definition.
+
 **[Game modes](GameModes.md).** Use `RTSOutcome` to check the mode and result. In KingOfTheHill compare `RTSTerritory` capture progress with the separate continuous hold count.
 
 **[Strategic AI](StrategicAI.md).** `RTSAIStatus` reports East's economic orders and assault state on the Development host. Use `RTSOutcome` to check the result.

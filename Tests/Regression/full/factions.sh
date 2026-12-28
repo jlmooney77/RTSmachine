@@ -45,6 +45,10 @@ elif [[ ${1:-} == game-modes ]]; then
   strategy=RidgeCrown
   west=Alchemists
   client_flags=(-RTSTerritorySmoke)
+elif [[ ${1:-} == strategy-ui ]]; then
+  strategy=CrownCrossing
+  west=Alchemists
+  client_flags=(-RTSTerritorySmoke)
 elif [[ ${1:-} == intelligence ]]; then
   strategy=SilentWatch
   west=Alchemists
@@ -72,7 +76,13 @@ peer() {
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     >"$logs/$name.txt" 2>&1
 }
-peer host '/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy" -port="$port" -MULTIHOME=127.0.0.1 "${host_flags[@]}" -seconds="$host_seconds" &
+if [[ $strategy == CrownCrossing ]]; then
+  start=(-RTSPadTest=8)
+  host_seconds=75
+else
+  start=('/Engine/Maps/Entry?listen' -RTSReference -RTSStrategy="$strategy")
+fi
+peer host "${start[@]}" -port="$port" -MULTIHOME=127.0.0.1 "${host_flags[@]}" -seconds="$host_seconds" &
 host=$!
 for ((i=0;i<100;i++)); do
   if grep -Fq 'Base online' "$logs/host.txt" || ! kill -0 "$host"; then break; fi
@@ -118,7 +128,12 @@ if [[ $strategy == SkyPass ]]; then
   grep -F 'Snapshot match' "$logs/client.txt"
   exit 0
 fi
-if [[ $strategy == RidgeCrown ]]; then
+if [[ $strategy == CrownCrossing ]]; then
+  grep -F 'Browser launching listen?RTSReference?RTSStrategy=CrownCrossing' "$logs/host.txt"
+  grep -F 'Strategy configured CrownCrossing practice=0' "$logs/host.txt"
+  grep -F 'Faction seat=East id=Infernal' "$logs/client.txt"
+fi
+if [[ $strategy == RidgeCrown || $strategy == CrownCrossing ]]; then
   grep -F 'Victory | Match ended' "$logs/client.txt" | grep -F 'mode=KingOfTheHill' | grep -F 'hold=100/100'
   grep -F 'Defeat | Match ended' "$logs/host.txt" | grep -F 'mode=KingOfTheHill' | grep -F 'hold=100/100'
   grep -F 'Snapshot match' "$logs/client.txt"

@@ -3,6 +3,7 @@
 #include "RTSCampaign.h"
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
+#include "RTSStrategyMenu.h"
 #include "RTSReference.h"
 #include "RTSFaction.h"
 #include "RTSMission.h"
@@ -1227,6 +1228,34 @@ static void outcomeTests() {
     timed.submit({Action::Spawn,9,6,0});
     for (int i=0;i<41;++i) assert(timed.step());
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
+}
+
+static void strategyMenuTests() {
+    using Menu=rts::StrategyMenu;
+    Menu menu;
+    for (int count:{0,1,6,7,8,14,15,31}) {
+        menu.index=0;
+        menu.move(-1,count);
+        assert(menu.index==std::max(0,count-1));
+        menu.page(1,count);
+        assert(!menu.index);
+        menu.page(-1,count);
+        assert(menu.index==std::max(0,count-1)/Menu::rows*Menu::rows);
+        for (int i=0;i<Menu::rows;++i) {
+            auto r=Menu::rect(i);
+            assert(menu.hit(r.x,r.y,count,true)==(menu.first()+i<count ? i : Menu::none));
+            assert(menu.hit(r.x+r.w,r.y,count,true)==Menu::none);
+            assert(menu.hit(r.x,r.y+r.h,count,true)==Menu::none);
+        }
+        menu.move(0,0);
+        assert(!menu.index);
+    }
+    for (int id=Menu::open;id<=Menu::close;++id) {
+        auto r=Menu::rect(id);
+        assert(menu.hit(r.x+r.w/2,r.y+r.h/2,8,id!=Menu::open)==id);
+        assert(menu.hit(r.x,r.y,8,id==Menu::open)==Menu::none);
+    }
+    std::puts("RTS strategy browser tests passed");
 }
 
 static void gameModeTests() {
@@ -3529,6 +3558,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    strategyMenuTests();
     gameModeTests();
     strategicAITests();
     aiFrameworkTests();

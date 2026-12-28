@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Strategy UI](StrategyAuthoring.md).** Portable tests exercise hit boundaries and paging. `RTS.Foundation.StrategyBrowser` checks installed matchups and `RTS.Foundation.StrategyAuthoring` checks the tab and draft validation. [Quick](../Tests/Regression/quick/strategy-ui.sh) injects controller actions through practice launch. [Full](../Tests/Regression/full/strategy-ui.sh) hosts from the browser and verifies a remote hill win. The focused package mode is `strategy-ui`.
+
 **[Game modes](GameModes.md).** Portable tests cover configuration, draws, interruption, recapture and simultaneous objectives. `RTS.Foundation.GameModes` loads all three pairs of assets and checks late and final snapshots. [Quick](../Tests/Regression/quick/game-modes.sh) checks three practice results. [Full](../Tests/Regression/full/game-modes.sh) checks a remote hill win and snapshot agreement. The focused package mode is `game-modes`.
 
 **[Strategic AI](StrategicAI.md).** Portable tests cover prerequisite validation, budgets, attack thresholds and victory. `RTS.Foundation.StrategicAI` plays both saved openings. [Quick](../Tests/Regression/quick/strategic-ai.sh) plays both scripts through victory. [Full](../Tests/Regression/full/strategic-ai.sh) checks TwinSpear with a remote observer. The focused package mode is `strategic-ai`.

@@ -148,7 +148,7 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
-    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice"));
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Options,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
         UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
     if (bReference && Rules)
@@ -232,7 +232,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureFactions(ErrorMessage))
+    if (!ConfigureFactions(Options,ErrorMessage))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);
         return;
@@ -837,7 +837,10 @@ void ARTSDebugHUD::DrawHUD()
         DrawReport(*Commander);
         return;
     }
+    if (Canvas && Commander && Commander->bStrategyOpen) return DrawStrategies(*Commander);
     DrawSimulation();
+    if (Canvas && Commander && Commander->CanBrowseStrategies() && Commander->Pad.page==rts::pad::Page::Field)
+        DrawStrategies(*Commander);
     if (Report) DrawReport(*Commander);
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))

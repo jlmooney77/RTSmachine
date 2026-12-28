@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.14 Strategy UI and authoring
+
+- [ ] Open [RTS Strategy Authoring](StrategyAuthoring.md#create-or-edit-a-strategy) from Window. Duplicate CrownCrossing with a fresh ID. Check that deleting Ridge blocks validation. Restore the territory, preview, save and launch the duplicate in practice.
+- [ ] From a standalone sandbox click Strategies. Scroll the list, change pages, select BastionWatch and verify the East AI and mode. Right-click to close. Check that no orders were issued by clicking menu controls.
+- [ ] On a physical Xbox Series S controller use View, D-pad and B to browse and close. Reopen and launch BastionWatch with A. Verify Sentinel and Stronghold. Repeat with keyboard and mouse.
+- [ ] From a fresh sandbox select CrownCrossing and press X to host. Connect a second player and confirm East receives Infernal. Capture Ridge on East. Verify both players agree on the winner and final tick.
+- [ ] Confirm direct strategy arguments, the existing controller menu and mission launches still work. Repeat browsing in the packaged game.
+
 ## Phase 6.13 Game modes
 
 - [ ] Launch [FortressDuel, LastForce and RidgeCrown](GameModes.md#play-on-entry) in separate fresh games. Check that each opens on Entry with identical starting forces and the expected mode name and objective.

@@ -347,6 +347,10 @@ public:
     int32 SchemaVersion=1;
     UPROPERTY(EditAnywhere,Category="Strategy",AssetRegistrySearchable)
     FString StrategyId;
+
+    // Shared by the editor preview and the standalone match browser.
+    FString ValidateStrategy(TArray<FString>& Summary) const;
+    static TArray<FString> StrategyIds();
     UPROPERTY(EditAnywhere,Category="Strategy")
     FString WestFaction=TEXT("Reference");
     UPROPERTY(EditAnywhere,Category="Strategy")

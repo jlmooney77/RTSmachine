@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry. Next up is [Phase 6.14 strategy UI and authoring](Phase6.md).
+**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups. Next up is [Phase 6.15 integration and balancing](Phase6.md).
+
+Windows UE 5.9 verification passed 40 portable test groups, regression framework self-tests and all 53 Unreal automation tests. The browser validated 26 installed strategies. Simulated controller input launched BastionWatch in practice and in the rendered Windows Development package. A loopback CrownCrossing match hosted through the browser confirmed East victory, West defeat and matching snapshots. All three earlier game modes, a direct multiplayer hill match and three existing controller mission scenarios passed. Manual checks remain for mouse input, physical controllers and the editor save and launch buttons.
+
+**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry.
 
 Windows UE 5.9 verification passed 39 portable test groups, regression framework self-tests and all 51 Unreal automation tests. FortressDuel, LastForce and RidgeCrown passed in practice and in the rendered Windows Development package. A loopback RidgeCrown match verified East victory, West defeat, 100/100 hold progress and matching snapshots. Existing victory, draw and territory practice checks and the multiplayer territory check passed.
 

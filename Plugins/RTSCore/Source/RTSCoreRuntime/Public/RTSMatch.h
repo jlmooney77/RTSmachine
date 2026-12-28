@@ -14,6 +14,7 @@
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
+#include "RTSStrategyMenu.h"
 #include "RTSSharedPlayback.h"
 #include "RTSFaction.h"
 #include "RTSMatch.generated.h"
@@ -376,6 +377,10 @@ public:
     UFUNCTION(Exec)
     void RTSFactions();
     UFUNCTION(Exec)
+    void RTSStrategies();
+    UFUNCTION(Exec)
+    void RTSStrategyValidate(const FString& Id);
+    UFUNCTION(Exec)
     void RTSTechTree();
     UFUNCTION(Exec)
     void RTSAttributes(int32 UnitKey);
@@ -566,6 +571,14 @@ private:
     TArray<TObjectPtr<class UInputAction>> PadActions;
     rts::pad::State Pad;
     FDelegateHandle PadDeviceHandle;
+    rts::StrategyMenu StrategyMenu;
+    TArray<FString> StrategyIds,StrategyPreview;
+    FString StrategyError;
+    bool bStrategyOpen=false;
+    bool CanBrowseStrategies() const;
+    void PreviewStrategy();
+    void ActivateStrategy(int32 Action);
+    bool StrategyInput();
     void InitPad();
     void ReleasePad();
     void ResetPad();
@@ -697,6 +710,7 @@ public:
     virtual void DrawHUD() override;
 private:
     bool SawBuild=false,SawQueue=false,SawFinal=false;
+    void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
     void DrawMission(const ARTSCommander& PC);
@@ -785,7 +799,7 @@ private:
     uint64 PublishedTerritory=0;
     uint64 PublishedSight=0;
     std::map<rts::Id,rts::Entity> LocalSight;
-    bool ConfigureFactions(FString& Error);
+    bool ConfigureFactions(const FString& Options,FString& Error);
     bool OpenReferenceSeat(int32 Index,int32 Player,ARTSCommander* PC);
     int32 FirstOwner=-1;
     void JoinReference(APlayerController* Controller,int32 Player);

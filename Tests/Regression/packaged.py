@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -384,6 +384,14 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "strategy-ui"):
+        game = launch("browser", *video, "-seconds=18", "-RTSPadTest=7",
+                      "-ExecCmds=RTSStrategyValidate CrownCrossing")
+        check("browser", game, [ASSETS, "Strategy validation passed: CrownCrossing", "2 workers, 1 soldier",
+                                "Strategy browser opened", "Strategy configured BastionWatch practice=1",
+                                "AI assigned East profile=Sentinel", "mode=Stronghold"])
+        if mode == "strategy-ui":
+            return
     if mode in ("package", "game-modes"):
         for strategy, rule, extra in (("FortressDuel", "Stronghold", []),
                                       ("LastForce", "Elimination", ["Playing | objective=0 remaining=2"]),

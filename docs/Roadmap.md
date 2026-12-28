@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry. Next up is [Phase 6.14 strategy UI and authoring](Phase6.md).
+**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (unreleased).** Browse, validate, edit and launch matchups. Next up is [Phase 6.15 integration and balancing](Phase6.md).
+
+**[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry.
 
 **[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory.
 

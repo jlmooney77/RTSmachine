@@ -6,6 +6,8 @@ A faction describes which native entities a commander can use and what they star
 
 A strategy can select a [game mode](GameModes.md#author-a-mode) by ID. Reuse a mode across multiple faction pairings.
 
+Use the [strategy authoring tab](StrategyAuthoring.md#create-or-edit-a-strategy) to duplicate, validate and test a matchup before packaging.
+
 ## Start BorderClash
 
 Build with `bash build.sh` and set `UE_ROOT` to the UE 5.9 installation. For a packaged game set `RTS_ARCHIVE` to the archive root containing the platform folder. Use a fresh package after changing assets.

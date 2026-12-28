@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Strategy browser](StrategyAuthoring.md).** Launch the packaged executable without arguments to see Strategies. The browser discovers cooked definitions under `/Game/Strategies`. Save dependencies and repackage after editing. Use `strategy-ui` for the focused package check. A failed Windows build can leave a previous executable in the archive. Check the packaging exit status before testing.
+
 **[Game modes](GameModes.md).** Cook `/Game/GameModes` with the strategy assets. Development packages stage FortressDuel, LastForce and RidgeCrown scripts. Run the focused `game-modes` package check with matching client and host builds.
 
 **[Strategic AI](StrategicAI.md).** Development packages stage FirstStrike and TwinSpear scripts. Run the focused `strategic-ai` package check to verify both profiles through victory.

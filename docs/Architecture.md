@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Strategy setup
+
+The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.
+
 ## Game modes
 
 [Victory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSGameMode.h) bind on the server before deployment. Elimination selects the existing all-assets survival rule. Hill scoring uses the same post-movement presence and ownership checks as territory capture. Score changes invalidate the public territory snapshot even on ticks with no entity changes. [Game modes](GameModes.md) describes priority and terminal behavior.

@@ -1,5 +1,7 @@
 # Phase 4.12 — Gamepad Support
 
+In the standalone sandbox use **View / Touchpad** to [browse strategies](StrategyAuthoring.md). Use the D-pad to choose, A / Cross to practice, X / Square to host and B / Circle to close.
+
 During [shared playback](MultiplayerCinematics.md), A / Cross votes to skip. All seated commanders must vote to end the opening early.
 
 In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up or Down. Use A / Cross to confirm, then press it again to travel. B / Circle dismisses the report.

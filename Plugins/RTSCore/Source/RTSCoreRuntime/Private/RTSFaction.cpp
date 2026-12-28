@@ -154,12 +154,14 @@ struct FactionLibrary
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
         rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr,
         rts::NavigationRules* Navigation=nullptr,rts::FormationRules* Formation=nullptr,
-        rts::AIProfile* Computer=nullptr,rts::GameModeRules* Mode=nullptr) const
+        rts::AIProfile* Computer=nullptr,rts::GameModeRules* Mode=nullptr,
+        const URTSStrategyDefinition* Draft=nullptr) const
     {
-        const URTSStrategyDefinition* Match=nullptr;
+        const URTSStrategyDefinition* Match=Draft;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
         {
             const auto* Asset=Cast<URTSStrategyDefinition>(Row.GetAsset());
+            if (Asset && Asset==Draft) continue;
             if (!Asset) return TEXT("Unreadable strategy ")+Row.PackageName.ToString();
             if (!Asset->StrategyId.Equals(Id,ESearchCase::IgnoreCase)) continue;
             if (Match) return TEXT("Duplicate strategy ID ")+Id;
@@ -303,7 +305,114 @@ FString InspectFaction(const FString& Id,const FString& Field)
 }
 }
 
-bool ARTSMatch::ConfigureFactions(FString& Error)
+TArray<FString> URTSStrategyDefinition::StrategyIds()
+{
+    TArray<FString> Ids;
+    for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),StaticClass()))
+        if (const auto* Asset=Cast<URTSStrategyDefinition>(Row.GetAsset()))
+            if (rts::missionName(TCHAR_TO_UTF8(*Asset->StrategyId))) Ids.AddUnique(Asset->StrategyId);
+    Ids.Sort([](const FString& A,const FString& B){return A.Compare(B,ESearchCase::IgnoreCase)<0;});
+    return Ids;
+}
+
+namespace
+{
+FString ReviewStrategy(const FString& Id,const URTSStrategyDefinition* Draft,TArray<FString>& Summary)
+{
+    Summary.Reset();
+    FactionLibrary Library;
+    FString Error=LoadNativeLibrary(Library);
+    if (!Error.IsEmpty()) return Error;
+    FString West,East;
+    rts::TeamRules Teams;
+    rts::SightRules Sight;
+    std::vector<rts::TerritorySpec> Zones;
+    rts::NavigationRules Lanes;
+    rts::FormationRules Pattern;
+    rts::AIProfile AI;
+    rts::GameModeRules Mode;
+    Error=Library.Strategy(Id,West,East,&Teams,&Sight,nullptr,&Zones,&Lanes,&Pattern,&AI,&Mode,Draft);
+    if (!Error.IsEmpty()) return Error;
+    const auto* A=Library.Catalog.find(TCHAR_TO_UTF8(*West));
+    const auto* B=Library.Catalog.find(TCHAR_TO_UTF8(*East));
+    rts::Model Game;
+    if (!A || !B || !Game.configure(20,rts::referenceTypes(),{},rts::referenceObstacles(),160,2,rts::headquarters) ||
+        !rts::configureNativeEconomy(Game.economy()) || !A->assign(Game,1) || !B->assign(Game,2))
+        return TEXT("Invalid native loadout");
+    if ((Lanes.enabled() && !Game.bindNavigation(Lanes)) || (Pattern.enabled() && !Game.bindFormation(Pattern)) ||
+        !rts::validDeployment(Game,-1,A->starters) || !rts::validDeployment(Game,1,B->starters))
+        return TEXT("Invalid lanes, formation or blocked starting position");
+    if ((!Teams.west.empty() && !Game.bindTeams(Teams,1,2)) || (Sight.mobile && !Game.bindSight(Sight,1,2)) ||
+        (!Zones.empty() && !Game.bindTerritories(Zones,1,2)) || (Mode.enabled() && !Game.bindGameMode(Mode)))
+        return TEXT("Check the team, sight, territory and mode settings");
+    if (AI.enabled() && !Game.bindAI(AI,2)) return TEXT("Check East AI permissions, navigation and waypoints");
+    if (!rts::deployBases(Game,1,2,A->starters,B->starters)) return TEXT("Base deployment failed");
+    Game.setPaused(true);
+    if (!Game.step() || !Game.outcome().started ||
+        Game.state().size()!=10+A->starters.size()+B->starters.size()) return TEXT("Incomplete starting roster");
+    if (AI.strategic())
+    {
+        const auto Worker=std::find_if(Game.state().begin(),Game.state().end(),[](const auto& Pair){
+            return Pair.second.owner==2 && Pair.second.key==3;
+        });
+        if (Worker==Game.state().end()) return TEXT("Missing East worker");
+        for (int Key:{4,11})
+        {
+            const auto Result=Game.preview(2,Worker->first,Key,Key==4 ? AI.factory : AI.outpost);
+            if (Result!=rts::Result::Started && Result!=rts::Result::Unaffordable)
+                return TEXT("Blocked East AI building site");
+        }
+    }
+    const FString Goal=Mode.kind==rts::VictoryMode::Hill ?
+        FString::Printf(TEXT("Hold %s for %d ticks or destroy HQ"),UTF8_TO_TCHAR(Mode.hill.c_str()),Mode.holdTicks) :
+        Mode.kind==rts::VictoryMode::Elimination ? TEXT("Eliminate every unit and building") : TEXT("Destroy the enemy headquarters");
+    Summary.Add(Goal);
+    auto Seat=[](const TCHAR* Name,const FString& Faction,const rts::Faction& Side){
+        TArray<FString> Units;
+        std::map<int,int32> Counts;
+        for (int Key:Side.starters) ++Counts[Key];
+        for (const auto& Pair:Counts)
+        {
+            const TCHAR* Unit=Pair.first==3 ? TEXT("worker") : Pair.first==5 ? TEXT("soldier") : TEXT("vehicle");
+            Units.Add(FString::Printf(TEXT("%d %s%s"),Pair.second,Unit,Pair.second==1 ? TEXT("") : TEXT("s")));
+        }
+        return FString::Printf(TEXT("%s    %s    %d M / %d E    %s"),Name,*Faction,
+            Side.resources.at(1),Side.resources.at(2),*FString::Join(Units,TEXT(", ")));
+    };
+    Summary.Add(Seat(TEXT("West"),West,*A));
+    Summary.Add(Seat(TEXT("East"),East,*B));
+    Summary.Add(AI.enabled() ? FString(TEXT("East AI    "))+UTF8_TO_TCHAR(AI.id.c_str()) :
+        FString(TEXT("East    Passive in practice / human when hosted")));
+    Summary.Add(FString::Printf(TEXT("%s    %d %s    %s"),Sight.mobile ? TEXT("Fog on") : TEXT("Fog off"),
+        static_cast<int32>(Zones.size()),Zones.size()==1 ? TEXT("territory") : TEXT("territories"),Pattern.enabled() ? UTF8_TO_TCHAR(rts::shapeName(Pattern.shape)) :
+        Lanes.enabled() ? TEXT("Layered routes") : TEXT("Free movement")));
+    Summary.Add(Mode.enabled() ? FString(TEXT("Mode    "))+UTF8_TO_TCHAR(Mode.id.c_str()) : FString(TEXT("Mode    Headquarters")));
+    return {};
+}
+}
+
+FString URTSStrategyDefinition::ValidateStrategy(TArray<FString>& Summary) const
+{
+    return ReviewStrategy(StrategyId,this,Summary);
+}
+
+void ARTSCommander::RTSStrategyValidate(const FString& Id)
+{
+    TArray<FString> Summary;
+    const FString Error=ReviewStrategy(Id,nullptr,Summary);
+    if (!Error.IsEmpty()) return SpatialMessage(Error);
+    SpatialMessage(TEXT("Strategy validation passed: ")+Id);
+    for (const auto& Line:Summary) SpatialMessage(Line);
+}
+
+void ARTSCommander::PreviewStrategy()
+{
+    StrategyPreview.Reset();
+    StrategyError=StrategyIds.IsValidIndex(StrategyMenu.index) ?
+        ReviewStrategy(StrategyIds[StrategyMenu.index],nullptr,StrategyPreview) : FString(TEXT("No strategies installed"));
+}
+
+bool ARTSMatch::ConfigureFactions(const FString& Options,FString& Error)
 {
     const TCHAR* Cursor=FCommandLine::Get();
     FString Token;
@@ -322,6 +431,19 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
             Args.Add(Key,Value);
         }
     }
+    TArray<FString> Parts;
+    Options.ParseIntoArray(Parts,TEXT("?"),true);
+    for (const auto& Part:Parts)
+    {
+        if (!Part.StartsWith(TEXT("RTSStrategy=")) && !Part.Equals(TEXT("RTSStrategy"),ESearchCase::IgnoreCase)) continue;
+        const FString Value=Part.Mid(12);
+        if (!Args.IsEmpty() || !rts::missionName(TCHAR_TO_UTF8(*Value)))
+        {
+            Error=TEXT("Expected one strategy without seat overrides");
+            return false;
+        }
+        Args.Add(TEXT("-RTSStrategy"),Value);
+    }
     if (Args.IsEmpty()) return true;
     if (!bReference || (Args.Contains(TEXT("-RTSStrategy")) && Args.Num()!=1))
     {
@@ -338,6 +460,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
         rts::FormationRules Pattern;
         Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI,&VictoryRules);
         if (!Error.IsEmpty()) return false;
+        UE_LOG(LogTemp,Display,TEXT("Strategy configured %s practice=%d"),**Id,bPractice ? 1 : 0);
         if (Lanes.enabled())
         {
             const auto* A=Library.Catalog.find(TCHAR_TO_UTF8(*West));
@@ -512,6 +635,39 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategyBrowserTest,"RTS.Foundation.StrategyBrowser",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSStrategyBrowserTest::RunTest(const FString&)
+{
+    for (bool Hill:{false,true})
+    {
+        const FString Id=Hill ? TEXT("CrownCrossing") : TEXT("BastionWatch");
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateStrategyExamples")))
+            TestTrue(TEXT("Save strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Id,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Id;
+                A.WestFaction=TEXT("Alchemists");
+                A.EastFaction=Hill ? TEXT("Infernal") : TEXT("Alchemists");
+                A.Visibility.bEnabled=true;
+                A.GameModeId=Hill ? TEXT("KingOfTheHill") : TEXT("Stronghold");
+                if (Hill) A.Territories.AddDefaulted_GetRef().TerritoryId=TEXT("Ridge");
+                else A.EastAIProfile=TEXT("Sentinel");
+            }));
+        TArray<FString> Lines;
+        if (!TestEqual(TEXT("Playable strategy"),ReviewStrategy(Id,nullptr,Lines),FString()) ||
+            !TestTrue(TEXT("Preview"),Lines.Num()==6 && Lines[1].Contains(TEXT("2 workers, 1 soldier")) &&
+                Lines[3].Contains(Hill ? TEXT("human") : TEXT("Sentinel")))) return false;
+    }
+    const auto Ids=URTSStrategyDefinition::StrategyIds();
+    TestTrue(TEXT("Example discovery"),Ids.Contains(TEXT("BastionWatch")) && Ids.Contains(TEXT("CrownCrossing")));
+    TArray<FString> Lines;
+    TestFalse(TEXT("Reject missing definition"),ReviewStrategy(TEXT("UnknownStrategy614"),nullptr,Lines).IsEmpty());
+    for (const auto& Id:Ids)
+        TestEqual(*Id,ReviewStrategy(Id,nullptr,Lines),FString());
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSGameModesTest,"RTS.Foundation.GameModes",
