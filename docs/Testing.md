@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.0 Runtime architecture hardening
+
+- [ ] Follow the [runtime walkthrough](Runtime.md#inspect-a-match). Confirm the compatible tuple and all three mismatch categories using 2 1 1, 1 2 1 and 1 1 2.
+- [ ] In a paused sandbox compare hashes before and after submitting a spawn, then step and check the admission and processing counters.
+- [ ] Connect two players. Verify a common match GUID, different owners and host-only access to simulation hashes. Start a new match and check that the GUID changes.
+- [ ] With a Phase 7.0 listen server running, connect a Phase 6.15 client from a separate archive. Expect OutdatedClient and no new owner key on the server. Repeat with the matching Phase 7.0 build and verify successful admission.
+- [ ] Run `bash regression.sh quick`, `bash regression.sh full` and `bash regression.sh package` for the complete editor, network and archive coverage. Keep separate evidence for cross-platform connections.
+
 ## Phase 6.15 Strategy integration and balancing
 
 - [ ] Run `bash check.sh` and compare the six balance rows with the [scale fixture](StrategyIntegration.md#measure-simulation-cost). Record timing separately from pass or fail.

@@ -1,0 +1,24 @@
+# Phase 7 — Production readiness
+
+[Roadmap](Roadmap.md) · [Development status](DevelopmentStatus.md) · [Release process](ReleaseProcess.md)
+
+Phase 7 builds on v0.6.15. The following sequence is proposed after 7.0. Confirm each milestone with automated evidence and record remaining manual tests.
+
+| Phase | Deliverable | Acceptance target |
+| --- | --- | --- |
+| 7.0 | [Runtime architecture hardening](Runtime.md) | Match and owner identities, sequenced orders, lifecycle guards, version checks and comparable model hashes. |
+| 7.1 | State serialization | Restore a complete, validated snapshot and compare subsequent ticks. |
+| 7.2 | Save and load | Resume a mid-battle save in a new process. Preserve legacy campaign checkpoints. |
+| 7.3 | Command history and determinism | Replay authoritative input and locate the first divergence. |
+| 7.4 | Replay viewer | Seek, change speed and preserve the permitted perspective. |
+| 7.5 | Player identity and sessions | Bind authenticated profiles to reserved seats independently of connections. |
+| 7.6 | Reconnection and late join | Restore orders and private intelligence to the correct participant. |
+| 7.7 | Multiplayer lobby | Configure maps, factions, teams, observers and readiness. |
+| 7.8 | Dedicated deployment | Operate and recover an independent server on a clean machine. |
+| 7.9 | Profiling and optimization | Compare repeatable CPU, memory, network and frame measurements. |
+| 7.10 | Large-scale simulation | Establish capacity with moving armies and endurance runs. |
+| 7.11 | Advanced editor tools | Create and test related assets in a unified editor. |
+| 7.12 | Content validation | Reject invalid dependencies before packaging. |
+| 7.13 | Game definitions | Run distinct data-driven games without engine modifications. |
+| 7.14 | Release engineering | Produce versioned, reproducible packages for verified platforms. |
+| 7.15 | Production integration | Verify recovery, replay, multiplayer, authoring and endurance together. |

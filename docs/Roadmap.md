@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics. Next is [7.1 state serialization](Phase7.md).
+
 **[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
 
 **[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups.
@@ -143,7 +145,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | [5 Cinematics and campaigns](Phase5.md) | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
-| 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
+| [7 Production readiness](Phase7.md) | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
 

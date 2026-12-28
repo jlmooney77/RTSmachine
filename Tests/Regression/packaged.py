@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -384,6 +384,15 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "runtime"):
+        game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
+                      "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 1 1,RTSMatchInfo,RTSStep,"
+                      "RTSSimulationInfo,RTSStateHash,RTSResume")
+        check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=1 content=1 wire=65793",
+                                "RTS compatible", " owner=1 seat=West", "RTS phase=Paused tick=1 hz=20",
+                                "RTS state tick=1 hash=", "AI assigned East profile=Marshal"])
+        if mode == "runtime":
+            return
     if mode in ("package", "strategy-integration"):
         for strategy, tick, hold, rule in (("SummitRush", 341, 100, "KingOfTheHill"),
                                            ("SummitSiege", 704, 0, "Stronghold")):

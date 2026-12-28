@@ -169,6 +169,9 @@ class RTSCORERUNTIME_API ARTSSnapshotState : public AGameStateBase
     GENERATED_BODY()
 public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(ReplicatedUsing=OnRep_RuntimeMatchId) FGuid RuntimeMatchId;
+    UFUNCTION()
+    void OnRep_RuntimeMatchId();
     const FString& CampaignStatus() const { return CampaignSummary; }
     const FRTSNetSnapshot& View() const;
     bool HasSharedEntities() const { return Snapshot.Items.Num()>1 || (Snapshot.Header() && !Snapshot.Header()->Sight.IsEmpty()); }

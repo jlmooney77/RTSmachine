@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Runtime contracts](Runtime.md).** Portable tests cover admission, phases, seats and digest comparisons. `RTS.Foundation.RuntimeContract` checks Unreal version registration and capture boundaries. [Quick runtime](../Tests/Regression/quick/runtime.sh) compares isolated launches. [Multiplayer](../Tests/multiplayer.sh) checks the replicated GUID and owner keys. The focused Development package mode is `runtime`.
+
 **[Strategy integration](StrategyIntegration.md).** `RTS.Foundation.StrategyIntegration` checks both saved matchups. [Quick](../Tests/Regression/quick/strategy-integration.sh) compares isolated and live results. [Full](../Tests/Regression/full/strategy-integration.sh) hosts SummitSiege and checks observer privacy and snapshot agreement. The focused package mode is `strategy-integration`.
 
 **[Strategy UI](StrategyAuthoring.md).** Portable tests exercise hit boundaries and paging. `RTS.Foundation.StrategyBrowser` checks installed matchups and `RTS.Foundation.StrategyAuthoring` checks the tab and draft validation. [Quick](../Tests/Regression/quick/strategy-ui.sh) injects controller actions through practice launch. [Full](../Tests/Regression/full/strategy-ui.sh) hosts from the browser and verifies a remote hill win. The focused package mode is `strategy-ui`.

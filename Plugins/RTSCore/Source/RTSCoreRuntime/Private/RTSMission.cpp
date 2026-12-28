@@ -226,7 +226,7 @@ void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
     const FString Seat=Previous ? MoveTemp(Previous->CampaignSeat) : FString();
     Super::HandleSeamlessTravelPlayer(Controller);
     auto* PC=Cast<ARTSCommander>(Controller);
-    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel) return;
+    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel || !AssignOwner(PC)) return;
     if (const auto* PS=PC->GetPlayerState<APlayerState>())
     {
         PC->CampaignSeat=Seat;
@@ -250,6 +250,9 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
         return;
     }
+    RuntimePlayers.assign(Player,Slot->id);
+    for (size_t I=0;I<Definition.slots.size();++I)
+        if (Definition.slots[I].passive) RuntimePlayers.assign(Mission.owner(I),Definition.slots[I].id);
     if (Commander && bCampaignWorld) Commander->CampaignSeat=UTF8_TO_TCHAR(Slot->id.c_str());
     const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
     if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);

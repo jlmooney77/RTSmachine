@@ -1304,6 +1304,7 @@ static void gameModeTests() {
             assert(game.damage(13,100) && game.step());
         }
         assert(game.outcome().winner==0 && !game.step() && !game.canPlay(0));
+        assert(game.phase()==Phase::Completed && !game.setPaused(false) && !game.beginCapture());
     }
     Model game;
     start(game,hill);
@@ -2587,6 +2588,7 @@ static void rosterTests() {
     reject([](auto& x){for (auto& slot:x.slots) slot.passive=true;});
     assert(runtime.initialize(d,m,d.map).empty());
     assert(runtime.admit(10,m) && !runtime.admit(10,m) && runtime.waiting());
+    assert(m.phase()==Phase::WaitingForPlayers && !m.beginCapture());
     m.advance(5);
     m.setPaused(true);
     assert(!m.step() && !m.time() && !m.startMatch(0) && !m.submit({Action::Spawn,10,1,0}));
@@ -3590,7 +3592,62 @@ static void checkpointTests() {
     std::puts("RTS checkpoint tests passed");
 }
 
+static void runtimeContractTests() {
+    using namespace rts;
+    assert(runtimeVersion.wire()==65793 && !runtimeVersion.mismatch({1,1,1}));
+    assert(std::string(runtimeVersion.mismatch({2,1,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,2,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,1,0}))=="content");
+    Participants roster;
+    const int first=roster.allocate(), second=roster.allocate();
+    assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
+    assert(roster.assign(first,"West") && roster.assign(first,"West"));
+    assert(!roster.assign(first,"East") && !roster.assign(second,"West"));
+    assert(roster.assign(second,"East") && roster.seatFor(first)=="West");
+    assert(roster.assign(std::numeric_limits<int>::max(),"Computer"));
+    assert(roster.allocate()==3 && !roster.assign(-1,"Invalid"));
+
+    Model game;
+    assert(game.phase()==Phase::Uninitialized && !game.beginCapture() && !game.endCapture());
+    assert(!game.setPaused(true) && !game.shutdown() && !game.configure(0,prototypeTypes()));
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(first) && game.phase()==Phase::Running);
+    const Command spawn{Action::Spawn,first,1,0};
+    assert(game.submit(spawn) && game.submitTrade(first,5,1,false));
+    assert(!game.submitTrade(first,5,1,false) && game.lastSequence()==2);
+    assert(game.damage(1,10) && game.commandStamp(0).sequence==1 && game.commandStamp(1).sequence==3);
+    assert(game.commandStamp(1).admitted==0 && game.commandStamp(1).execution==1);
+    assert(game.setPaused(true) && game.phase()==Phase::Paused);
+    auto copy=game;
+    const auto before=game.diagnosticHash();
+    assert(game.beginCapture() && game.phase()==Phase::Saving && !game.beginCapture());
+    assert(!game.setPaused(false) && !game.submit(spawn) && !game.submitTrade(first,5,2,true));
+    assert(!game.step() && !game.shutdown() && !game.damage(1,1));
+    game.advance(3);
+    assert(game.endCapture() && game.phase()==Phase::Paused && game.diagnosticHash()==before);
+    assert(game.step() && game.state().at(1).health==90 && game.processedSequence()==3);
+    assert(game.diagnosticHash()!=copy.diagnosticHash() && copy.step());
+    assert(game.diagnosticHash()==copy.diagnosticHash() && !game.commandStamp(0).sequence);
+    game.drain();
+    assert(game.diagnosticHash()==copy.diagnosticHash());
+    assert(copy.economy().adjust(first,1,1) && copy.diagnosticHash()!=game.diagnosticHash());
+    copy=game;
+    assert(game.submit({Action::Move,first,0,1,{{100,0,0},{}}}));
+    assert(copy.submit({Action::Move,first,0,1,{{200,0,0},{}}}));
+    assert(game.diagnosticHash()!=copy.diagnosticHash() && game.step() && copy.step());
+    assert(game.diagnosticHash()!=copy.diagnosticHash());
+    assert(game.submit({Action::Destroy,first,0,1}) && game.submit(spawn) && game.step());
+    assert(!game.state().count(1) && game.state().count(2) && game.nextEntityId()==3);
+    assert(game.setPaused(false) && game.beginCapture() && game.endCapture() && game.phase()==Phase::Running);
+    assert(game.shutdown() && game.phase()==Phase::Shutdown && !game.submit(spawn) && !game.shutdown());
+    const auto last=game.time();
+    game.advance(1);
+    assert(game.time()==last && !game.setPaused(true) && !game.step() && !game.beginCapture());
+    std::puts("RTS runtime contract tests passed");
+}
+
 int main() {
+    runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();
     campaignTests();
@@ -3668,7 +3725,8 @@ int main() {
     m.advance(.05);
     assert(m.time()==19);
     for(int i=0;i<1024;++i) assert(m.submit(spawn));
-    assert(!m.submit(spawn));
+    const auto boundary=m.lastSequence();
+    assert(!m.submit(spawn) && m.lastSequence()==boundary);
     Model clockTest;
     assert(clockTest.configure(20,{{1,2}}));
     assert(!clockTest.step());

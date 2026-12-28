@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "RTSRuntime.h"
 #include "RTSNavigation.h"
 #include "RTSAI.h"
 #include "RTSFormation.h"
@@ -187,7 +188,20 @@ class Model {
     // Trusted effects share tick order and capacity with player commands, but
     // cannot be selected through any player action or network order.
     struct HealthChange { Id target; int amount; bool healing; };
-    std::vector<std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder,TreatyOrder,FormationOrder>> pending;
+    using Payload=std::variant<Command,HealthChange,ResearchOrder,UpgradeOrder,AbilityOrder,TreatyOrder,FormationOrder>;
+    struct Entry { CommandStamp stamp; Payload payload; };
+    std::vector<Entry> pending;
+    Id sequence=0, applied=0;
+    bool saving=false, stopped=false;
+    bool acceptsInput() const {
+        return ready && !stopped && !saving && !waitingForRoster && !outcomeState.ended &&
+            sequence!=std::numeric_limits<Id>::max() && tick!=std::numeric_limits<Id>::max();
+    }
+    bool enqueue(Payload payload) {
+        if (!acceptsInput()) return false;
+        pending.push_back({{++sequence,tick,tick+1},std::move(payload)});
+        return true;
+    }
     size_t extraMembers=0;
     FormationRules formation;
     std::vector<PlayerNotice> playerNotices;
@@ -1292,7 +1306,8 @@ class Model {
             } else ++it;
         }
         statusTick();
-        for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry);
+        for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry.payload);
+        applied=sequence;
         pending.clear();
         extraMembers=0;
         buildTick();
@@ -1344,8 +1359,7 @@ class Model {
     }
     bool enqueueHealth(HealthChange change) {
         if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || queued()>=commandLimit) return false;
-        pending.emplace_back(change);
-        return true;
+        return enqueue(change);
     }
     void apply(const FormationOrder& order) {
         auto reject=[&](Result reason,Id id) {
@@ -1605,8 +1619,8 @@ public:
             if (id<=previous || !entities.count(id) || entities.at(id).owner!=order.player) return false;
             previous=id;
         }
+        if (!enqueue(std::move(order))) return false;
         extraMembers+=count-1;
-        pending.emplace_back(std::move(order));
         return true;
     }
     bool clearFor(int key,Vector3 point) const { return planner(key).clear(point,point); }
@@ -1680,8 +1694,7 @@ public:
     bool requestTreaty(int player,int offer) {
         if (!outcomeState.started || !canPlay(player) || !diplomacyState.accepts(player,offer) ||
             queued()>=commandLimit) return false;
-        pending.emplace_back(TreatyOrder{player,offer});
-        return true;
+        return enqueue(TreatyOrder{player,offer});
     }
     const GameModeRules& gameMode() const { return modeRules; }
     const HillScore& score() const { return hillScore; }
@@ -1701,14 +1714,14 @@ public:
             (outcomeState.players.count(player) && !outcomeState.defeated.count(player)));
     }
     bool startMatch(int key) {
-        if (!ready || waitingForRoster || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
+        if (!acceptsInput() || expectedPlayers || startRequested || outcomeState.started || !validObjective(key))
             return false;
         outcomeState.objective=key;
         startRequested=true;
         return true;
     }
     bool openFaction(int player,const Amounts& resources,FactionAccess access) {
-        if (!ready || outcomeState.started || factions.count(player) || !ledger.open(player,resources)) return false;
+        if (!acceptsInput() || outcomeState.started || factions.count(player) || !ledger.open(player,resources)) return false;
         factions.emplace(player,std::move(access));
         return true;
     }
@@ -1784,8 +1797,7 @@ public:
     bool requestUpgrade(int player,const std::string& id,bool enable) {
         if (!accessFor(player) || !canPlay(player) || !missionName(id) || queued()>=commandLimit)
             return false;
-        pending.emplace_back(UpgradeOrder{player,id,enable});
-        return true;
+        return enqueue(UpgradeOrder{player,id,enable});
     }
     const AbilityBook* abilities(int player) const {
         const auto* a=accessFor(player);
@@ -1805,8 +1817,7 @@ public:
         const auto* book=abilities(player);
         if (!book || book->empty() || !caster || !canPlay(player) || queued()>=commandLimit ||
             (name.empty() ? target!=0 : !missionName(name) || !target)) return false;
-        pending.emplace_back(AbilityOrder{player,caster,target,missionKey(name)});
-        return true;
+        return enqueue(AbilityOrder{player,caster,target,missionKey(name)});
     }
     const ResearchState* research(int player) const {
         const auto* access=accessFor(player);
@@ -1817,17 +1828,54 @@ public:
         const auto* state=research(player);
         if (!state || state->tree.empty() || !canPlay(player) || queued()>=commandLimit ||
             (cancel ? !id.empty() : !missionName(id))) return false;
-        pending.emplace_back(ResearchOrder{player,id,cancel});
-        return true;
+        return enqueue(ResearchOrder{player,id,cancel});
     }
     bool submit(Command c) {
         if (!ready || !canPlay(c.issuer) || queued()>=commandLimit) return false;
-        pending.push_back(c);
-        return true;
+        return enqueue(c);
     }
     int rate() const { return hz; }
     bool isPaused() const { return paused; }
-    void setPaused(bool value) { paused=value; }
+    Phase phase() const {
+        if (stopped) return Phase::Shutdown;
+        if (!ready) return Phase::Uninitialized;
+        if (saving) return Phase::Saving;
+        if (outcomeState.ended) return Phase::Completed;
+        if (waitingForRoster) return Phase::WaitingForPlayers;
+        return paused ? Phase::Paused : Phase::Running;
+    }
+    bool setPaused(bool value) {
+        if (!ready || saving || stopped || outcomeState.ended) return false;
+        paused=value;
+        return true;
+    }
+    bool beginCapture() {
+        if (phase()!=Phase::Running && phase()!=Phase::Paused) return false;
+        saving=true;
+        return true;
+    }
+    bool endCapture() {
+        if (!saving) return false;
+        saving=false;
+        return true;
+    }
+    bool shutdown() {
+        if (!ready || stopped || saving) return false;
+        stopped=true;
+        return true;
+    }
+    Id lastSequence() const { return sequence; }
+    Id processedSequence() const { return applied; }
+    Id nextEntityId() const { return next; }
+    CommandStamp commandStamp(size_t index) const {
+        return index<pending.size() ? pending[index].stamp : CommandStamp{};
+    }
+    bool submitTrade(int player,int type,Id request,bool refund) {
+        if (!acceptsInput() || !ledger.submit(player,type,request,refund)) return false;
+        ledger.orders.back().stamp={++sequence,tick,tick+1};
+        return true;
+    }
+    Id diagnosticHash() const;
     size_t queued() const { return pending.size()+extraMembers; }
     const Definition* definition(int key) const {
         const auto it=types.find(key);
@@ -1835,16 +1883,16 @@ public:
     }
     const auto& definitions() const { return catalog; }
     bool step() {
-        if (!ready || waitingForRoster || outcomeState.ended || !paused) return false;
+        if (phase()!=Phase::Paused || tick==std::numeric_limits<Id>::max()) return false;
         runTick();
         return true;
     }
     void advance(double seconds) { advance(seconds,[]{}); }
     template<class AfterTick>
     void advance(double seconds,AfterTick afterTick) {
-        if (waitingForRoster || outcomeState.ended || paused || !ready || !(seconds>0)) return;
+        if (phase()!=Phase::Running || !(seconds>0) || !std::isfinite(seconds)) return;
         debt+=seconds*hz;
-        for (int i=0;i<8 && !outcomeState.ended && !paused && debt>=1;++i) {
+        for (int i=0;i<8 && phase()==Phase::Running && tick!=std::numeric_limits<Id>::max() && debt>=1;++i) {
             debt-=1;
             runTick();
             afterTick();
@@ -1855,3 +1903,5 @@ public:
     const auto& state() const { return entities; }
 };
 }
+
+#include "RTSModelDigest.inl"

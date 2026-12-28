@@ -51,4 +51,9 @@ grep -F 'Trade 2 type 5: Insufficient funds | Metal 200/2000 (300 held) | Energy
 if grep -F 'Trade 1 type 5: Reserved' "$logs/host.txt"; then exit 1; fi
 grep -F 'Cargo delivered | Metal 200/2000 (300 held) | Energy 182/1000 (100 held)' "$client"
 if grep -F 'Cargo delivered' "$logs/host.txt"; then exit 1; fi
+match=$(sed -nE 's/.*RTS runtime authority match=([0-9A-Fa-f]{32}) phase=Initializing.*/\1/p' "$logs/host.txt")
+[[ ${#match} == 32 ]]
+grep -F "RTS runtime owner=1 match=$match" "$logs/host.txt"
+grep -F "RTS runtime owner=2 match=$match" "$logs/host.txt"
+grep -F "RTS runtime replica match=$match" "$client"
 echo "RTS multiplayer checks passed"

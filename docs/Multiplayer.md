@@ -1,5 +1,7 @@
 # Phase 2.6 | Playable multiplayer prototype
 
+**Phase 7 compatibility.** Update the host and clients together. Phase 6.15 clients cannot join a Phase 7.0 host. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
+
 Choose **CrownCrossing → Host match** in the [standalone browser](StrategyAuthoring.md) for an Alchemists versus Infernal hill match.
 
 For [game modes](GameModes.md#demonstrations-and-multiplayer), the host selects the victory rules. Clients receive the public objective and hill progress. Use matching builds for the updated snapshot fields.

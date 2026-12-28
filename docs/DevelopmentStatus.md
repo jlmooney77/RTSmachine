@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics. Next is [7.1 state serialization](Phase7.md).
+
+Windows UE 5.9 verification passed 42 portable groups, 30 framework tests and 55 Unreal automation tests. Two independent games produced distinct GUIDs and identical hashes at ticks zero and one. Roster deployment, multiplayer ownership under lag and loss, SummitSiege observer privacy and BorderRelay campaign travel passed. The Windows Development archive passed its runtime check and joined a matching listen host. The Phase 6.15 client received OutdatedClient before seat allocation. Cross-platform and native dedicated checks remain open for this revision.
+
 **[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
 
 Windows UE 5.9 verification passed 41 portable groups, 30 framework tests and 54 Unreal automation tests. Practice and rendered Development package runs matched the isolated East wins at tick 341 for SummitRush and 704 for SummitSiege. A loopback SummitSiege observer received a matching snapshot without private intelligence. Legacy victory, draw, reference gameplay, three mission scenarios and PassageOfDawn save and resume checks passed. The [scale measurements](StrategyIntegration.md#measure-simulation-cost) cover up to 260 live entities. Human competitive balance remains unverified.

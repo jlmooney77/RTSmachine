@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.0
+
+### Phase 7.0 — Runtime architecture hardening
+
+- Assign match GUIDs, owner keys and seats on the server. Register a versioned network contract and sequence model orders.
+- Add [runtime diagnostics](docs/Runtime.md), lifecycle safeguards, portable and Unreal tests, fresh-process comparisons, multiplayer identity verification and a packaged smoke test.
+
 ## v0.6.15
 
 ### Phase 6.15 — Strategy integration and balancing

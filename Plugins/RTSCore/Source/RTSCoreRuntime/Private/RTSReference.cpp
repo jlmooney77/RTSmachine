@@ -26,6 +26,7 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
     SetupCommandPanel(Controller,FVector(20,Side*rts::baseY,0));
     if (Spectator) return;
     if (!OpenReferenceSeat(NativeJoinIndex,Player,PC)) return;
+    RuntimePlayers.assign(Player,Side<0 ? "West" : "East");
     if (PC) PC->ClientFunds(BalanceFor(Player),TEXT("Base online"));
     ++NativeJoinIndex;
     if (NativeJoinIndex==1)
@@ -34,6 +35,7 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         if (!bPractice && !EastAI.enabled()) return;
         Player=MAX_int32;
         if (!OpenReferenceSeat(1,Player,nullptr)) return;
+        RuntimePlayers.assign(Player,"East");
         NativeJoinIndex=2;
     }
     if (!TeamRules.west.empty() && !Simulation.bindTeams(TeamRules,FirstOwner,Player,bPractice))

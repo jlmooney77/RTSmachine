@@ -9,8 +9,14 @@
 void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ARTSSnapshotState,RuntimeMatchId);
     DOREPLIFETIME(ARTSSnapshotState,Snapshot);
     DOREPLIFETIME(ARTSSnapshotState,CampaignSummary);
+}
+
+void ARTSSnapshotState::OnRep_RuntimeMatchId()
+{
+    UE_LOG(LogTemp,Display,TEXT("RTS runtime replica match=%s"),*RuntimeMatchId.ToString());
 }
 
 const FRTSNetSnapshot& ARTSSnapshotState::View() const

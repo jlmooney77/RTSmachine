@@ -369,6 +369,16 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSVersion();
+    UFUNCTION(Exec)
+    void RTSMatchInfo();
+    UFUNCTION(Exec)
+    void RTSSimulationInfo();
+    UFUNCTION(Exec)
+    void RTSStateHash();
+    UFUNCTION(Exec)
+    void RTSCompatibility(int32 SimulationVersion,int32 ProtocolVersion,int32 ContentVersion);
+    UFUNCTION(Exec)
     void RTSStartMatch(int32 ObjectiveKey);
     UFUNCTION(Exec)
     void RTSOutcome();
@@ -729,6 +739,7 @@ class RTSCORERUNTIME_API ARTSMatch : public AGameModeBase
 public:
     ARTSMatch();
     virtual void InitGameState() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
@@ -754,6 +765,9 @@ private:
     TWeakObjectPtr<ARTSCommander> ScriptOwner;
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
+    FGuid RuntimeMatchId;
+    rts::Participants RuntimePlayers;
+    bool AssignOwner(APlayerController* Controller);
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;

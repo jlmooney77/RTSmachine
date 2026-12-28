@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Runtime boundaries
+
+[Runtime contracts](Runtime.md) separate match-scoped identity from the network connection. The authority assigns owner keys, replicates the match GUID and registers the version tuple with Unreal. The portable model owns lifecycle guards, command stamps and state comparisons. Clients continue to compare their filtered snapshots independently.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.
