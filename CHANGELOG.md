@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 6.9 — Navigation
+### Phase 6.10 — Formations
 
-- Plan ground and air routes separately for movement, pursuit and factory rallies.
-- Yield to same-owner traffic and replan interrupted legs while preserving queued destinations.
-- Add [SkyPass and StormFront](docs/Navigation.md), public obstacle overlays, scripts, authoring guidance and simulation, editor, multiplayer and packaged regression checks.
+- Assign line, wedge and column slots on the server and validate group routes together.
+- Follow moving traffic through narrow passes and reform at the destination.
+- Add [LinePass and WedgePass](docs/Formations.md), selection and formation commands, scripts and automated simulation, editor, multiplayer and packaged checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.9
+
+### Phase 6.9 — Navigation
+
+- Plan ground and air routes separately for movement, pursuit and factory rallies.
+- Yield to same-owner traffic and replan interrupted legs while preserving queued destinations.
+- Add [SkyPass and StormFront](docs/Navigation.md), public obstacle overlays, scripts, authoring guidance and simulation, editor, multiplayer and packaged regression checks.
 
 ## v0.6.8
 

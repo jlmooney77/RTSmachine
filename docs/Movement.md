@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Controls](Controls.md) · [Selection](Selection.md) · [Testing](Testing.md)
 
+[Formation strategies](Formations.md) assign individual destinations for group moves. Use `RTSFormation Free` to keep the original offsets.
+
 For an opt-in strategy with [ground and air navigation](Navigation.md), movement and rally targets project onto the unit's assigned plane. Same-owner traffic can delay or redirect a route. The free XYZ controls below describe the default rules.
 
 ## First order

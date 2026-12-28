@@ -46,6 +46,33 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSFormationSmoke")) &&
+        Remote.visible.count(10) && Remote.visible.count(11) && Remote.visible.count(12))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State ? State->View().Header() : nullptr;
+        if (!SmokeStage && Row && Row->FormationName==TEXT("Line") && Row->SlotSpacing==300)
+        {
+            RTSSelect(10);
+            RTSAddSelection(11);
+            RTSAddSelection(12);
+            RTSFormation(TEXT("Wedge"));
+            RTSMove(0,-900,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Remote.active.empty())
+        {
+            const auto A=Remote.visible.at(10).transform.position;
+            const auto B=Remote.visible.at(11).transform.position;
+            const auto C=Remote.visible.at(12).transform.position;
+            if (A.x==0 && A.y==-1100 && B.x==300 && B.y==-800 && C.x==-300 && C.y==-800)
+            {
+                SpatialMessage(TEXT("Remote wedge reformed"));
+                RTSNetCompare();
+                SmokeStage=2;
+            }
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSLaneSmoke")) && Remote.visible.count(10) && Remote.visible.count(12))
     {
         const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
@@ -375,6 +402,8 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            Mix(Row.SlotSpacing);
+            for (TCHAR Letter:Row.FormationName) Mix(static_cast<uint32>(Letter));
             Mix(Row.AirType); Mix(Row.FlightHeight);
             for (const auto& Lane:Row.Lanes)
             {

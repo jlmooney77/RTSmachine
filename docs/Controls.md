@@ -236,6 +236,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSAddSelection <id>` | Host or client | Add one owned ID to the selection. |
+| `RTSFormation <mode>` | Host or client | Set [future group moves](Formations.md) to Default, Line, Wedge, Column or Free in an enabled strategy. |
 | `RTSSelect <id>` | Host or client | Replace selection with one eligible owned ID. |
 | `RTSSelection` | Host or client | Print selected IDs in LogRTS. |
 | `RTSClearSelection` | Host or client | Clear the current set. |

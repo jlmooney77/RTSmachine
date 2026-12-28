@@ -17,6 +17,9 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.CoWinnerId=State.coWinner;
     const auto& D=Model.diplomacy();
     const auto& Nav=Model.navigationRules();
+    const auto& Pattern=Model.formationRules();
+    Row.FormationName=Pattern.enabled() ? UTF8_TO_TCHAR(rts::shapeName(Pattern.shape)) : TEXT("");
+    Row.SlotSpacing=Pattern.spacing;
     Row.AirType=Nav.airType;
     Row.FlightHeight=Nav.altitude;
     Row.Lanes.Reset();

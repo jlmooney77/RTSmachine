@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -384,6 +384,16 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "formations"):
+        for shape, front, wing in (("Line", 900, 900), ("Wedge", 1100, 800)):
+            strategy = shape + "Pass"
+            game = launch(strategy, *video, "-seconds=24", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          "-ExecCmds=RTSPause,RTSStep,RTSRun " + strategy)
+            check(strategy, game, [ASSETS, f"Formation {shape} slots=3 spacing=300",
+                                   f"XYZ (0.000, {front}.000, 0.000)", f"XYZ (-300.000, {wing}.000, 0.000)",
+                                   f"XYZ (300.000, {wing}.000, 0.000)", "Script complete"])
+        if mode == "formations":
+            return
     if mode in ("package", "navigation"):
         for strategy in ("SkyPass", "StormFront"):
             game = launch(strategy, *video, "-seconds=18", "-RTSPractice", "-RTSStrategy=" + strategy,

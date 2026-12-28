@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.9 — Navigation](Navigation.md) (unreleased).** Route ground and air groups around separate obstacles and recover from friendly traffic. Next up is [Phase 6.10 formations](Phase6.md).
+**[Phase 6.10 — Formations](Formations.md) (unreleased).** Assign line, wedge or column slots and regroup beyond a narrow pass. Next up is the [Phase 6.11 AI framework](Phase6.md).
+
+**[Phase 6.9 — Navigation](Navigation.md) (v0.6.9).** Route ground and air groups around separate obstacles and recover from friendly traffic.
 
 **[Phase 6.8 — Territory control](Territory.md) (v0.6.8).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog.
 

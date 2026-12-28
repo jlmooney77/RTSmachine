@@ -116,6 +116,8 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSRoutes") RTSRoutes();
         else if (Op.name=="RTSNavigation") RTSNavigation();
         else if (Op.name=="RTSSelection") RTSSelection();
+        else if (Op.name=="RTSFormation") RTSFormation(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSAddSelection") RTSAddSelection(static_cast<int32>(A[0]));
         else if (Op.name=="RTSSelect") RTSSelect(static_cast<int32>(A[0]));
         else if (Op.name=="RTSClearSelection") RTSClearSelection();
         else if (Op.name=="RTSSaveGroup") RTSSaveGroup(static_cast<int32>(A[0]));

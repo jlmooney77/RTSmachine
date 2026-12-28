@@ -233,6 +233,14 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
         Text(TEXT("GROUND EXCLUSION"),L+8*S,Y+3*S,145,1.f,Amber);
         Text(FString::Printf(TEXT("AIR K%d  /  %d cm  /  EXCLUSION"),Row->AirType,Row->FlightHeight),
             L+164*S,Y+3*S,204,1.f,Blue);
+        if (Row->SlotSpacing)
+        {
+            const FString Name=PC.FormationChoice ?
+                FString(UTF8_TO_TCHAR(rts::shapeName(static_cast<rts::Shape>(PC.FormationChoice)))) : Row->FormationName;
+            Box(L+380*S,Y,232,24,Panel);
+            Text(FString::Printf(TEXT("FORMATION   %s   %d cm"),*Name,Row->SlotSpacing),
+                L+388*S,Y+3*S,216,1.f,Mint);
+        }
         for (const auto& Lane:Row->Lanes)
         {
             const double Z=Lane.Height;

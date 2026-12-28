@@ -670,6 +670,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
+    ClientMessage(TEXT("RTSAddSelection ID | RTSFormation Default/Line/Wedge/Column/Free"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals"));

@@ -14,10 +14,11 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations"],
 }
-FACTION_ASSETS = ["Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
+FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
+                  "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
                   "Content/Strategies/RidgeControl.uasset", "Content/Strategies/TwinWells.uasset",
                   "Content/Strategies/SilentWatch.uasset", "Content/Strategies/FieldReports.uasset",
                   "Content/Strategies/ScoutWatch.uasset", "Content/Strategies/HighPass.uasset",
@@ -37,6 +38,8 @@ FACTION_ASSETS = ["Content/Strategies/SkyPass.uasset", "Content/Strategies/Storm
                   "Content/Technologies/Metallurgy.uasset", "Content/Technologies/Armaments.uasset",
                   "Content/Factions/Infernal.uasset", "Content/Strategies/BorderClash.uasset"]
 FIXTURES = {
+    "quick-formations": FACTION_ASSETS + ["Scripts/LinePass.rts", "Scripts/WedgePass.rts"],
+    "full-formations": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-navigation": FACTION_ASSETS + ["Scripts/SkyPass.rts", "Scripts/StormFront.rts"],
     "full-navigation": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-territory": FACTION_ASSETS + ["Scripts/RidgeControl.rts", "Scripts/TwinWells.rts"],

@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try formations
+
+Launch `bash play.sh strategy LinePass` with the editor built and `UE_ROOT` configured. Enter `RTSRun LinePass` after deployment. Watch three workers narrow through the opening and reform. See [Formations](docs/Formations.md) for the wedge example and manual controls.
+
 ## Try ground and air navigation
 
 Run `bash play.sh strategy SkyPass` with the editor built and `UE_ROOT` set, then enter `RTSRun SkyPass` in the console. Compare the ground detour with the direct flight. Try [StormFront](docs/Navigation.md) to reverse the obstacle layers and see a worker avoid traffic.

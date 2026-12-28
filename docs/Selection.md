@@ -43,4 +43,4 @@ Selection and groups belong to the local controller for this match. Changing the
 
 ## Console checks
 
-Use RTSSelect followed by one owned ID to replace the selection, RTSSelection to log all selected IDs and RTSClearSelection to clear the set. RTSSaveGroup and RTSRecallGroup take one slot from 0 to 9. RTSFocusSelection centers the camera. Rejected ID requests preserve the current set. The console can select an eligible off-screen ID.
+Use `RTSAddSelection <id>` to extend the selection for a [formation](Formations.md). Use RTSSelect followed by one owned ID to replace the selection, RTSSelection to log all selected IDs and RTSClearSelection to clear the set. RTSSaveGroup and RTSRecallGroup take one slot from 0 to 9. RTSFocusSelection centers the camera. Rejected ID requests preserve the current set. The console can select an eligible off-screen ID.

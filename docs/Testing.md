@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.10 formations
+
+- [ ] [Run both examples](Formations.md#watch-a-group-cross-the-pass) in fresh games. Verify the displayed mode, 300 cm spacing, passage between the walls and three idle workers at the documented positions.
+- [ ] Try the [manual column and queued wedge](Formations.md#command-a-formation). Confirm the original leg remains a column and the queued leg ends in a wedge.
+- [ ] While moving, select Line and order `RTSMove 800 0 0` into the wall. Confirm rejection preserves all existing routes.
+- [ ] Host `bash play.sh host-strategy LinePass` and connect with `bash play.sh join`. On East select 10, 11 and 12, enter `RTSFormation Wedge`, then `RTSMove 0 -900 0`. Verify the tip at Y −1100 and wings at Y −800. Check `RTSNetCompare` after arrival. West should still show Line.
+- [ ] Try SkyPass with its original script and verify that ground and air units retain their assigned heights.
+
 ## Phase 6.9 navigation
 
 - [ ] [Run SkyPass and StormFront](Navigation.md#compare-two-routes) separately. Check the amber ground and blue air obstacles. Verify only the unit on the obstructed plane has initial waypoints.

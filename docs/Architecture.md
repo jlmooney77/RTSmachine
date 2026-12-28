@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Formations
+
+[Slot assignment](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSFormation.h) runs on the simulation tick. The group consumes one command slot per member. The server checks ownership and plans all routes before committing any of them. Queued legs start at prior destinations. The snapshot carries the default pattern and spacing, while the order carries the commander's mode. [Formation rules](Formations.md#how-orders-resolve) describe traffic and member loss.
+
 ## Ground and air navigation
 
 [Navigation rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) select separate visibility graphs for the two planes. Both graphs rebuild when construction changes the shared footprint list. Each affected route replans its ordered destinations on the correct plane. During explicit travel the model checks same-owner traffic in entity ID order and can insert a temporary obstacle into a local graph. [Strategy examples and limits](Navigation.md) describe replanning and blocked goals.

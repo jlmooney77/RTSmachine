@@ -84,6 +84,8 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() TArray<FRTSNetLane> Lanes;
     UPROPERTY() int32 AirType=0;
     UPROPERTY() int32 FlightHeight=0;
+    UPROPERTY() FString FormationName;
+    UPROPERTY() int32 SlotSpacing=0;
     UPROPERTY() TArray<FRTSNetSight> Sight;
     UPROPERTY() FString OutcomeRule;
     UPROPERTY() TArray<int32> Participants;

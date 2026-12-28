@@ -68,6 +68,8 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
 
+[LinePass](../Scripts/LinePass.rts) and [WedgePass](../Scripts/WedgePass.rts) use `RTSAddSelection` and `RTSFormation Default` in the [matching practice strategy](Formations.md). They assemble three workers, cross the pass and print final positions.
+
 [SkyPass](../Scripts/SkyPass.rts) and [StormFront](../Scripts/StormFront.rts) print initial routes and final XYZ positions. Start the [corresponding navigation strategy](Navigation.md) in a fresh practice game.
 
 [RidgeControl](../Scripts/RidgeControl.rts) and [TwinWells](../Scripts/TwinWells.rts) use `RTSTerritory` to inspect captures, income and contests. Launch the [matching practice strategy](Territory.md) before running each script.

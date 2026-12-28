@@ -1229,6 +1229,90 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void formationTests() {
+    using namespace rts;
+    std::vector<ScriptLine> ops;
+    assert(compileScript("RTSAddSelection 2\nRTSFormation Line",ops).empty());
+    assert(!compileScript("RTSFormation Scatter",ops).empty());
+    Shape mode;
+    assert(parseShape("wEDge",mode) && mode==Shape::Wedge && !parseShape("Unknown",mode));
+    auto east=formationSlots({{-100,0,0},{-200,0,600},{-300,0,0}},{900,0,0},Shape::Column,300);
+    assert(east.size()==3 && east[0].x==1200 && east[1].x==900 && east[1].z==600 && east[2].x==600);
+    // A queued mixed group keeps the assigned planes and counts against the
+    // same admission budget as individual orders.
+    Model mixed;
+    assert(mixed.configure(20,referenceTypes()) && mixed.bindNavigation({5,600,90,4}));
+    assert(mixed.bindFormation({Shape::Line,300}));
+    mixed.setPaused(true);
+    assert(mixed.submit({Action::SpawnAt,0,3,0,{{-150,0,0},{}}}));
+    assert(mixed.submit({Action::SpawnAt,0,5,0,{{150,0,0},{}}}) && mixed.step());
+    assert(mixed.submitFormation({0,{1,2},{0,500,0},Shape::Line,false,1}));
+    assert(mixed.step() && mixed.route(1)->back().position.z==0 && mixed.route(2)->back().position.z==600);
+    for (size_t i=0;i<Model::commandLimit-1;++i) assert(mixed.submit({Action::Stop,0,0,1}));
+    assert(!mixed.submitFormation({0,{1,2},{0,800,0},Shape::Line,true,2}));
+    assert(mixed.queued()==Model::commandLimit-1);
+    for (auto shape:{Shape::Line,Shape::Wedge,Shape::Column}) {
+        std::vector<Vector3> starts(64);
+        const auto slots=formationSlots(starts,{50,-25,0},shape,300);
+        assert(slots.size()==64);
+        double x=0,y=0;
+        for (size_t i=0;i<slots.size();++i) {
+            x+=slots[i].x;
+            y+=slots[i].y;
+            for (size_t j=0;j<i;++j) assert(pathLength(slots[i],slots[j])>299.99);
+        }
+        assert(std::abs(x/64-50)<1.e-6 && std::abs(y/64+25)<1.e-6);
+        starts.push_back({});
+        assert(formationSlots(starts,{},shape,300).empty());
+    }
+    for (bool wide:{false,true}) for (auto shape:{Shape::Line,Shape::Wedge,Shape::Column}) {
+        Model m;
+        NavigationRules lanes{5,600,90,4,{{-3500,-120,-220,120},{220,-120,3500,120}}};
+        assert(m.configure(20,referenceTypes(),{},{},160) && !m.bindFormation({shape,300}));
+        assert(m.bindNavigation(lanes) && !m.bindFormation({shape,179}) && m.bindFormation({shape,300}));
+        assert(!m.bindFormation({shape,300}));
+        m.setPaused(true);
+        if (wide) {
+            for (double x:{0.,-300.,300.}) assert(m.submit({Action::SpawnAt,0,3,0,{{x,-1000,0},{}}}));
+        } else {
+            for (double y:{-1150.,-1600.,-2050.}) assert(m.submit({Action::SpawnAt,0,3,0,{{0,y,0},{}}}));
+        }
+        assert(m.step());
+        assert(!m.submitFormation({1,{1,2},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{1,1},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{2,1},{0,900,0},shape,false,1}));
+        assert(!m.submitFormation({0,{1,2},{0,900,0},Shape::Free,false,1}));
+        assert(m.submitFormation({0,{1,2,3},{0,900,0},Shape::Default,false,1}));
+        assert(m.queued()==3 && m.step() && !m.queued());
+        assert(m.submitFormation({0,{1,2,3},{800,0,0},Shape::Line,false,2}));
+        assert(m.step());
+        auto results=m.drain();
+        assert(std::any_of(results.begin(),results.end(),[](auto e){return e.request==2 && e.result==Result::Blocked;}));
+        std::set<Id> crossed;
+        for (int i=0;i<210;++i) {
+            assert(m.step());
+            for (const auto& pair:m.state()) {
+                const auto p=pair.second.transform.position;
+                assert(std::abs(p.x)<=300);
+                if (std::abs(p.y)<=280) {
+                    assert(std::abs(p.x)<60);
+                    crossed.insert(pair.first);
+                }
+            }
+        }
+        assert(crossed.size()==3);
+        const auto a=m.state().at(1).transform.position,b=m.state().at(2).transform.position,c=m.state().at(3).transform.position;
+        assert(a.x==0 && a.y==(shape==Shape::Line ? 900 : shape==Shape::Wedge ? 1100 : 1200));
+        assert(b.x==(shape==Shape::Column ? 0 : -300) && c.x==-b.x && a.y+b.y+c.y==2700);
+        assert(m.submitFormation({0,{1,2,3},{0,1700,0},shape,false,3}));
+        assert(m.submitFormation({0,{1,2,3},{0,2500,0},shape,true,4}));
+        assert(m.step() && m.route(1)->size()==2 && m.route(1)->back().position.y==a.y+1600);
+        assert(m.submit({Action::Destroy,0,0,2}) && m.submitFormation({0,{1,2,3},{0,4000,0},shape,false,5}));
+        assert(m.step() && m.route(1)->back().position.y==a.y+1600);
+    }
+    std::puts("RTS formation tests passed");
+}
+
 static void navigationTests() {
     using namespace rts;
     NavigationRules rules{5,600,90,4,{{-250,-120,250,120}},{{650,-120,1100,120}}};
@@ -3184,6 +3268,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    formationTests();
     navigationTests();
     territoryTests();
     intelligenceTests();

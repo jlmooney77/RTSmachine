@@ -275,6 +275,18 @@ struct FRTSNavigationDefinition
     TArray<FRTSLaneObstacle> Air;
 };
 
+USTRUCT(BlueprintType)
+struct FRTSFormationDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Formation")
+    bool bEnabled=false;
+    UPROPERTY(EditAnywhere,Category="Formation")
+    FString Pattern=TEXT("Line");
+    UPROPERTY(EditAnywhere,Category="Formation")
+    int32 SlotSpacingCm=300;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -298,4 +310,6 @@ public:
     TArray<FRTSTerritoryDefinition> Territories;
     UPROPERTY(EditAnywhere,Category="Strategy")
     FRTSNavigationDefinition Navigation;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FRTSFormationDefinition Formation;
 };

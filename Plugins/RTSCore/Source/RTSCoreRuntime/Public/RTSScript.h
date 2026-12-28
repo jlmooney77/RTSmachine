@@ -1,5 +1,6 @@
 #pragma once
 #include "RTSMissionState.h"
+#include "RTSFormation.h"
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -59,7 +60,12 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
         ScriptLine op;
         op.line=line;
         if (!(input>>op.name) || op.name.front()=='#') continue;
-        if (op.name=="RTSCast") {
+        if (op.name=="RTSFormation") {
+            std::string extra;
+            Shape mode;
+            if (!(input>>op.message) || !parseShape(op.message,mode) || (input>>extra))
+                return error("Expected Default, Line, Wedge, Column or Free");
+        } else if (op.name=="RTSCast") {
             std::string target,extra;
             if (!(input>>op.message>>target) || !missionName(op.message) ||
                 !scriptNumber(target,'i',op.args[0]) || op.args[0]<=0 || (input>>extra))
@@ -98,7 +104,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSRoutes",""},
                 {"RTSNavigation",""},
                 {"RTSSelection",""},
-                {"RTSSelect","i"},
+                {"RTSSelect","i"},{"RTSAddSelection","i"},
                 {"RTSClearSelection",""},
                 {"RTSSaveGroup","i"},
                 {"RTSRecallGroup","i"},

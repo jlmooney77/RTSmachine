@@ -1,0 +1,17 @@
+# Fresh LinePass practice. Inspect routes and the regrouped workers.
+RTSResume
+RTSNavigation
+RTSSelect 2
+RTSAddSelection 3
+RTSAddSelection 4
+RTSFormation Default
+RTSMove 0 -1000 0
+RTSWait 75
+RTSMove 0 900 0
+RTSWait 3
+RTSRoutes
+RTSWait 190
+RTSPosition 2
+RTSPosition 3
+RTSPosition 4
+RTSRoutes

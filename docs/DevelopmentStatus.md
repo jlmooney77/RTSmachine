@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.9 — Navigation](Navigation.md) (unreleased).** Route ground and air groups around separate obstacles and recover from friendly traffic. Next up is [Phase 6.10 formations](Phase6.md).
+**[Phase 6.10 — Formations](Formations.md) (unreleased).** Assign line, wedge or column slots and regroup beyond a narrow pass. Next up is the [Phase 6.11 AI framework](Phase6.md).
+
+Windows UE 5.9 verification passed 36 portable test groups, regression framework self-tests and all 48 Unreal automation tests. LinePass and WedgePass passed in practice and in the rendered Windows Development package. A two-process loopback match verified a remote wedge override, final slots and snapshot agreement. Targeted compatibility checks passed for layered navigation in practice and multiplayer, PreciseMove and rendered selection.
+
+**[Phase 6.9 — Navigation](Navigation.md) (v0.6.9).** Route ground and air groups around separate obstacles and recover from friendly traffic.
 
 Windows UE 5.9 verification passed 35 portable test groups, the regression framework self-tests and all 47 Unreal automation tests. SkyPass and StormFront passed in practice and the rendered Windows Development package. A two-process loopback match verified a remote mixed group and matching snapshots. Targeted compatibility checks passed for PreciseMove, the rendered movement viewport and both territory strategies.
 

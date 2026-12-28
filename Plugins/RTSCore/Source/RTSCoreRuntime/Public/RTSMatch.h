@@ -219,7 +219,7 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerCheckView(uint64 Tick,uint32 Digest);
     UFUNCTION(Server, Reliable)
-    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId);
+    void ServerOrder(uint64 Sequence,uint8 Kind,const TArray<uint64>& Targets,FVector Goal,bool KeepAltitude,uint64 SourceId,uint8 Pattern=0);
     UFUNCTION(Client, Reliable)
     void ClientOrderResult(uint64 Sequence,const FString& Status);
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
@@ -346,6 +346,11 @@ public:
     void RTSSelection();
     UFUNCTION(Exec)
     void RTSSelect(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSAddSelection(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSFormation(const FString& Pattern);
+    uint8 FormationChoice=0;
     UFUNCTION(Exec)
     void RTSClearSelection();
     UFUNCTION(Exec)

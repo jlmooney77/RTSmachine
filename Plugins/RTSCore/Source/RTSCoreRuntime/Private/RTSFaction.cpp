@@ -153,7 +153,7 @@ struct FactionLibrary
     }
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
         rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr,
-        rts::NavigationRules* Navigation=nullptr) const
+        rts::NavigationRules* Navigation=nullptr,rts::FormationRules* Formation=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -197,6 +197,14 @@ struct FactionLibrary
             for (const auto& B:Nav.Air) Lanes.air.push_back({B.Lower.X,B.Lower.Y,B.Upper.X,B.Upper.Y});
             if (!Lanes.valid({})) return TEXT("Invalid navigation in ")+Id;
         }
+        rts::FormationRules Pattern;
+        if (Match->Formation.bEnabled)
+        {
+            Pattern.spacing=Match->Formation.SlotSpacingCm;
+            if (!rts::parseShape(TCHAR_TO_UTF8(*Match->Formation.Pattern),Pattern.shape) || !Pattern.valid(Lanes))
+                return TEXT("Invalid formation in ")+Id;
+        }
+        if (Formation) *Formation=Pattern;
         if (Navigation) *Navigation=std::move(Lanes);
         if (Territories) *Territories=std::move(Zones);
         if (Intel) *Intel={Match->Intelligence.bReportForeignCargo,Match->Intelligence.bReportForeignStatuses};
@@ -274,16 +282,18 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     if (const FString* Id=Args.Find(TEXT("-RTSStrategy")))
     {
         rts::NavigationRules Lanes;
-        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes);
+        rts::FormationRules Pattern;
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern);
         if (!Error.IsEmpty()) return false;
         if (Lanes.enabled())
         {
             const auto* A=Library.Catalog.find(TCHAR_TO_UTF8(*West));
             const auto* B=Library.Catalog.find(TCHAR_TO_UTF8(*East));
             if (!A || !B || !Simulation.bindNavigation(Lanes) ||
+                (Pattern.enabled() && !Simulation.bindFormation(Pattern)) ||
                 !rts::validDeployment(Simulation,-1,A->starters) || !rts::validDeployment(Simulation,1,B->starters))
             {
-                Error=TEXT("Invalid navigation or obstructed deployment in ")+*Id;
+                Error=TEXT("Invalid formation, navigation or obstructed deployment in ")+*Id;
                 return false;
             }
         }
@@ -436,6 +446,72 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSFormationsTest,"RTS.Foundation.Formations",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSFormationsTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateFormationsExamples")))
+    {
+        for (bool Wedge:{false,true})
+        {
+            const FString Name=Wedge ? TEXT("WedgePass") : TEXT("LinePass");
+            TestTrue(TEXT("Save formation strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Reference");
+                A.Formation.bEnabled=true;
+                A.Formation.Pattern=Wedge ? TEXT("Wedge") : TEXT("Line");
+                A.Navigation.bEnabled=true;
+                auto& Left=A.Navigation.Ground.AddDefaulted_GetRef();
+                Left.Lower={-3500,-120};
+                Left.Upper={-220,120};
+                auto& Right=A.Navigation.Ground.AddDefaulted_GetRef();
+                Right.Lower={220,-120};
+                Right.Upper={3500,120};
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Formation catalog"),LoadNativeLibrary(Library),FString())) return false;
+    const auto* Side=Library.Catalog.find("Reference");
+    for (bool Wedge:{false,true})
+    {
+        FString West,East;
+        rts::NavigationRules Nav;
+        rts::FormationRules Rules;
+        if (!Side || !Library.Strategy(Wedge ? TEXT("WedgePass") : TEXT("LinePass"),
+            West,East,nullptr,nullptr,nullptr,nullptr,&Nav,&Rules).IsEmpty() ||
+            Rules.spacing!=300 || Rules.shape!=(Wedge ? rts::Shape::Wedge : rts::Shape::Line)) return false;
+        rts::Model Model;
+        if (!Model.configure(20,rts::referenceTypes(),{},{},160,2,rts::headquarters) ||
+            !rts::configureNativeEconomy(Model.economy()) || !Model.bindNavigation(Nav) ||
+            !Model.bindFormation(Rules) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+            !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+        Model.setPaused(true);
+        Model.step();
+        if (!Model.submitFormation({7,{2,3,4},{0,900,0},rts::Shape::Default,false,1})) return false;
+        std::set<rts::Id> Crossed;
+        for (int I=0;I<200;++I)
+        {
+            Model.step();
+            for (int Id:{2,3,4})
+            {
+                const auto P=Model.state().at(Id).transform.position;
+                if (std::abs(P.y)<=280 && std::abs(P.x)<60) Crossed.insert(Id);
+            }
+        }
+        TestTrue(TEXT("All workers traverse and reform"),Crossed.size()==3 &&
+            Model.state().at(2).transform.position.y==(Wedge ? 1100 : 900) &&
+            Model.state().at(3).transform.position.x==-300 && Model.state().at(4).transform.position.x==300);
+        FRTSNetSnapshot Late;
+        Late.Seed(Model);
+        TestTrue(TEXT("Late snapshot contains strategy defaults"),Late.Header()->SlotSpacing==300 &&
+            Late.Header()->FormationName==(Wedge ? TEXT("Wedge") : TEXT("Line")));
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLaneTest,"RTS.Foundation.Navigation",

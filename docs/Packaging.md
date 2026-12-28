@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
+**[Formations](Formations.md).** Development packages cook LinePass and WedgePass and stage their scripts. Use `formations` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated movement RPC and snapshot format.
+
 **[Navigation](Navigation.md).** Development packages cook SkyPass and StormFront and stage their matching scripts. Use `navigation` for the [focused package check](CampaignIntegration.md#regression-coverage). Rebuild both peers for the updated snapshot layout.
 
 **[Territory](Territory.md).** Development packages cook RidgeControl and TwinWells and stage their matching scripts. Use `territory` for the [focused package check](CampaignIntegration.md#regression-coverage). Both peers need the updated snapshot header.

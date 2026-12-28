@@ -19,6 +19,10 @@ elif [[ ${1:-} == abilities ]]; then
   strategy=AbilityTrials
   west=Wardens
   client_flags=(-RTSAbilitySmoke)
+elif [[ ${1:-} == formations ]]; then
+  strategy=LinePass
+  west=Reference
+  client_flags=(-RTSFormationSmoke)
 elif [[ ${1:-} == navigation ]]; then
   strategy=SkyPass
   west=Alchemists
@@ -77,6 +81,13 @@ if [[ $strategy == SilentWatch ]]; then
     grep -F 'Snapshot match' "$logs/$file.txt"
     if grep -F 'Snapshot mismatch' "$logs/$file.txt"; then exit 1; fi
   done
+  exit 0
+fi
+if [[ $strategy == LinePass ]]; then
+  grep -F 'Formation Wedge slots=3 spacing=300' "$logs/client.txt"
+  grep -F 'Remote wedge reformed' "$logs/client.txt"
+  grep -F 'Snapshot match' "$logs/client.txt"
+  if grep -F 'Formation Wedge slots=' "$logs/host.txt"; then exit 1; fi
   exit 0
 fi
 if [[ $strategy == SkyPass ]]; then
