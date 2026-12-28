@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening")
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -384,6 +384,18 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "strategy-integration"):
+        for strategy, tick, hold, rule in (("SummitRush", 341, 100, "KingOfTheHill"),
+                                           ("SummitSiege", 704, 0, "Stronghold")):
+            game = launch(strategy, *video, "-seconds=50", "-RTSPractice", "-RTSStrategy=" + strategy,
+                          f"-ExecCmds=RTSPause,RTSStep,RTSBalance {strategy},RTSRun SummitOpening")
+            check(strategy, game, [ASSETS, "Script complete", "AI assigned East profile=Marshal",
+                                   f"Balance {strategy} result=East tick={tick} research=101 capture=97 "
+                                   f"assault=301 training=2 rejected=0 hold={hold} peak=20",
+                                   f"Defeat | Match ended winner=P2147483647 tick={tick} objective=12 mode={rule}",
+                                   *([" hold=100/100"] if hold else [])])
+        if mode == "strategy-integration":
+            return
     if mode in ("package", "strategy-ui"):
         game = launch("browser", *video, "-seconds=18", "-RTSPadTest=7",
                       "-ExecCmds=RTSStrategyValidate CrownCrossing")

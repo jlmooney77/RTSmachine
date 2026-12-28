@@ -1,0 +1,8 @@
+# Start on the first tick in SummitRush or SummitSiege. Leave West idle.
+RTSResume
+RTSWait 120
+RTSTerritory
+RTSAIStatus
+RTSWait 190
+RTSAIStatus
+RTSOutcome

@@ -1,4 +1,6 @@
 #include "RTSModel.h"
+#include "RTSBalance.h"
+#include <chrono>
 #include "RTSIntelligence.h"
 #include "RTSCampaign.h"
 #include "RTSCampaignSave.h"
@@ -1330,6 +1332,50 @@ static void gameModeTests() {
     std::puts("RTS game mode tests passed");
 }
 
+static void integrationBalanceTests(const rts::Model& base,const rts::AIProfile& plan) {
+    using namespace rts;
+    for (bool hill:{false,true}) {
+        Model game=base;
+        assert(game.bindTerritories({{"Ridge",{{-900,-600,-100},{900,600,100}},40,40,1,25}},7,2));
+        assert(game.bindGameMode(hill ? GameModeRules{"KingOfTheHill",VictoryMode::Hill,"Ridge",100} :
+            GameModeRules{"Stronghold",VictoryMode::Headquarters}));
+        assert(game.bindAI(plan,2) && deployBases(game,7,2));
+        game.setPaused(true);
+        assert(game.step());
+        if (hill) {
+            // One ordinary West order should deny the idle opening without granting resources.
+            auto defense=game;
+            assert(defense.submit({Action::Move,7,0,4,{{0,-500,0},{}}}));
+            const auto contested=measureOpening(defense,2,2);
+            assert(contested.capture==393 && contested.assault==321 && contested.ended &&
+                contested.ticks==492 && contested.winner==2 && contested.hold==100);
+        }
+        auto partial=game;
+        const auto early=measureOpening(partial,2,2,96);
+        assert(!early.ended && early.ticks==96 && !early.capture && !early.research && !early.assault);
+        assert(game.time()==1 && game.state().size()==16);
+        // Additional idle West units are outside the battle and must not change its result.
+        for (int count:{16,64,256}) {
+            Model trial=game;
+            for (int i=16;i<count;++i) {
+                const Vector3 pos{5000.+200*(i%16),5000.+200*(i/16),0};
+                assert(trial.submit({Action::SpawnAt,7,1,0,{pos,{}}}));
+            }
+            const auto begin=std::chrono::steady_clock::now();
+            const auto report=measureOpening(trial,2,2);
+            const auto elapsed=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-begin);
+            assert(report.ended && report.winner==2 && report.ticks==(hill ? 341u : 704u));
+            assert(report.capture==97 && report.research==101 && report.assault==301);
+            assert(report.hold==(hill ? 100 : 0) && report.peak==count+4);
+            assert(report.trained==2 && !report.rejected && !trial.step() && !trial.queued());
+            std::printf("RTS balance %s initial=%d peak=%d ticks=%d us/step=%.2f\n",
+                hill ? "SummitRush" : "SummitSiege",count,report.peak,static_cast<int>(report.ticks),
+                elapsed.count()/(report.ticks-1));
+        }
+    }
+    std::puts("RTS strategy integration tests passed");
+}
+
 static void strategicAITests() {
     using namespace rts;
     for (int wave:{1,2}) {
@@ -1345,6 +1391,7 @@ static void strategicAITests() {
         assert(side.resolve(catalog).empty() && side.assign(m,7) && side.assign(m,2));
         assert(m.bindSight({1400,1000,40,false},7,2));
         AIProfile plan{"Marshal",10,3,1400,{{400,-2050,0}},wave,{-700,1300,0},{-850,250,0},{0,550,0},side.technologies};
+        if (wave==2) integrationBalanceTests(m,plan);
         auto bad=plan;
         bad.posts.front()={400,-2540,0};
         assert(!m.bindAI(bad,2));

@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Compare two victory rules
+
+Play **SummitRush** to contest Ridge or **SummitSiege** to defend your headquarters against the same Marshal opening. Use `RTSBalance SummitRush` in a Development console to measure an isolated match. See [strategy integration and balancing](docs/StrategyIntegration.md).
+
 ## Browse and author strategies
 
 Open **Strategies** in the standalone sandbox with a click, **F6** or Xbox **View**. Pick **BastionWatch** for AI practice or **CrownCrossing** to host a hill match. Use **Window → RTS Strategy Authoring** in Unreal Editor to create and test your own matchups. See the [strategy guide](docs/StrategyAuthoring.md).

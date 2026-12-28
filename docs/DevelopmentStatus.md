@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups. Next up is [Phase 6.15 integration and balancing](Phase6.md).
+**[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
+
+Windows UE 5.9 verification passed 41 portable groups, 30 framework tests and 54 Unreal automation tests. Practice and rendered Development package runs matched the isolated East wins at tick 341 for SummitRush and 704 for SummitSiege. A loopback SummitSiege observer received a matching snapshot without private intelligence. Legacy victory, draw, reference gameplay, three mission scenarios and PassageOfDawn save and resume checks passed. The [scale measurements](StrategyIntegration.md#measure-simulation-cost) cover up to 260 live entities. Human competitive balance remains unverified.
+
+**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups.
 
 Windows UE 5.9 verification passed 40 portable test groups, regression framework self-tests and all 53 Unreal automation tests. The browser validated 26 installed strategies. Simulated controller input launched BastionWatch in practice and in the rendered Windows Development package. A loopback CrownCrossing match hosted through the browser confirmed East victory, West defeat and matching snapshots. All three earlier game modes, a direct multiplayer hill match and three existing controller mission scenarios passed. Manual checks remain for mouse input, physical controllers and the editor save and launch buttons.
 

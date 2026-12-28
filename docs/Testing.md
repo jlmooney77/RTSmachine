@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 6.15 Strategy integration and balancing
+
+- [ ] Run `bash check.sh` and compare the six balance rows with the [scale fixture](StrategyIntegration.md#measure-simulation-cost). Record timing separately from pass or fail.
+- [ ] In a paused standalone sandbox run `RTSBalance SummitRush` and `RTSBalance SummitSiege`. Verify the sandbox tick and roster stay unchanged. Expect East wins at 341 and 704. Try ArmsRace and expect a strategic AI requirement.
+- [ ] Replay SummitRush with West active. Move into Ridge to interrupt the countdown. In SummitSiege verify that uninterrupted ownership alone cannot win.
+- [ ] Run `bash regression.sh full` for automated practice, observer, mission, campaign and legacy coverage. Run `bash regression.sh package` to rebuild and test the Development archive.
+
 ## Phase 6.14 Strategy UI and authoring
 
 - [ ] Open [RTS Strategy Authoring](StrategyAuthoring.md#create-or-edit-a-strategy) from Window. Duplicate CrownCrossing with a fresh ID. Check that deleting Ridge blocks validation. Restore the territory, preview, save and launch the duplicate in practice.

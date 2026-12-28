@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.6.15
+
+### Phase 6.15 — Strategy integration and balancing
+
+- Add [SummitRush and SummitSiege](docs/StrategyIntegration.md), the SummitOpening demonstration and RTSBalance for isolated strategic AI simulations.
+- Check complete match outcomes, observer privacy, packaged playback and simulation cost at 16, 64 and 256 starting entities.
+
 ## v0.6.14
 
 ### Phase 6.14 — Strategy UI and authoring

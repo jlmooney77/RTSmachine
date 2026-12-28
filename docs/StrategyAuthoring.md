@@ -32,4 +32,6 @@ Direct launches remain available with `bash play.sh strategy BastionWatch` and `
 4. Choose **Validate & Preview**. The check loads dependencies, validates rules and simulates deployment for one tick in an isolated model. It does not change an active match. For example, a KingOfTheHill strategy needs a territory matching the mode's hill ID. An East AI requires sight and compatible units.
 5. Save referenced assets first. **Save** writes the current strategy. **Save & Test** opens a separate practice process. **Save & Host** starts a listen server. Fix any reported errors before launching. Rebuild the package to distribute new or edited assets.
 
+For a saved matchup with strategic East AI, use [RTSBalance](StrategyIntegration.md#compare-openings) to check the full opening before playtesting.
+
 The browser disables both launch actions when validation fails. Invalid IDs are omitted from discovery. Duplicate matching IDs and missing references are rejected. Validation checks the opening, not later balance or whether players can win. The editor test `RTS.Foundation.StrategyBrowser` with `-RTSCreateStrategyExamples` creates missing example assets.

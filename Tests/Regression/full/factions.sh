@@ -24,6 +24,11 @@ elif [[ ${1:-} == ai-framework ]]; then
   profile=Sentinel
   west=Alchemists
   client_flags=(-RTSObserverSmoke)
+elif [[ ${1:-} == strategy-integration ]]; then
+  strategy=SummitSiege
+  profile=Marshal
+  west=Academy
+  client_flags=(-RTSObserverSmoke)
 elif [[ ${1:-} == strategic-ai ]]; then
   strategy=TwinSpear
   profile=Marshal
@@ -107,9 +112,12 @@ if [[ $strategy == SilentWatch ]]; then
   done
   exit 0
 fi
-if [[ $strategy == GuardPost || $strategy == TwinSpear ]]; then
+if [[ $strategy == GuardPost || $strategy == TwinSpear || $strategy == SummitSiege ]]; then
   grep -F "AI assigned East profile=$profile" "$logs/host.txt"
   grep -F "Observer East AI=$profile" "$logs/client.txt"
+  if [[ $strategy == SummitSiege ]]; then
+    grep -F 'Defeat | Match ended winner=P2147483647 tick=704 objective=12 mode=Stronghold' "$logs/host.txt"
+  fi
   if [[ $strategy == TwinSpear ]]; then grep -F 'Victory   #0   P2147483647' "$logs/host.txt"; fi
   grep -F 'Intelligence rows=0 maps=0 remembered=0 shared=0' "$logs/client.txt"
   grep -F 'Snapshot match' "$logs/client.txt"

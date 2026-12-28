@@ -1,4 +1,6 @@
 #include "RTSFaction.h"
+#include "RTSBalance.h"
+#include "HAL/IConsoleManager.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
@@ -317,7 +319,7 @@ TArray<FString> URTSStrategyDefinition::StrategyIds()
 
 namespace
 {
-FString ReviewStrategy(const FString& Id,const URTSStrategyDefinition* Draft,TArray<FString>& Summary)
+FString ReviewStrategy(const FString& Id,const URTSStrategyDefinition* Draft,TArray<FString>& Summary,rts::BalanceReport* Report=nullptr)
 {
     Summary.Reset();
     FactionLibrary Library;
@@ -363,6 +365,11 @@ FString ReviewStrategy(const FString& Id,const URTSStrategyDefinition* Draft,TAr
                 return TEXT("Blocked East AI building site");
         }
     }
+    if (Report)
+    {
+        if (!AI.strategic()) return TEXT("Balance requires a strategic East AI");
+        *Report=rts::measureOpening(Game,2,AI.research.size());
+    }
     const FString Goal=Mode.kind==rts::VictoryMode::Hill ?
         FString::Printf(TEXT("Hold %s for %d ticks or destroy HQ"),UTF8_TO_TCHAR(Mode.hill.c_str()),Mode.holdTicks) :
         Mode.kind==rts::VictoryMode::Elimination ? TEXT("Eliminate every unit and building") : TEXT("Destroy the enemy headquarters");
@@ -390,6 +397,32 @@ FString ReviewStrategy(const FString& Id,const URTSStrategyDefinition* Draft,TAr
     return {};
 }
 }
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommand RTSBalanceCommand(TEXT("RTSBalance"),
+    TEXT("RTSBalance <StrategyId> - simulate up to 1400 ticks against idle West in isolation"),
+    FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+    {
+        if (Args.Num()!=1 || !rts::missionName(TCHAR_TO_UTF8(*Args[0])))
+        {
+            UE_LOG(LogTemp,Display,TEXT("Usage: RTSBalance <StrategyId>"));
+            return;
+        }
+        TArray<FString> Summary;
+        rts::BalanceReport Report;
+        const FString Error=ReviewStrategy(Args[0],nullptr,Summary,&Report);
+        if (!Error.IsEmpty())
+        {
+            UE_LOG(LogTemp,Display,TEXT("Balance unavailable: %s"),*Error);
+            return;
+        }
+        const TCHAR* Result=!Report.ended ? TEXT("Timeout") : Report.winner==2 ? TEXT("East") :
+            Report.winner==1 ? TEXT("West") : TEXT("Draw");
+        UE_LOG(LogTemp,Display,TEXT("Balance %s result=%s tick=%llu research=%llu capture=%llu assault=%llu training=%llu rejected=%llu hold=%d peak=%d"),
+            *Args[0],Result,Report.ticks,Report.research,Report.capture,Report.assault,Report.trained,
+            Report.rejected,Report.hold,Report.peak);
+    }));
+#endif
 
 FString URTSStrategyDefinition::ValidateStrategy(TArray<FString>& Summary) const
 {
@@ -635,6 +668,41 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategyIntegrationTest,"RTS.Foundation.StrategyIntegration",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSStrategyIntegrationTest::RunTest(const FString&)
+{
+    TArray<FString> Lines;
+    rts::BalanceReport Report;
+    for (bool Hill:{false,true})
+    {
+        const FString Name=Hill ? TEXT("SummitRush") : TEXT("SummitSiege");
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateIntegrationStrategies")))
+            TestTrue(TEXT("Save integrated strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Academy");
+                A.EastAIProfile=TEXT("Marshal");
+                A.Visibility.bEnabled=true;
+                A.GameModeId=Hill ? TEXT("KingOfTheHill") : TEXT("Stronghold");
+                auto& Ridge=A.Territories.AddDefaulted_GetRef();
+                Ridge.TerritoryId=TEXT("Ridge");
+                Ridge.Lower=FVector(-900,-600,-100);
+                Ridge.Upper=FVector(900,600,100);
+            }));
+        if (!TestEqual(*Name,ReviewStrategy(Name,nullptr,Lines,&Report),FString())) return false;
+        TestTrue(TEXT("Equal Academy opening"),Lines[1].Contains(TEXT("Academy")) &&
+            Lines[1].Mid(4)==Lines[2].Mid(4));
+        TestTrue(TEXT("Paid assault and complete match"),Report.ended && Report.winner==2 &&
+            Report.capture==97 && Report.research==101 && Report.assault==301 &&
+            Report.trained==2 && !Report.rejected && Report.peak==20 &&
+            Report.hold==(Hill ? 100 : 0) && Report.ticks==(Hill ? 341u : 704u));
+    }
+    TestFalse(TEXT("Reject passive match"),ReviewStrategy(TEXT("ArmsRace"),nullptr,Lines,&Report).IsEmpty());
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategyBrowserTest,"RTS.Foundation.StrategyBrowser",

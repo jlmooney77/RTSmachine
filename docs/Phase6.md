@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Faction guide](Factions.md) · [Regression suite](Regression.md)
 
-Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. The schedule below describes proposed development order. Milestones 6.0 through 6.14 are implemented.
+Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. Milestones 6.0 through 6.15 are implemented.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -21,4 +21,4 @@ Phase 6 extends the authoritative simulation with configurable strategy rules. P
 | 6.12 | [Strategic AI](StrategicAI.md) | Manage an economy, research, expansion and attacks through victory. |
 | 6.13 | [Game modes](GameModes.md) | Run three distinct rule sets on the same map. |
 | 6.14 | [Strategy UI and authoring](StrategyAuthoring.md) | Configure playable strategy assets in the editor and operate the UI with mouse or controller. |
-| 6.15 | Integration and balancing | Verify complete matches, legacy scenarios, packaging and measured scale. |
+| 6.15 | [Integration and balancing](StrategyIntegration.md) | Verify complete matches, legacy scenarios, packaging and measured scale. |

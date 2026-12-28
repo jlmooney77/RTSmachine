@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (unreleased).** Browse, validate, edit and launch matchups. Next up is [Phase 6.15 integration and balancing](Phase6.md).
+**[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
+
+**[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups.
 
 **[Phase 6.13 — Game modes](GameModes.md) (v0.6.13).** Play three victory conditions on Entry.
 
