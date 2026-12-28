@@ -34,7 +34,7 @@ Create a data asset of class `URTSAIProfileDefinition` under `/Game/AI` or dupli
 | Engagement Cm | 1–100,000 cm in XYZ. The unit must also see the target through its seat's current sight. |
 | Posts | 1–16 distinct XYZ destinations in centimeters. One post guards a point. Multiple posts form an ordered loop. |
 
-Enable visibility and choose an East faction with a starting soldier (type 5). Keep posts at least 1 cm apart, in bounds, outside padded obstacles and at the soldier's permitted altitude. For layered navigation use the configured flight height if soldiers fly. An unreachable route can still fail at execution. Inspect the rejection counter and check the map.
+For a tactical profile keep `AttackWaveSize` at zero. Enable visibility and choose an East faction with a starting soldier (type 5). Keep posts at least 1 cm apart, in bounds, outside padded obstacles and at the soldier's permitted altitude. For layered navigation use the configured flight height if soldiers fly. An unreachable route can still fail at execution. Inspect the rejection counter and check the map.
 
 ## Decision and network rules
 
@@ -45,4 +45,4 @@ Enable visibility and choose an East faction with a starting soldier (type 5). K
 
 In `bash play.sh host-strategy GuardPost`, the first human takes West. East is reserved for Sentinel. Later connections observe the public match facts, including the profile name. Observers receive no unit rows, sight maps or private planner counters. Use `bash play.sh join` to check locally.
 
-This phase controls soldiers. Workers, construction, production, research and economy planning are outside these profiles. [Phase 6.12](Phase6.md) covers strategic AI. The editor test `RTS.Foundation.AIFramework` can create missing examples with `-RTSCreateAIFrameworkExamples`.
+For worker starts, paid production and coordinated attacks see [strategic AI](StrategicAI.md). The editor test `RTS.Foundation.AIFramework` can create missing examples with `-RTSCreateAIFrameworkExamples`.

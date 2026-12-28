@@ -404,7 +404,12 @@ class Model {
     }
     void apply(const ResearchOrder& order) {
         auto& state=factions.at(order.player).research;
+        const bool idle=state.active.empty();
         playerNotices.push_back({order.player,state.apply(ledger,order)});
+        if (aiSeat>=0 && order.player==aiSeat && !order.cancel) {
+            if (idle && !state.active.empty()) ++aiStats.studies;
+            else ++aiStats.rejected;
+        }
     }
     const Definition& stats(const Entity& entity) const {
         return *effectiveDefinition(entity.owner,entity.key);
@@ -1132,16 +1137,120 @@ class Model {
                     !casts.count(id) && !jobs.count(id) && !gathering.count(id))
                     result.units.push_back({id,e.transform.position,routes.count(id)!=0,e.attackTarget!=0});
             } else if (diplomacyState.between(aiSeat,e.owner)==Relation::Hostile)
-                result.contacts.push_back({id,e.transform.position});
+                result.contacts.push_back({id,e.transform.position,e.key==outcomeState.objective});
         }
         return result;
+    }
+    // Read only our own economy and the live sight frame. Reserve at most one
+    // purchase per decision so pending orders cannot double-spend a balance.
+    void planBase(int& budget,size_t soldiers) {
+        const auto& tech=*research(aiSeat);
+        const auto& funds=ledger.find(aiSeat)->available;
+        Id factory=0,depot=0;
+        bool building=false,expanded=false;
+        std::vector<Id> workers,nodes;
+        std::set<int> assigned;
+        for (Id id:sight(aiSeat)->live) {
+            const auto& e=entities.at(id);
+            if (e.harvest.depositKey) {
+                if (e.harvest.remaining && ledger.space(aiSeat,e.harvest.depositKey)) nodes.push_back(id);
+                continue;
+            }
+            if (e.owner!=aiSeat) continue;
+            if (e.key==4) {
+                building=true;
+                if (e.site.complete() && !factory) factory=id;
+                soldiers+=e.production.orders.size();
+            } else if (e.key==11) expanded=true;
+            else if (e.harvest.storage) depot=id;
+            else if (e.key==3 && !jobs.count(id) && !casts.count(id)) {
+                workers.push_back(id);
+                if (gathering.count(id) &&
+                    sight(aiSeat)->live.count(e.harvest.source))
+                    assigned.insert(entities.at(e.harvest.source).harvest.depositKey);
+            }
+        }
+        auto issue=[&](Command order) {
+            --budget;
+            if (!submit(order)) ++aiStats.rejected;
+        };
+        bool purchased=false;
+        if (tech.active.empty()) for (const auto& name:aiProfile.research) {
+            const auto key=missionKey(name);
+            if (tech.completed.count(key)) continue;
+            const auto& cost=tech.tree.at(key).costs;
+            if (std::all_of(cost.begin(),cost.end(),[&](const auto& item){
+                    return funds.at(item.first)>=item.second;
+                })) {
+                --budget;
+                purchased=requestResearch(aiSeat,name);
+                if (!purchased) ++aiStats.rejected;
+            }
+            break;
+        }
+        if (budget && !purchased && factory && !tech.locked(5) && ledger.affordable(aiSeat,5) &&
+            soldiers<static_cast<size_t>(aiProfile.wave) && entities.at(factory).production.orders.empty()) {
+            issue({Action::Produce,aiSeat,0,factory});
+            purchased=true;
+        }
+        // A busy miner can be reassigned when a builder is lost. Prefer idle workers.
+        if (budget && !purchased && (!building || !expanded)) {
+            const int key=building ? 11 : 4;
+            const auto point=building ? aiProfile.outpost : aiProfile.factory;
+            if (ledger.affordable(aiSeat,key) && !workers.empty()) {
+                const auto idle=std::find_if(workers.begin(),workers.end(),[&](Id id){
+                    return !gathering.count(id) && !routes.count(id);
+                });
+                const Id builder=idle==workers.end() ? workers.front() : *idle;
+                issue({Action::Build,aiSeat,key,builder,{point,{}}});
+                workers.erase(std::find(workers.begin(),workers.end(),builder));
+            }
+        }
+        for (Id id:workers) {
+            if (!budget) break;
+            if (gathering.count(id) || routes.count(id)) continue;
+            const auto& worker=entities.at(id);
+            if (worker.harvest.cargo) {
+                if (depot && ledger.space(aiSeat,worker.harvest.cargoKey))
+                    issue({Action::Deliver,aiSeat,0,id,{},false,0,depot});
+                continue;
+            }
+            Id best=0;
+            double distance=0;
+            bool covered=false;
+            for (Id node:nodes) {
+                const auto& e=entities.at(node);
+                const bool taken=assigned.count(e.harvest.depositKey)!=0;
+                const double d=pathLength(worker.transform.position,e.transform.position);
+                if (!best || (covered && !taken) || (covered==taken && d<distance)) {
+                    best=node;
+                    distance=d;
+                    covered=taken;
+                }
+            }
+            if (best && depot) {
+                issue({Action::Gather,aiSeat,0,id,{},false,0,best});
+                assigned.insert(entities.at(best).harvest.depositKey);
+            }
+        }
     }
     void planAI() {
         if (aiSeat<0 || !outcomeState.started || !canPlay(aiSeat) ||
             (tick-outcomeState.started)%aiProfile.interval) return;
         ++aiStats.decisions;
         aiStats.lastTick=tick;
-        for (const auto& intent:aiPlanner.decide(aiProfile,observeAI())) {
+        const auto view=observeAI();
+        auto orders=aiProfile;
+        if (aiProfile.strategic()) {
+            if (view.units.empty()) aiStats.attacking=false;
+            if (view.units.size()>=static_cast<size_t>(aiProfile.wave)) aiStats.attacking=true;
+            if (!aiStats.attacking) orders.posts.front()=aiProfile.rally;
+            // Always leave a tactical slot even under economic pressure.
+            int remaining=orders.budget-1;
+            planBase(remaining,view.units.size());
+            orders.budget=remaining+1;
+        }
+        for (const auto& intent:aiPlanner.decide(orders,view)) {
             Command order{intent.target ? Action::Attack : Action::Move,aiSeat,0,intent.unit};
             order.source=intent.target;
             order.transform.position=intent.destination;
@@ -1272,9 +1381,13 @@ class Model {
         auto report=[&](Result r, Id id){
             if (r==Result::Moving || r==Result::Queued || r==Result::Gathering || r==Result::Delivering)
                 interrupt(id);
-            if (aiSeat>=0 && c.issuer==aiSeat && (c.action==Action::Attack || c.action==Action::Move)) {
+            if (aiSeat>=0 && c.issuer==aiSeat && (c.action==Action::Attack || c.action==Action::Move ||
+                c.action==Action::Build || c.action==Action::Produce || c.action==Action::Gather || c.action==Action::Deliver)) {
                 if (r==Result::Moving) ++aiStats.moves;
                 else if (r==Result::Attacking) ++aiStats.attacks;
+                else if (r==Result::Gathering || r==Result::Delivering) ++aiStats.gathers;
+                else if (r==Result::Started) ++aiStats.builds;
+                else if (r==Result::Training) ++aiStats.training;
                 else ++aiStats.rejected;
             }
             events.push_back({tick,r,id,c.issuer,c.request});
@@ -1445,6 +1558,13 @@ public:
             !types.count(5) || !types.at(5).supports(Capability::Attack) || types.at(5).spatial.stationary) return false;
         for (const auto& point:profile.posts)
             if (!types.at(5).spatial.allows(point) || !clearFor(5,point)) return false;
+        if (profile.strategic()) {
+            const auto& access=*accessFor(player);
+            if (!access.entities.count(3) || !access.builds.count(4) || !access.builds.count(11) ||
+                !access.products.count(5) || !ledger.find(player) || !clearFor(5,profile.rally) ||
+                !clearFor(4,profile.factory) || !clearFor(11,profile.outpost)) return false;
+            if (!profile.supportsTree(access.research.tree)) return false;
+        }
         aiProfile=profile;
         aiSeat=player;
         return true;

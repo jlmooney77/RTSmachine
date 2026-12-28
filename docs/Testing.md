@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.12 Strategic AI
+
+- [ ] Launch [FirstStrike and TwinSpear](StrategicAI.md) separately. Check the HUD for Raider and Marshal. Leave West idle and run the matching script immediately after deployment.
+- [ ] At the second sample check two research starts, two builds, one or two training orders respectively, positive gather orders, `assault=1` and zero rejections. Allow the match to finish. Check `RTSOutcome` for defeat and confirm `RTSAIStatus` stops advancing.
+- [ ] In a fresh game defend the West headquarters. Verify East soldiers disappear outside sight and cannot attack hidden targets.
+- [ ] Host TwinSpear with `bash play.sh host-strategy TwinSpear` and connect with `bash play.sh join`. Verify the observer cannot control East or see its economy. Compare snapshots with `RTSNetCompare`.
+- [ ] Recheck GuardPost and RiverPatrol. Neither should start research or construction.
+
 ## Phase 6.11 AI framework
 
 - [ ] [Try GuardPost and RiverPatrol](AIFramework.md#play-against-east) in separate fresh games. Verify the HUD names Sentinel and Outrider respectively.

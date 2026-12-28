@@ -1,16 +1,40 @@
 #pragma once
 #include "RTSNavigation.h"
 #include "RTSMissionState.h"
+#include "RTSResearch.h"
 
 namespace rts {
 struct AIProfile {
     std::string id;
     int interval=10, budget=2, engagement=1000;
     std::vector<Vector3> posts{};
+    int wave=0;
+    Vector3 factory{},outpost{},rally{};
+    std::vector<std::string> research{};
+    bool supportsTree(const TechTree& tree) const {
+        ResearchState planned;
+        planned.tree=tree;
+        for (const auto& name:research) {
+            const auto key=missionKey(name);
+            const auto it=tree.find(key);
+            if (it==tree.end() || !planned.eligible(it->second)) return false;
+            planned.completed.insert(key);
+        }
+        return !planned.locked(5);
+    }
+    bool strategic() const { return wave>0; }
     bool enabled() const { return !id.empty(); }
     bool valid(const Bounds& world) const {
         if (!missionName(id) || interval<1 || interval>1200 || budget<1 || budget>16 ||
             engagement<1 || engagement>100000 || posts.empty() || posts.size()>16) return false;
+        if (wave<0 || wave>16 || research.size()>32 || (!wave && !research.empty())) return false;
+        if (strategic()) {
+            if (budget<2 || !world.contains(factory) || !world.contains(outpost) || !world.contains(rally) ||
+                pathLength(factory,outpost)<1. || posts.size()!=1) return false;
+            std::set<std::string> seen;
+            for (const auto& name:research)
+                if (!missionName(name) || !seen.insert(missionKey(name)).second) return false;
+        }
         for (size_t i=0;i<posts.size();++i) {
             if (!world.contains(posts[i])) return false;
             for (size_t j=0;j<i;++j)
@@ -22,7 +46,7 @@ struct AIProfile {
 
 // The planner has no world pointer. Supply only controlled units and live,
 // hostile contacts, never foreign orders, balances or fog memory.
-struct AIContact { std::uint64_t id; Vector3 position; };
+struct AIContact { std::uint64_t id; Vector3 position; bool objective=false; };
 struct AIUnit { std::uint64_t id; Vector3 position; bool moving,engaged; };
 struct AIObservation {
     std::vector<AIUnit> units;
@@ -34,6 +58,8 @@ struct AIIntent {
 };
 struct AIStats {
     std::uint64_t decisions=0,moves=0,attacks=0,rejected=0,lastTick=0;
+    std::uint64_t gathers=0,builds=0,studies=0,training=0;
+    bool attacking=false;
 };
 class AIPlanner {
     std::map<std::uint64_t,size_t> post;
@@ -56,9 +82,14 @@ public:
             if (unit.engaged) continue;
             double nearest=profile.engagement;
             std::uint64_t target=0;
+            bool priority=false;
             for (const auto& enemy:view.contacts) {
+                const bool objective=profile.strategic() && enemy.objective;
+                if (priority && !objective) continue;
                 const double d=pathLength(unit.position,enemy.position);
-                if (d<nearest || (d==nearest && (!target || enemy.id<target))) {
+                if ((objective && !priority && d<=profile.engagement) ||
+                    d<nearest || (d==nearest && (!target || enemy.id<target))) {
+                    priority=objective;
                     target=enemy.id;
                     nearest=d;
                 }

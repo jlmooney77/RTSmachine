@@ -1,0 +1,7 @@
+# Fresh TwinSpear game. West stays idle. Sample the paid opening and assault.
+RTSResume
+RTSWait 120
+RTSAIStatus
+RTSWait 220
+RTSAIStatus
+RTSOutcome

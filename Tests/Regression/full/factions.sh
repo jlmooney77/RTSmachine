@@ -21,7 +21,13 @@ elif [[ ${1:-} == abilities ]]; then
   client_flags=(-RTSAbilitySmoke)
 elif [[ ${1:-} == ai-framework ]]; then
   strategy=GuardPost
+  profile=Sentinel
   west=Alchemists
+  client_flags=(-RTSObserverSmoke)
+elif [[ ${1:-} == strategic-ai ]]; then
+  strategy=TwinSpear
+  profile=Marshal
+  west=Academy
   client_flags=(-RTSObserverSmoke)
 elif [[ ${1:-} == formations ]]; then
   strategy=LinePass
@@ -87,12 +93,13 @@ if [[ $strategy == SilentWatch ]]; then
   done
   exit 0
 fi
-if [[ $strategy == GuardPost ]]; then
-  grep -F 'AI assigned East profile=Sentinel' "$logs/host.txt"
-  grep -F 'Observer East AI=Sentinel' "$logs/client.txt"
+if [[ $strategy == GuardPost || $strategy == TwinSpear ]]; then
+  grep -F "AI assigned East profile=$profile" "$logs/host.txt"
+  grep -F "Observer East AI=$profile" "$logs/client.txt"
+  if [[ $strategy == TwinSpear ]]; then grep -F 'Victory   #0   P2147483647' "$logs/host.txt"; fi
   grep -F 'Intelligence rows=0 maps=0 remembered=0 shared=0' "$logs/client.txt"
   grep -F 'Snapshot match' "$logs/client.txt"
-  if grep -E 'Faction seat=East|AI East=Sentinel decisions=' "$logs/client.txt"; then exit 1; fi
+  if grep -E 'Faction seat=East|AI East=.* decisions=|Strategy East=|Snapshot mismatch' "$logs/client.txt"; then exit 1; fi
   exit 0
 fi
 if [[ $strategy == LinePass ]]; then

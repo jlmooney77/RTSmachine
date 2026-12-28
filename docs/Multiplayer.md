@@ -1,6 +1,6 @@
 # Phase 2.6 | Playable multiplayer prototype
 
-In [AI strategies](AIFramework.md), the first human plays West and later connections observe. The computer occupies East.
+In [AI strategies](AIFramework.md), the first human plays West and later connections observe. The computer occupies East. Try `bash play.sh host-strategy TwinSpear` for a [strategic match](StrategicAI.md) with a remote observer.
 
 For fog-enabled strategies see [per-connection intelligence](Intelligence.md). The following sandbox instructions assume shared replication.
 

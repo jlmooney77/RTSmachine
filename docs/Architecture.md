@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Strategic AI
+
+[Strategic profiles](StrategicAI.md) extend the server's fixed-tick scheduler. Base planning reads owned jobs and balances plus the live sight set, submits at most one paid action per cycle and leaves at least one tactical slot. The tactical planner switches from assembly to the authored attack destination when the deployed force reaches its threshold. Only the profile ID is public.
+
 ## AI framework
 
 The server derives an [AI observation](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAI.h) from the controlling seat's live sight set after each scheduled tick. The planner consumes a copy of eligible soldier and hostile contact data. Its intents become normal queued commands for the next tick. The snapshot carries the public profile ID. [Scheduling, validation and authority](AIFramework.md#decision-and-network-rules) remain independent of frame rate.

@@ -1229,6 +1229,89 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void strategicAITests() {
+    using namespace rts;
+    for (int wave:{1,2}) {
+        Model m;
+        assert(m.configure(20,referenceTypes(),{},referenceObstacles(),160,2,headquarters) && configureNativeEconomy(m.economy()));
+        Faction side;
+        side.id=side.title="Academy";
+        side.resources={{1,1100},{2,400}};
+        side.technologies={"Metallurgy","Armaments"};
+        TechnologyCatalog catalog;
+        assert(catalog.add(m.economy(),{"Metallurgy",{{1,50},{2,25}},40}).empty());
+        assert(catalog.add(m.economy(),{"Armaments",{{1,100},{2,50}},60,{"Metallurgy"},{5}}).empty());
+        assert(side.resolve(catalog).empty() && side.assign(m,7) && side.assign(m,2));
+        assert(m.bindSight({1400,1000,40,false},7,2));
+        AIProfile plan{"Marshal",10,3,1400,{{400,-2050,0}},wave,{-700,1300,0},{-850,250,0},{0,550,0},side.technologies};
+        auto bad=plan;
+        bad.posts.front()={400,-2540,0};
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.wave=-1;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.research.pop_back();
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        std::reverse(bad.research.begin(),bad.research.end());
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.research.push_back("metallurgy");
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.budget=1;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.outpost=bad.factory;
+        assert(!m.bindAI(bad,2));
+        bad=plan;
+        bad.rally.z=100001;
+        assert(!m.bindAI(bad,2));
+        assert(m.bindAI(plan,2) && deployBases(m,7,2));
+        m.setPaused(true);
+        const auto& stats=m.computerStats();
+        // No funds means no holds or free purchases. Workers can still
+        // bootstrap research by actually delivering both resource types.
+        Model poor=m;
+        assert(poor.economy().adjust(2,1,-1100) && poor.economy().adjust(2,2,-400));
+        for (int i=0;i<12;++i) assert(poor.step());
+        assert(poor.computerStats().gathers && !poor.computerStats().studies &&
+            !poor.computerStats().training && !poor.computerStats().builds);
+        for (int i=0;i<250;++i) assert(poor.step());
+        assert(poor.computerStats().studies && !poor.computerStats().rejected);
+        assert(poor.economy().find(7)->available==side.resources);
+        for (int i=0;i<1000 && !m.outcome().ended;++i) {
+            assert(m.step() && m.queued()<=3);
+            if (!i) assert(m.queued()==2 && !stats.studies && !stats.gathers);
+            if (i==1) {
+                const auto& wallet=*m.economy().find(2);
+                assert(wallet.available.at(1)==1050 && wallet.held.at(1)==50);
+                assert(wallet.available.at(2)==375 && wallet.held.at(2)==25);
+            }
+            if (i==299 && wave==2) assert(stats.training==2 && !stats.attacking);
+            if (i==449) {
+                Model losses=m;
+                int deployed=0;
+                for (const auto& pair:losses.state()) {
+                    if (pair.second.owner!=2 || pair.second.key!=5) continue;
+                    ++deployed;
+                    assert(losses.damage(pair.first,150));
+                }
+                assert(deployed==wave && stats.attacking);
+                for (int j=0;j<12;++j) assert(losses.step());
+                assert(!losses.computerStats().attacking);
+                if (wave==1) assert(losses.computerStats().training==2);
+            }
+            if (stats.attacking) assert(stats.training>=static_cast<Id>(wave));
+        }
+        assert(m.outcome().winner==2 && !m.step() && !m.queued());
+        assert(stats.gathers>=2 && stats.studies==2 && stats.builds==2 && !stats.rejected);
+        assert(stats.training==static_cast<Id>(wave) && stats.attacks && m.research(2)->completed.size()==2);
+    }
+    std::puts("RTS strategic AI tests passed");
+}
+
 static void aiFrameworkTests() {
     using namespace rts;
     AIProfile guard{"Sentinel",10,1,5000,{{0,900,0}}};
@@ -3374,6 +3457,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    strategicAITests();
     aiFrameworkTests();
     formationTests();
     navigationTests();

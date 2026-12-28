@@ -209,8 +209,8 @@ struct FactionLibrary
         if (!Match->EastAIProfile.IsEmpty())
         {
             const auto* Seat=Catalog.find(TCHAR_TO_UTF8(*Match->EastFaction));
-            if (!Vision.mobile || !Seat || std::find(Seat->starters.begin(),Seat->starters.end(),5)==Seat->starters.end())
-                return TEXT("AI requires visibility and an East soldier in ")+Id;
+            if (!Vision.mobile || !Seat)
+                return TEXT("AI requires visibility and an East faction in ")+Id;
             for (const auto& Row:FactionAssets(TEXT("/Game/AI"),URTSAIProfileDefinition::StaticClass()))
             {
                 const auto* Asset=Cast<URTSAIProfileDefinition>(Row.GetAsset());
@@ -219,9 +219,24 @@ struct FactionLibrary
                 if (Profile.enabled() || Asset->SchemaVersion!=1)
                     return TEXT("Duplicate or incompatible AI profile ")+Match->EastAIProfile;
                 Profile={TCHAR_TO_UTF8(*Asset->ProfileId),Asset->DecisionTicks,Asset->OrdersPerDecision,Asset->EngagementCm};
+                Profile.wave=Asset->AttackWaveSize;
+                auto Position=[](const FVector& V){ return rts::Vector3{V.X,V.Y,V.Z}; };
+                Profile.factory=Position(Asset->FactorySite);
+                Profile.outpost=Position(Asset->OutpostSite);
+                Profile.rally=Position(Asset->AssemblyPoint);
+                for (const auto& Tech:Asset->ResearchOrder) Profile.research.emplace_back(TCHAR_TO_UTF8(*Tech));
                 for (const auto& Point:Asset->Posts) Profile.posts.push_back({Point.X,Point.Y,Point.Z});
             }
             if (!Profile.valid({})) return TEXT("Missing or invalid AI profile ")+Match->EastAIProfile;
+            if (Profile.strategic())
+            {
+                auto Has=[](const auto& List,int Key){ return std::find(List.begin(),List.end(),Key)!=List.end(); };
+                if (!Has(Seat->starters,3) || !Has(Seat->builds,4) || !Has(Seat->builds,11) ||
+                    !Has(Seat->products,5) || !Profile.supportsTree(Seat->tree))
+                    return TEXT("Invalid strategic AI sites, research order or East loadout in ")+Id;
+            }
+            else if (std::find(Seat->starters.begin(),Seat->starters.end(),5)==Seat->starters.end())
+                return TEXT("Tactical AI requires an East soldier in ")+Id;
         }
         if (Computer) *Computer=Profile;
         if (Formation) *Formation=Pattern;
@@ -322,6 +337,12 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     {
         if (const auto* Value=Args.Find(TEXT("-RTSWestFaction"))) West=*Value;
         if (const auto* Value=Args.Find(TEXT("-RTSEastFaction"))) East=*Value;
+    }
+    if (EastAI.strategic() && (!Simulation.clearFor(4,EastAI.factory) ||
+        !Simulation.clearFor(11,EastAI.outpost) || !Simulation.clearFor(5,EastAI.rally)))
+    {
+        Error=TEXT("Obstructed strategic AI site or assembly point");
+        return false;
     }
     for (const auto& Point:EastAI.posts)
         if (!Simulation.bounds().contains(Point) || !Simulation.definition(5) || !Simulation.definition(5)->spatial.allows(Point) ||
@@ -473,6 +494,62 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStrategicAITest,"RTS.Foundation.StrategicAI",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSStrategicAITest::RunTest(const FString&)
+{
+    for (bool Pair:{false,true})
+    {
+        const FString Name=Pair ? TEXT("TwinSpear") : TEXT("FirstStrike");
+        const FString ProfileId=Pair ? TEXT("Marshal") : TEXT("Raider");
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateStrategicAIExamples")))
+        {
+            TestTrue(TEXT("Save strategic profile"),SaveFactionAsset<URTSAIProfileDefinition>(
+                FString(TEXT("/Game/AI/"))+ProfileId,[&](URTSAIProfileDefinition& A)
+            {
+                A.ProfileId=ProfileId;
+                A.AttackWaveSize=Pair ? 2 : 1;
+                A.OrdersPerDecision=3;
+                A.EngagementCm=1400;
+                A.FactorySite=FVector(-700,1300,0);
+                A.OutpostSite=FVector(-850,250,0);
+                A.AssemblyPoint=FVector(0,550,0);
+                A.Posts={FVector(400,-2050,0)};
+                A.ResearchOrder={TEXT("Metallurgy"),TEXT("Armaments")};
+            }));
+            TestTrue(TEXT("Save strategic match"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.EastAIProfile=ProfileId;
+                A.WestFaction=A.EastFaction=TEXT("Academy");
+                A.Visibility.bEnabled=true;
+            }));
+        }
+        FactionLibrary Library;
+        if (!LoadNativeLibrary(Library).IsEmpty()) return false;
+        const auto* Side=Library.Catalog.find("Academy");
+        FString West,East;
+        rts::SightRules Sight;
+        rts::AIProfile Profile;
+        rts::Model Model;
+        if (!Side || !Library.Strategy(Name,West,East,nullptr,&Sight,nullptr,nullptr,nullptr,nullptr,&Profile).IsEmpty() ||
+            East!=TEXT("Academy") || West!=East || Profile.id!=TCHAR_TO_UTF8(*ProfileId) ||
+            Profile.wave!=(Pair ? 2 : 1) ||
+            !Model.configure(20,rts::referenceTypes(),{},rts::referenceObstacles(),160,2,rts::headquarters) ||
+            !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+            !Model.bindSight(Sight,7,2) || !Model.bindAI(Profile,2) ||
+            !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+        Model.setPaused(true);
+        for (int I=0;I<1400 && !Model.outcome().ended;++I) Model.step();
+        const auto& Stats=Model.computerStats();
+        TestTrue(TEXT("Paid opening and successful attack"),Stats.studies==2 && Stats.builds==2 &&
+            Stats.gathers>=2 && Stats.training==(Pair ? 2u : 1u) && Stats.attacks && !Stats.rejected &&
+            Model.outcome().winner==2 && !Model.step());
+    }
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSAIFrameworkTest,"RTS.Foundation.AIFramework",

@@ -5,6 +5,12 @@ namespace rts {
 inline constexpr int headquarters=12;
 inline constexpr double baseY=1750;
 
+inline std::vector<Barrier> referenceObstacles() {
+    std::vector<Barrier> obstacles;
+    for (double y:{-2540.,2540.}) obstacles.push_back({255,y-145,545,y+145});
+    return obstacles;
+}
+
 inline std::vector<Definition> referenceTypes() {
     auto types=prototypeTypes();
     for (auto& d:types) {

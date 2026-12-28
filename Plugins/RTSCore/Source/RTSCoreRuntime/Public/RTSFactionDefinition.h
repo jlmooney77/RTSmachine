@@ -304,6 +304,18 @@ public:
     int32 EngagementCm=1000;
     UPROPERTY(EditAnywhere,Category="AI")
     TArray<FVector> Posts;
+
+    // Zero keeps legacy guard and patrol behavior.
+    UPROPERTY(EditAnywhere,Category="Strategy",meta=(ClampMin="0",ClampMax="16"))
+    int32 AttackWaveSize=0;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FVector FactorySite=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FVector OutpostSite=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    FVector AssemblyPoint=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    TArray<FString> ResearchOrder;
 };
 
 UCLASS(BlueprintType)

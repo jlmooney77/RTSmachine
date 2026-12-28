@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.11 — AI framework](AIFramework.md) (v0.6.11).** Play against an East guard or patrol using seat visibility and ordinary validated orders. Next up is [Phase 6.12 strategic AI](Phase6.md).
+**[Phase 6.12 — Strategic AI](StrategicAI.md) (v0.6.12).** Play against Raider or Marshal from the opening economy through headquarters victory. Next up is [Phase 6.13 game modes](Phase6.md).
+
+Windows UE 5.9 verification passed 38 portable test groups, regression framework self-tests and all 50 Unreal automation tests. Against idle West, FirstStrike won at tick 964 and TwinSpear at tick 724 in both practice and the rendered Development package. A loopback TwinSpear match confirmed East victory, observer privacy and snapshot agreement. GuardPost and RiverPatrol passed their practice checks and GuardPost passed its multiplayer check.
+
+**[Phase 6.11 — AI framework](AIFramework.md) (v0.6.11).** Play against an East guard or patrol using seat visibility and ordinary validated orders.
 
 Windows UE 5.9 verification passed 37 portable test groups, regression framework self-tests and all 49 Unreal automation tests. GuardPost and RiverPatrol passed in practice and in the rendered Windows Development package. A loopback listen-server match verified East AI assignment, observer privacy and snapshot agreement. Targeted compatibility checks passed for intelligence in practice and multiplayer and for both formation examples.
 

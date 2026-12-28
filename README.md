@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Play against the AI
 
+Play against [strategic AI](docs/StrategicAI.md) with `bash play.sh strategy FirstStrike` or `bash play.sh strategy TwinSpear`. East gathers, researches, expands and trains an assault force. Defend your headquarters.
+
 Launch `bash play.sh strategy GuardPost` with the editor built and `UE_ROOT` set. East automatically guards the approach. Enter `RTSRun GuardPost` after deployment for a short demonstration. See [AI framework](docs/AIFramework.md) for patrols, profile authoring and diagnostics.
 
 ## Try formations

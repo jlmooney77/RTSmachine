@@ -197,7 +197,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     {
         Players=2;
         Objective=rts::headquarters;
-        for (double Y:{-2540.,2540.}) Obstacles.push_back({255,Y-145,545,Y+145});
+        for (const auto& Block:rts::referenceObstacles()) Obstacles.push_back(Block);
     }
     if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
         Rules ? Rules->NavigationClearance : 160.,Players,Objective))
@@ -656,6 +656,11 @@ void ARTSCommander::RTSAIStatus()
         UTF8_TO_TCHAR(Profile.id.c_str()),static_cast<unsigned long long>(Stats.decisions),
         static_cast<unsigned long long>(Stats.moves),static_cast<unsigned long long>(Stats.attacks),
         static_cast<unsigned long long>(Stats.rejected),static_cast<unsigned long long>(Stats.lastTick)));
+    if (Profile.strategic())
+        SpatialMessage(FString::Printf(TEXT("Strategy East=%s research=%llu builds=%llu training=%llu gathers=%llu assault=%d"),
+            UTF8_TO_TCHAR(Profile.id.c_str()),static_cast<unsigned long long>(Stats.studies),
+            static_cast<unsigned long long>(Stats.builds),static_cast<unsigned long long>(Stats.training),
+            static_cast<unsigned long long>(Stats.gathers),Stats.attacking ? 1 : 0));
 }
 
 void ARTSCommander::RTSLabels()

@@ -8,6 +8,13 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.6.12
+
+### Phase 6.12 — Strategic AI
+
+- Add paid research, gathering, construction, production and headquarters assaults to optional East AI profiles.
+- Include [FirstStrike and TwinSpear](docs/StrategicAI.md), example scripts, automated match tests and observer checks.
+
 ## v0.6.11
 
 ### Phase 6.11 — AI framework
