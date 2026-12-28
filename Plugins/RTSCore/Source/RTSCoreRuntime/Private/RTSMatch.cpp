@@ -467,12 +467,13 @@ void ARTSMatch::PublishEvents()
     }
 #endif
     const bool SightChanged=PublishedSight!=Simulation.sightChanged();
-    const bool PublicChange=std::any_of(Events.begin(),Events.end(),[](const auto& E)
+    const bool TerritoryChanged=PublishedTerritory!=Simulation.territoryChanged();
+    const bool PublicChange=TerritoryChanged || std::any_of(Events.begin(),Events.end(),[](const auto& E)
     {
         return E.result==rts::Result::TreatyChanged || E.result==rts::Result::MatchStarted ||
             E.result==rts::Result::Defeated || E.result==rts::Result::Victory || E.result==rts::Result::Draw;
     });
-    if (SightChanged || !Events.empty())
+    if (SightChanged || TerritoryChanged || !Events.empty())
     {
         if (!Presenter && GetNetMode()!=NM_DedicatedServer)
         {
@@ -484,6 +485,12 @@ void ARTSMatch::PublishEvents()
         const auto* PC=GetWorld()->GetFirstPlayerController();
         const auto* PS=PC && PC->IsLocalController() ? PC->GetPlayerState<APlayerState>() : nullptr;
         const int32 LocalId=PS ? PS->GetPlayerId() : -1;
+        if (State && TerritoryChanged)
+        {
+            PublishedTerritory=Simulation.territoryChanged();
+            State->Snapshot.PublishOutcome(Simulation);
+            State->ForceNetUpdate();
+        }
         const auto* Sight=Simulation.sight(LocalId);
         if (SightRules.mobile)
         {
@@ -661,7 +668,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
-    ClientMessage(TEXT("RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
+    ClientMessage(TEXT("RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));

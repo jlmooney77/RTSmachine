@@ -500,6 +500,8 @@ public:
     UFUNCTION(Exec)
     void RTSIntelligence();
     UFUNCTION(Exec)
+    void RTSTerritory();
+    UFUNCTION(Exec)
     void RTSNetStats();
     UFUNCTION(Exec)
     void RTSNetEntities();
@@ -770,6 +772,8 @@ private:
     rts::TeamRules TeamRules;
     rts::SightRules SightRules;
     rts::Intelligence IntelRules;
+    std::vector<rts::TerritorySpec> TerritoryRules;
+    uint64 PublishedTerritory=0;
     uint64 PublishedSight=0;
     std::map<rts::Id,rts::Entity> LocalSight;
     bool ConfigureFactions(FString& Error);

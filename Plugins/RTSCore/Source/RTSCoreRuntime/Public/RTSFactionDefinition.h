@@ -225,6 +225,26 @@ struct FRTSIntelligenceDefinition
     bool bReportForeignStatuses=true;
 };
 
+USTRUCT(BlueprintType)
+struct FRTSTerritoryDefinition
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Territory")
+    FString TerritoryId;
+    UPROPERTY(EditAnywhere,Category="Territory")
+    FVector Lower=FVector(-350,-350,-100);
+    UPROPERTY(EditAnywhere,Category="Territory")
+    FVector Upper=FVector(350,350,100);
+    UPROPERTY(EditAnywhere,Category="Territory")
+    int32 CaptureTicks=40;
+    UPROPERTY(EditAnywhere,Category="Territory")
+    int32 IncomeTicks=40;
+    UPROPERTY(EditAnywhere,Category="Territory")
+    int32 ResourceKey=1;
+    UPROPERTY(EditAnywhere,Category="Territory")
+    int32 Amount=25;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSStrategyDefinition : public UDataAsset
 {
@@ -244,4 +264,6 @@ public:
     FRTSVisibilityDefinition Visibility;
     UPROPERTY(EditAnywhere,Category="Strategy")
     FRTSIntelligenceDefinition Intelligence;
+    UPROPERTY(EditAnywhere,Category="Strategy")
+    TArray<FRTSTerritoryDefinition> Territories;
 };

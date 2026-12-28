@@ -46,6 +46,11 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         UE_LOG(LogTemp,Error,TEXT("Invalid visibility assignment"));
         return;
     }
+    if (!TerritoryRules.empty() && !Simulation.bindTerritories(TerritoryRules,FirstOwner,Player))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Invalid territory assignment"));
+        return;
+    }
     const bool Deployed=FactionSeats.IsEmpty() ? rts::deployBases(Simulation,FirstOwner,Player) :
         rts::deployBases(Simulation,FirstOwner,Player,FactionSeats[0].Data.starters,FactionSeats[1].Data.starters);
     if (!Deployed)
@@ -221,6 +226,30 @@ void ARTSDebugHUD::DrawReference(const ARTSCommander& PC,int32 LocalId)
     FVector Eye;
     FRotator Rotation;
     PC.GetPlayerViewPoint(Eye,Rotation);
+    if (Row) for (int32 I=0;I<Row->Territories.Num();++I)
+    {
+        const auto& Z=Row->Territories[I];
+        const auto Color=Z.bContested ? Amber : Z.Holder<0 ? Ice : Z.Holder==LocalId ? Mint : Blue;
+        const float X=L+(I%4)*308*S,Y=T+(60+I/4*27)*S;
+        FString Status=Z.Holder<0 ? FString(TEXT("Open")) : FString::Printf(TEXT("P%d"),Z.Holder);
+        if (Z.bContested) Status+=TEXT(" / Contested");
+        else if (Z.Claimant>=0) Status+=FString::Printf(TEXT(" / P%d %d%%"),Z.Claimant,100*Z.Progress/Z.Required);
+        Box(X,Y,304,25,Panel);
+        Text(FString::Printf(TEXT("%s   %s   +%d %s"),*Z.Name,*Status,Z.Amount,
+            Z.Resource==1 ? TEXT("M") : TEXT("E")),X+6*S,Y+2*S,292,1.f,Color);
+        Bar(X,Y+21*S,304,3,Z.Progress,Z.Required,Amber);
+        const double Height=FMath::Clamp(0.,Z.Lower.Z,Z.Upper.Z);
+        FVector Points[]={{Z.Lower.X,Z.Lower.Y,Height},{Z.Upper.X,Z.Lower.Y,Height},
+            {Z.Upper.X,Z.Upper.Y,Height},{Z.Lower.X,Z.Upper.Y,Height}};
+        for (int32 J=0;J<4;++J)
+        {
+            const auto& A=Points[J];
+            const auto& C=Points[(J+1)%4];
+            if (((A-Eye)|Rotation.Vector())<=0 || ((C-Eye)|Rotation.Vector())<=0) continue;
+            const auto Start=Project(A),End=Project(C);
+            DrawLine(Start.X,Start.Y,End.X,End.Y,Color,2*S);
+        }
+    }
     for (const auto& Pair:Entities)
     {
         const auto& E=Pair.second;

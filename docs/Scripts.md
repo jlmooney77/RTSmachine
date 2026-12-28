@@ -68,6 +68,8 @@ Use one command per line with the exact capitalization in [Controls](Controls.md
 | `RTSEnd` | Close a nonempty repeat block. |
 | `RTSEcho text` | Print the rest of the line as a message to the host and LogRTS. |
 
+[RidgeControl](../Scripts/RidgeControl.rts) and [TwinWells](../Scripts/TwinWells.rts) use `RTSTerritory` to inspect captures, income and contests. Launch the [matching practice strategy](Territory.md) before running each script.
+
 [SilentWatch](../Scripts/SilentWatch.rts) uses `RTSIntelligence` and `RTSNetEntities` to check live rows, remembered contacts and allied vision. Run in fresh [SilentWatch or FieldReports practice](Intelligence.md).
 
 [ScoutWatch](../Scripts/ScoutWatch.rts) uses `RTSVisibility 12` to inspect a contact before scouting, after withdrawal and during an alliance. Run it in fresh [ScoutWatch practice](Visibility.md).

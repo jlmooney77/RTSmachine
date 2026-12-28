@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 6.7 — Intelligence and networking](Intelligence.md) (unreleased).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
+**[Phase 6.8 — Territory control](Territory.md) (unreleased).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog. Next up is [Phase 6.9 navigation](Phase6.md).
+
+Windows UE 5.9 verification passed 34 portable test groups, the regression framework self-tests and all 46 Unreal automation tests. Both strategies passed practice and rendered Windows Development package checks. A loopback listen-server game verified remote capture, private income and snapshot agreement. The intelligence practice and multiplayer checks also passed. Transfer between owners was tested in the simulation. The manual two-player transfer checklist remains available in [Testing](Testing.md#phase-68-territory-control).
+
+**[Phase 6.7 — Intelligence and networking](Intelligence.md) (v0.6.7).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
 
 Windows UE 5.9 verification passed 33 portable test groups, the regression framework self-tests and all 45 Unreal automation tests. SilentWatch and FieldReports passed in practice. The loopback listen-server test checked received rows before presentation and matched both the remote commander and a late observer to their server views. The Windows Development package passed SilentWatch. Targeted compatibility checks passed for visibility, diplomacy and shared sandbox snapshots.
 

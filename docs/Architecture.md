@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Territory control
+
+[Territory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSTerritory.h) bind to two faction seats before deployment. The model samples final positions once per live tick and credits the existing economy. Ownership, progress and contest changes advance a revision independent of entity movement. Public and private snapshot headers carry the same [objective facts](Territory.md). Only the owner receives a balance update.
+
 ## Visibility and fog of war
 
 The simulation samples [sight](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSVisibility.h) for each participating seat after each fixed tick. Exact target checks use current positions and relationships during order processing. The map samples terrain separately. The model preserves a last observation until rediscovery, inspection of its former location or timeout.

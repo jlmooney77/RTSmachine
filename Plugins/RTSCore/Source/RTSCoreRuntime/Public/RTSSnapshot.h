@@ -7,6 +7,23 @@
 #include "RTSSnapshot.generated.h"
 
 USTRUCT()
+struct FRTSNetTerritory
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Name;
+    UPROPERTY() FVector Lower=FVector::ZeroVector;
+    UPROPERTY() FVector Upper=FVector::ZeroVector;
+    UPROPERTY() int32 Holder=-1;
+    UPROPERTY() int32 Claimant=-1;
+    UPROPERTY() int32 Progress=0;
+    UPROPERTY() int32 Required=0;
+    UPROPERTY() bool bContested=false;
+    UPROPERTY() int32 Resource=0;
+    UPROPERTY() int32 Amount=0;
+    UPROPERTY() int32 Period=0;
+};
+
+USTRUCT()
 struct FRTSNetStatus
 {
     GENERATED_BODY()
@@ -54,6 +71,7 @@ struct FRTSNetEntity : public FFastArraySerializerItem
     UPROPERTY() int32 WinnerId=-1;
     UPROPERTY() int32 CoWinnerId=-1;
     UPROPERTY() FString DiplomacyText;
+    UPROPERTY() TArray<FRTSNetTerritory> Territories;
     UPROPERTY() TArray<FRTSNetSight> Sight;
     UPROPERTY() FString OutcomeRule;
     UPROPERTY() TArray<int32> Participants;

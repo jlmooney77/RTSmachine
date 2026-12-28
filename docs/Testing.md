@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 6.8 territory control
+
+- [ ] [Run both examples](Territory.md#try-a-capture). Check the outline and status bar, the first 25 Metal payment and Spring changing from held to contested and back.
+- [ ] Host `bash play.sh host-strategy RidgeControl` and join locally with `bash play.sh join`. West selects soldier 4 and orders `RTSMove 0 -100 0`. Wait for ownership and a payment.
+- [ ] East selects soldier 12 and orders `RTSMove 0 100 0`. Check `RTSTerritory` on both peers. West retains the ridge while contested. Confirm no payments for at least three simulation seconds.
+- [ ] West orders `RTSMove 0 -2050 0`. Verify East captures after 40 exclusive ticks, then earns 25 Metal after another 40. Check that West receives no East payment notices.
+- [ ] Join a third observer. Check that `RTSTerritory` agrees with East and `RTSIntelligence` shows zero live rows and maps. Try a normal practice launch and verify that no territory strip appears.
+
 ## Phase 6.7 intelligence and networking
 
 - [ ] [Run the example](Intelligence.md#try-the-examples) in both strategies. Check 8 → 14 → 8 → 8 → 16 → 8 live rows and a single private map. Verify Venom is reported only in FieldReports.

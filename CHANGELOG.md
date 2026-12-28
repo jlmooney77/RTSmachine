@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 6.7 — Intelligence and networking
+### Phase 6.8 — Territory control
 
-- Publish owner-only snapshots for fog matches. Limit observers to public match facts, remove hidden rows and redact references to unseen contacts.
-- Configure cargo and status reporting on visible foreign units. Compare each client against its own server publication.
-- Add [SilentWatch and FieldReports](docs/Intelligence.md), an example script and automated simulation, editor, multiplayer and packaged checks.
+- Capture and contest 3D regions, transfer ownership and earn storage-limited Metal or Energy.
+- Show objective outlines, progress and public status under fog. Send payments privately.
+- Add [RidgeControl and TwinWells](docs/Territory.md), scripts and simulation, automation, multiplayer and packaged regression checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.6.7
+
+### Phase 6.7 — Intelligence and networking
+
+- Publish owner-only snapshots for fog matches. Limit observers to public match facts, remove hidden rows and redact references to unseen contacts.
+- Configure cargo and status reporting on visible foreign units. Compare each client against its own server publication.
+- Add [SilentWatch and FieldReports](docs/Intelligence.md), an example script and automated simulation, editor, multiplayer and packaged checks.
 
 ## v0.6.6
 

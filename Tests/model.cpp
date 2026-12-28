@@ -1229,6 +1229,92 @@ static void outcomeTests() {
     assert(timed.outcome().winner==0 && timed.outcome().ended==41 && timed.state().count(3));
 }
 
+static void territoryTests() {
+    using namespace rts;
+    TerritorySpec ridge{"Ridge",{{-100,-100,-50},{100,100,50}},3,20,1,25};
+    auto bad=ridge;
+    bad.id="riDGe";
+    assert(!validTerritories({ridge,bad},{}));
+    std::vector<TerritorySpec> limit;
+    for (int i=0;i<9;++i) {
+        auto box=ridge;
+        box.id+=std::to_string(i);
+        limit.push_back(box);
+        assert(validTerritories(limit,{})==(i<8));
+    }
+    bad=ridge; bad.captureTicks=0;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.period=19;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.box.upper.z=100001;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.amount=-1;
+    assert(!validTerritories({bad},{}));
+    bad=ridge; bad.resource=3;
+    assert(!validTerritories({bad},{}));
+    Model m;
+    assert(m.configure(20,referenceTypes(),{},{},0,2,headquarters) && configureNativeEconomy(m.economy()));
+    Faction side;
+    side.id=side.title="Guard";
+    assert(side.assign(m,0) && side.assign(m,1) && m.bindTeams({"A","B"},0,1));
+    TerritorySpec base{"Base",{{300,-2600,-100},{500,-2400,100}},1,20,2,10};
+    assert(!m.bindTerritories({ridge,bad},0,1) && m.territories().empty());
+    assert(!m.bindTerritories({ridge},0,0) && m.bindTerritories({ridge,base},0,1));
+    assert(!m.bindTerritories({ridge},0,1) && deployBases(m,0,1));
+    m.setPaused(true);
+    auto steps=[&](int n){while (n-->0) assert(m.step());};
+    auto jump=[&](int player,Id id,double y){assert(m.submit({Action::Teleport,player,0,id,{{0,y,0},{}}}));};
+    auto funds=[&](int player){return m.economy().find(player)->available.at(1);};
+    const auto& z=m.territories()[0];
+    steps(1);
+    assert(z.owner==-1 && m.territories()[1].owner==-1);
+    // An airborne unit outside the slab cannot claim it. The upper face counts.
+    assert(m.submit({Action::Teleport,0,0,4,{{400,-2540,101},{}}}));
+    steps(1);
+    assert(m.territories()[1].owner==-1);
+    assert(m.submit({Action::Teleport,0,0,4,{{400,-2540,100},{}}}));
+    steps(1);
+    assert(m.territories()[1].owner==0);
+    assert(m.damage(4,80));
+    steps(20);
+    assert(!m.state().count(4) && m.economy().find(0)->available.at(2)==260);
+    assert(m.drainNotices().size()==1);
+    jump(0,2,-100); jump(0,3,0); steps(2);
+    assert(z.progress==2 && z.claimant==0);
+    m.advance(10);
+    assert(z.progress==2);
+    jump(1,10,100); steps(3);
+    assert(z.contested && !z.progress && z.owner==-1);
+    jump(1,10,101); steps(3);
+    assert(z.owner==0 && !z.contested && z.elapsed==0);
+    jump(0,2,-500); jump(0,3,-600); steps(19);
+    assert(funds(0)==500 && z.elapsed==19);
+    jump(1,10,0); steps(2);
+    assert(z.claimant==1 && z.elapsed==19 && funds(0)==500);
+    jump(1,10,500); steps(1);
+    assert(funds(0)==525 && funds(1)==500 && !z.progress);
+    assert(m.requestTreaty(0,2) && m.requestTreaty(1,2));
+    jump(1,10,0); steps(4);
+    assert(z.owner==0 && !z.progress && z.elapsed==4);
+    assert(m.requestTreaty(0,0)); steps(3);
+    assert(z.owner==1 && z.elapsed==0);
+    assert(m.economy().credit(1,1,1498));
+    steps(19);
+    assert(funds(1)==1998);
+    steps(21);
+    assert(funds(1)==2000 && funds(0)==525);
+    auto notices=m.drainNotices();
+    assert(std::count_if(notices.begin(),notices.end(),[](const auto& notice){
+        return notice.player==1 && notice.text=="Territory Ridge +2 Metal";
+    })==1);
+    assert(std::count_if(notices.begin(),notices.end(),[](const auto& notice){
+        return notice.text.find("Territory Ridge ")==0;
+    })==2);
+    steps(19);
+    assert(m.damage(1,150) && m.step() && m.outcome().ended && z.elapsed==19 && !m.step());
+    std::puts("RTS territory tests passed");
+}
+
 static void intelligenceTests() {
     using namespace rts;
     SightView view;
@@ -3008,6 +3094,7 @@ int main() {
     missionStateTests();
     rosterTests();
     missionTests();
+    territoryTests();
     intelligenceTests();
     visibilityTests();
     diplomacyTests();

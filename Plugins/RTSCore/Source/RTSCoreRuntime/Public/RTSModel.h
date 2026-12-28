@@ -4,6 +4,7 @@
 #include "RTSResearch.h"
 #include "RTSAbility.h"
 #include "RTSVisibility.h"
+#include "RTSTerritory.h"
 #include <map>
 #include <set>
 #include <string>
@@ -252,6 +253,36 @@ class Model {
         }
     }
     Diplomacy diplomacyState;
+    int territoryWest=-1, territoryEast=-1;
+    std::vector<Territory> zones;
+    Id territoryRevision=0;
+    void territoryTick() {
+        if (zones.empty() || !outcomeState.started || outcomeState.ended) return;
+        const bool allied=diplomacyState.between(territoryWest,territoryEast)==Relation::Allied;
+        for (auto& zone:zones) {
+            bool west=false,east=false;
+            for (const auto& pair:entities) {
+                const auto& unit=pair.second;
+                if (types.at(unit.key).spatial.stationary || !zone.spec.box.contains(unit.transform.position)) continue;
+                west|=unit.owner==territoryWest;
+                east|=unit.owner==territoryEast;
+                if (west && east) break;
+            }
+            const int previous=zone.owner, progress=zone.progress, claimant=zone.claimant;
+            const bool contested=zone.contested;
+            zone.advance(territoryWest,territoryEast,allied,west,east);
+            if (previous!=zone.owner || progress!=zone.progress || claimant!=zone.claimant || contested!=zone.contested)
+                territoryRevision=tick;
+            if (zone.owner<0 || previous!=zone.owner || zone.contested || zone.claimant>=0) continue;
+            if (++zone.elapsed<zone.spec.period) continue;
+            zone.elapsed=0;
+            const int key=zone.spec.resource;
+            const int paid=std::min(zone.spec.amount,ledger.space(zone.owner,key));
+            if (paid && ledger.credit(zone.owner,key,paid))
+                playerNotices.push_back({zone.owner,"Territory "+zone.spec.id+" +"+std::to_string(paid)+
+                    (key==1 ? " Metal" : " Energy")});
+        }
+    }
     SightRules sightRules;
     std::map<int,SightView> views;
     Id sightRevision=0;
@@ -1048,6 +1079,7 @@ class Model {
             clearStatuses();
         }
         researchTick();
+        territoryTick();
         for (auto& pair:views)
             if (pair.second.update(entities,Sensors(*this,pair.first),tick,sightRules.memory))
                 sightRevision=tick;
@@ -1239,6 +1271,20 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    bool bindTerritories(const std::vector<TerritorySpec>& specs,int west,int east) {
+        if (!ready || !zones.empty() || outcomeState.started || outcomeState.missionControlled ||
+            west<0 || east<0 || west==east || !accessFor(west) || !accessFor(east) ||
+            specs.empty() || !validTerritories(specs,world)) return false;
+        for (const auto& spec:specs)
+            for (int player:{west,east})
+                if (!ledger.find(player) || !ledger.find(player)->available.count(spec.resource)) return false;
+        territoryWest=west;
+        territoryEast=east;
+        for (const auto& spec:specs) zones.push_back({spec});
+        return true;
+    }
+    const auto& territories() const { return zones; }
+    Id territoryChanged() const { return territoryRevision; }
     bool bindSight(const SightRules& rules,int west,int east) {
         if (!ready || !views.empty() || outcomeState.started || outcomeState.missionControlled ||
             west<0 || east<0 || west==east || !rules.valid() ||

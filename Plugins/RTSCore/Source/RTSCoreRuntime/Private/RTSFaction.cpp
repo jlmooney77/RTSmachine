@@ -152,7 +152,7 @@ struct FactionLibrary
         return {};
     }
     FString Strategy(const FString& Id,FString& West,FString& East,rts::TeamRules* Rules=nullptr,rts::SightRules* Sight=nullptr,
-        rts::Intelligence* Intel=nullptr) const
+        rts::Intelligence* Intel=nullptr,std::vector<rts::TerritorySpec>* Territories=nullptr) const
     {
         const URTSStrategyDefinition* Match=nullptr;
         for (const auto& Row:FactionAssets(TEXT("/Game/Strategies"),URTSStrategyDefinition::StaticClass()))
@@ -182,6 +182,12 @@ struct FactionLibrary
                 Vision.walls.push_back({{Wall.Lower.X,Wall.Lower.Y,Wall.Upper.X,Wall.Upper.Y},Wall.TopCm});
             if (!Vision.valid() || (Vision.share && !D.bEnabled)) return TEXT("Invalid visibility in ")+Id;
         }
+        std::vector<rts::TerritorySpec> Zones;
+        for (const auto& Z:Match->Territories)
+            Zones.push_back({TCHAR_TO_UTF8(*Z.TerritoryId),{{Z.Lower.X,Z.Lower.Y,Z.Lower.Z},
+                {Z.Upper.X,Z.Upper.Y,Z.Upper.Z}},Z.CaptureTicks,Z.IncomeTicks,Z.ResourceKey,Z.Amount});
+        if (!rts::validTerritories(Zones,{})) return TEXT("Invalid territories in ")+Id;
+        if (Territories) *Territories=std::move(Zones);
         if (Intel) *Intel={Match->Intelligence.bReportForeignCargo,Match->Intelligence.bReportForeignStatuses};
         if (Sight) *Sight=Vision;
         if (Rules) *Rules=Teams;
@@ -256,7 +262,7 @@ bool ARTSMatch::ConfigureFactions(FString& Error)
     FString West=TEXT("Reference"),East=West;
     if (const FString* Id=Args.Find(TEXT("-RTSStrategy")))
     {
-        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules);
+        Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules);
         if (!Error.IsEmpty()) return false;
     }
     else
@@ -407,6 +413,72 @@ bool SaveFactionAsset(const FString& Path,Setup Configure)
     const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
     return UPackage::SavePackage(Package,Asset,*File,Save);
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSTerritoryTest,"RTS.Foundation.Territory",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSTerritoryTest::RunTest(const FString&)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateTerritoryExamples")))
+    {
+        for (bool Twin:{false,true})
+        {
+            const FString Name=Twin ? TEXT("TwinWells") : TEXT("RidgeControl");
+            TestTrue(TEXT("Save territory strategy"),SaveFactionAsset<URTSStrategyDefinition>(
+                FString(TEXT("/Game/Strategies/"))+Name,[&](URTSStrategyDefinition& A)
+            {
+                A.StrategyId=Name;
+                A.WestFaction=A.EastFaction=TEXT("Alchemists");
+                A.Visibility.bEnabled=!Twin;
+                auto& Ridge=A.Territories.AddDefaulted_GetRef();
+                Ridge.TerritoryId=TEXT("Ridge");
+                if (Twin)
+                {
+                    auto& Well=A.Territories.AddDefaulted_GetRef();
+                    Well.TerritoryId=TEXT("Spring");
+                    Well.Lower={-200,1850,-100};
+                    Well.Upper={200,2250,100};
+                    Well.ResourceKey=2;
+                    Well.Amount=10;
+                }
+            }));
+        }
+    }
+    FactionLibrary Library;
+    if (!TestEqual(TEXT("Territory catalog"),LoadNativeLibrary(Library),FString())) return false;
+    FString West,East;
+    rts::SightRules Rules;
+    std::vector<rts::TerritorySpec> Zones;
+    if (!Library.Strategy(TEXT("TwinWells"),West,East,nullptr,&Rules,nullptr,&Zones).IsEmpty() ||
+        Zones.size()!=2 || Zones[1].resource!=2 || Rules.mobile) return false;
+    if (!Library.Strategy(TEXT("RidgeControl"),West,East,nullptr,&Rules,nullptr,&Zones).IsEmpty() ||
+        Zones.size()!=1 || !Rules.mobile || Zones[0].id!="Ridge") return false;
+    const auto* Side=Library.Catalog.find("Alchemists");
+    rts::Model Model;
+    if (!Side || !Model.configure(20,rts::referenceTypes(),{},{},0,2,rts::headquarters) ||
+        !rts::configureNativeEconomy(Model.economy()) || !Side->assign(Model,7) || !Side->assign(Model,2) ||
+        !Model.bindTerritories(Zones,7,2) || !Model.bindSight(Rules,7,2) ||
+        !rts::deployBases(Model,7,2,Side->starters,Side->starters)) return false;
+    Model.setPaused(true);
+    Model.step();
+    Model.drain();
+    FRTSNetSnapshot View,Late;
+    View.ProjectFor(Model,7,{}, {},true);
+    if (!View.Header() || View.Header()->Territories.Num()!=1) return false;
+    TestEqual(TEXT("Neutral initially"),View.Header()->Territories[0].Holder,-1);
+    Model.submit({rts::Action::Teleport,7,0,4,{{0,0,0},{}}});
+    Model.step();
+    View.ProjectFor(Model,7,{},Model.drain(),true);
+    const auto Before=View.Digest();
+    for (int I=1;I<40;++I) Model.step();
+    View.ProjectFor(Model,7,{},Model.drain(),true);
+    TestTrue(TEXT("Idle capture changes digest"),View.Digest()!=Before && View.Header()->Territories[0].Holder==7);
+    Late.ProjectFor(Model,99,{}, {},true);
+    TestTrue(TEXT("Public late join without unit data"),Late.Items.Num()==1 &&
+        Late.Header()->Territories.Num()==1 && Late.Header()->Territories[0].Holder==7);
+    for (int I=0;I<40;++I) Model.step();
+    TestEqual(TEXT("First territory payment"),Model.economy().find(7)->available.at(1),525);
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSIntelligenceTest,"RTS.Foundation.Intelligence",

@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 6.7 — Intelligence and networking](Intelligence.md) (unreleased).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
+**[Phase 6.8 — Territory control](Territory.md) (unreleased).** Capture the ridge for Metal, contest Spring for Energy and follow ownership under fog. Next up is [Phase 6.9 navigation](Phase6.md).
+
+**[Phase 6.7 — Intelligence and networking](Intelligence.md) (v0.6.7).** Filter fog-enabled snapshots per commander before replication. Compare foreign unit detail in SilentWatch and FieldReports. Observers receive public match facts only.
 
 **[Phase 6.6 — Visibility and fog of war](Visibility.md) (v0.6.6).** Scout unseen units, remember last contacts and share allied sight in ScoutWatch. Use HighPass for height-dependent occlusion.
 

@@ -46,6 +46,24 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSTerritorySmoke")) && Remote.visible.count(12) &&
+        PrivateView.Header() && !PrivateView.Header()->Territories.IsEmpty())
+    {
+        const auto& Zone=PrivateView.Header()->Territories[0];
+        if (!SmokeStage)
+        {
+            RTSTerritory();
+            RTSSelect(12);
+            RTSMove(0,0,0);
+            SmokeStage=1;
+        }
+        else if (SmokeStage==1 && Zone.Holder==ViewPlayer && Remote.active.empty())
+        {
+            RTSTerritory();
+            RTSNetCompare();
+            SmokeStage=2;
+        }
+    }
     if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSObserverSmoke")) &&
         GetPlayerState<APlayerState>() && GetWorld()->GetGameState<ARTSSnapshotState>() &&
         PrivateView.Header() && PrivateView.Header()->StartedAt)
@@ -336,6 +354,12 @@ uint32 FRTSNetSnapshot::Digest() const
         if (!Row.EntityId)
         {
             Mix(Row.StartedAt); Mix(Row.EndedAt); Mix(Row.ObjectiveKey); Mix(Row.WinnerId); Mix(Row.CoWinnerId);
+            for (const auto& Z:Row.Territories)
+            {
+                for (TCHAR Letter:Z.Name) Mix(static_cast<uint32>(Letter));
+                Mix(Z.Lower); Mix(Z.Upper); Mix(Z.Holder); Mix(Z.Claimant); Mix(Z.Progress);
+                Mix(Z.Required); Mix(int32(Z.bContested)); Mix(Z.Resource); Mix(Z.Amount); Mix(Z.Period);
+            }
             for (TCHAR Letter:Row.DiplomacyText) Mix(static_cast<uint32>(Letter));
             for (TCHAR Letter:Row.OutcomeRule) Mix(static_cast<uint32>(Letter));
             for (const auto& Vision:Row.Sight)

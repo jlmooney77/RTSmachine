@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Faction guide](Factions.md) · [Regression suite](Regression.md)
 
-Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. The schedule below describes proposed development order. Milestones 6.0 through 6.7 are implemented.
+Phase 6 extends the authoritative simulation with configurable strategy rules. Preserve existing launches when features are disabled. The schedule below describes proposed development order. Milestones 6.0 through 6.8 are implemented.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Phase 6 extends the authoritative simulation with configurable strategy rules. P
 | 6.5 | [Diplomacy and teams](Diplomacy.md) | Change relationships and enforce allied permissions and victory. |
 | 6.6 | [Visibility and fog of war](Visibility.md) | Reveal, remember and conceal contacts with height-aware sight. |
 | 6.7 | [Intelligence and networking](Intelligence.md) | Filter initial snapshots and updates for each connection before transmission. |
-| 6.8 | Territory control | Contest and transfer regions and their economic benefits. |
+| 6.8 | [Territory control](Territory.md) | Contest and transfer regions and their economic benefits. |
 | 6.9 | Navigation | Route ground and air groups around obstacles and recover from congestion. |
 | 6.10 | Formations | Assign slots, traverse a choke point and reform. |
 | 6.11 | AI framework | Plan from permitted information and issue validated orders. |

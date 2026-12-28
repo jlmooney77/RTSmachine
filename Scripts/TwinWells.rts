@@ -1,0 +1,11 @@
+# East begins over Spring. Challenge it after capturing Ridge.
+RTSResume
+RTSTeleport 4 0 0 0
+RTSWait 45
+RTSTerritory
+RTSTeleport 4 100 2050 0
+RTSWait 45
+RTSTerritory
+RTSTeleport 4 0 -2050 0
+RTSWait 2
+RTSTerritory

@@ -16,6 +16,23 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     Row.WinnerId=State.winner;
     Row.CoWinnerId=State.coWinner;
     const auto& D=Model.diplomacy();
+    Row.Territories.Reset();
+    for (const auto& Zone:Model.territories())
+    {
+        auto& Z=Row.Territories.AddDefaulted_GetRef();
+        const auto& Spec=Zone.spec;
+        Z.Name=UTF8_TO_TCHAR(Spec.id.c_str());
+        Z.Lower={Spec.box.lower.x,Spec.box.lower.y,Spec.box.lower.z};
+        Z.Upper={Spec.box.upper.x,Spec.box.upper.y,Spec.box.upper.z};
+        Z.Holder=Zone.owner;
+        Z.Claimant=Zone.claimant;
+        Z.Progress=Zone.progress;
+        Z.Required=Spec.captureTicks;
+        Z.bContested=Zone.contested;
+        Z.Resource=Spec.resource;
+        Z.Amount=Spec.amount;
+        Z.Period=Spec.period;
+    }
     Row.DiplomacyText.Reset();
     if (D.enabled())
     {
@@ -31,6 +48,17 @@ void FRTSNetSnapshot::PublishOutcome(const rts::Model& Model)
     for (int Player:State.defeated) Row.DefeatedPlayers.Add(Player);
     Row.ChangedAt=Model.time();
     MarkItemDirty(Row);
+}
+
+void ARTSCommander::RTSTerritory()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* Row=State ? State->View().Header() : nullptr;
+    if (!Row || Row->Territories.IsEmpty()) return SpatialMessage(TEXT("Territory unavailable"));
+    for (const auto& Z:Row->Territories)
+        SpatialMessage(FString::Printf(TEXT("Territory %s owner=%d claimant=%d progress=%d/%d contested=%d +%d %s/%d ticks %s to %s"),
+            *Z.Name,Z.Holder,Z.Claimant,Z.Progress,Z.Required,Z.bContested?1:0,Z.Amount,
+            Z.Resource==1 ? TEXT("Metal") : TEXT("Energy"),Z.Period,*Z.Lower.ToString(),*Z.Upper.ToString()));
 }
 
 FString FRTSNetSnapshot::OutcomeText(int32 LocalId) const
