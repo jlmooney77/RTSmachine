@@ -168,6 +168,7 @@ struct FactionAccess {
 };
 
 class Model {
+    friend class CommandHistory;
     friend class SimulationArchive;
     std::map<int,FactionAccess> factions;
     const FactionAccess* accessFor(int player) const {
@@ -1890,11 +1891,14 @@ public:
     }
     void advance(double seconds) { advance(seconds,[]{}); }
     template<class AfterTick>
-    void advance(double seconds,AfterTick afterTick) {
+    void advance(double seconds,AfterTick afterTick) { advance(seconds,afterTick,[]{}); }
+    template<class AfterTick,class BeforeTick>
+    void advance(double seconds,AfterTick afterTick,BeforeTick beforeTick) {
         if (phase()!=Phase::Running || !(seconds>0) || !std::isfinite(seconds)) return;
         debt+=seconds*hz;
         for (int i=0;i<8 && phase()==Phase::Running && tick!=std::numeric_limits<Id>::max() && debt>=1;++i) {
             debt-=1;
+            beforeTick();
             runTick();
             afterTick();
         }

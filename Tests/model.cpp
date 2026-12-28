@@ -1,5 +1,6 @@
 #include "RTSModel.h"
 #include "RTSMatchSave.h"
+#include "RTSCommandHistory.h"
 #include "RTSBalance.h"
 #include <chrono>
 #include "RTSIntelligence.h"
@@ -1345,6 +1346,114 @@ static rts::SimulationState roundTrip(const rts::SimulationState& source) {
     return destination;
 }
 
+static void historyTests() {
+    using namespace rts;
+    using Bytes=SimulationArchive::Bytes;
+    SimulationState state;
+    auto& game=state.model;
+    CommandHistory journal;
+    Bytes data;
+    assert(!journal.begin(state,"Entry") && !journal.exportBytes(data));
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(1) && game.submit({Action::Spawn,1,1,0}));
+    assert(game.setPaused(true) && journal.begin(state,"Entry") && !journal.begin(state,"Entry"));
+    const Id signature=SimulationArchive::content(state);
+    auto step=[&](bool inject=false) {
+        journal.beforeTick(game);
+        assert(game.step());
+        state.mission.advanceTick(game);
+        if (inject) assert(game.economy().credit(1,1,1));
+        journal.afterTick(game,state.mission);
+        game.drain();
+    };
+    auto verify=[&](const Bytes& bytes) { return CommandHistory::verifyBytes(bytes,"Entry",signature); };
+    // The starter is in the seed. A rejected trade never receives a sequence.
+    assert(game.damage(1,15) && game.submitTrade(1,5,1,false) && !game.submitTrade(1,5,1,false));
+    assert(game.heal(1,5) && game.submitTrade(1,5,2,true));
+    step();
+    assert(game.state().at(1).health==90 && journal.inputs()==4);
+    assert(journal.tail().size()==4 && journal.tail()[1].find("sequence=3 trade")!=std::string::npos);
+    assert(game.submit({Action::Move,1,0,1,{{1000,0,0},{}}}));
+    assert(game.submit({Action::Destroy,1,0,999})); // admitted, fails during execution
+    step();
+    assert(game.setPaused(false));
+    game.advance(.125,[&]{ journal.afterTick(game,state.mission); },[&]{ journal.beforeTick(game); });
+    assert(game.time()==4 && journal.inputs()==6 && journal.exportBytes(data));
+    const Id before=game.diagnosticHash();
+    auto verified=verify(data);
+    assert(verified.verified() && verified.orders==6 && verified.tick==4 && verified.actual==before);
+    assert(game.diagnosticHash()==before && verify(data).verified());
+    assert(!CommandHistory::verifyBytes(data,"Other",signature).verified());
+    assert(!CommandHistory::verifyBytes(data,"Entry",signature+1).verified());
+    auto broken=data;
+    broken[broken.size()/2]^=1;
+    assert(verify(broken).status==HistoryResult::Status::Invalid);
+    broken=data;
+    broken.pop_back();
+    assert(!verify(broken).verified());
+    broken=data;
+    broken[4]++;
+    const auto sum=MatchSave::checksum(broken,broken.size()-8);
+    for (size_t i=0;i<8;++i) broken[broken.size()-8+i]=std::uint8_t(sum>>(8*i));
+    assert(!verify(broken).verified());
+
+    // Inject an unrecorded state change after tick 5, then advance again.
+    // Verification must stop at the first mismatch, with both fingerprints.
+    assert(game.setPaused(true));
+    step(true);
+    step();
+    journal.stop();
+    assert(!journal.active() && journal.lastTick()==6 && journal.exportBytes(data));
+    const auto divergence=verify(data);
+    assert(divergence.status==HistoryResult::Status::Diverged && divergence.tick==5 &&
+        divergence.expected!=divergence.actual && std::string(divergence.stage)=="model");
+    assert(journal.begin(state,"Entry") && !journal.exportBytes(data));
+    step();
+    assert(journal.exportBytes(data) && verify(data).verified());
+    for (int i=0;i<1025;++i) journal.variable("Flag","1",false);
+    assert(journal.truncated() && !journal.active() && journal.lastTick()==7);
+    assert(journal.exportBytes(data) && verify(data).verified());
+    // Tick records must be independent of how a render frame batches ticks.
+    auto recordFrames=[](int frames) {
+        SimulationState run;
+        auto& model=run.model;
+        assert(model.configure(20,prototypeTypes()));
+        CommandHistory log;
+        assert(log.begin(run,"Frames"));
+        assert(model.submit({Action::Spawn,1,1,0}) && model.startMatch(0));
+        for (int i=0;i<frames;++i) {
+            model.advance(.25/frames,[&] {
+                run.mission.advanceTick(model);
+                log.afterTick(model,run.mission);
+            },[&]{ log.beforeTick(model); });
+            model.drain();
+        }
+        Bytes bytes;
+        assert(log.lastTick()==5 && log.inputs()==2 && log.exportBytes(bytes));
+        assert(CommandHistory::verifyBytes(bytes,"Frames",SimulationArchive::content(run)).verified());
+        return bytes;
+    };
+    assert(recordFrames(1)==recordFrames(5));
+    std::puts("RTS command history tests passed");
+}
+
+static void verifyOrderReplay(rts::Model model, const std::function<void(rts::Model&)>& submit) {
+    using namespace rts;
+    SimulationState state;
+    state.model=std::move(model);
+    CommandHistory history;
+    SimulationArchive::Bytes bytes;
+    const auto signature=SimulationArchive::content(state);
+    assert(history.begin(state,"OrderTest"));
+    submit(state.model);
+    history.beforeTick(state.model);
+    assert(state.model.step());
+    history.afterTick(state.model,state.mission);
+    assert(history.inputs() && history.exportBytes(bytes));
+    const auto result=CommandHistory::verifyBytes(bytes,"OrderTest",signature);
+    assert(result.verified() && result.actual==state.model.diagnosticHash());
+}
+
 static void matchSaveTests() {
     using namespace rts;
     assert(MatchSave::validSlot("Quick") && MatchSave::validSlot("Auto"));
@@ -1488,13 +1597,20 @@ static void integrationBalanceTests(const rts::Model& base,const rts::AIProfile&
         battle.model=game;
         while (battle.model.time()<250) assert(battle.model.step());
         auto resumed=roundTrip(battle);
+        CommandHistory history;
+        assert(history.begin(battle,"Summit"));
         while (!battle.model.outcome().ended) {
+            history.beforeTick(battle.model);
             assert(battle.model.step() && resumed.model.step());
+            history.afterTick(battle.model,battle.mission);
             assert(battle.model.diagnosticHash()==resumed.model.diagnosticHash());
             assert(battle.model.time()<=704);
         }
         assert(resumed.model.time()==(hill?341u:704u) && resumed.model.outcome().winner==2);
-        SimulationArchive::Bytes live,loaded;
+        SimulationArchive::Bytes live,loaded,recording;
+        assert(!history.active() && !history.inputs() && history.exportBytes(recording));
+        const auto replay=CommandHistory::verifyBytes(recording,"Summit",SimulationArchive::content(battle));
+        assert(replay.verified() && replay.tick==battle.model.time() && replay.actual==battle.model.diagnosticHash());
         assert(SimulationArchive::capture(battle,live) && SimulationArchive::capture(resumed,loaded) && live==loaded);
         assert(roundTrip(battle).model.phase()==Phase::Completed);
         auto partial=game;
@@ -1762,6 +1878,9 @@ static void formationTests() {
             for (double y:{-1150.,-1600.,-2050.}) assert(m.submit({Action::SpawnAt,0,3,0,{{0,y,0},{}}}));
         }
         assert(m.step());
+        verifyOrderReplay(m,[&](Model& copy) {
+            assert(copy.submitFormation({0,{1,2},{0,900,0},shape,false,1}));
+        });
         assert(!m.submitFormation({1,{1,2},{0,900,0},shape,false,1}));
         assert(!m.submitFormation({0,{1,1},{0,900,0},shape,false,1}));
         assert(!m.submitFormation({0,{2,1},{0,900,0},shape,false,1}));
@@ -2107,6 +2226,7 @@ static void diplomacyTests() {
     };
     Model m;
     setup(m);
+    verifyOrderReplay(m,[](Model& copy){ assert(copy.requestTreaty(7,2)); });
     assert(!m.requestTreaty(9,2) && !m.requestTreaty(7,-1) && !m.requestTreaty(0,4));
     Command attack{Action::Attack,7,0,4,{},false,0,12};
     assert(m.submit(attack) && m.requestTreaty(7,2) && m.step());
@@ -2287,6 +2407,7 @@ static void abilityTests() {
     };
     spawn(0,5,0); spawn(1,5,500); spawn(1,3,450); spawn(0,5,-800); spawn(1,6,100);
     assert(m.step());
+    verifyOrderReplay(m,[](Model& copy){ assert(copy.requestAbility(0,1,"Shot",2)); });
     auto wallet=m.economy().find(0);
     auto cast=[&](int player,Id id,const std::string& name,Id target){
         assert(m.requestAbility(player,id,name,target));
@@ -2406,6 +2527,9 @@ static void upgradeTests() {
     assert(m.submit({Action::SpawnAt,1,5,0,{{400,0,0},{}}}));
     assert(m.step() && m.damage(1,20) && m.step());
     assert(!m.requestUpgrade(2,"SteelKit",true) && !m.requestUpgrade(0,"bad id",true));
+    verifyOrderReplay(m,[](Model& copy) {
+        assert(copy.requestUpgrade(0,"SteelKit",true) && copy.requestResearch(0,"Tempering"));
+    });
     assert(m.requestUpgrade(0,"SteelKit",true) && m.requestResearch(0,"Tempering") && m.step());
     assert(!m.upgradeActive(0,"SteelKit") && m.state().at(1).maxHealth==150);
     assert(m.requestResearch(0,"",true) && m.step() && !m.upgradeActive(0,"SteelKit"));
@@ -2869,11 +2993,18 @@ static void missionOutcomeTests() {
         SimulationState checkpoint;
         checkpoint.model=model;
         checkpoint.mission=runtime;
+        CommandHistory history;
+        assert(history.begin(checkpoint,"Mission"));
         auto loaded=roundTrip(checkpoint);
+        history.beforeTick(loaded.model);
         assert(loaded.mission.triggers().at(1).pending==1 && loaded.model.step());
         auto expired=loaded.mission.state().advance(loaded.model.time());
         loaded.mission.advanceTriggers(loaded.model,expired);
         assert(loaded.mission.resolveMissionOutcome(loaded.model,expired));
+        history.afterTick(loaded.model,loaded.mission);
+        SimulationArchive::Bytes log;
+        assert(history.exportBytes(log));
+        assert(CommandHistory::verifyBytes(log,"Mission",SimulationArchive::content(checkpoint)).verified());
         assert(runtime.triggers().at(1).pending==1 && model.step() && update());
         assert(loaded.model.diagnosticHash()==model.diagnosticHash());
         assert(result.ended==2 && result.rule==(variant?"Timeout":"Saved"));
@@ -3820,6 +3951,7 @@ static void runtimeContractTests() {
 int main() {
     serializationTests();
     matchSaveTests();
+    historyTests();
     runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();

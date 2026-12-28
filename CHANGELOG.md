@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 7.2 — Save and Load
+### Phase 7.3 — Command History and Determinism
 
-- Add [standalone match saves](docs/SaveLoad.md), quicksave, quickload, timed autosaves and backup recovery.
-- Validate the selected scenario before restoring simulation state, local visibility, snapshots and mission displays. Keep campaign checkpoints separate.
-- Add a launcher shortcut and tests for cross-process continuation, incompatible files, backup recovery and packaged games.
+- Record admitted authority inputs and per-tick fingerprints in [command histories](docs/CommandHistory.md).
+- Replay from a snapshot in a detached simulation and report the first differing tick and stage.
+- Add history files, host commands and portable, Unreal, multiplayer and packaged regression checks.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.2
+
+### Phase 7.2 — Save and Load
+
+- Add [standalone match saves](docs/SaveLoad.md), quicksave, quickload, timed autosaves and backup recovery.
+- Validate the selected scenario before restoring simulation state, local visibility, snapshots and mission displays. Keep campaign checkpoints separate.
+- Add a launcher shortcut and tests for cross-process continuation, incompatible files, backup recovery and packaged games.
 
 ## v0.7.1
 

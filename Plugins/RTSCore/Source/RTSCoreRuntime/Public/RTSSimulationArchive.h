@@ -24,6 +24,7 @@ struct SimulationState {
 };
 
 class SimulationArchive {
+    friend class CommandHistory;
 public:
     using Bytes=std::vector<std::uint8_t>;
     static_assert(sizeof(size_t)==8 && sizeof(int)==4 && sizeof(Id)==8);

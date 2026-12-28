@@ -83,7 +83,7 @@ struct RTSCORERUNTIME_API FRTSCost
     int32 Amount=1;
 };
 
-namespace rts { struct SimulationState; }
+namespace rts { struct SimulationState; class CommandHistory; }
 
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
@@ -380,6 +380,18 @@ public:
     void RTSStateHash();
     UFUNCTION(Exec)
     void RTSSnapshotCheck();
+    UFUNCTION(Exec)
+    void RTSHistoryStart();
+    UFUNCTION(Exec)
+    void RTSHistoryStop();
+    UFUNCTION(Exec)
+    void RTSHistory();
+    UFUNCTION(Exec)
+    void RTSHistoryVerify();
+    UFUNCTION(Exec)
+    void RTSHistorySave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSHistoryVerifyFile(const FString& Slot);
     UFUNCTION(Exec)
     void RTSSave(const FString& Slot);
     UFUNCTION(Exec)
@@ -724,6 +736,7 @@ private:
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
     class ARTSMatch* SaveContext();
+    void VerifyHistory(const FString* Slot);
     void SaveMatch(const FString& Slot);
     void LoadMatch(const FString& Slot,bool Backup);
     void CaptureState(const ARTSMatch& Match,rts::SimulationState& Output);
@@ -813,6 +826,9 @@ private:
     void SendBriefing(ARTSCommander& PC);
     void CaptureCampaignOutcome();
     void AdvanceMissionState();
+    TSharedPtr<rts::CommandHistory> InputHistory;
+    void BeforeHistoryTick();
+    void FinishSimulationTick();
     float ViewDelay=0;
     void RefreshMissionViews();
     bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);

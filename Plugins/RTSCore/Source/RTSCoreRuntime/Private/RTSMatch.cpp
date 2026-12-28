@@ -443,13 +443,13 @@ void ARTSMatch::Tick(float DeltaSeconds)
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
 #endif
     Simulation.advance(DeltaSeconds,[this]{
-        AdvanceMissionState();
+        FinishSimulationTick();
         if (auto* OwnerPC=ScriptOwner.Get())
         {
             PublishEvents();
             OwnerPC->PumpScript(true);
         }
-    });
+    },[this]{ BeforeHistoryTick(); });
 #if WITH_DEV_AUTOMATION_TESTS
     if (Performance)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
@@ -738,6 +738,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("Host: RTSHistoryStart | RTSHistoryStop | RTSHistory | RTSHistoryVerify | RTSHistorySave slot | RTSHistoryVerifyFile slot"));
     ClientMessage(TEXT("Standalone: RTSSave slot | RTSLoad slot | RTSLoadBackup slot | RTSSaves | RTSQuickSave | RTSQuickLoad"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
     ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
@@ -895,9 +896,10 @@ void ARTSCommander::RTSStep()
 {
     if (auto* M=Diagnostics())
     {
+        if (M->Simulation.phase()==rts::Phase::Paused) M->BeforeHistoryTick();
         if (M->Simulation.step())
         {
-            M->AdvanceMissionState();
+            M->FinishSimulationTick();
             M->PublishEvents();
             M->CheckAutoSave();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);

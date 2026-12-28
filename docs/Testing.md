@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.3 Command history and determinism
+
+- [ ] Follow the [sandbox walkthrough](CommandHistory.md#try-a-recording). Check the recorded sequence order, start and end ticks and three external inputs. Verify twice while paused and compare live hashes.
+- [ ] Verify the saved file from a new game with the same setup. Check that the original terminal hash is reproduced while the new match stays at its own tick.
+- [ ] Try a missing file, a damaged copy in an isolated profile and a different scenario. Check that the live game remains unchanged.
+- [ ] Record a strategy game through an AI decision and a mission through a timer expiry. Verify the completed histories. Load a match and confirm that `RTSHistory` reports an empty recording.
+- [ ] Run the [automated cases](Regression.md), including the portable first-divergence fixture. Expect the first mismatch at tick 5 even though tick 6 was recorded.
+
 ## Phase 7.2 Save and load
 
 - [ ] Follow the [two-launch example](SaveLoad.md#try-it-across-two-launches). Match the saved and subsequent hash, visible units, fog, resource balances and pause state.

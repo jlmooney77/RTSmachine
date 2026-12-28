@@ -5,9 +5,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "RTSVisuals.h"
-#include "HAL/FileManager.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
+#include "RTSAuthorityFiles.h"
 
 namespace
 {
@@ -19,47 +17,6 @@ FString MatchFolder()
 FString MatchPath(const FString& Slot)
 {
     return MatchFolder()/(TEXT("slot_")+Slot.ToLower()+TEXT(".rtsg"));
-}
-
-bool ValidMatchSlot(const FString& Slot)
-{
-    return Slot.Len()<=32 && rts::MatchSave::validSlot(TCHAR_TO_UTF8(*Slot));
-}
-
-bool ReadMatchFile(const FString& Path,rts::MatchSave::Bytes& Bytes)
-{
-    TUniquePtr<FArchive> Reader(IFileManager::Get().CreateFileReader(*Path,FILEREAD_Silent));
-    if (!Reader) return false;
-    const int64 Size=Reader->TotalSize();
-    if (Size<=0 || Size>int64(rts::MatchSave::maxBytes)) return false;
-    Bytes.resize(size_t(Size));
-    Reader->Serialize(Bytes.data(),Size);
-    return !Reader->IsError() && Reader->Close();
-}
-
-bool WriteMatchFile(const FString& Path,const rts::MatchSave::Bytes& Bytes)
-{
-    auto& Files=IFileManager::Get();
-    if (!Files.MakeDirectory(*MatchFolder(),true)) return false;
-    const FString Temp=Path+TEXT(".tmp");
-    const FString Backup=Path+TEXT(".bak");
-    rts::MatchSave::Bytes Readback;
-    if (!FFileHelper::SaveArrayToFile(TArrayView64<const uint8>(Bytes.data(),int64(Bytes.size())),*Temp) ||
-        !ReadMatchFile(Temp,Readback) || Readback!=Bytes)
-    {
-        Files.Delete(*Temp);
-        return false;
-    }
-    const bool Existing=Files.FileExists(*Path);
-    if (Existing && !Files.Move(*Backup,*Path,true))
-    {
-        Files.Delete(*Temp);
-        return false;
-    }
-    if (Files.Move(*Path,*Temp,false)) return true;
-    if (Existing) Files.Move(*Path,*Backup,false);
-    Files.Delete(*Temp);
-    return false;
 }
 }
 
@@ -85,7 +42,7 @@ ARTSMatch* ARTSCommander::SaveContext()
 
 void ARTSCommander::RTSSave(const FString& Slot)
 {
-    if (!ValidMatchSlot(Slot) || !rts::MatchSave::manualSlot(TCHAR_TO_UTF8(*Slot)))
+    if (!RTSAuthorityFiles::ValidSlot(Slot) || !rts::MatchSave::manualSlot(TCHAR_TO_UTF8(*Slot)))
         return SpatialMessage(TEXT("RTS invalid or reserved save slot"));
     SaveMatch(Slot);
 }
@@ -105,7 +62,7 @@ void ARTSCommander::RTSSaves()
     for (const auto& Name:Names)
     {
         const FString Slot=FPaths::GetBaseFilename(Name).Mid(5);
-        if (!ValidMatchSlot(Slot)) continue;
+        if (!RTSAuthorityFiles::ValidSlot(Slot)) continue;
         const FString Path=MatchPath(Slot);
         SpatialMessage(FString::Printf(TEXT("RTS match slot=%s bytes=%lld backup=%d"),*Slot,
             IFileManager::Get().FileSize(*Path),int32(IFileManager::Get().FileExists(*(Path+TEXT(".bak"))))));
@@ -125,7 +82,7 @@ void ARTSCommander::SaveMatch(const FString& Slot)
     rts::MatchSave::Bytes Bytes;
     if (!rts::MatchSave::encode(*Source,TCHAR_TO_UTF8(*Match->MissionMap()),Bytes))
         return SpatialMessage(TEXT("RTS save rejected by simulation"));
-    if (!WriteMatchFile(MatchPath(Slot),Bytes))
+    if (!RTSAuthorityFiles::Write(MatchPath(Slot),Bytes))
         return SpatialMessage(TEXT("RTS save failed writing match file"));
     SpatialMessage(FString::Printf(TEXT("RTS saved slot=%s tick=%llu hash=%016llX bytes=%llu"),
         *Slot.ToLower(),Source->model.time(),Source->model.diagnosticHash(),uint64(Bytes.size())));
@@ -135,9 +92,9 @@ void ARTSCommander::LoadMatch(const FString& Slot,bool Backup)
 {
     auto* Match=SaveContext();
     if (!Match) return;
-    if (!ValidMatchSlot(Slot)) return SpatialMessage(TEXT("RTS invalid save slot"));
+    if (!RTSAuthorityFiles::ValidSlot(Slot)) return SpatialMessage(TEXT("RTS invalid save slot"));
     rts::MatchSave::Bytes Bytes;
-    if (!ReadMatchFile(MatchPath(Slot)+(Backup?TEXT(".bak"):TEXT("")),Bytes))
+    if (!RTSAuthorityFiles::Read(MatchPath(Slot)+(Backup?TEXT(".bak"):TEXT("")),Bytes,rts::MatchSave::maxBytes))
         return SpatialMessage(TEXT("RTS load failed reading match file"));
     auto Current=std::make_unique<rts::SimulationState>();
     CaptureState(*Match,*Current);
@@ -181,6 +138,7 @@ void ARTSCommander::LoadMatch(const FString& Slot,bool Backup)
     Match->Presenter=Visuals;
     Match->LocalSight=std::move(Visible);
     Match->RuntimeMatchId=State->RuntimeMatchId=Identity;
+    Match->InputHistory.Reset();
     Match->RuntimePlayers=std::move(Loaded->participants);
     Match->Simulation=std::move(Loaded->model);
     Match->Mission=std::move(Loaded->mission);
@@ -238,17 +196,17 @@ bool FRTSMatchSaveTest::RunTest(const FString&)
 {
     const FString Slot=TEXT("Test")+FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(24);
     const FString Path=MatchPath(Slot);
-    TestTrue(TEXT("Slot boundaries"),ValidMatchSlot(Slot) && !ValidMatchSlot(TEXT("../Escape")));
+    TestTrue(TEXT("Slot boundaries"),RTSAuthorityFiles::ValidSlot(Slot) && !RTSAuthorityFiles::ValidSlot(TEXT("../Escape")));
     rts::SimulationState Game,Loaded;
     Game.matchId="Standalone";
     if (!Game.participants.assign(Game.participants.allocate(),"West") ||
         !Game.model.configure(20,{{1,0}}) || !Game.model.setPaused(true) ||
         !Game.model.submit({rts::Action::Spawn,1,1,0})) return false;
     rts::MatchSave::Bytes First,Second,Disk;
-    const bool Passed=rts::MatchSave::encode(Game,"World",First) && WriteMatchFile(Path,First) &&
-        Game.model.step() && rts::MatchSave::encode(Game,"World",Second) && WriteMatchFile(Path,Second) &&
-        ReadMatchFile(Path,Disk) && Disk==Second && rts::MatchSave::decode(Disk,"World",Game,1,Loaded) &&
-        Loaded.model.time()==1 && ReadMatchFile(Path+TEXT(".bak"),Disk) && Disk==First &&
+    const bool Passed=rts::MatchSave::encode(Game,"World",First) && RTSAuthorityFiles::Write(Path,First) &&
+        Game.model.step() && rts::MatchSave::encode(Game,"World",Second) && RTSAuthorityFiles::Write(Path,Second) &&
+        RTSAuthorityFiles::Read(Path,Disk,rts::MatchSave::maxBytes) && Disk==Second && rts::MatchSave::decode(Disk,"World",Game,1,Loaded) &&
+        Loaded.model.time()==1 && RTSAuthorityFiles::Read(Path+TEXT(".bak"),Disk,rts::MatchSave::maxBytes) && Disk==First &&
         !rts::MatchSave::decode(Disk,"Other",Game,1,Loaded) && Loaded.model.time()==1 &&
         rts::MatchSave::decode(Disk,"World",Game,1,Loaded) && Loaded.model.time()==0 &&
         Loaded.model.step() && Loaded.model.diagnosticHash()==Game.model.diagnosticHash();

@@ -491,6 +491,25 @@ public:
     void advanceObjectives(const Model& model) {
         if (deployed) objectives.advance(elapsed(model.time()),data.objectives,players,model.events);
     }
+    // Shared by live authority ticks and detached command-history verification.
+    struct TickSummary {
+        bool regions=false,triggers=false,finished=false;
+        size_t beforeTriggers=0;
+        std::vector<Expiration> expired;
+    };
+    TickSummary advanceTick(Model& model) {
+        TickSummary result;
+        if (waiting()) return result;
+        result.regions=!data.regions.empty() && advanceRegions(model);
+        result.beforeTriggers=regions().events().size();
+        if (!data.objectives.empty()) advanceObjectives(model);
+        if (!fields.empty() || !data.triggers.empty() || !data.outcomes.empty()) {
+            result.expired=fields.advance(elapsed(model.time()),model.outcome().ended!=0);
+            result.triggers=advanceTriggers(model,result.expired);
+            result.finished=resolveMissionOutcome(model,result.expired);
+        }
+        return result;
+    }
     bool active() const { return !data.id.empty(); }
     const MissionDefinition& definition() const { return data; }
     MissionState& state() { return fields; }

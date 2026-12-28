@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.2 — Save and load](SaveLoad.md) (unreleased).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave. Next is [Phase 7.3 command history and determinism](Phase7.md).
+**[Phase 7.3 — Command history and determinism](CommandHistory.md) (unreleased).** Record authority commands and verify them against per-tick fingerprints in an independent simulation. Next is the [Phase 7.4 replay viewer](Phase7.md).
+
+Windows UE 5.9 verification passed 45 portable groups, 31 framework tests and 58 Unreal automation tests. A new process verified a saved recording without advancing its live match. WatchPost replayed ten accepted mission edits. The portable suite located an injected mismatch at tick 5, reproduced both strategy endings and produced identical history bytes for grouped and individual ticks. Save/load, listen-server multiplayer and packaged Development runtime and restore cases passed. Native macOS, Linux and dedicated server verification were outside this run.
+
+**[Phase 7.2 — Save and load](SaveLoad.md) (v0.7.2).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave.
 
 Windows UE 5.9 verification passed 44 portable groups, 31 framework tests and 57 Unreal automation tests. A new process restored SummitRush at tick 250, reproduced tick 251 and reached the original ending at 341. Quicksave, autosave recovery, mismatched content, campaign persistence and multiplayer restrictions passed. The packaged Windows Development game restored a slot in a fresh profile with an identical state hash. Native macOS and Linux runs remain unverified for this revision.
 

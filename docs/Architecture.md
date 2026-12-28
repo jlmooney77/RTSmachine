@@ -8,6 +8,8 @@
 
 The [standalone save adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatchSave.cpp) writes a verified temporary file, rotates one backup and checks the world and seat before restoring a candidate. Startup and load share the authority snapshot seeding path. Fogged games publish public outcomes and rebuild private visibility for the local owner. [Match saves](SaveLoad.md) and [campaign checkpoints](CampaignPersistence.md) have independent formats and directories.
 
+[Command history](CommandHistory.md) is optional and owned by the authority. The live and replay paths share the model tick and `MissionRuntime::advanceTick`. Unreal handles logging and presentation separately. The verifier restores a seed, submits external inputs through model admission, regenerates internal decisions and checks each completed tick without publishing replay events.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.

@@ -396,8 +396,9 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(runtime / "runtime" / slot, target)
         restored = launch("restore", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
-                          "-ExecCmds=RTSPause,RTSLoad Package,RTSStateHash,RTSStep,RTSSimulationInfo,RTSResume")
-        check("restore", restored, ["RTS loaded slot=package tick=1 ", "RTS phase=Paused tick=2 hz=20"])
+                          "-ExecCmds=RTSPause,RTSLoad Package,RTSHistoryStart,RTSStateHash,RTSStep,RTSHistoryVerify,RTSSimulationInfo,RTSResume")
+        check("restore", restored, ["RTS loaded slot=package tick=1 ", "RTS history verified tick=2 inputs=0 ",
+                                    "RTS phase=Paused tick=2 hz=20"])
         expected = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("runtime"))
         if len(expected) != 1 or expected != re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("restore")):
             raise RuntimeError("Restored practice state diverged")

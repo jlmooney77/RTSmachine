@@ -49,6 +49,10 @@ From Running or Paused, `beginCapture()` enters Saving. Time, step and command a
 
 Every admitted model order has a sequence, admission tick and next execution tick. A formation consumes capacity per member with a single stamp. AI orders admitted after a tick execute on the next one. Rejected admissions consume no sequence. An admitted command can still fail at execution after a target disappears. Economy trades submitted through the model use the same sequence counter and their existing separate queue. Trades settle first, followed by expiry, queued orders in admission order and simulation systems. The processed counter includes failed executions. The queued count covers gameplay slots and excludes the independent trade queue. Setup, immediate mission effects and pause controls are outside this queue.
 
+## History boundaries
+
+The [command history verifier](CommandHistory.md) compares the model before simulation and after mission updates, then checks the mission and AI planner independently. It tracks the sequence after each completed tick to distinguish newly admitted external orders from regenerated AI decisions. A verification leaves the live match untouched.
+
 ## Interpreting a state hash
 
 The host computes a 64-bit diagnostic fingerprint on demand. [RTSModelDigest.inl](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModelDigest.inl) visits ordered keys and logical values, encodes numbers in little-endian order and normalizes signed zero. It covers the tick, phase, ID counters, queued payloads, entities, routes, balances, research, effects, territory, visibility, AI counters and outcome. Compare the same build, content, input sequence, tick and pause state. A mismatch is a reason to investigate.

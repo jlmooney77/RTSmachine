@@ -19,6 +19,7 @@ struct Receipt { int player, type; std::uint64_t request; TradeResult result; };
 
 enum class JobKind { Construction, Production, Research, Ability };
 class Economy {
+    friend class CommandHistory;
     friend class SimulationArchive;
     friend class Model;
     struct Order { int player, type; std::uint64_t request; bool refund; CommandStamp stamp{}; };

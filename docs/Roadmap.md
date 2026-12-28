@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.2 — Save and load](SaveLoad.md) (unreleased).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave. Next is [Phase 7.3 command history and determinism](Phase7.md).
+**[Phase 7.3 — Command history and determinism](CommandHistory.md) (unreleased).** Record authority commands and verify them against per-tick fingerprints in an independent simulation. Next is the [Phase 7.4 replay viewer](Phase7.md).
+
+**[Phase 7.2 — Save and load](SaveLoad.md) (v0.7.2).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave.
 
 **[Phase 7.1 — Simulation state serialization](Serialization.md) (v0.7.1).** Restore authority state into a detached simulation and verify continued play.
 

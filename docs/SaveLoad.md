@@ -40,6 +40,8 @@ Names are case-insensitive. Use 1–32 ASCII letters, digits and underscores, st
 
 By default the game attempts an autosave every 300 seconds of **simulation time**. Pausing freezes the clock. Manual steps count. Loading restarts the interval at the restored tick. Set `-RTSAutoSaveSeconds=60` on the executable for a shorter interval or `-RTSAutoSaveSeconds=0` to disable timed saves. The maximum interval is 86,400 seconds. Writes are synchronous and can briefly interrupt large matches.
 
+A successful match load clears the in-memory [command history](CommandHistory.md). Use `RTSHistorySave Trial` before loading to keep a recording, then `RTSHistoryStart` after loading to start from the restored tick. Match files and history files use separate directories.
+
 ## Choosing a launch mode
 
 ```bash
