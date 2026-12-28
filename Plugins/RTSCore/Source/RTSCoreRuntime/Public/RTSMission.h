@@ -72,6 +72,7 @@ struct MissionDefinition {
 
 // Compile dependencies once. Keep author order for display and indices for tick processing.
 class MissionObjectives {
+    friend class SimulationArchive;
     struct Node {
         size_t seat=0;
         std::vector<size_t> dependencies{};
@@ -331,6 +332,7 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
 }
 
 class MissionRuntime {
+    friend class SimulationArchive;
     MissionDefinition data;
     Id epoch=0;
     std::vector<int> players;

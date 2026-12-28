@@ -5,9 +5,12 @@ for attempt in 1 2; do
   RTS_CASE_DIR="$base/$attempt"
   mkdir -p "$RTS_CASE_DIR"
   run_editor -game -NullRHI -seconds=7 \
-    "-ExecCmds=RTSPause,RTSVersion,RTSMatchInfo,RTSCompatibility 1 1 1,RTSCompatibility 1 2 1,RTSSimulationInfo,RTSStateHash,RTSStep,RTSSimulationInfo,RTSStateHash"
+    "-ExecCmds=RTSPause,RTSVersion,RTSMatchInfo,RTSCompatibility 1 1 1,RTSCompatibility 1 2 1,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSStep,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck"
   log="$RTS_CASE_DIR/output.txt"
   grep -F 'RTS version simulation=1 protocol=1 content=1 wire=65793' "$log"
+  for tick in 0 1; do
+    grep -F "RTS snapshot verified schema=1 tick=$tick bytes=" "$log"
+  done
   grep -F 'RTS compatible' "$log"
   grep -F 'RTS incompatible: protocol' "$log"
   grep -F 'RTS phase=Paused tick=0 hz=20 nextEntity=1 admitted=1 processed=0 queued=1' "$log"

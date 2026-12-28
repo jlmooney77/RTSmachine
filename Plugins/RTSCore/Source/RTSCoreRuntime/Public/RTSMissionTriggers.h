@@ -40,6 +40,7 @@ struct TriggerTrace {
 };
 
 class MissionTriggers {
+    friend class SimulationArchive;
     using Gameplay=std::function<std::string(const std::vector<TriggerAction>&)>;
     using Tick=std::uint64_t;
     using Key=std::pair<TriggerEvent,std::string>;

@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics. Next is [7.1 state serialization](Phase7.md).
+**[Phase 7.1 — Simulation state serialization](Serialization.md) (unreleased).** Restore authority state into a detached simulation and verify continued play. Next is [Phase 7.2 save and load](Phase7.md).
+
+Windows UE 5.9 verification passed 43 portable groups, 30 regression framework tests and 56 Unreal automation tests. Restored battles matched every tick through both victories. GCC and MSVC exchanged identical schema 1 fixture bytes. Two fresh sandbox runs, the multiplayer case with simulated lag and packet loss, and the Windows Development package in SummitRush practice passed. Native macOS, Linux and dedicated server runs were outside this verification.
+
+**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics.
 
 Windows UE 5.9 verification passed 42 portable groups, 30 framework tests and 55 Unreal automation tests. Two independent games produced distinct GUIDs and identical hashes at ticks zero and one. Roster deployment, multiplayer ownership under lag and loss, SummitSiege observer privacy and BorderRelay campaign travel passed. The Windows Development archive passed its runtime check and joined a matching listen host. The Phase 6.15 client received OutdatedClient before seat allocation. Cross-platform and native dedicated checks remain open for this revision.
 

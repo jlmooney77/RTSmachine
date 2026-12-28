@@ -387,10 +387,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
                       "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 1 1,RTSMatchInfo,RTSStep,"
-                      "RTSSimulationInfo,RTSStateHash,RTSResume")
+                      "RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSResume")
         check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=1 content=1 wire=65793",
                                 "RTS compatible", " owner=1 seat=West", "RTS phase=Paused tick=1 hz=20",
-                                "RTS state tick=1 hash=", "AI assigned East profile=Marshal"])
+                                "RTS state tick=1 hash=", "RTS snapshot verified schema=1 tick=1 bytes=", "AI assigned East profile=Marshal"])
         if mode == "runtime":
             return
     if mode in ("package", "strategy-integration"):

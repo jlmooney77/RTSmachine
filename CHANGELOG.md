@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 7.1 — Simulation State Serialization
+
+- Capture and restore [versioned authority snapshots](docs/Serialization.md) in memory, including pending commands, mission and campaign state, AI and navigation.
+- Add the host command `RTSSnapshotCheck`, corruption and continuation tests, and editor and packaged runtime checks.
+- Enable large object files for the Windows portable test build.
+
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.

@@ -51,6 +51,7 @@ struct RoutePoint { Vector3 position; bool destination; };
 using Route=std::deque<RoutePoint>;
 
 class Navigation {
+    friend class SimulationArchive;
     std::vector<Barrier> blocks;
     double margin=0;
     std::vector<Vector3> corners;

@@ -377,6 +377,8 @@ public:
     UFUNCTION(Exec)
     void RTSStateHash();
     UFUNCTION(Exec)
+    void RTSSnapshotCheck();
+    UFUNCTION(Exec)
     void RTSCompatibility(int32 SimulationVersion,int32 ProtocolVersion,int32 ContentVersion);
     UFUNCTION(Exec)
     void RTSStartMatch(int32 ObjectiveKey);

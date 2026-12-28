@@ -40,6 +40,7 @@ inline const char* phaseName(Phase phase) {
 
 // Match-scoped keys. Keep the upper range free for authored passive seats.
 class Participants {
+    friend class SimulationArchive;
     int nextPlayer=1;
     std::map<int,std::string> seats;
 public:

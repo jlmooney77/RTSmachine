@@ -4,7 +4,7 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Inspect the Phase 7 runtime
 
-In a Development sandbox use `RTSVersion`, `RTSMatchInfo`, `RTSSimulationInfo` and `RTSStateHash` to inspect a session. See [runtime contracts](docs/Runtime.md) and the [Phase 7 roadmap](docs/Phase7.md).
+In a Development sandbox use `RTSVersion`, `RTSMatchInfo`, `RTSSimulationInfo` and `RTSStateHash` to inspect a session. Run `RTSSnapshotCheck` to verify an in-memory [simulation snapshot](docs/Serialization.md) without changing the game. See [runtime contracts](docs/Runtime.md) and the [Phase 7 roadmap](docs/Phase7.md).
 
 ## Compare two victory rules
 

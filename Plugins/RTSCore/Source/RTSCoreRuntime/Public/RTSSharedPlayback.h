@@ -5,6 +5,7 @@
 namespace rts {
 // Indices refer to the fixed list of controllers captured at deployment.
 class SharedPlayback {
+    friend class SimulationArchive;
     int count=0;
     std::set<int> ready,votes;
     double deadline=0,startTime=-1,length=0;

@@ -30,6 +30,7 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSCompatibility 1 1 1` | Local | Compare a candidate version tuple. |
 | `RTSMatchInfo` | Local | Show the match GUID and player key. The authority also shows its seat. |
 | `RTSSimulationInfo` | Development host | Show phase, tick, rate, next entity key, admitted and processed sequences and pending gameplay slots. |
+| `RTSSnapshotCheck` | Development host | [Round-trip the authority state](Serialization.md) in memory and report schema, tick and byte count. |
 | `RTSStateHash` | Development host | Compare [simulation fingerprints](Runtime.md#interpreting-a-state-hash) at a common tick. |
 | `RTSGather <id>` | Player | Send selected workers to a [deposit](Harvesting.md). |
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |

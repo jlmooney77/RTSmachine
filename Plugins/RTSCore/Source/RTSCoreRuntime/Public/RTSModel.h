@@ -168,6 +168,7 @@ struct FactionAccess {
 };
 
 class Model {
+    friend class SimulationArchive;
     std::map<int,FactionAccess> factions;
     const FactionAccess* accessFor(int player) const {
         auto it=factions.find(player);

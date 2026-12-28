@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Simulation serialization](Serialization.md).** Portable fixtures compare resumed battles through victory and verify atomic failure. The automation baseline includes `RTS.Foundation.Serialization`. The quick runtime and packaged runtime cases require `RTSSnapshotCheck` success on a sandbox and SummitRush respectively. The multiplayer case checks that the host can verify a queued move and that the verification message stays off the client.
+
 **[Runtime contracts](Runtime.md).** Portable tests cover admission, phases, seats and digest comparisons. `RTS.Foundation.RuntimeContract` checks Unreal version registration and capture boundaries. [Quick runtime](../Tests/Regression/quick/runtime.sh) compares isolated launches. [Multiplayer](../Tests/multiplayer.sh) checks the replicated GUID and owner keys. The focused Development package mode is `runtime`.
 
 **[Strategy integration](StrategyIntegration.md).** `RTS.Foundation.StrategyIntegration` checks both saved matchups. [Quick](../Tests/Regression/quick/strategy-integration.sh) compares isolated and live results. [Full](../Tests/Regression/full/strategy-integration.sh) hosts SummitSiege and checks observer privacy and snapshot agreement. The focused package mode is `strategy-integration`.

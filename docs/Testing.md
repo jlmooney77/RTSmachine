@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 7.1 Simulation state serialization
+
+- [ ] Run the [sandbox walkthrough](Serialization.md#check-a-running-game). Confirm both verified messages, unchanged paused hashes and exactly one tick of progress.
+- [ ] In SummitRush practice, pause while units are moving. Check a snapshot and resume. Verify movement continues and the AI responds.
+- [ ] On a listen server run `RTSSnapshotCheck` as host and as remote player. Only the host should receive the verification message. Verify both players retain their seats.
+- [ ] Run `bash check.sh` and the [runtime regression cases](Regression.md). Check both strategy continuations, the serialization automation result and the packaged host message.
+
 ## Phase 7.0 Runtime architecture hardening
 
 - [ ] Follow the [runtime walkthrough](Runtime.md#inspect-a-match). Confirm the compatible tuple and all three mismatch categories using 2 1 1, 1 2 1 and 1 1 2.

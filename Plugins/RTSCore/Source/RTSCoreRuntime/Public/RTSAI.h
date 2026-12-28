@@ -62,6 +62,7 @@ struct AIStats {
     bool attacking=false;
 };
 class AIPlanner {
+    friend class SimulationArchive;
     std::map<std::uint64_t,size_t> post;
     std::uint64_t cursor=0;
 public:
