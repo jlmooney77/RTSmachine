@@ -1,6 +1,6 @@
 # Phase 2.6 | Playable multiplayer prototype
 
-**Phase 7 compatibility.** Update the host and clients together. Phase 6.15 clients cannot join a Phase 7.0 host. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
+**Phase 7 compatibility.** Update the host and clients together. Phase 7.5 requires network protocol 2. Use [reserved sessions](PlayerSessions.md) to assign seats before players connect. Without reservations, players join as guests. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
 
 Choose **CrownCrossing → Host match** in the [standalone browser](StrategyAuthoring.md) for an Alchemists versus Infernal hill match.
 

@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.4 — Replay viewer](ReplayViewer.md) (unreleased).** Watch a verified recording from the local seat, seek in either direction and return to the live game. Next is [Phase 7.5 — Player identity and sessions](Phase7.md).
+**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (unreleased).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available. Next is [Phase 7.6 — Reconnection and late join](Phase7.md).
+
+**[Phase 7.4 — Replay viewer](ReplayViewer.md) (v0.7.4).** Watch a verified recording from the local seat, seek in either direction and return to the live game.
 
 **[Phase 7.3 — Command history and determinism](CommandHistory.md) (v0.7.3).** Record authority commands and verify them against per-tick fingerprints in an independent simulation.
 

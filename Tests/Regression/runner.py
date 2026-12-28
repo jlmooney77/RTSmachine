@@ -15,7 +15,7 @@ from processes import execute
 BASE = Path("Tests/Regression")
 REQUIRED = {
     "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -241,7 +241,7 @@ def options(argv):
         else:
             default = int(seconds)
     defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
+                "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 

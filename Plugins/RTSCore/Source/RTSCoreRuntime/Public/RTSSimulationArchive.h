@@ -462,7 +462,7 @@ public:
         if (!valid(state)) return false;
         auto copy=std::make_unique<SimulationState>(state);
         SimulationArchive a;
-        unsigned magic=0x53535452,version=schema,wire=runtimeVersion.wire();
+        unsigned magic=0x53535452,version=schema,wire=runtimeVersion.archiveWire();
         Id signature=fingerprint(*copy);
         if (!signature) return false;
         a.fields(magic,version,wire,signature,*copy);
@@ -483,7 +483,7 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || version!=schema || wire!=runtimeVersion.wire() || signature!=expected) return false;
+        if (magic!=0x53535452 || version!=schema || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
         a.io(*draft);
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;

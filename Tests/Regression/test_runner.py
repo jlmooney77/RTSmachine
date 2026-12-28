@@ -261,6 +261,9 @@ class RunnerTests(unittest.TestCase):
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
             self.assertIn("-RTSStrategy=BorderClash", invoke("play.sh", "strategy", "BorderClash"))
+            self.assertIn("-RTSCreateProfile", invoke("play.sh", "profile"))
+            self.assertIn("-RTSProfiles", invoke("play.sh", "reserved", "host"))
+            self.assertIn("-RTSUseProfile", invoke("play.sh", "reserved", "join", "127.0.0.1"))
             host_args = invoke("play.sh", "host-strategy", "BorderClash")
             self.assertIn("/Engine/Maps/Entry?listen", host_args)
             self.assertIn("-RTSReference", host_args)
@@ -494,7 +497,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome Production Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

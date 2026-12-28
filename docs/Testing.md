@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 7.5 Player identity and sessions
+
+- [ ] Follow the [reserved reference match](PlayerSessions.md#host-a-two-player-reference-match) instructions. Generate each profile twice and verify that its public key is stable.
+- [ ] Reserve East for the host and West for the client. Confirm the two `RTSSessionInfo` outputs have different session IDs, correct owners and the same `RTSMatchInfo` match GUID. Verify each can command only its own units.
+- [ ] Attempt an unsigned join and then a valid join. Confirm no extra base or account. Try a second connection using the same enrolled profile and confirm rejection while the original remains active.
+- [ ] Disconnect and retry during the same match. Expect denial. Restart the match and confirm fresh session IDs and the same seat assignments.
+- [ ] Try a duplicate roster key and a missing roster. Both must fail closed. Run a guest game without flags and confirm normal admission. Check a schema 2 mission in reverse human slot order.
+- [ ] Run [automated session coverage](Regression.md). Keep all private key files out of shared test artifacts.
+
 ## Phase 7.4 Replay viewer
 
 - [ ] Follow [Watch a battle](ReplayViewer.md#watch-a-battle). Check the starting seat and tick, moving units and both ends of the scrub bar. Confirm playback stops at the last tick and Play starts over.

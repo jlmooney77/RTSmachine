@@ -276,6 +276,12 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
+    if (!ConfigureProfiles())
+    {
+        ErrorMessage=TEXT("Invalid RTS profile configuration");
+        UE_LOG(LogRTS,Error,TEXT("RTS profile configuration rejected"));
+        return;
+    }
     bSimulationReady=ErrorMessage.IsEmpty();
 }
 
@@ -308,6 +314,11 @@ bool ARTSMatch::AssignOwner(APlayerController* Controller)
     auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
     if (!PS) return false;
     const int32 OwnerKey=RuntimePlayers.allocate();
+    if (auto* PC=Cast<ARTSCommander>(Controller))
+    {
+        PC->SessionId=FGuid::NewGuid().ToString();
+        PC->ProfileKey.Reset();
+    }
     if (OwnerKey<0) return false;
     PS->SetPlayerId(OwnerKey);
     UE_LOG(LogRTS,Display,TEXT("RTS runtime owner=%d match=%s"),OwnerKey,*RuntimeMatchId.ToString());
@@ -316,6 +327,19 @@ bool ARTSMatch::AssignOwner(APlayerController* Controller)
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
+    if (bProfilesRequired)
+    {
+        auto* PC=Cast<ARTSCommander>(NewPlayer);
+        if (!bSimulationReady || !PC || !PC->GetPlayerState<APlayerState>())
+        {
+            NewPlayer->Destroy();
+            return;
+        }
+        PC->GetPlayerState<APlayerState>()->SetPlayerId(-1);
+        Super::PostLogin(NewPlayer);
+        BeginProfile(PC);
+        return;
+    }
     if (bSimulationReady && !AssignOwner(NewPlayer))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS owner allocation failed"));
@@ -328,6 +352,11 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         UE_LOG(LogRTS,Warning,TEXT("RTS gameplay blocked after initialization failure"));
         return;
     }
+    FinishAdmission(NewPlayer);
+}
+
+void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
+{
     if (auto* PC=Cast<ARTSCommander>(NewPlayer))
     {
         const auto& B=Simulation.bounds();
@@ -375,7 +404,8 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         // Count logins, including pending starters before the next simulation tick.
         if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
         {
-            const int32 Slot=NativeJoinIndex++;
+            const int32 Slot=bProfilesRequired ? Player-1 : NativeJoinIndex;
+            ++NativeJoinIndex;
             Spawn.action=rts::Action::SpawnAt;
             Spawn.transform.position={-480.*(Slot%8),480.*((Slot/8)%8),0.};
             if (GetNetMode()==NM_DedicatedServer)
@@ -739,6 +769,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("RTSSessionInfo"));
     ClientMessage(TEXT("RTSReplay | RTSReplayOpen slot | RTSReplayPlay | RTSReplayPause | RTSReplaySeek tick | RTSReplayStep +/-1 | RTSReplaySpeed rate | RTSReplayStatus | RTSReplayClose"));
     ClientMessage(TEXT("Host: RTSHistoryStart | RTSHistoryStop | RTSHistory | RTSHistoryVerify | RTSHistorySave slot | RTSHistoryVerifyFile slot"));
     ClientMessage(TEXT("Standalone: RTSSave slot | RTSLoad slot | RTSLoadBackup slot | RTSSaves | RTSQuickSave | RTSQuickLoad"));

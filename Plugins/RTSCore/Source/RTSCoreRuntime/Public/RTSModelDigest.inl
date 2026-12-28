@@ -17,7 +17,8 @@ inline Id Model::diagnosticHash() const {
     };
     const auto stamp=[&](const CommandStamp& s){ hash.fields(s.sequence,s.admitted,s.execution); };
     const auto& result=outcomeState;
-    hash.fields(runtimeVersion.wire(),phase(),paused,hz,tick,next,nextOrder,sequence,applied,
+    // A network-only protocol update must not invalidate recorded ticks.
+    hash.fields(runtimeVersion.archiveWire(),phase(),paused,hz,tick,next,nextOrder,sequence,applied,
         expectedPlayers,startRequested,result.started,result.ended,result.objective,
         result.winner,result.coWinner,result.missionControlled,result.rule);
     list(result.players);

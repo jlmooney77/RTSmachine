@@ -8,9 +8,11 @@
 
 namespace rts {
 struct RuntimeVersion {
-    int simulation=1, protocol=1, content=1;
+    int simulation=1, protocol=2, content=1;
     // One byte per component. Keep the sign bit clear for Unreal custom versions.
     constexpr int wire() const { return (protocol<<16)|(simulation<<8)|content; }
+    // Simulation archives and command histories keep their v1 framing.
+    constexpr int archiveWire() const { return (1<<16)|(simulation<<8)|content; }
     const char* mismatch(const RuntimeVersion& other) const {
         if (protocol!=other.protocol) return "protocol";
         if (simulation!=other.simulation) return "simulation";

@@ -27,7 +27,8 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSVersion` | Local | Show the simulation, protocol and content versions. |
-| `RTSCompatibility 1 1 1` | Local | Compare a candidate version tuple. |
+| `RTSCompatibility 1 2 1` | Local | Compare a candidate version tuple. |
+| `RTSSessionInfo` | Local | Show guest or verified status, owner, seat and [session ID](PlayerSessions.md). |
 | `RTSMatchInfo` | Local | Show the match GUID and player key. The authority also shows its seat. |
 | `RTSSimulationInfo` | Development host | Show phase, tick, rate, next entity key, admitted and processed sequences and pending gameplay slots. |
 | `RTSSave slot` / `RTSLoad slot` | Standalone Development | [Save or replace a live match](SaveLoad.md) in a matching scenario. |

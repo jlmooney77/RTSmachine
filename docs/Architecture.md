@@ -14,6 +14,8 @@ The standalone [replay viewer](ReplayViewer.md) validates the entire history wit
 
 While the viewer owns the match clock, the live simulation stays frozen. The controller hides the live presenter and updates a separate presenter from seat-filtered reports. Closing or ending play releases that presenter and restores the live camera.
 
+[Player sessions](PlayerSessions.md) live on the authority outside the portable simulation. The roster maps each public key to an owner and seat at initialization. A controller in a reserved match starts with owner -1. Only a verified challenge can transition it to gameplay admission. Orders continue to derive their issuer from the server’s PlayerState. Logout checks both profile and binding ID. The owner-only confirmation carries no private key or proof.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.

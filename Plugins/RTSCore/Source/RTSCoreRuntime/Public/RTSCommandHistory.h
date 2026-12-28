@@ -127,7 +127,7 @@ public:
         Bytes seed;
         if (!Codec::capture(state,seed)) return false;
         Codec header;
-        unsigned id=magic,schema=version,wire=runtimeVersion.wire(),length=unsigned(seed.size());
+        unsigned id=magic,schema=version,wire=runtimeVersion.archiveWire(),length=unsigned(seed.size());
         header.fields(id,schema,wire,map,length);
         if (!header.ok || header.buffer.size()+seed.size()+8>=maxBytes) return false;
         header.buffer.insert(header.buffer.end(),seed.begin(),seed.end());
@@ -222,7 +222,7 @@ private:
         unsigned id=0,schema=0,wire=0,length=0;
         std::string world;
         reader.fields(id,schema,wire,world,length);
-        if (!reader.ok || id!=magic || schema!=version || wire!=runtimeVersion.wire() || world!=map ||
+        if (!reader.ok || id!=magic || schema!=version || wire!=runtimeVersion.archiveWire() || world!=map ||
             reader.pos>=end || length>=end-reader.pos) return false;
         pos=reader.pos+length;
         return Codec::restore(Bytes(bytes.begin()+reader.pos,bytes.begin()+pos),content,state);

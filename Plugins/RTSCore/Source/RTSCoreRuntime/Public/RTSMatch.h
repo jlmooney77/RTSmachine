@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSPlayerSessions.h"
 #include "RTSSnapshot.h"
 #include "RTSMission.h"
 #include "RTSCampaignDefinition.h"
@@ -375,6 +376,15 @@ public:
     UFUNCTION(Exec)
     void RTSMatchInfo();
     UFUNCTION(Exec)
+    void RTSSessionInfo();
+    UFUNCTION(Client,Reliable)
+    void ClientProfileChallenge(const FString& Challenge);
+    UFUNCTION(Server,Reliable)
+    void ServerProfileProof(const FString& Key,const FString& Signature);
+    UFUNCTION(Client,Reliable)
+    void ClientSessionReady(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified);
+    virtual void ProcessEvent(UFunction* Function,void* Parms) override;
+    UFUNCTION(Exec)
     void RTSSimulationInfo();
     UFUNCTION(Exec)
     void RTSStateHash();
@@ -614,6 +624,10 @@ private:
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
     FString CampaignSeat;
+    FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
+    int32 SessionOwner=-1;
+    bool bSessionVerified=false;
+    FTimerHandle ProofDeadline;
     FRTSCampaignReport MissionReport;
     int32 ChoiceIndex=0;
     TOptional<rts::CampaignRuntime> ResumeDecision;
@@ -807,6 +821,7 @@ public:
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
+    virtual void Logout(AController* Exiting) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void HandleSeamlessTravelPlayer(AController*& Controller) override;
     virtual void Tick(float DeltaSeconds) override;
@@ -834,6 +849,14 @@ private:
     FGuid RuntimeMatchId;
     rts::Participants RuntimePlayers;
     bool AssignOwner(APlayerController* Controller);
+    bool bProfilesRequired=false;
+    rts::PlayerSessions PlayerSessions;
+    bool ConfigureProfiles();
+    void AdmitPlayer(APlayerController* Controller);
+    void FinishAdmission(APlayerController* Controller);
+    void RejectProfile(ARTSCommander* PC);
+    void BeginProfile(ARTSCommander* PC);
+    bool BindProfile(ARTSCommander* PC,const FString& Key);
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;

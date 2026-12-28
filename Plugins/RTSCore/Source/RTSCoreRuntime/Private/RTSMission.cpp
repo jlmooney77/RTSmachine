@@ -209,6 +209,11 @@ bool ARTSMatch::ConfigureMission(const rts::MissionDefinition& Input,FString& Er
 APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
     const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
 {
+    if (bProfilesRequired && (!bSimulationReady || UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"))))
+    {
+        ErrorMessage=TEXT("Reserved participants only");
+        return nullptr;
+    }
     if (Mission.active() && !Mission.definition().allowObservers &&
         (!Mission.waiting() || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
     {
@@ -230,7 +235,7 @@ void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
     if (const auto* PS=PC->GetPlayerState<APlayerState>())
     {
         PC->CampaignSeat=Seat;
-        JoinRoster(PC,PS->GetPlayerId());
+        FinishAdmission(PC);
     }
 }
 
@@ -240,8 +245,11 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
     auto* Commander=Cast<ARTSCommander>(Controller);
     const bool Returning=bCampaignWorld && bCheckpointTravel && GetNetMode()!=NM_Standalone;
     const bool Reserved=Returning && Commander && !Commander->CampaignSeat.IsEmpty();
+    const auto* Reservation=bProfilesRequired && Commander ?
+        PlayerSessions.lookup(TCHAR_TO_UTF8(*Commander->ProfileKey)) : nullptr;
     const auto* Slot=PS && !PS->IsOnlyASpectator() && (!Returning || Reserved)
-        ? Mission.admit(Player,Simulation,Reserved?TCHAR_TO_UTF8(*Commander->CampaignSeat):"") : nullptr;
+        ? Mission.admit(Player,Simulation,Reservation ? Reservation->seat :
+            (Reserved ? std::string(TCHAR_TO_UTF8(*Commander->CampaignSeat)) : std::string{})) : nullptr;
     const auto& Definition=Mission.definition();
     if (!Slot)
     {

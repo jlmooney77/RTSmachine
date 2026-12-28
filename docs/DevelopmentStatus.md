@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.4 — Replay viewer](ReplayViewer.md) (unreleased).** Watch a verified recording from the local seat, seek in either direction and return to the live game. Next is [Phase 7.5 — Player identity and sessions](Phase7.md).
+**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (unreleased).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available. Next is [Phase 7.6 — Reconnection and late join](Phase7.md).
+
+Windows UE 5.9 passed 47 portable groups, 31 framework tests and 60 Unreal automation cases. A listen host reserved for East rejected an unsigned guest, admitted the West player against a conflicting URL and retained the reservation after disconnect. Both reference play and TwinBases deployed eight entities per player. Guest runtime and multiplayer checks passed. Fresh processes verified and displayed the Phase 7.4 recording at tick 3 (4C3A9F8C45A7EAD8) and restored the packaged SummitRush save at tick 1 (495D5013C6B40117). Both hashes matched the original build. This run used editor game processes on Windows. Packaged builds, dedicated servers, native macOS and Linux remain unverified for this milestone.
+
+**[Phase 7.4 — Replay viewer](ReplayViewer.md) (v0.7.4).** Watch a verified recording from the local seat, seek in either direction and return to the live game.
 
 Windows UE 5.9 passed 46 portable groups, 31 framework tests and 59 Unreal automation tests. The standalone replay test blocked spawn and step commands and preserved the live state hash. A fresh process opened a saved recording and rejected a damaged one. The listen host rejected viewer entry and completed multiplayer checks. The packaged Windows Development build restored SummitRush in a fresh profile and displayed the West replay at tick 61 of 122. Physical controller acceptance and native macOS and Linux testing remain open for this viewer.
 

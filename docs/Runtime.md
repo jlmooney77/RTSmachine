@@ -8,8 +8,8 @@ Start a fresh standalone Development sandbox. Open the console with **~**. Run o
 
 ```text
 RTSVersion
-RTSCompatibility 1 1 1
 RTSCompatibility 1 2 1
+RTSCompatibility 1 1 1
 RTSMatchInfo
 RTSPause
 RTSSimulationInfo
@@ -33,11 +33,11 @@ The first compatibility check succeeds. The second reports a protocol mismatch w
 | Entity | The portable model allocates increasing unsigned 64-bit IDs from 1. | Combine with the match GUID for external references. Removing a unit never releases its ID. Zero is reserved. |
 | Command | Server admission assigns a 64-bit sequence beginning at 1. | Local to one model. Client request numbers remain separate. |
 
-The connection supplies no owner key. The match allocates it and uses PlayerState as transport for existing gameplay checks. The local authority can see its seat with RTSMatchInfo. Remote callers receive their own owner key and the public GUID. A key is neither an account nor proof of identity. There is no new seat reclaim policy in 7.0. Profile persistence and authenticated reconnection belong to 7.5 and 7.6. Some command adapters still restrict input IDs to the positive signed 32-bit range.
+The connection supplies no owner key. The match allocates it and uses PlayerState as transport for existing gameplay checks. The local authority can see its seat with RTSMatchInfo. Remote callers receive their own owner key and the public GUID. A key is neither an account nor proof of identity. In [reserved sessions](PlayerSessions.md) roster position determines the key. The server retains disconnected bindings. Phase 7.6 covers rejoining. Some command adapters still restrict input IDs to the positive signed 32-bit range.
 
 ## Version contract
 
-[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Version one of each produces 0x010101 (65793). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. A Phase 6.15 client receives OutdatedClient when joining a Phase 7.0 host. Upgrade both sides together.
+[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Simulation 1, protocol 2 and content 1 produce 0x020101 (131329). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. Protocol 1 clients cannot join protocol 2 hosts. Archive and history headers retain 0x010101 because the new session messages do not change serialized simulation data. Upgrade both sides together.
 
 Increment simulation for incompatible state schema changes, protocol for incompatible wire changes and content for incompatible catalog interpretation. Content version describes the shared contract. Individual assets retain their schema validators. A matching version alone cannot verify identical asset files. Save migration and content manifests are future work.
 
@@ -57,4 +57,4 @@ The [command history verifier](CommandHistory.md) compares the model before simu
 
 The host computes a 64-bit diagnostic fingerprint on demand. [RTSModelDigest.inl](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModelDigest.inl) visits ordered keys and logical values, encodes numbers in little-endian order and normalizes signed zero. It covers the tick, phase, ID counters, queued payloads, entities, routes, balances, research, effects, territory, visibility, AI counters and outcome. Compare the same build, content, input sequence, tick and pause state. A mismatch is a reason to investigate.
 
-Match GUIDs, frame-time debt, emitted notices, presentation, external mission and campaign runtimes, some static configuration and internal planner caches are outside this diagnostic. Equal hashes do not prove replay determinism or complete serialized equality. No full model hash is sent to remote clients. Use [RTSNetCompare](Snapshots.md) for a client's permitted snapshot.
+The hash uses the archive version so that a change to the network protocol alone preserves recorded tick fingerprints. Profile keys, challenges, session IDs, match GUIDs, frame-time debt, emitted notices, presentation, external mission and campaign runtimes, some static configuration and internal planner caches are outside this diagnostic. Equal hashes do not prove replay determinism or complete serialized equality. No full model hash is sent to remote clients. Use [RTSNetCompare](Snapshots.md) for a client's permitted snapshot.

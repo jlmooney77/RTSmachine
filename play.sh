@@ -2,6 +2,15 @@
 # Native desktop Development build.
 set -euo pipefail
 cd "$(dirname "$0")"
+reserved=
+if [[ ${1:-} == reserved ]]; then
+  shift
+  case "${1:-}" in
+    host|host-mission|host-strategy) reserved=-RTSProfiles ;;
+    join) reserved=-RTSUseProfile ;;
+    *) echo "Use reserved with host, host-mission, host-strategy or join." >&2; exit 2 ;;
+  esac
+fi
 match_slot=
 if [[ ${1:-} == load ]]; then
   if [[ ! ${2:-} =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$ ]]; then
@@ -17,6 +26,7 @@ if [[ ${1:-} == load ]]; then
   esac
 fi
 case "${1:-}" in
+  profile) mode=(/Engine/Maps/Entry -RTSCreateProfile) ;;
   sandbox) mode=(/Engine/Maps/Entry) ;;
   mission|host-mission|campaign|host-campaign)
     if [[ $# != 2 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
@@ -47,8 +57,9 @@ case "${1:-}" in
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh [load SLOT] sandbox | practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
+if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi
 case "$OSTYPE" in
   darwin*|linux*)

@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 7.4 — Replay Viewer
+### Phase 7.5 — Player Identity and Sessions
 
-- Watch stopped and saved [recordings](docs/ReplayViewer.md) with a scrub bar, single-tick stepping, camera controls and adjustable playback speed.
-- Verify each recording before display and filter entities by the recorded seat's visibility.
-- Cover rewind, live state isolation, file playback, network restrictions and packaged playback in regression tests.
+- Add opt-in [profile enrollment and reserved sessions](docs/PlayerSessions.md), signed admission challenges and owner-specific session diagnostics.
+- Bind roster positions independently of arrival order. Keep disconnected seats reserved until the match ends.
+- Move network traffic to protocol 2 while preserving existing save and history framing. Add portable, automation, launcher and network coverage.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.4
+
+### Phase 7.4 — Replay Viewer
+
+- Watch stopped and saved [recordings](docs/ReplayViewer.md) with a scrub bar, single-tick stepping, camera controls and adjustable playback speed.
+- Verify each recording before display and filter entities by the recorded seat's visibility.
+- Cover rewind, live state isolation, file playback, network restrictions and packaged playback in regression tests.
 
 ## v0.7.3
 

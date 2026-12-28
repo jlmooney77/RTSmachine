@@ -15,7 +15,8 @@ grep -F 'RTS history stopped start=1 end=3 inputs=3' "$log"
 grep -F 'RTS history input tick=2 sequence=3 trade' "$log"
 grep -F 'RTS invalid history slot' "$log"
 hash=$(sed -nE 's/.*RTS state tick=3 hash=([0-9A-F]{16}).*/\1/p' "$log" | head -1)
-[[ ${#hash} == 16 ]]
+# Phase 7.4 sandbox fingerprint. Network-only changes must preserve playback.
+[[ "$hash" == 4C3A9F8C45A7EAD8 ]]
 grep -F "RTS history verified tick=3 inputs=3 hash=$hash" "$log"
 folder="$RTS_CASE_DIR/Saved/CommandHistory"
 test -s "$folder/history_trial.rtsh"

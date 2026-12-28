@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
 #include "RTSReplayViewer.h"
 #include "RTSBalance.h"
@@ -3965,12 +3966,39 @@ static void checkpointTests() {
     std::puts("RTS checkpoint tests passed");
 }
 
+static void sessionTests() {
+    using namespace rts;
+    const std::string a(64,'A'),b(64,'B'),c(64,'C');
+    PlayerSessions sessions;
+    assert(!sessions.configure({},{}));
+    assert(!sessions.configure({a,a},{"West","East"}));
+    assert(!sessions.configure({a,b},{"West","West"}));
+    assert(!sessions.configure({a,b},{"West"}));
+    assert(!sessions.configure({"invalid"},{"East"}));
+    assert(!sessions.configure({a},{"Observer"}));
+    assert(sessions.configure({a,b},{"West","East"}));
+    assert(!sessions.configure({c},{"South"}));
+    assert(!sessions.bindVerified(c,"other") && !sessions.bindVerified(b,""));
+    const auto* east=sessions.bindVerified(b,"connection1");
+    assert(east && east->owner==2 && east->seat=="East" && east->connected);
+    assert(!sessions.bindVerified(b,"connection2") && !sessions.bindVerified(a,"connection1"));
+    const auto* west=sessions.bindVerified(a,"connection2");
+    assert(west && west->owner==1 && west->seat=="West");
+    assert(!sessions.disconnect(b,"connection2") && east->connected);
+    assert(sessions.disconnect(b,"connection1") && !east->connected);
+    assert(!sessions.disconnect(b,"connection1") && !sessions.bindVerified(b,"new"));
+    assert(sessions.lookup(b)->owner==2 && west->connected);
+    PlayerSessions next;
+    assert(next.configure({b},{"West"}) && next.bindVerified(b,"fresh")->owner==1);
+    std::puts("RTS player session tests passed");
+}
+
 static void runtimeContractTests() {
     using namespace rts;
-    assert(runtimeVersion.wire()==65793 && !runtimeVersion.mismatch({1,1,1}));
-    assert(std::string(runtimeVersion.mismatch({2,1,1}))=="simulation");
-    assert(std::string(runtimeVersion.mismatch({1,2,1}))=="protocol");
-    assert(std::string(runtimeVersion.mismatch({1,1,0}))=="content");
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==131329 && !runtimeVersion.mismatch({1,2,1}));
+    assert(std::string(runtimeVersion.mismatch({2,2,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,1,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,2,0}))=="content");
     Participants roster;
     const int first=roster.allocate(), second=roster.allocate();
     assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
@@ -4024,6 +4052,7 @@ int main() {
     matchSaveTests();
     historyTests();
     replayViewerTests();
+    sessionTests();
     runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();
