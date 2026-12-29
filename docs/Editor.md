@@ -14,7 +14,9 @@ Click **Related** again after editing references, changing a picker or creating 
 
 | Selected asset | Links followed |
 | --- | --- |
-| [Game](GameDefinitions.md) | Every mission, campaign and strategy entry |
+| [Game](GameDefinitions.md) | Optional theme and every mission, campaign and strategy entry |
+| [Theme](Themes.md) | Typed asset library |
+| [Library](Themes.md#author-a-library) | Asset slots inspected in the Data Asset editor |
 | Campaign | Starting mission and mission roster |
 | Strategy | West and East factions, game mode and East AI profile |
 | AI profile | Research order technologies |
@@ -22,7 +24,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers the eleven definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
+The browser covers the thirteen definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

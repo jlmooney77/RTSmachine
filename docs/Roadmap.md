@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 8.1 — Game themes and asset libraries](Themes.md) (v0.8.1).** GlacierDemo and EmberDemo style the same scenario with different palettes and models from a shared library. The engine remains on protocol 5.
+
 **[Phase 8.0 — Presentation architecture](Presentation.md) (v0.8.0).** Begin [Track A engine presentation](Phase8.md) with game-level mesh and scale overrides and a world-local cache.
 
 **[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.

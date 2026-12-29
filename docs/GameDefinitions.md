@@ -2,7 +2,7 @@
 
 A game asset groups existing scenarios under one title. Each entry points to a strategy, a mission or a campaign by authored ID. The authority selects the entry before initializing the simulation. Players joining a host connect to its running scenario. No game-specific C++ class is needed.
 
-Optional [presentation overrides](Presentation.md) style each type across all entries. Campaign advances and retries retain the selected game and entry. Direct scenario launches use the base visuals.
+Set **Theme Id** to select a [reusable theme](Themes.md) or leave it empty for base visuals. Optional [presentation overrides](Presentation.md) style each type across all entries. Campaign advances and retries retain the selected game and entry. Direct scenario launches use the base visuals.
 
 ## Play the examples
 

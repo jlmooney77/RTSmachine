@@ -7,7 +7,7 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | Milestone | Engine deliverable | Acceptance target |
 | --- | --- | --- |
 | [8.0 Presentation architecture](Presentation.md) | Local world profiles and visual events | Substitute a mesh without changing simulation hashes. Recover the current view after removal, replacement and replay. |
-| 8.1 Themes and asset libraries | Shared visual profiles and asset validation | Two profiles can style one scenario. |
+| [8.1 Themes and asset libraries](Themes.md) | Shared visual profiles and asset validation | Two profiles can style one scenario. |
 | 8.2 Entity definitions and models | Configurable catalogs | Author a type with existing capabilities without adding a native class. |
 | 8.3 Animation | State-driven animation adapters | Interrupt an animation without changing attack resolution. |
 | 8.4 Worlds and maps | Validated map references and start positions | Load an authored map on both peers. |
@@ -23,4 +23,4 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
 | 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
 
-Only 8.0 is in scope for the initial change. Later milestones are proposals.
+8.0 and 8.1 cover engine infrastructure and generic examples. Later milestones are proposals.

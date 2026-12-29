@@ -4,7 +4,7 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation` in addition to the existing visuals test.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
 ## Production integration
 

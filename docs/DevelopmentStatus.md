@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 8.1 — Game themes and asset libraries](Themes.md) (v0.8.1).** GlacierDemo and EmberDemo style the same scenario with different palettes and models from a shared library. The engine remains on protocol 5.
+
+Win64 UE 5.9 editor run `20261229-132558-dcgw6_67` passed all ten presentation stages. It passed 51 portable groups, 55 framework tests (one POSIX skip) and 68 Unreal tests. Validation reported 119 definitions, zero errors and three existing warnings. Both demos produced the same tick 1 hash. [Rendered captures](Themes.md#compare-the-demos) show distinct worker shapes and colors. Editor dedicated startup and replay passed. IronFront Duel peers agreed on P2 winning at tick 395. Fresh packaged and other native platform runs remain unverified for 8.1.
+
 **[Phase 8.0 — Presentation architecture](Presentation.md) (v0.8.0).** Track A adds optional game profiles, world-local mesh loading and presentation events. Update multiplayer peers together to protocol 5.
 
 Win64 UE 5.9 editor run `20261229-095252-mpv4e1e1` passed all nine stages of `bash regression.sh presentation`. It passed 51 portable groups, 55 framework checks (one POSIX-only skip) and 67 Unreal tests. Validation found 114 definitions, zero errors and three existing sequence warnings. Both Duel peers resolved IronFront and agreed on P2 winning at tick 466. The separate fog-of-war reconnect check restored the reserved seat and matched the snapshot. Rendered inspection, cooked overrides and native dedicated binaries remain separate checks.

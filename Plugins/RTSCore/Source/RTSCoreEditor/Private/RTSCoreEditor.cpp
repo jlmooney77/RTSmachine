@@ -951,6 +951,12 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 
 FString RTSWorkspace::ValidateDefinition(UObject* Asset)
 {
+    if (auto* Library=Cast<URTSAssetLibrary>(Asset)) return Library->ValidateLibrary();
+    if (auto* Theme=Cast<URTSThemeDefinition>(Asset))
+    {
+        const URTSAssetLibrary* Library=nullptr;
+        return Theme->ResolveLibrary(Library);
+    }
     if (auto* Game=Cast<URTSGameDefinition>(Asset)) return Game->ValidateGame();
     if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))

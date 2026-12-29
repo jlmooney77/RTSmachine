@@ -14,7 +14,7 @@ On Windows you can also run `validate-content.cmd` from Command Prompt. The wrap
 
 - **Success** requires a zero process exit and a new `RTS validation passed` line in the current log.
 - **Failure** stops the wrapper before cooking. Read `Saved/ContentValidation.log` for commandlet startup and engine errors. A completed scan writes sorted diagnostics and a count to `Saved/ContentValidation.txt`. If startup failed, that text file may still describe an earlier run.
-- **Warnings** identify unsaved packages in the editor or absent optional camera sequences. The sample campaigns JointWatch, SafeLanding and SilentRelay deliberately reference `MissingApproach` to exercise [fallback playback](Sequencer.md).
+- **Warnings** identify unsaved packages in the editor or absent optional library assets and camera sequences. The sample campaigns JointWatch, SafeLanding and SilentRelay deliberately reference `MissingApproach` to exercise [fallback playback](Sequencer.md).
 
 The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run this check automatically before BuildCookRun. A combined server and client invocation checks once. The wrappers leave previous archives in place after failure. Direct UAT calls, the Unreal Editor Package menu and regression runs that reuse an existing archive bypass the wrappers.
 
@@ -22,8 +22,9 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the eleven definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| Discovery | Empty catalog, unregistered asset files in the thirteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
 | [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
+| [Themes and libraries](Themes.md) | Game theme, library owner, private paths, type keys, palette, scales, slot IDs, required assets and Unreal classes. Missing optional assets produce warnings. |
 | References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |
 | Missions and campaigns | Saved world, mission rules and catalog, campaign routes, entry mission, outcomes and compatible seats via the authoring validators |
 | Strategy | Native faction library, technology graph, loadouts, game mode rules, AI settings and the strategy starting simulation |

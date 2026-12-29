@@ -45,7 +45,11 @@ TArray<FString> References(UObject* Object)
         if (!Id.IsEmpty()) Links.AddUnique(FString(Kind)+TEXT(" / ")+Id);
     };
     if (auto* Game=Cast<URTSGameDefinition>(Object))
+    {
+        Add(TEXT("Theme"),Game->ThemeId);
         for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
+    }
+    if (auto* Theme=Cast<URTSThemeDefinition>(Object)) Add(TEXT("Library"),Theme->LibraryId);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Object))
     {
         Add(TEXT("Mission"),Campaign->StartingMission);
@@ -132,6 +136,8 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
+    Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
     Read(TEXT("Campaigns"),TEXT("Campaign"),&URTSCampaignDefinition::CampaignId);
@@ -191,7 +197,10 @@ void CheckCatalog(const FCatalog& Rows,FContentReport& Report)
                     !FPackageName::DoesPackageExist(TEXT("/Game/Cinematics/")+Camera.LevelSequenceId))
                     Report.Warnings.Add(Prefix+TEXT("Missing optional sequence ")+Camera.LevelSequenceId);
         }
-        const FString Problem=ValidateDefinition(Asset);
+        TArray<FString> Optional;
+        const auto* Library=Cast<URTSAssetLibrary>(Asset);
+        const FString Problem=Library ? Library->ValidateLibrary(&Optional) : ValidateDefinition(Asset);
+        for (const auto& Warning:Optional) Report.Warnings.Add(Prefix+Warning);
         if (!Problem.IsEmpty()) Report.Errors.Add(Prefix+Problem);
     }
 }
@@ -489,6 +498,10 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
     TestTrue(TEXT("Game links to campaign and mission"),Game->Links.Contains(TEXT("Campaign / NorthernFront")) &&
         Game->Links.Contains(TEXT("Mission / IndustrialExpansion")));
+    const auto* Demo=Resolve(Rows,TEXT("Game / EmberDemo"),Error);
+    const auto* Theme=Resolve(Rows,TEXT("Theme / Ember"),Error);
+    TestTrue(TEXT("Game to theme to library"),Demo && Theme && Demo->Links.Contains(TEXT("Theme / Ember")) &&
+        Theme->Links.Contains(TEXT("Library / BasicForms")) && CheckLinks(Rows,Theme->Links).IsEmpty());
     TestTrue(TEXT("Game dependencies saved"),CheckLinks(Rows,Game->Links).IsEmpty());
     TestTrue(TEXT("Search by path"),Campaign->Matches(TEXT("/game/campaigns/")));
     TestFalse(TEXT("Filter unrelated assets"),Strategy->Matches(TEXT("convoyroad")));

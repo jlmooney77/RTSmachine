@@ -109,6 +109,20 @@ FString FRTSGameEntry::Kind() const
     }
 }
 
+FString URTSThemeDefinition::ResolveLibrary(const URTSAssetLibrary*& Library) const
+{
+    FString Error=RTSGameCatalog::Find(TEXT("/Game/AssetLibraries"),&URTSAssetLibrary::LibraryId,LibraryId,Library);
+    if (Error.IsEmpty()) Error=ValidateTheme(Library);
+    return Error;
+}
+
+FString URTSThemeDefinition::Resolve(const FString& Id,const URTSThemeDefinition*& Theme,const URTSAssetLibrary*& Library)
+{
+    Library=nullptr;
+    const FString Error=RTSGameCatalog::Find(TEXT("/Game/Themes"),&URTSThemeDefinition::ThemeId,Id,Theme);
+    return Error.IsEmpty() ? Theme->ResolveLibrary(Library) : Error;
+}
+
 void URTSPresentationSubsystem::ApplyGame(const FString& GameId)
 {
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
@@ -117,7 +131,19 @@ void URTSPresentationSubsystem::ApplyGame(const FString& GameId)
         RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,GameId,Game).IsEmpty())
     {
         UE_LOG(LogTemp,Display,TEXT("RTS presentation game=%s overrides=%d"),*Game->GameId,Game->Presentation.Overrides.Num());
-        ApplyProfile(Game->Presentation);
+        const URTSThemeDefinition* Theme=nullptr;
+        const URTSAssetLibrary* Library=nullptr;
+        if (!Game->ThemeId.IsEmpty())
+        {
+            const FString Problem=URTSThemeDefinition::Resolve(Game->ThemeId,Theme,Library);
+            if (!Problem.IsEmpty())
+            {
+                UE_LOG(LogTemp,Warning,TEXT("RTS theme fallback: %s"),*Problem);
+                Theme=nullptr;
+                Library=nullptr;
+            }
+        }
+        ApplyProfile(Game->Presentation,Theme,Library);
         return;
     }
     ApplyProfile({});
@@ -127,6 +153,20 @@ FString URTSGameDefinition::ValidateGame() const
 {
     if (SchemaVersion!=1 || !RTSGameCatalog::ValidId(GameId) || DisplayName.IsEmptyOrWhitespace())
         return TEXT("Expected schema 1, a valid game ID and a title");
+    if (!ThemeId.IsEmpty())
+    {
+        const URTSThemeDefinition* Theme=nullptr;
+        const URTSAssetLibrary* Library=nullptr;
+        const FString Error=URTSThemeDefinition::Resolve(ThemeId,Theme,Library);
+        if (!Error.IsEmpty()) return TEXT("Theme ")+ThemeId+TEXT(": ")+Error;
+    }
+    for (const auto& Row:Presentation.Overrides)
+    {
+        const FString Package=Row.Mesh.ToSoftObjectPath().GetLongPackageName();
+        if (Package.StartsWith(TEXT("/Game/Themes/")) &&
+            (ThemeId.IsEmpty() || !Package.StartsWith(TEXT("/Game/Themes/")+ThemeId+TEXT("/"))))
+            return TEXT("Foreign theme mesh in game override");
+    }
     const FString ProfileError=Presentation.Validate();
     if (!ProfileError.IsEmpty()) return ProfileError;
     if (Entries.IsEmpty() || Entries.Num()>64) return TEXT("Expected 1 to 64 game entries");

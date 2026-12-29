@@ -424,6 +424,11 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14",
                           "-ExecCmds=RTSCampaignStatus" if name == "NorthernExpedition" else "-ExecCmds=RTSGames")
             check(name, game, [ASSETS, "RTS game selected id=" + name, marker])
+        for theme in ("Glacier", "Ember"):
+            name = theme + "Demo"
+            game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")
+            check(name, game, [ASSETS, "RTS theme id=" + theme + " library=BasicForms models=1",
+                               "Strategy configured BastionWatch practice=1"])
         if mode == "game-definitions":
             return
     if mode in ("package", "strategy-ui"):

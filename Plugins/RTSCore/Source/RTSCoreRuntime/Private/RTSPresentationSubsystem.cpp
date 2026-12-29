@@ -3,6 +3,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 
 FString FRTSPresentationProfile::Validate() const
 {
@@ -24,24 +25,74 @@ bool URTSPresentationSubsystem::ShouldCreateSubsystem(UObject* Outer) const
         World->GetNetMode()!=NM_DedicatedServer;
 }
 
-void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Profile)
+FLinearColor URTSPresentationSubsystem::Ink(int32 Index) const
+{
+    static const FLinearColor Defaults[]={
+        {.035f,.075f,.14f}, {.11f,.23f,.38f}, {.018f,.85f,.58f},
+        {1.f,.38f,.035f}, {.84f,.96f,1.f}
+    };
+    if (Palette.IsValidIndex(Index)) return Palette[Index];
+    return Index>=0 && Index<5 ? Defaults[Index] : FLinearColor::White;
+}
+
+void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Profile,
+    const URTSThemeDefinition* Theme,const URTSAssetLibrary* Library)
 {
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
     Styles.Reset();
+    Assets.Reset();
+    Palette.Reset();
+    if (Theme && Library && Theme->ValidateTheme(Library).IsEmpty())
+    {
+        Palette={Theme->Hull,Theme->Trim,Theme->LocalTeam,Theme->OtherTeam,Theme->Lamp};
+        auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+        for (const auto& Row:Library->Assets)
+            if (Row.bRequired || (!Row.Asset.IsNull() && Registry.GetAssetByObjectPath(Row.Asset.ToSoftObjectPath()).IsValid()))
+                Assets.Add(Row.AssetId.ToLower(),Row);
+        for (const auto& Model:Theme->Models)
+        {
+            auto& Style=Styles.FindOrAdd(Model.TypeKey);
+            Style.TypeKey=Model.TypeKey;
+            Style.Scale=Model.Scale;
+            if (const auto* Asset=Assets.Find(Model.MeshId.ToLower()))
+            {
+                Style.Mesh=TSoftObjectPtr<UStaticMesh>(Asset->Asset.ToSoftObjectPath());
+                Style.bTeamTint=Model.bTeamTint;
+                Style.bAlignToGround=Model.bAlignToGround;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("RTS theme id=%s library=%s models=%d"),*Theme->ThemeId,*Library->LibraryId,Theme->Models.Num());
+    }
     if (Profile.Validate().IsEmpty())
     {
         for (const auto& Row:Profile.Overrides)
         {
-            Styles.Add(Row.TypeKey,Row);
-            RequestMesh(Row.Mesh);
+            auto& Style=Styles.FindOrAdd(Row.TypeKey);
+            Style.TypeKey=Row.TypeKey;
+            Style.Scale=Row.Scale;
+            if (!Row.Mesh.IsNull()) Style=Row;
         }
     }
+    for (const auto& Pair:Styles) RequestMesh(Pair.Value.Mesh);
     Changed.Broadcast(FSoftObjectPath());
 }
 
 void URTSPresentationSubsystem::RequestMesh(const TSoftObjectPtr<UStaticMesh>& Mesh)
 {
-    const auto Path=Mesh.ToSoftObjectPath();
+    RequestPath(Mesh.ToSoftObjectPath());
+}
+
+UObject* URTSPresentationSubsystem::RequestAsset(const FString& Id,ERTSAssetKind Kind)
+{
+    const auto* Row=Assets.Find(Id.ToLower());
+    if (!Row || Row->Kind!=Kind || Row->Asset.IsNull()) return nullptr;
+    RequestPath(Row->Asset.ToSoftObjectPath());
+    auto* Object=Row->Asset.Get();
+    return Object && Object->IsA(Row->ExpectedClass()) ? Object : nullptr;
+}
+
+void URTSPresentationSubsystem::RequestPath(const FSoftObjectPath& Path)
+{
     if (GetWorld()->GetNetMode()==NM_DedicatedServer || !Path.IsValid() || Loads.Contains(Path)) return;
     // Retain the handle for the lifetime of this world, including across replay seeks.
     auto Handle=UAssetManager::GetStreamableManager().RequestAsyncLoad(Path,
@@ -52,13 +103,25 @@ void URTSPresentationSubsystem::RequestMesh(const TSoftObjectPtr<UStaticMesh>& M
 void URTSPresentationSubsystem::Loaded(FSoftObjectPath Path)
 {
     if (!Loads.Contains(Path)) return;
-    if (Cast<UStaticMesh>(Path.ResolveObject())) Changed.Broadcast(Path);
+    if (auto* Object=Path.ResolveObject())
+    {
+        if (Object->IsA<UStaticMesh>()) Changed.Broadcast(Path);
+        for (const auto& Pair:Assets)
+            if (Pair.Value.Asset.ToSoftObjectPath()==Path)
+            {
+                AssetReady.Broadcast(Path);
+                return;
+            }
+    }
     else UE_LOG(LogTemp,Warning,TEXT("RTS presentation using fallback for %s"),*Path.ToString());
 }
 
 void URTSPresentationSubsystem::Deinitialize()
 {
     Changed.Clear();
+    AssetReady.Clear();
+    Assets.Reset();
+    Palette.Reset();
     for (auto& Pair:Loads)
         if (Pair.Value) Pair.Value->CancelHandle();
     Loads.Reset();

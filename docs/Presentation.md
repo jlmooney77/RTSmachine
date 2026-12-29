@@ -14,11 +14,11 @@ Use a disposable content copy for this example. Neither example game needs modif
 
 ## Resolution and fallback
 
-A game can have one inline profile shared by its entries. The game ID selects the profile and each positive type key may occur once. Scale must be finite and between 0.01 and 100 inclusive. Validation rejects invalid rows. A row supplies an absolute scale, including while its optional mesh is loading. With no row the existing type scale applies, defaulting to 1.
+A game can select a [theme and asset library](Themes.md) and have one inline profile shared by its entries. The game ID selects the profile and each positive type key may occur once. Scale must be finite and between 0.01 and 100 inclusive. Validation rejects invalid rows. A row supplies an absolute scale, including while its optional mesh is loading. With no row the existing type scale applies, defaulting to 1.
 
 For each visible entity, use the first available representation in this order.
 
-1. Loaded game override for the type.
+1. Loaded game override for the type, or a theme mesh when the game supplies no direct mesh.
 2. Loaded **Visual Mesh** from an authored entity definition.
 3. Existing native parts or the authored type's primitive fallback.
 

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "RTSThemeDefinition.h"
 #include "RTSPresentationSubsystem.generated.h"
 
 class UStaticMesh;
@@ -18,6 +19,9 @@ struct RTSCORERUNTIME_API FRTSPresentationStyle
     TSoftObjectPtr<UStaticMesh> Mesh;
     UPROPERTY(EditAnywhere,Category="Presentation",meta=(ClampMin="0.01",ClampMax="100"))
     double Scale=1.;
+    // Resolved theme options. Direct profile meshes keep their authored pivot and materials.
+    bool bTeamTint=false;
+    bool bAlignToGround=false;
 };
 
 USTRUCT(BlueprintType)
@@ -40,12 +44,20 @@ public:
     virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
     virtual void Deinitialize() override;
     void ApplyGame(const FString& GameId);
-    void ApplyProfile(const FRTSPresentationProfile& Profile);
+    void ApplyProfile(const FRTSPresentationProfile& Profile,const URTSThemeDefinition* Theme=nullptr,
+        const URTSAssetLibrary* Library=nullptr);
+    FLinearColor Ink(int32 Index) const;
+    UObject* RequestAsset(const FString& Id,ERTSAssetKind Kind);
+    DECLARE_MULTICAST_DELEGATE_OneParam(FAssetReady,const FSoftObjectPath&);
+    FAssetReady AssetReady;
     const FRTSPresentationStyle* FindStyle(int32 Key) const { return Styles.Find(Key); }
     void RequestMesh(const TSoftObjectPtr<UStaticMesh>& Mesh);
     DECLARE_MULTICAST_DELEGATE_OneParam(FChanged,const FSoftObjectPath&);
     FChanged Changed;
 private:
+    TArray<FLinearColor> Palette;
+    TMap<FString,FRTSLibraryAsset> Assets;
+    void RequestPath(const FSoftObjectPath& Path);
     TMap<int32,FRTSPresentationStyle> Styles;
     TMap<FSoftObjectPath,TSharedPtr<FStreamableHandle>> Loads;
     void Loaded(FSoftObjectPath Path);

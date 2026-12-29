@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.1
+
+### Phase 8.1 — Game Themes and Asset Libraries
+
+- Add reusable [themes and typed libraries](docs/Themes.md), team colors, per-type mesh settings and game overrides.
+- Connect games, themes and libraries in RTS Workspace and check missing, mismatched and private assets during validation.
+- Add GlacierDemo and EmberDemo, a shared BasicForms library, Unreal tests, simulation hash comparisons and packaged launch checks.
+
 ## v0.8.0
 
 ### Phase 8.0 — Presentation Architecture

@@ -46,6 +46,8 @@ public:
 
     UPROPERTY(EditAnywhere,Category="Presentation")
     FRTSPresentationProfile Presentation;
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    FString ThemeId;
 
     FString ValidateGame() const;
     static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective);

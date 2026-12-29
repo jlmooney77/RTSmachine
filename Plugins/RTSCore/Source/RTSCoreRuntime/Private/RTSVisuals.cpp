@@ -12,10 +12,6 @@
 namespace
 {
 enum EInk { Hull, Trim, LocalTeam, OtherTeam, Lamp };
-const FLinearColor Colors[]={
-    {.035f,.075f,.14f}, {.11f,.23f,.38f}, {.018f,.85f,.58f},
-    {1.f,.38f,.035f}, {.84f,.96f,1.f}
-};
 }
 
 ARTSVisuals::ARTSVisuals()
@@ -51,8 +47,9 @@ UInstancedStaticMeshComponent* ARTSVisuals::BatchFor(UStaticMesh* Mesh,int32 Pal
     if (Palette>=0 && Tint)
     {
         auto* Material=UMaterialInstanceDynamic::Create(Tint,Batch);
-        Material->SetVectorParameterValue(TEXT("Color"),Colors[Palette]);
-        Batch->SetMaterial(0,Material);
+        Material->SetVectorParameterValue(TEXT("Color"),Presentation.IsValid() ? Presentation->Ink(Palette) : FLinearColor::White);
+        for (int32 Slot=0;Slot<FMath::Max(1,Mesh->GetStaticMaterials().Num());++Slot)
+            Batch->SetMaterial(Slot,Material);
     }
     Batch->RegisterComponent();
     Lookup.Add(Key,Batch);
@@ -93,6 +90,13 @@ void ARTSVisuals::RemoveParts(rts::Id Id)
 
 void ARTSVisuals::Refresh(const FSoftObjectPath& Path)
 {
+    if (!Path.IsValid())
+    {
+        for (const auto& Pair:Lookup)
+            if (Pair.Key.Value>=0)
+                if (auto* Material=Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
+                    Material->SetVectorParameterValue(TEXT("Color"),Presentation->Ink(Pair.Key.Value));
+    }
     // A load may complete after an entity disappears or while the game is paused.
     // Rebuild only current permitted poses, without emitting another gameplay change.
     for (const auto& Pair:Poses)
@@ -187,7 +191,10 @@ void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
     // Engine primitives are 100 cm across. The root is the ground contact point.
     if (MeshOverride)
     {
-        Add(MeshOverride,INDEX_NONE,FVector::ZeroVector,FVector::OneVector);
+        const auto* Style=Presentation.IsValid() ? Presentation->FindStyle(Frame.Key) : nullptr;
+        const bool Themed=Style && Style->Mesh.Get()==MeshOverride;
+        const double Z=Themed && Style->bAlignToGround ? -MeshOverride->GetBoundingBox().Min.Z : 0.;
+        Add(MeshOverride,Themed && Style->bTeamTint ? Team : INDEX_NONE,FVector(0.,0.,Z),FVector::OneVector);
     }
     // Only the native catalog reserves these keys. Authored styles retain their fallback.
     else if (Native && Frame.Key==3)
@@ -298,7 +305,11 @@ double ARTSVisuals::LabelRadius(int32 Key) const
     double Scale;
     const auto* Mesh=Resolve(Key,Scale);
     const bool Large=!Styles.Contains(Key) && (Key==4 || Key==11 || Key==12);
-    return Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : (Large ? 320. : 168.));
+    if (!Mesh) return Scale*(Large ? 320. : 168.);
+    auto Bounds=Mesh->GetBounds();
+    const auto* Style=Presentation.IsValid() ? Presentation->FindStyle(Key) : nullptr;
+    if (Style && Style->Mesh.Get()==Mesh && Style->bAlignToGround) Bounds.Origin.Z-=Mesh->GetBoundingBox().Min.Z;
+    return Scale*(Bounds.SphereRadius+Bounds.Origin.Size());
 }
 
 int32 ARTSVisuals::InstanceCount() const

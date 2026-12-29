@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.1 Game themes and asset libraries
+
+- [ ] Run `bash regression.sh presentation`. Check the themes test, identical demo hashes and dedicated startup with no renderer.
+- [ ] [Launch both demos](Themes.md#compare-the-demos). Compare the worker shape, team markers and building colors. Confirm the workers remain selectable and move normally. Start IronFront and confirm the original colors return.
+- [ ] Follow **Related** from EmberDemo to Ember to BasicForms. In disposable copies, test a duplicate asset ID, wrong class, private library owner mismatch and missing required slot. Each should fail validation. Clear an optional asset and check the warning and fallback.
+- [ ] Check a scale-only override and a direct mesh replacement. Verify the latter retains authored materials and pivot.
+- [ ] Rebuild a fresh desktop archive and run the package suite. Inspect both demo captures. Record platform, archive path and any missing assets separately.
+
 ## Phase 8.0 Presentation architecture
 
 - [ ] Run `bash regression.sh presentation` with UE_ROOT configured. Confirm all stages pass, including `RTS.Foundation.Presentation` and `RTS.Foundation.Visuals`.
