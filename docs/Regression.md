@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Advanced editor tools
+
+The quick and full automation stages require `RTS.Foundation.EditorTools`. It opens [RTS Workspace](Editor.md) in an unattended editor, switches between four asset types, verifies retained panel selections, checks catalog search and references against ConvoyRoad and BastionWatch, and exercises missing, unsaved and ambiguous dependencies with transient fixtures. The separate mission, campaign and strategy authoring tests remain required. Use the [interactive checklist](Testing.md#phase-711-advanced-editor-tools) for saved drafts and game windows.
+
 ## Large-scale simulation
 
 The [scale suite](Scale.md) runs portable, framework and scale stages. It compiles [the fixture](../Tests/scale.cpp) with optimization enabled and launches two independent processes. The [validator](../Tests/Regression/scale.py) checks exact event totals, population coverage, checkpoint digests and timing consistency. Allow up to 900 seconds for the scale stage by default. Override with `--timeout scale=1800` on slower hosts. It runs separately from quick and full. Both editor suites include `RTS.Foundation.LargeScale` in automation.

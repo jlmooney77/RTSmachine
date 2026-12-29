@@ -1,0 +1,38 @@
+# Phase 7.11 — RTS Workspace
+
+Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window → RTS Workspace**. The workspace is editor-only. The original authoring tabs remain available.
+
+## Find and follow an asset
+
+Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.
+
+Choose a result and click **Related**. **Uses** lists direct references and **Used by** lists assets that reference this selection. Click a link to follow it in either direction. Missing or ambiguous targets appear as text. IDs are matched without regard to case within each asset type. Editing an ID does not rewrite references.
+
+Click **Related** again after editing references, changing a picker or creating a draft. **Refresh list** rescans the folders and restores the search filter. Typing searches the last scan. Scans load matching data assets into the editor, so opening or refreshing a large catalog can take time.
+
+| Selected asset | Links followed |
+| --- | --- |
+| Campaign | Starting mission and mission roster |
+| Strategy | West and East factions, game mode and East AI profile |
+| Faction | Technologies and abilities |
+| Technology | Prerequisites and upgrades |
+| Ability | Status effect |
+
+The browser covers the ten definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
+
+## Create a linked campaign
+
+1. Find **FinalStand**. In the [mission panel](MissionAuthoring.md), enter a unique ID such as `MyFinalStand` and click **Duplicate**. Validate and save the copy.
+2. Switch to **Campaign**, enter `MyFirstCampaign` and click **New**. Set **Starting Mission** and the first **Missions** element to `MyFinalStand`. Keep the same spelling in both fields.
+3. Choose **Validate & Preview**. Check the entry mission and player count. Click **Related**, open the mission and follow **Used by** back to the campaign.
+4. Click **Save & Test**. The [campaign](CampaignAuthoring.md) starts in a separate game process with normal campaign saves. Close the game before rebuilding.
+
+**Mission**, **Campaign** and **Strategy** each retain one selection. Switching panels does not save edits. Opening another asset of the same type changes that panel's selection.
+
+## Inspect a strategy
+
+Open **BastionWatch** and click **Related**. Follow **Alchemists** to inspect its technology and ability lists. Supporting assets use the Unreal Details form. **Save supporting asset** writes only that package, without running strategy validation. Changes to a shared definition affect all of its consumers. Use **Used by** to check them before editing.
+
+Return to [Strategy](StrategyAuthoring.md), run **Validate & Preview**, then use **Save & Test** for practice or **Save & Host** for a listen server. Campaign and strategy launch actions in both the workspace and original panels check linked definitions recursively. Save any reported dirty package and retry. Resolve missing or ambiguous IDs before launching. The check does not save dependencies automatically. Save changed worlds and sequences separately.
+
+See the [acceptance checklist](Testing.md#phase-711-advanced-editor-tools).

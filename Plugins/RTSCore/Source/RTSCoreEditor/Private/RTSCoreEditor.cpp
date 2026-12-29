@@ -1,4 +1,5 @@
 #include "CoreMinimal.h"
+#include "RTSWorkspace.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -32,6 +33,7 @@
 
 namespace
 {
+const FName WorkspaceTab(TEXT("RTSWorkspace"));
 const FName AuthorTab(TEXT("RTSMissionAuthoring"));
 const FString MissionRoot(TEXT("/Game/Missions/"));
 
@@ -192,7 +194,7 @@ FProcHandle LaunchGame(const FString& Args)
     return FPlatformProcess::CreateProc(Info).Get<0>();
 }
 
-class SMissionAuthor : public SCompoundWidget
+class SMissionAuthor : public RTSWorkspace::SPanel
 {
     TStrongObjectPtr<URTSMissionDefinition> Draft;
     TSharedPtr<IDetailsView> Details;
@@ -264,6 +266,9 @@ class SMissionAuthor : public SCompoundWidget
     }
 
 public:
+    UObject* Current() const override { return Draft.Get(); }
+    void Open(UObject* Asset) override { Select(Cast<URTSMissionDefinition>(Asset)); }
+
     SLATE_BEGIN_ARGS(SMissionAuthor) {}
     SLATE_END_ARGS()
 
@@ -550,7 +555,7 @@ FString TestArguments(const URTSCampaignDefinition& Asset,int32 Humans)
         *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Humans>1 ? TEXT("?listen") : TEXT(""),*Asset.CampaignId);
 }
 
-class SCampaignAuthor : public SCompoundWidget
+class SCampaignAuthor : public RTSWorkspace::SPanel
 {
     TStrongObjectPtr<URTSCampaignDefinition> Draft;
     TSharedPtr<IDetailsView> Details;
@@ -587,6 +592,11 @@ class SCampaignAuthor : public SCompoundWidget
         int32 Humans=0;
         const FString Error=CheckCampaign(*Draft.Get(),Humans);
         if (!Error.IsEmpty()) return Report(Error);
+        if (Launch)
+        {
+            const FString Problem=RTSWorkspace::CheckSavedDependencies(Draft.Get());
+            if (!Problem.IsEmpty()) return Report(Problem);
+        }
         if (!Save) return Report(Preview(*Draft.Get(),Humans));
         UPackage* Package=Draft->GetOutermost();
         if (!UEditorLoadingAndSavingUtils::SavePackages({Package},true) || Package->IsDirty())
@@ -600,6 +610,9 @@ class SCampaignAuthor : public SCompoundWidget
     }
 
 public:
+    UObject* Current() const override { return Draft.Get(); }
+    void Open(UObject* Asset) override { Select(Cast<URTSCampaignDefinition>(Asset)); }
+
     SLATE_BEGIN_ARGS(SCampaignAuthor) {}
     SLATE_END_ARGS()
 
@@ -799,7 +812,7 @@ FString TestArguments(const URTSStrategyDefinition& Asset,bool Host)
         Host ? TEXT("-RTSReference") : TEXT("-RTSPractice"),*Asset.StrategyId);
 }
 
-class SStrategyAuthor : public SCompoundWidget
+class SStrategyAuthor : public RTSWorkspace::SPanel
 {
     TStrongObjectPtr<URTSStrategyDefinition> Draft;
     TSharedPtr<IDetailsView> Details;
@@ -836,6 +849,11 @@ class SStrategyAuthor : public SCompoundWidget
         TArray<FString> Summary;
         const FString Error=CheckStrategy(*Draft.Get(),Summary);
         if (!Error.IsEmpty()) return Report(Error);
+        if (Launch)
+        {
+            const FString Problem=RTSWorkspace::CheckSavedDependencies(Draft.Get());
+            if (!Problem.IsEmpty()) return Report(Problem);
+        }
         if (!Save) return Report(FString::Join(Summary,TEXT("\n")));
         UPackage* Package=Draft->GetOutermost();
         if (!UEditorLoadingAndSavingUtils::SavePackages({Package},true) || Package->IsDirty())
@@ -849,6 +867,9 @@ class SStrategyAuthor : public SCompoundWidget
     }
 
 public:
+    UObject* Current() const override { return Draft.Get(); }
+    void Open(UObject* Asset) override { Select(Cast<URTSStrategyDefinition>(Asset)); }
+
     SLATE_BEGIN_ARGS(SStrategyAuthor) {}
     SLATE_END_ARGS()
 
@@ -932,6 +953,11 @@ public:
     void StartupModule() override
     {
         if (!GIsEditor || IsRunningCommandlet()) return;
+        FGlobalTabmanager::Get()->RegisterNomadTabSpawner(WorkspaceTab,FOnSpawnTab::CreateLambda(
+            [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)
+                [RTSWorkspace::Create(SNew(SMissionAuthor),SNew(CampaignAuthor::SCampaignAuthor),SNew(StrategyAuthor::SStrategyAuthor))];}))
+            .SetDisplayName(NSLOCTEXT("RTS","Workspace","RTS Workspace"))
+            .SetGroup(WorkspaceMenu::GetMenuStructure().GetLevelEditorCategory());
         FGlobalTabmanager::Get()->RegisterNomadTabSpawner(StrategyAuthor::StrategyTab,FOnSpawnTab::CreateLambda(
             [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(StrategyAuthor::SStrategyAuthor)];}))
             .SetDisplayName(NSLOCTEXT("RTS","StrategyAuthoring","RTS Strategy Authoring"))
@@ -949,6 +975,7 @@ public:
     {
         if (GIsEditor && !IsRunningCommandlet() && FSlateApplication::IsInitialized())
         {
+            FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(WorkspaceTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(StrategyAuthor::StrategyTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CampaignAuthor::CampaignTab);
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(AuthorTab);

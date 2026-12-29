@@ -1,5 +1,7 @@
 # Phase 6.14 — Strategy UI and authoring
 
+Use [RTS Workspace](Editor.md) to open this panel alongside related definitions.
+
 [Strategy definitions](Factions.md) · [Victory rules](GameModes.md) · [Acceptance tests](Testing.md#phase-614-strategy-ui-and-authoring)
 
 ## Choose a match

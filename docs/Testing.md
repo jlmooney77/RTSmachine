@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.11 Advanced editor tools
+
+- [ ] Run `bash regression.sh selftest` and `bash regression.sh quick`. Confirm `RTS.Foundation.EditorTools` succeeds. For a focused editor run use `Automation RunTests RTS.Foundation.EditorTools` with saved sample assets.
+- [ ] Follow the [workspace tutorial](Editor.md#create-a-linked-campaign) using fresh IDs. Verify the new mission links back to its campaign and switching panels retains the drafts.
+- [ ] Edit the copied mission description without saving. Return to the campaign and choose **Save & Test**. Expect the mission ID in the warning and no game window. Save the mission and retry. Confirm the copied mission starts.
+- [ ] Open BastionWatch, inspect Alchemists, Stronghold and Sentinel, then follow a reverse link. Run **Validate & Preview** and check the practice launch. Leave the supplied examples unchanged.
+- [ ] Close and reopen the workspace. Confirm saved copies are searchable and the original three Window menu entries still work.
+
 ## Phase 7.10 Large-scale simulation
 
 - [ ] Run `bash regression.sh scale` and inspect both passes in [capacity.json](Scale.md#interpreting-capacity). Verify that every march finishes and both passes agree on all checkpoint digests.

@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Author game content
+
+Open **Window → RTS Workspace** in Unreal Editor to create missions, campaigns and strategies, inspect linked assets and launch a test game. Follow the [workspace tutorial](docs/Editor.md) to build a campaign from a mission copy.
+
 ## Test army capacity
 
 Run `bash regression.sh scale` to exercise up to 4,096 moving units and a separate simulated hour of orders for 1,024 workers. The [scale guide](docs/Scale.md) explains how to read timing, congestion and repeatability results. This suite runs without Unreal Engine.

@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.11
+
+### Phase 7.11 — Advanced Editor Tools
+
+- Combine mission, campaign and strategy authoring in [RTS Workspace](docs/Editor.md) with searchable definitions, forward and reverse links and supporting asset editing.
+- Check saved dependencies before campaign and strategy playtests, including launches from the original tabs.
+- Require the EditorTools automation test in the regression suite.
+
 ## v0.7.10
 
 ### Phase 7.10 — Large-Scale Simulation

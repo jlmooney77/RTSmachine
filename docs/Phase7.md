@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Development status](DevelopmentStatus.md) · [Release process](ReleaseProcess.md)
 
-Phase 7 builds on v0.6.15. The following sequence is proposed after 7.10. Confirm each milestone with automated evidence and record remaining manual tests.
+Phase 7 builds on v0.6.15. The following sequence is proposed after 7.11. Confirm each milestone with automated evidence and record remaining manual tests.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Phase 7 builds on v0.6.15. The following sequence is proposed after 7.10. Confir
 | 7.8 | [Dedicated server deployment](../Deployment/Deployment.md) | Operate and recover an independent server. [Clean-machine acceptance](Testing.md#phase-78-dedicated-server-deployment) remains pending. |
 | 7.9 | [Profiling and optimization](Performance.md) | Compare repeatable CPU, memory, network and frame measurements. |
 | 7.10 | [Large-scale simulation](Scale.md) | Establish capacity with moving armies and endurance runs. |
-| 7.11 | Advanced editor tools | Create and test related assets in a unified editor. |
+| 7.11 | [Advanced editor tools](Editor.md) | Create and test related assets in a unified editor. |
 | 7.12 | Content validation | Reject invalid dependencies before packaging. |
 | 7.13 | Game definitions | Run distinct data-driven games without engine modifications. |
 | 7.14 | Release engineering | Produce versioned, reproducible packages for verified platforms. |

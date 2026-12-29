@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz. Next is [Phase 7.11 — Advanced editor tools](Phase7.md).
+**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing. Next is [Phase 7.12 — Content validation](Phase7.md).
+
+The Win64 Development Editor build passed all 64 Unreal automation tests, including workspace navigation, retained selections and dependency checks. Framework run `20261228-230406-psrf13x9` passed 42 tests. The [interactive draft and playtest checklist](Testing.md#phase-711-advanced-editor-tools) remains open.
+
+**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz.
 
 The Win64 Development Editor passed 63 Unreal tests. Scale run `20261228-225442-36au5zpf` passed 51 portable groups, 42 framework tests and two independent passes through nine scenarios. All 4,096 workers completed the largest march. One simulated hour of 1,024 workers finished with matching checkpoints. [Measurements](Scale.md#local-measurements) cover simulation capacity. The separate rendered multiplayer check reached 256 stationary vehicles. Packaged, cross-platform and networked 4,096-unit capacity remain unverified.
 
