@@ -6,7 +6,7 @@
 #include "RTSGameDefinition.generated.h"
 
 UENUM(BlueprintType)
-enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy };
+enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy, Catalog };
 
 UENUM(BlueprintType)
 enum class ERTSGameAccess : uint8 { Standalone, Host, Either };

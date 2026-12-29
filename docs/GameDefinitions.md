@@ -1,6 +1,6 @@
 # Phase 7.13 — Game definitions
 
-A game asset groups existing scenarios under one title. Each entry points to a strategy, a mission or a campaign by authored ID. The authority selects the entry before initializing the simulation. Players joining a host connect to its running scenario. No game-specific C++ class is needed.
+A game asset groups existing scenarios under one title. Each entry points to a strategy, a mission, a campaign or an [entity catalog](EntityCatalogs.md) by authored ID. The authority selects the entry before initializing the simulation. Players joining a host connect to its running scenario. No game-specific C++ class is needed.
 
 Set **Theme Id** to select a [reusable theme](Themes.md) or leave it empty for base visuals. Optional [presentation overrides](Presentation.md) style each type across all entries. Campaign advances and retries retain the selected game and entry. Direct scenario launches use the base visuals.
 
@@ -12,6 +12,7 @@ Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [deskt
 | --- | --- |
 | `bash play.sh game IronFront` | Defense starts BastionWatch in practice. Sentinel controls East. |
 | `bash play.sh host-game IronFront Duel` | CrownCrossing opens as a listen server. Use `bash play.sh join` from a second shell on the same machine or append the host address. |
+| `bash play.sh game FoundryLab` | Workshop starts with one Assembly Bay. Use `RTSRun Workshop` to inspect all five models. |
 | `bash play.sh game NorthernExpedition` | Story starts NorthernFront at IndustrialExpansion with normal campaign progression. |
 | `bash play.sh game NorthernExpedition Training` | IndustrialExpansion runs as a single mission outside the campaign. |
 

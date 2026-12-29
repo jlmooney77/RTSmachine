@@ -22,7 +22,8 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the thirteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| Discovery | Empty catalog, unregistered asset files in the fifteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
 | [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
 | [Themes and libraries](Themes.md) | Game theme, library owner, private paths, type keys, palette, scales, slot IDs, required assets and Unreal classes. Missing optional assets produce warnings. |
 | References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |

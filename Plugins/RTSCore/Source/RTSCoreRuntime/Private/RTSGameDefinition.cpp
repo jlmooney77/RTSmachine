@@ -1,4 +1,5 @@
 #include "RTSGameDefinition.h"
+#include "RTSEntityCatalog.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
@@ -50,6 +51,15 @@ FString Find(const TCHAR* Path,FString T::*Key,const FString& Id,const T*& Found
 
 FString CheckTarget(const FRTSGameEntry& Entry)
 {
+    if (Entry.Target==ERTSGameTarget::Catalog)
+    {
+        const URTSEntityCatalog* Catalog=nullptr;
+        const FString Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
+        if (!Error.IsEmpty()) return Error;
+        if (Catalog->MatchPlayers>1 && Entry.Access!=ERTSGameAccess::Host)
+            return TEXT("Multiplayer catalogs require Host access");
+        return Catalog->ValidateCatalog();
+    }
     int32 Humans=0;
     if (Entry.Target==ERTSGameTarget::Strategy)
     {
@@ -104,9 +114,15 @@ FString FRTSGameEntry::Kind() const
     {
         case ERTSGameTarget::Mission: return TEXT("Mission");
         case ERTSGameTarget::Campaign: return TEXT("Campaign");
+        case ERTSGameTarget::Catalog: return TEXT("Catalog");
         case ERTSGameTarget::Strategy: return TEXT("Strategy");
         default: return {};
     }
+}
+
+FString URTSEntityCatalog::Resolve(const FString& Id,const URTSEntityCatalog*& Found)
+{
+    return RTSGameCatalog::Find(TEXT("/Game/EntityCatalogs"),&URTSEntityCatalog::CatalogId,Id,Found);
 }
 
 FString URTSThemeDefinition::ResolveLibrary(const URTSAssetLibrary*& Library) const
@@ -196,7 +212,7 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
     Options.ParseIntoArray(Parts,TEXT("?"),true);
     FString GameId,EntryId;
     int32 Games=0,EntriesRequested=0;
-    const TSet<FString> Modes={TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
+    const TSet<FString> Modes={TEXT("rtscatalog"),TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
         TEXT("rtsreference"),TEXT("rtslobby"),TEXT("rtswestfaction"),TEXT("rtseastfaction"),TEXT("rtsworkers"),
         TEXT("rtsdepots"),TEXT("rtsmatchplayers"),TEXT("rtsobjective")};
     auto Key=[](const FString& Part){

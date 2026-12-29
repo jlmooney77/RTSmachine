@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try the entity catalog
+
+Launch `bash play.sh game FoundryLab` and enter `RTSRun Workshop` in the console to inspect five example models. The [entity catalog guide](docs/EntityCatalogs.md) shows how to add a type and configure its gameplay and appearance.
+
 ## Compare game themes
 
 Run `bash play.sh game GlacierDemo` and `bash play.sh game EmberDemo` separately. Both use BastionWatch with different worker meshes and team colors. The [theme and library guide](docs/Themes.md) explains how to create another variation without changing gameplay.

@@ -3,6 +3,7 @@
 #include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSEntityCatalog.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -49,6 +50,9 @@ TArray<FString> References(UObject* Object)
         Add(TEXT("Theme"),Game->ThemeId);
         for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
     }
+    if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
+        for (const auto& Type:Catalog->Types)
+            if (auto* Named=Cast<URTSCatalogEntity>(Type)) Add(TEXT("Entity"),Named->EntityId);
     if (auto* Theme=Cast<URTSThemeDefinition>(Object)) Add(TEXT("Library"),Theme->LibraryId);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Object))
     {
@@ -136,6 +140,8 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);
+    Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
     Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);

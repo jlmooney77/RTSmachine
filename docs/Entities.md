@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Camera](Camera.md) · [Console](Diagnostics.md) · [Tests](Testing.md)
 
+For named types with custom attributes, meshes, tint and ground alignment, see [Entity catalogs](EntityCatalogs.md).
+
 ## See the original vehicle and beacon
 
 Start a fresh standalone session on the entry map using RTSMatch. Wait for the starter at the origin. Use the in-game console one line at a time.

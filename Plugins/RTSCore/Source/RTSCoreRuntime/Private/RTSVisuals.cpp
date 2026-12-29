@@ -1,5 +1,6 @@
 #include "RTSVisuals.h"
 #include "RTSMatch.h"
+#include "RTSEntityCatalog.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/AutomationTest.h"
@@ -26,6 +27,11 @@ void ARTSVisuals::Configure(const URTSEntityDefinition& Type)
     Style.TypeKey=Type.Key;
     Style.Mesh=Type.VisualMesh;
     Style.Scale=Type.VisualScale;
+    if (const auto* Named=Cast<URTSCatalogEntity>(&Type))
+    {
+        Style.bTeamTint=Named->bTeamTint;
+        Style.bAlignToGround=Named->bAlignToGround;
+    }
     if (Presentation.IsValid()) Presentation->RequestMesh(Style.Mesh);
 }
 
@@ -192,6 +198,7 @@ void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
     if (MeshOverride)
     {
         const auto* Style=Presentation.IsValid() ? Presentation->FindStyle(Frame.Key) : nullptr;
+        if (!Style || Style->Mesh.Get()!=MeshOverride) Style=Styles.Find(Frame.Key);
         const bool Themed=Style && Style->Mesh.Get()==MeshOverride;
         const double Z=Themed && Style->bAlignToGround ? -MeshOverride->GetBoundingBox().Min.Z : 0.;
         Add(MeshOverride,Themed && Style->bTeamTint ? Team : INDEX_NONE,FVector(0.,0.,Z),FVector::OneVector);
@@ -308,6 +315,7 @@ double ARTSVisuals::LabelRadius(int32 Key) const
     if (!Mesh) return Scale*(Large ? 320. : 168.);
     auto Bounds=Mesh->GetBounds();
     const auto* Style=Presentation.IsValid() ? Presentation->FindStyle(Key) : nullptr;
+    if (!Style || Style->Mesh.Get()!=Mesh) Style=Styles.Find(Key);
     if (Style && Style->Mesh.Get()==Mesh && Style->bAlignToGround) Bounds.Origin.Z-=Mesh->GetBoundingBox().Min.Z;
     return Scale*(Bounds.SphereRadius+Bounds.Origin.Size());
 }

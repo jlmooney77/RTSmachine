@@ -1,10 +1,16 @@
 #include "RTSEconomy.h"
 #include "RTSMatch.h"
+#include "RTSEntityCatalog.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
 
 bool ARTSMatch::ConfigureEconomy()
+{
+    return RTSConfigureEconomy(Rules,Simulation,ResourceNames);
+}
+
+bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulation,TMap<int32,FString>& ResourceNames)
 {
     std::vector<rts::Resource> Resources;
     std::vector<rts::Price> Prices;

@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 8.2 Entity definitions and visual models
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.EntityCatalog` and `quick-entity-catalog` in the results.
+- [ ] Follow [Try FoundryLab](EntityCatalogs.md#try-foundrylab). Compare the five shapes and labels with the capture. Select the Surveyor, resume and move it. Confirm the Assembly Bay stays fixed.
+- [ ] In a duplicate catalog test a repeated key, an absent product, a missing price and two identical starts. Validate each error separately. Restore valid values and verify that **Related** resolves both directions.
+- [ ] Launch a host and client with the same assets. Check that each sees two factories, owns one and can train a Surveyor. Start a fresh native sandbox and confirm its original starter returns.
+
 ## Phase 8.1 Game themes and asset libraries
 
 - [ ] Run `bash regression.sh presentation`. Check the themes test, identical demo hashes and dedicated startup with no renderer.

@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.2
+
+### Phase 8.2 — Entity Definitions and Visual Models
+
+- Select an [entity catalog](docs/EntityCatalogs.md) from a game entry. Configure attributes, prices, products, starts and static models in reusable assets.
+- Inspect names and descriptions with `RTSType`, follow workspace references and validate content before launch.
+- Add FoundryLab, five example types, the Workshop script and regression checks for rendering, production, replay and persistence.
+
 ## v0.8.1
 
 ### Phase 8.1 — Game Themes and Asset Libraries

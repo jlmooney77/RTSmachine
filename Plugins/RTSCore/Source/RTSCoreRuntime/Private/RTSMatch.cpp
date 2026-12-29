@@ -1,5 +1,6 @@
 #include "RTSMatch.h"
 #include "RTSGameDefinition.h"
+#include "RTSEntityCatalog.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
@@ -184,6 +185,14 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     if (Effective!=Options)
         UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Options,TEXT("RTSGame")),Host);
+    if (Effective!=Options && UGameplayStatics::HasOption(Effective,TEXT("RTSCatalog")))
+    {
+        const URTSEntityCatalog* Catalog=nullptr;
+        ErrorMessage=URTSEntityCatalog::Resolve(UGameplayStatics::ParseOption(Effective,TEXT("RTSCatalog")),Catalog);
+        if (!ErrorMessage.IsEmpty()) return;
+        Rules=const_cast<URTSEntityCatalog*>(Catalog);
+        UE_LOG(LogRTS,Display,TEXT("RTS catalog id=%s types=%d starter=%d"),*Catalog->CatalogId,Catalog->Types.Num(),Catalog->Types[0]->Key);
+    }
     bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Effective,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
         UGameplayStatics::HasOption(Effective,TEXT("RTSReference"));
@@ -434,11 +443,27 @@ void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
             NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
             return;
         }
+        const auto* Catalog=Cast<URTSEntityCatalog>(Rules);
+        const int32 SlotIndex=bProfilesRequired ? Player-1 : NativeJoinIndex;
+        if (Catalog && SlotIndex>0 && !Catalog->AdditionalStarts.IsValidIndex(SlotIndex-1))
+        {
+            NewPlayer->ClientMessage(TEXT("Catalog seats full. Observing only."));
+            return;
+        }
         RuntimePlayers.assign(Player,"Sandbox"+std::to_string(Player));
         Simulation.economy().open(Player);
         if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
             AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
         rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
+        if (Catalog)
+        {
+            ++NativeJoinIndex;
+            if (SlotIndex>0)
+            {
+                Spawn.action=rts::Action::SpawnAt;
+                Spawn.transform.position=ToModel(Catalog->AdditionalStarts[SlotIndex-1]);
+            }
+        }
         // Count logins, including pending starters before the next simulation tick.
         if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
         {
@@ -866,6 +891,13 @@ FString ARTSMatch::Summary() const
 
 void ARTSCommander::RTSType(int32 TypeKey)
 {
+    const auto* Authority=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* Catalog=Authority ? Authority->Rules.Get() : RemoteRules.Get();
+    if (Catalog)
+        for (const auto& Item:Catalog->Types)
+            if (const auto* Named=Cast<URTSCatalogEntity>(Item); Named && Named->Key==TypeKey)
+                SpatialMessage(FString::Printf(TEXT("Entity %s | %s | %s"),*Named->EntityId,
+                    *Named->DisplayName.ToString(),*Named->Description.ToString()));
     auto Describe=[this](const rts::Definition& Type)
     {
         using C=rts::Capability;
@@ -1107,6 +1139,13 @@ void ARTSDebugHUD::DrawSimulation()
             if (Pixel.X<0 || Pixel.X>=Canvas->ClipX || Pixel.Y<0 || Pixel.Y>=Canvas->ClipY) continue;
             FString Text=FString::Printf(TEXT("#%llu  P%d  K%d"),
                 static_cast<unsigned long long>(Pair.first),E.owner,E.key);
+            if (Catalog)
+                for (const auto& Item:Catalog->Types)
+                    if (const auto* Named=Cast<URTSCatalogEntity>(Item); Named && Named->Key==E.key)
+                    {
+                        Text+=TEXT("  ")+Named->DisplayName.ToString();
+                        break;
+                    }
             const auto& H=E.harvest;
             if (H.depositKey)
                 Text=FString::Printf(TEXT("#%llu  %s stock %d"),static_cast<unsigned long long>(Pair.first),*ResourceLabel(H.depositKey),H.remaining);
