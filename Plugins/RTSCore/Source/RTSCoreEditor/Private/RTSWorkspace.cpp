@@ -2,6 +2,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
+#include "RTSGameDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -43,6 +44,8 @@ TArray<FString> References(UObject* Object)
     {
         if (!Id.IsEmpty()) Links.AddUnique(FString(Kind)+TEXT(" / ")+Id);
     };
+    if (auto* Game=Cast<URTSGameDefinition>(Object))
+        for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Object))
     {
         Add(TEXT("Mission"),Campaign->StartingMission);
@@ -129,6 +132,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
     Read(TEXT("Campaigns"),TEXT("Campaign"),&URTSCampaignDefinition::CampaignId);
     Read(TEXT("Strategies"),TEXT("Strategy"),&URTSStrategyDefinition::StrategyId);
@@ -459,7 +463,7 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
         if (!TestTrue(TEXT("Workspace opens"),Tab.IsValid())) return false;
         auto Workspace=StaticCastSharedRef<SWorkspace>(Tab->GetContent());
         Workspace->Refresh(true);
-        for (const TCHAR* Key:{TEXT("Campaign / ConvoyRoad"),TEXT("Mission / FinalStand"),
+        for (const TCHAR* Key:{TEXT("Game / NorthernExpedition"),TEXT("Campaign / ConvoyRoad"),TEXT("Mission / FinalStand"),
             TEXT("Strategy / BastionWatch"),TEXT("Faction / Alchemists")})
         {
             FString Problem;
@@ -481,7 +485,11 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     FString Error;
     const auto* Campaign=Resolve(Rows,TEXT("Campaign / convoyroad"),Error);
     const auto* Strategy=Resolve(Rows,TEXT("Strategy / BastionWatch"),Error);
-    if (!Campaign || !Strategy) { AddError(Error); return false; }
+    const auto* Game=Resolve(Rows,TEXT("Game / NorthernExpedition"),Error);
+    if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
+    TestTrue(TEXT("Game links to campaign and mission"),Game->Links.Contains(TEXT("Campaign / NorthernFront")) &&
+        Game->Links.Contains(TEXT("Mission / IndustrialExpansion")));
+    TestTrue(TEXT("Game dependencies saved"),CheckLinks(Rows,Game->Links).IsEmpty());
     TestTrue(TEXT("Search by path"),Campaign->Matches(TEXT("/game/campaigns/")));
     TestFalse(TEXT("Filter unrelated assets"),Strategy->Matches(TEXT("convoyroad")));
     TestTrue(TEXT("Campaign uses entry"),Campaign->Links.Contains(TEXT("Mission / FinalStand")));

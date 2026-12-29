@@ -1,8 +1,16 @@
 # Regression and acceptance checklist
 
+## Phase 7.13 Game definitions
+
+- [ ] Run `bash validate-content.sh`. Check both game assets are included and there are no errors. Run `Automation RunTests RTS.Foundation.GameDefinitions` in the editor.
+- [ ] In **RTS Workspace**, select NorthernExpedition and use **Related** to visit NorthernFront and IndustrialExpansion. Check the reverse links and run **Validate all**.
+- [ ] Try the [example commands](GameDefinitions.md#play-the-examples). Check Defense assigns Sentinel, Story activates NorthernFront and Training starts just the mission. Confirm standalone Duel is rejected.
+- [ ] Host Duel and connect a second player with `bash play.sh join`. Verify both players reach CrownCrossing. Check `RTSGames` and use `RTSPlayGame NorthernExpedition Training` from a standalone sandbox.
+- [ ] Duplicate a game in a disposable project. Break an alternate target, confirm validation fails, restore the ID and confirm it passes. Run the packaged checks on a fresh archive.
+
 ## Phase 7.12 Content validation
 
-- [ ] Run `bash regression.sh selftest` and confirm the packaging checks pass. Run `bash validate-content.sh` and review [the report](ContentValidation.md). The baseline contains 112 definitions and three optional sequence warnings.
+- [ ] Run `bash regression.sh selftest` and confirm the packaging checks pass. Run `bash validate-content.sh` and review [the report](ContentValidation.md). The baseline with both example games contains 114 definitions and three optional sequence warnings.
 - [ ] On Win64 run `python Tests/Regression/validation_fixture.py`. Confirm BastionWatch fails in isolation and the working copy still passes.
 - [ ] In Unreal run `Automation RunTests RTS.Foundation.ContentValidation`. Open **Window → RTS Workspace → Validate all** and compare the saved baseline.
 - [ ] In a disposable strategy copy, set West Faction to an unknown ID. Check that **Validate all** identifies the strategy and missing faction. Restore the reference, validate again and discard the copy.

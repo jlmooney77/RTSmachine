@@ -14,8 +14,8 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -44,7 +44,11 @@ BROWSER_ASSETS = MODE_ASSETS + ["Content/Strategies/BastionWatch.uasset",
     "Content/Strategies/CrownCrossing.uasset", "Content/AI/Sentinel.uasset"]
 INTEGRATION_ASSETS = MODE_ASSETS + ["Content/AI/Marshal.uasset", "Content/Strategies/SummitRush.uasset",
     "Content/Strategies/SummitSiege.uasset"]
+GAME_ASSETS = BROWSER_ASSETS + ["Content/Games/IronFront.uasset", "Content/Games/NorthernExpedition.uasset",
+                               "Content/Campaigns/NorthernFront.uasset", "Content/Missions/IndustrialExpansion.uasset"]
 FIXTURES = {
+    "quick-game-definitions": GAME_ASSETS,
+    "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-save-load": INTEGRATION_ASSETS,
     "quick-strategy-integration": INTEGRATION_ASSETS + ["Scripts/SummitOpening.rts"],
     "full-strategy-integration": INTEGRATION_ASSETS + ["Tests/Regression/full/factions.sh"],
@@ -147,7 +151,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],

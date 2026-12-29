@@ -22,7 +22,8 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the ten definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| Discovery | Empty catalog, unregistered asset files in the eleven definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
 | References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |
 | Missions and campaigns | Saved world, mission rules and catalog, campaign routes, entry mission, outcomes and compatible seats via the authoring validators |
 | Strategy | Native faction library, technology graph, loadouts, game mode rules, AI settings and the strategy starting simulation |

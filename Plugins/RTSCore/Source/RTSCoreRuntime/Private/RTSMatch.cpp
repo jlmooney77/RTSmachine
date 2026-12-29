@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSGameDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
@@ -171,9 +172,21 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     RuntimeMatchId=FGuid::NewGuid();
     UE_LOG(LogRTS,Display,TEXT("RTS runtime authority match=%s phase=%s"),*RuntimeMatchId.ToString(),
         UTF8_TO_TCHAR(rts::phaseName(rts::Phase::Initializing)));
-    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Options,TEXT("RTSPractice"));
+    FString Effective;
+    const bool Host=GetNetMode()==NM_DedicatedServer || GetNetMode()==NM_ListenServer ||
+        UGameplayStatics::HasOption(Options,TEXT("listen"));
+    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective);
+    if (!GameError.IsEmpty())
+    {
+        ErrorMessage=GameError;
+        UE_LOG(LogRTS,Error,TEXT("RTS game rejected: %s"),*GameError);
+        return;
+    }
+    if (Effective!=Options)
+        UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Options,TEXT("RTSGame")),Host);
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Effective,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
-        UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
+        UGameplayStatics::HasOption(Effective,TEXT("RTSReference"));
     bLobby=FParse::Param(FCommandLine::Get(),TEXT("RTSLobby"));
     if (bLobby)
     {
@@ -190,7 +203,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         return;
     }
     rts::MissionDefinition Input;
-    if (!ReadMissionOptions(Options,Input,ErrorMessage)) return;
+    if (!ReadMissionOptions(Effective,Input,ErrorMessage)) return;
     if (bLobby && !Input.id.empty())
     {
         ErrorMessage=TEXT("Lobby cannot use a mission or campaign");
@@ -270,7 +283,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureFactions(Options,ErrorMessage))
+    if (!ConfigureFactions(Effective,ErrorMessage))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);
         return;

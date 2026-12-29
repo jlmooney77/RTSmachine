@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -417,6 +417,14 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                                    f"Defeat | Match ended winner=P2147483647 tick={tick} objective=12 mode={rule}",
                                    *([" hold=100/100"] if hold else [])])
         if mode == "strategy-integration":
+            return
+    if mode in ("package", "game-definitions"):
+        for name, marker in (("IronFront", "Strategy configured BastionWatch practice=1"),
+                             ("NorthernExpedition", "Campaign id=NorthernFront state=Active entry=IndustrialExpansion")):
+            game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14",
+                          "-ExecCmds=RTSCampaignStatus" if name == "NorthernExpedition" else "-ExecCmds=RTSGames")
+            check(name, game, [ASSETS, "RTS game selected id=" + name, marker])
+        if mode == "game-definitions":
             return
     if mode in ("package", "strategy-ui"):
         game = launch("browser", *video, "-seconds=18", "-RTSPadTest=7",

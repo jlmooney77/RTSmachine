@@ -1,0 +1,41 @@
+# Phase 7.13 — Game definitions
+
+A game asset groups existing scenarios under one title. Each entry points to a strategy, a mission or a campaign by authored ID. The authority selects the entry before initializing the simulation. Players joining a host connect to its running scenario. No game-specific C++ class is needed.
+
+## Play the examples
+
+Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [desktop package](Packaging.md). Run one command at a time from the repository root.
+
+| Command | Result |
+| --- | --- |
+| `bash play.sh game IronFront` | Defense starts BastionWatch in practice. Sentinel controls East. |
+| `bash play.sh host-game IronFront Duel` | CrownCrossing opens as a listen server. Use `bash play.sh join` from a second shell on the same machine or append the host address. |
+| `bash play.sh game NorthernExpedition` | Story starts NorthernFront at IndustrialExpansion with normal campaign progression. |
+| `bash play.sh game NorthernExpedition Training` | IndustrialExpansion runs as a single mission outside the campaign. |
+
+The examples are [IronFront](../Content/Games/IronFront.uasset) and [NorthernExpedition](../Content/Games/NorthernExpedition.uasset). In the Development console, `RTSGames` lists installed games, entries, targets and access policies. From a default standalone sandbox, `RTSPlayGame NorthernExpedition Training` opens the training mission. Use the shell to host.
+
+For a direct executable launch, pass the Unreal map URL as the first game argument. Quote it to preserve the question marks.
+
+```bash
+RTSmachine.exe "/Engine/Maps/Entry?RTSGame=IronFront"
+RTSmachine.exe "/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel"
+```
+
+The URL applies to the initial world. Normal campaign travel, mission restarts and direct scenario commands retain their existing behavior. Match saves and campaign checkpoints belong to the underlying scenario. Games that point to the same scenario share its save compatibility rules and slot names. Use distinct slots for separate playthroughs.
+
+## Author a new game
+
+1. In Unreal Content Browser, duplicate **Content → Games → NorthernExpedition** as **MyExpedition**. Set **Game Id** to `MyExpedition` and change **Display Name**. Renaming the asset alone leaves a duplicate ID.
+2. Set **Default Entry** to `Training`. In the Training row, set **Target** to Mission and **Target Id** to `FinalStand`. Leave access at Standalone. Keep Story to offer a second entry.
+3. Open **Window → RTS Workspace**, refresh the list and select MyExpedition. **Related** should list NorthernFront and FinalStand. **Validate all** checks every entry, including those outside the default path.
+4. Save the copy. Close Unreal Editor before rebuilding. Run `bash validate-content.sh`, then `bash play.sh game MyExpedition`. Confirm FinalStand starts. Use `bash play.sh game MyExpedition Story` to start the campaign instead. Repackage before testing an updated archive.
+
+## Definition rules
+
+- Use schema 1 and a nonblank title. IDs use 1–64 ASCII letters, digits or underscores and start with a letter. Lookup ignores case. Game IDs are unique under `/Game/Games`. Entry IDs are unique within their game.
+- Define 1–64 entries. The default must name an entry. Each row has an entry ID, target type, target ID and access policy. Target IDs resolve in the corresponding content folder. A broken alternative prevents launch even when the default is valid.
+- **Standalone** allows local play. **Host** requires a listen or dedicated server. **Either** permits both. Strategies use practice locally and reference mode on a server. Missions and campaigns with multiple human seats require Host. Direct mission entries use the Entry world.
+- Avoid combining game selection with another startup mode, faction override or objective override. Invalid requests stop initialization. A game definition groups launch choices and does not restrict access to separately installed scenarios.
+
+See [content validation](ContentValidation.md) and the [acceptance checklist](Testing.md#phase-713-game-definitions).

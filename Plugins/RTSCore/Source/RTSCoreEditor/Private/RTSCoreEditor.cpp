@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #include "RTSWorkspace.h"
 #include "RTSCampaignDefinition.h"
+#include "RTSGameDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
@@ -950,6 +951,7 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 
 FString RTSWorkspace::ValidateDefinition(UObject* Asset)
 {
+    if (auto* Game=Cast<URTSGameDefinition>(Asset)) return Game->ValidateGame();
     if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))
     {
@@ -976,7 +978,7 @@ public:
         // Commandlets are discovered before PostEngineInit. Keep Slate registration late.
         if (!GIsEditor || IsRunningCommandlet()) return;
         if (GEngine) RegisterTabs();
-        else FCoreDelegates::OnPostEngineInit.AddRaw(this,&FRTSCoreEditorModule::RegisterTabs);
+        else FCoreDelegates::GetOnPostEngineInit().AddRaw(this,&FRTSCoreEditorModule::RegisterTabs);
     }
     void RegisterTabs()
     {
@@ -1000,7 +1002,7 @@ public:
     }
     void ShutdownModule() override
     {
-        FCoreDelegates::OnPostEngineInit.RemoveAll(this);
+        FCoreDelegates::GetOnPostEngineInit().RemoveAll(this);
         if (GIsEditor && !IsRunningCommandlet() && FSlateApplication::IsInitialized())
         {
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(WorkspaceTab);

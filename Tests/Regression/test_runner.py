@@ -399,6 +399,9 @@ class RunnerTests(unittest.TestCase):
             invoke("package.sh", failure=True)
             self.write(editor, "#!/usr/bin/env bash\necho 'RTS validation passed'\nexit 1").chmod(0o755)
             invoke("package.sh", failure=True)
+            self.assertIn("/Engine/Maps/Entry?RTSGame=IronFront", invoke("play.sh", "game", "IronFront"))
+            self.assertIn("/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel",
+                          invoke("play.sh", "host-game", "IronFront", "Duel"))
             self.assertIn("-RTSStrategy=BorderClash", invoke("play.sh", "strategy", "BorderClash"))
             self.assertIn("-RTSLobby", invoke("play.sh", "lobby"))
             self.assertIn("-RTSProfiles", invoke("play.sh", "reserved", "lobby"))
@@ -698,7 +701,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

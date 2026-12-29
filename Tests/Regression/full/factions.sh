@@ -50,7 +50,7 @@ elif [[ ${1:-} == game-modes ]]; then
   strategy=RidgeCrown
   west=Alchemists
   client_flags=(-RTSTerritorySmoke)
-elif [[ ${1:-} == strategy-ui ]]; then
+elif [[ ${1:-} == strategy-ui || ${1:-} == game-definitions ]]; then
   strategy=CrownCrossing
   west=Alchemists
   client_flags=(-RTSTerritorySmoke)
@@ -81,7 +81,10 @@ peer() {
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     >"$logs/$name.txt" 2>&1
 }
-if [[ $strategy == CrownCrossing ]]; then
+if [[ ${1:-} == game-definitions ]]; then
+  start=('/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel')
+  host_seconds=75
+elif [[ $strategy == CrownCrossing ]]; then
   start=(-RTSPadTest=8)
   host_seconds=75
 else
@@ -137,7 +140,11 @@ if [[ $strategy == SkyPass ]]; then
   exit 0
 fi
 if [[ $strategy == CrownCrossing ]]; then
-  grep -F 'Browser launching listen?RTSReference?RTSStrategy=CrownCrossing' "$logs/host.txt"
+  if [[ ${1:-} == game-definitions ]]; then
+    grep -F 'RTS game selected id=IronFront host=1' "$logs/host.txt"
+  else
+    grep -F 'Browser launching listen?RTSReference?RTSStrategy=CrownCrossing' "$logs/host.txt"
+  fi
   grep -F 'Strategy configured CrownCrossing practice=0' "$logs/host.txt"
   grep -F 'Faction seat=East id=Infernal' "$logs/client.txt"
 fi

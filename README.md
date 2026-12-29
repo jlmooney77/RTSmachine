@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Launch a game
+
+Run `bash play.sh game IronFront` for a defensive strategy match or `bash play.sh game NorthernExpedition` for a campaign. The [game definitions guide](docs/GameDefinitions.md) explains how to add another game with data assets and host the Duel entry.
+
 ## Validate content
 
 Run `bash validate-content.sh` to check saved definitions before cooking. The [validation guide](docs/ContentValidation.md) covers the report and the **Validate all** button in RTS Workspace. Desktop and dedicated packaging scripts run the check automatically.

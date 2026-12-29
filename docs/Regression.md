@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Game definitions
+
+Quick and full suites include [game-definitions](../Tests/Regression/quick/game-definitions.sh). It runs IronFront and NorthernExpedition, checks the Training mission, starts a listen server and verifies rejection of standalone Duel. It also exercises console travel from the sandbox. The [full multiplayer case](../Tests/Regression/full/game-definitions.sh) checks the Duel faction assignments, snapshot agreement and both perspectives on the hill victory. `RTS.Foundation.GameDefinitions` checks target resolution, defaults, overrides, duplicate IDs, invalid schemas and host policy. Workspace automation checks the campaign and mission links.
+
+Run `bash regression.sh package` to check both default games in a fresh archive. With `RTS_ARCHIVE` set to an existing build and `RTS_CASE_DIR` set to a new log folder, use `python Tests/Regression/packaged.py game-definitions` for the focused check. See [game definitions](GameDefinitions.md).
+
 ## Content validation
 
 Quick and full editor automation require `RTS.Foundation.ContentValidation`. It scans live content and checks transient invalid definitions, duplicate IDs and cook paths. Framework tests exercise the packaging wrappers with mock tools, including failed validation and stale log output on Windows.
@@ -10,7 +16,7 @@ After `bash validate-content.sh` succeeds on Win64, run `python Tests/Regression
 
 ## Advanced editor tools
 
-The quick and full automation stages require `RTS.Foundation.EditorTools`. It opens [RTS Workspace](Editor.md) in an unattended editor, switches between four asset types, verifies retained panel selections, checks catalog search and references against ConvoyRoad and BastionWatch, and exercises missing, unsaved and ambiguous dependencies with transient fixtures. The separate mission, campaign and strategy authoring tests remain required. Use the [interactive checklist](Testing.md#phase-711-advanced-editor-tools) for saved drafts and game windows.
+The quick and full automation stages require `RTS.Foundation.EditorTools`. It opens [RTS Workspace](Editor.md) in an unattended editor, switches between five asset types, verifies retained panel selections, checks catalog search and references against ConvoyRoad and BastionWatch, and exercises missing, unsaved and ambiguous dependencies with transient fixtures. The separate mission, campaign and strategy authoring tests remain required. Use the [interactive checklist](Testing.md#phase-711-advanced-editor-tools) for saved drafts and game windows.
 
 ## Large-scale simulation
 

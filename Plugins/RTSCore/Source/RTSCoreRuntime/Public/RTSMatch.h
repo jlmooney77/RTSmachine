@@ -466,6 +466,10 @@ public:
     UFUNCTION(Exec)
     void RTSStrategies();
     UFUNCTION(Exec)
+    void RTSGames();
+    UFUNCTION(Exec)
+    void RTSPlayGame(const FString& GameId,const FString& EntryId);
+    UFUNCTION(Exec)
     void RTSStrategyValidate(const FString& Id);
     UFUNCTION(Exec)
     void RTSTechTree();

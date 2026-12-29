@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.13
+
+### Phase 7.13 — Game Definitions
+
+- Add [game definitions](docs/GameDefinitions.md) with named entries and standalone or hosted launches for strategies, campaigns and missions.
+- Ship IronFront and NorthernExpedition. Add game selection to play.sh and Development console commands for listing and launching games.
+- Include games in workspace navigation, content validation and cooking. Test selection, access policy, runtime launches and packaged defaults.
+
 ## v0.7.12
 
 ### Phase 7.12 — Content Validation
