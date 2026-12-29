@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+[Animation profiles](Animation.md) apply a local offset to the resolved model. The presenter keeps the base pose for selection and facing markers and drops the track when visibility ends.
+
 ## Try a scale override
 
 1. Open Unreal Editor and duplicate **Content → Games → IronFront** under **Games**. Set **Game Id** to `PresentationDemo` and change the title. Keep Defense as the default entry.

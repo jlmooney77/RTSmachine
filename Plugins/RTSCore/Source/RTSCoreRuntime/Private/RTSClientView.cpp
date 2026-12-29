@@ -353,6 +353,7 @@ void ARTSCommander::RefreshView(float DeltaTime)
             for (const auto& Type:RemoteRules->Types)
                 if (Type) RemoteMeshes->Configure(*Type);
     }
+    if (RemoteRules) RemoteMeshes->AdvanceRemote(DeltaTime*RemoteRules->Hertz);
     // GameState and the owner-only array each start at delivery one. Include
     // the source so a public header cannot mask the first private snapshot.
     const uint64 Delivery=(View.Received<<1) | (&View==&PrivateView ? 1ULL : 0ULL);

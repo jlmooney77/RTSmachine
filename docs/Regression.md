@@ -4,9 +4,11 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
-The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks also launch FoundryLab.
+The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
+
+The [animation stage](../Tests/Regression/quick/animation.sh) compares two Surveyor fights. One interrupts recoil. Inspect `quick-animation/normal/hashes` and `quick-animation/interrupted/hashes` for identical state at ticks 5 and 19. The catalog stage also inspects factory activity and separate live and replay animation settings.
 
 ## Production integration
 

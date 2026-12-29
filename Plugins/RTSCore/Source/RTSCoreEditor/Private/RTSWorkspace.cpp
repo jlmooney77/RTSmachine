@@ -4,6 +4,7 @@
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
+#include "RTSAnimation.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -50,6 +51,8 @@ TArray<FString> References(UObject* Object)
         Add(TEXT("Theme"),Game->ThemeId);
         for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
     }
+    if (auto* Type=Cast<URTSCatalogEntity>(Object); Type && Type->Animation)
+        Add(TEXT("Animation"),Type->Animation->AnimationId);
     if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
         for (const auto& Type:Catalog->Types)
             if (auto* Named=Cast<URTSCatalogEntity>(Type)) Add(TEXT("Entity"),Named->EntityId);
@@ -140,6 +143,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);
     Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);
     Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);

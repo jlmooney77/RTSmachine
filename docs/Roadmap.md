@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes. Track A continues with animation in Phase 8.3.
+**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions. Phase 8.4 covers worlds and maps.
+
+**[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes.
 
 **[Phase 8.1 — Game themes and asset libraries](Themes.md) (v0.8.1).** GlacierDemo and EmberDemo style the same scenario with different palettes and models from a shared library. The engine remains on protocol 5.
 

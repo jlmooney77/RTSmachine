@@ -21,6 +21,9 @@ public:
     UPROPERTY(EditAnywhere,Category="RTS|Presentation")
     bool bAlignToGround=true;
 
+    UPROPERTY(EditAnywhere,Category="RTS|Presentation")
+    TObjectPtr<class URTSAnimationProfile> Animation;
+
     FString ValidateEntity() const;
 };
 

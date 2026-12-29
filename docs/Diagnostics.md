@@ -83,6 +83,8 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSRecallGroup <slot>` | Host or client | Replace selection with a saved group. |
 | `RTSFocusSelection` | Host or client | Move camera focus to the selection centroid. |
 | `RTSLabels` | Host or client | Toggle projected ID, owner and type labels. |
+| `RTSAnimation <id>` | Local player | Inspect the visible instance’s [animation](Animation.md), state age and offset. |
+| `RTSAnimations 0` / `RTSAnimations 1` | Local player | Disable or enable motion in the current live or replay view. |
 | `RTSVisuals` | Host or client | Print entity and mesh instance counts under LogRTS. |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |

@@ -16,7 +16,8 @@ Click **Related** again after editing references, changing a picker or creating 
 | --- | --- |
 | [Game](GameDefinitions.md) | Optional theme and every mission, campaign, strategy and catalog entry |
 | [Catalog](EntityCatalogs.md) | Ordered list of entity definitions |
-| Entity | Static mesh inspected in the Data Asset editor |
+| Entity | Optional animation profile. Inspect the static mesh in the Data Asset editor. |
+| [Animation](Animation.md) | Inspect state clips in the Data Asset editor. |
 | [Theme](Themes.md) | Typed asset library |
 | [Library](Themes.md#author-a-library) | Asset slots inspected in the Data Asset editor |
 | Campaign | Starting mission and mission roster |
@@ -26,7 +27,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers the fifteen definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
+The browser covers the sixteen definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

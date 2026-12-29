@@ -24,14 +24,18 @@ bool ARTSVisuals::HitParts(rts::Id Id,const FVector& Origin,const FVector& Direc
 {
     const auto* Parts=Entries.Find(Id);
     if (!Parts) return false;
+    // Keep the pick volume on the simulation pose even during recoil.
+    const auto& Frame=Poses.FindChecked(Id);
+    double Scale;
+    Resolve(Frame.Key,Scale);
+    auto Root=Frame.Transform;
+    Root.SetScale3D(Root.GetScale3D()*Scale);
     bool Hit=false;
     for (const auto& Part:*Parts)
     {
         const UStaticMesh* Mesh=Part.Batch->GetStaticMesh();
         if (!Mesh || !Part.Batch->IsValidId(Part.Handle)) continue;
-        FTransform Pose;
-        const int32 Index=Part.Batch->GetInstanceIndexForId(Part.Handle);
-        if (!Part.Batch->GetInstanceTransform(Index,Pose,true)) continue;
+        const FTransform Pose=Part.Local*Root;
         const FBox Box=Mesh->GetBoundingBox();
         if (rts::rayBox(SelectionVector(Pose.InverseTransformPosition(Origin)),
                         SelectionVector(Pose.InverseTransformVector(Direction)),

@@ -382,6 +382,10 @@ public:
     UFUNCTION(Exec)
     void RTSVisuals();
     UFUNCTION(Exec)
+    void RTSAnimation(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSAnimations(int32 Enabled);
+    UFUNCTION(Exec)
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();

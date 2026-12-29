@@ -4,6 +4,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "RTSModel.h"
+#include "RTSAnimation.h"
 #include "RTSPresentationSubsystem.h"
 #include "RTSVisuals.generated.h"
 
@@ -23,16 +24,36 @@ public:
     FChanged Changed;
     void Configure(const URTSEntityDefinition& Type);
     void Sync(rts::Id Id, const rts::Entity* Entity, int32 LocalPlayer);
+    void SetAnimationTick(uint64 Tick,bool Reset=false);
+    void AdvanceRemote(double Ticks);
+    void EnableAnimations(bool Enabled);
+    FString AnimationStatus(uint64 Id) const;
     bool HitParts(rts::Id Id,const FVector& Origin,const FVector& Direction,double& Closest) const;
     int32 Count() const { return Entries.Num(); }
     int32 InstanceCount() const;
     double LabelRadius(int32 Key) const;
 private:
+    struct FMotion
+    {
+        int32 Health=0;
+        uint64 NextFire=0,Discontinuity=0,Start=0,MovingUntil=0;
+        ERTSMotion State=ERTSMotion::Idle;
+        ERTSMotion Activity=ERTSMotion::Idle;
+        FTransform Offset=FTransform::Identity;
+    };
+    UPROPERTY(Transient)
+    TMap<int32,TObjectPtr<URTSAnimationProfile>> Profiles;
+    TMap<uint64,FMotion> Tracks;
+    uint64 AnimationTick=0;
+    double RemoteFraction=0.;
+    bool AnimationsEnabled=true;
+    void SampleMotion(FMotion& Track,const URTSAnimationProfile& Profile);
     struct FPart
     {
         UInstancedStaticMeshComponent* Batch;
         FPrimitiveInstanceId Handle;
         FTransform Local;
+        bool Body;
     };
     struct FPose
     {

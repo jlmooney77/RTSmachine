@@ -610,6 +610,7 @@ void ARTSMatch::PublishEvents()
             break;
         }
     }
+    if (Presenter) Presenter->SetAnimationTick(Simulation.time());
     const auto Events=Simulation.drain();
 #if WITH_DEV_AUTOMATION_TESTS
     // In the two-player fixture, wound the soldier in transit. After the
@@ -635,6 +636,7 @@ void ARTSMatch::PublishEvents()
         if (!Presenter && GetNetMode()!=NM_DedicatedServer)
         {
             Presenter=GetWorld()->SpawnActor<ARTSVisuals>();
+            if (Presenter) Presenter->SetAnimationTick(Simulation.time());
             if (Presenter && Rules)
                 for (const auto& Type:Rules->Types) Presenter->Configure(*Type);
         }
@@ -826,6 +828,22 @@ void ARTSCommander::RTSLabels()
     ClientMessage(bShowLabels ? TEXT("Entity labels on") : TEXT("Entity labels off"));
 }
 
+void ARTSCommander::RTSAnimation(int32 EntityNumber)
+{
+    if (!IsLocalController()) return;
+    auto* View=ReplayMeshes ? ReplayMeshes.Get() : LocalMeshes();
+    const FString Status=View ? View->AnimationStatus(EntityNumber) : TEXT("unavailable");
+    SpatialMessage(FString::Printf(TEXT("Animation #%d %s"),EntityNumber,*Status));
+}
+
+void ARTSCommander::RTSAnimations(int32 Enabled)
+{
+    if (!IsLocalController()) return;
+    auto* View=ReplayMeshes ? ReplayMeshes.Get() : LocalMeshes();
+    if (View && (Enabled==0 || Enabled==1)) View->EnableAnimations(Enabled!=0);
+    else SpatialMessage(TEXT("Use RTSAnimations 0 or 1 with an active view"));
+}
+
 void ARTSCommander::RTSVisuals()
 {
     if (IsLocalController())
@@ -838,6 +856,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSAnimation id | RTSAnimations 0 or 1"));
     ClientMessage(TEXT("Factory: P / RTSProduce | RMB / RTSRally X Y Z | RTSClearRally | RTSProduction | RTSCancelProduction order"));
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));

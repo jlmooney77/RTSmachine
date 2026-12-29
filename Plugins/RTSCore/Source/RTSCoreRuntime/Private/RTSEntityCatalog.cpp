@@ -1,4 +1,5 @@
 #include "RTSEntityCatalog.h"
+#include "RTSAnimation.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/PackageName.h"
@@ -26,6 +27,11 @@ FString URTSCatalogEntity::ValidateEntity() const
 #endif
         if (!Registry.GetAssetByObjectPath(Path).IsInstanceOf(UStaticMesh::StaticClass()))
             return TEXT("Missing or invalid static mesh ")+Path.ToString();
+    }
+    if (Animation)
+    {
+        const FString Error=Animation->ValidateAnimation();
+        if (!Error.IsEmpty()) return Error;
     }
     TSet<int32> Seen;
     for (const auto& Cost:Costs)

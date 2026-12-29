@@ -48,7 +48,7 @@ Create an RTS Asset Library data asset under `/Game/AssetLibraries` or duplicate
 | Material | UMaterialInterface | Named material lookup, including the MarkerTint example |
 | Texture | UTexture | Texture and icon lookup |
 | Sound | USoundBase | Sound asset lookup |
-| Animation | UAnimSequenceBase | Animation asset lookup |
+| Animation | UAnimSequenceBase | Animation asset lookup. Static meshes use separate [motion profiles](Animation.md). |
 | Font | UFont | Font lookup |
 
 Only meshes and palette slots drive the renderer in 8.1. The other categories provide validated references for engine consumers. They do not start playback, animate units or replace the UI.

@@ -112,6 +112,7 @@ void ARTSCommander::LoadMatch(const FString& Slot,bool Backup)
     if (!Visuals) return SpatialMessage(TEXT("RTS load failed creating visuals"));
     if (Match->Rules)
         for (const auto& Type:Match->Rules->Types) Visuals->Configure(*Type);
+    Visuals->SetAnimationTick(Loaded->model.time());
     std::map<rts::Id,rts::Entity> Visible;
     const auto* Sight=Loaded->model.sight(OwnerKey);
     for (const auto& Row:Loaded->model.state())

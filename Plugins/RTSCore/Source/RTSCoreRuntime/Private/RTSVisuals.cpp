@@ -29,6 +29,7 @@ void ARTSVisuals::Configure(const URTSEntityDefinition& Type)
     Style.Scale=Type.VisualScale;
     if (const auto* Named=Cast<URTSCatalogEntity>(&Type))
     {
+        if (Named->Animation) Profiles.Add(Type.Key,Named->Animation);
         Style.bTeamTint=Named->bTeamTint;
         Style.bAlignToGround=Named->bAlignToGround;
     }
@@ -117,12 +118,85 @@ void ARTSVisuals::Refresh(const FSoftObjectPath& Path)
     }
 }
 
+void ARTSVisuals::SampleMotion(FMotion& Track,const URTSAnimationProfile& Profile)
+{
+    using M=ERTSMotion;
+    const auto* Clip=Profile.Find(Track.State);
+    if (!Clip || (Track.State!=M::Fire && Track.State!=M::Hit) ||
+        AnimationTick-Track.Start>=uint64(Clip->DurationTicks))
+    {
+        const M Desired=Track.MovingUntil>AnimationTick ? M::Move : Track.Activity;
+        const M Next=Profile.Find(Desired) ? Desired : M::Idle;
+        if (Track.State!=Next)
+        {
+            Track.State=Next;
+            Track.Start=AnimationTick;
+        }
+        Clip=Profile.Find(Track.State);
+    }
+    Track.Offset=Clip && AnimationsEnabled ? Clip->Sample(AnimationTick-Track.Start) : FTransform::Identity;
+}
+
+void ARTSVisuals::SetAnimationTick(uint64 Tick,bool Reset)
+{
+    if (Reset || Tick<AnimationTick)
+    {
+        // A seek replaces the permitted reports. Do not infer hits across that boundary.
+        Tracks.Reset();
+    }
+    if (Tick==AnimationTick) return;
+    AnimationTick=Tick;
+    for (auto& Pair:Tracks)
+    {
+        const auto& Frame=Poses.FindChecked(Pair.Key);
+        const auto Before=Pair.Value.Offset;
+        SampleMotion(Pair.Value,*Profiles.FindChecked(Frame.Key));
+        if (!Before.Equals(Pair.Value.Offset)) Render(Pair.Key,Frame);
+    }
+}
+
+void ARTSVisuals::AdvanceRemote(double Ticks)
+{
+    if (Profiles.IsEmpty()) return;
+    RemoteFraction+=Ticks;
+    const auto Whole=uint64(RemoteFraction);
+    RemoteFraction-=Whole;
+    SetAnimationTick(AnimationTick+Whole);
+}
+
+void ARTSVisuals::EnableAnimations(bool Enabled)
+{
+    if (AnimationsEnabled==Enabled) return;
+    AnimationsEnabled=Enabled;
+    for (auto& Pair:Tracks)
+    {
+        const auto& Frame=Poses.FindChecked(Pair.Key);
+        Pair.Value.State=ERTSMotion::Idle;
+        Pair.Value.Start=AnimationTick;
+        SampleMotion(Pair.Value,*Profiles.FindChecked(Frame.Key));
+        Render(Pair.Key,Frame);
+    }
+}
+
+FString ARTSVisuals::AnimationStatus(uint64 Id) const
+{
+    const auto* Track=Tracks.Find(Id);
+    if (!Track) return TEXT("unavailable");
+    if (!AnimationsEnabled) return TEXT("disabled");
+    const auto& Profile=*Profiles.FindChecked(Poses.FindChecked(Id).Key);
+    const auto* Clip=Profile.Find(Track->State);
+    return FString::Printf(TEXT("%s state=%s age=%llu offset=%.2f"),*Profile.AnimationId,
+        Clip ? *StaticEnum<ERTSMotion>()->GetNameStringByValue(int64(Track->State)) : TEXT("Rest"),
+        static_cast<unsigned long long>(AnimationTick-Track->Start),Track->Offset.GetTranslation().Size());
+}
+
 void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 {
     if (!Entity)
     {
         if (Poses.Remove(Id))
         {
+            Tracks.Remove(Id);
             RemoveParts(Id);
             Changed.Broadcast(Id,EChange::Removed);
         }
@@ -137,6 +211,38 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     const bool Added=!Prior;
     if (Prior && (Prior->Key!=Frame.Key || Prior->Local!=Frame.Local ||
         Prior->Storage!=Frame.Storage || Prior->Deposit!=Frame.Deposit)) RemoveParts(Id);
+    if (const auto* Asset=Profiles.Find(Frame.Key))
+    {
+        using M=ERTSMotion;
+        const auto& Profile=**Asset;
+        auto& Track=Tracks.FindOrAdd(Id);
+        if (!Prior || Prior->Key!=Frame.Key || Prior->Local!=Frame.Local || Track.Health==0 ||
+            Track.Discontinuity!=Entity->discontinuity)
+        {
+            Track=FMotion{};
+            Track.Start=AnimationTick;
+        }
+        else
+        {
+            if (!Prior->Transform.GetLocation().Equals(Frame.Transform.GetLocation(),.001))
+                Track.MovingUntil=AnimationTick+2;
+            const bool Hit=Entity->health<Track.Health && Profile.Find(M::Hit);
+            const bool Fired=Entity->nextFire>Track.NextFire && Profile.Find(M::Fire);
+            if (AnimationsEnabled && (Hit || Fired))
+            {
+                Track.State=Hit ? M::Hit : M::Fire;
+                Track.Start=AnimationTick;
+            }
+        }
+        Track.Discontinuity=Entity->discontinuity;
+        Track.Health=Entity->health;
+        Track.NextFire=Entity->nextFire;
+        Track.Activity=Entity->site.builder ? M::Build :
+            !Entity->production.orders.empty() && !Entity->production.blocked ? M::Produce :
+            Entity->harvest.source ? M::Harvest : M::Idle;
+        SampleMotion(Track,Profile);
+    }
+    else Tracks.Remove(Id);
     Poses.Add(Id,Frame);
     Render(Id,Frame);
     Changed.Broadcast(Id,Added ? EChange::Added : EChange::Updated);
@@ -148,10 +254,12 @@ void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
     auto* MeshOverride=Resolve(Frame.Key,Scale);
     auto Pose=Frame.Transform;
     Pose.SetScale3D(Pose.GetScale3D()*Scale);
+    const auto* Motion=Tracks.Find(Id);
+    const auto BodyPose=Motion ? Motion->Offset*Pose : Pose;
     if (auto* Parts=Entries.Find(Id))
     {
         for (const auto& Part:*Parts)
-            Part.Batch->UpdateInstanceTransformById(Part.Handle,Part.Local*Pose,true,true);
+            Part.Batch->UpdateInstanceTransformById(Part.Handle,Part.Local*(Part.Body ? BodyPose : Pose),true,true);
         return;
     }
     const bool Native=!Styles.Contains(Frame.Key);
@@ -184,13 +292,14 @@ void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
 #endif
     }
     auto& NewParts=Entries.Add(Id);
+    bool Body=true;
     auto Add=[&](UStaticMesh* Mesh,int32 Palette,FVector Offset,FVector Size,double Yaw=0.)
     {
         if (auto* Batch=BatchFor(Mesh,Palette))
         {
             const FTransform Local(FRotator(0,Yaw,0),Offset,Size);
-            const auto Handle=Batch->AddInstanceById(Local*Pose,true);
-            NewParts.Add(FPart{Batch,Handle,Local});
+            const auto Handle=Batch->AddInstanceById(Local*(Body ? BodyPose : Pose),true);
+            NewParts.Add(FPart{Batch,Handle,Local,Body});
         }
     };
     const int32 Team=Frame.Local ? LocalTeam : OtherTeam;
@@ -302,6 +411,7 @@ void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
         Add(Cube,Team,{10,0,98},{.78,.66,.13});
         Add(Cube,Lamp,{70,0,96},{.34,.14,.10});
     }
+    Body=false;
     // Team-colored chevron points down the local +X axis.
     for (int32 Side : {-1,1})
         Add(Cube,Team,{190,Side*21.,8},{.66,.13,.09},-Side*42.);

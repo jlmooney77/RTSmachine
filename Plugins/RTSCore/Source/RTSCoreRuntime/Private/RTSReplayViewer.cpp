@@ -49,6 +49,7 @@ bool ARTSCommander::ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObjec
         const TCHAR* Cursor=Cmd;
         const FString Name=FParse::Token(Cursor,false).ToLower();
         if (Name.StartsWith(TEXT("rts")) && !Name.StartsWith(TEXT("rtsreplay")) &&
+            Name!=TEXT("rtsanimation") && Name!=TEXT("rtsanimations") &&
             Name!=TEXT("rtsstatehash") && Name!=TEXT("rtscamera") &&
             Name!=TEXT("rtsfocus") && Name!=TEXT("rtsresetcamera"))
         {
@@ -103,6 +104,7 @@ void ARTSCommander::OpenViewer(const FString* Slot)
 
 void ARTSCommander::SyncViewer()
 {
+    ReplayMeshes->SetAnimationTick(ViewerSession->tick());
     const auto& Reports=ViewerSession->entities();
     const int32 OwnerKey=GetPlayerState<APlayerState>()->GetPlayerId();
     for (auto It=ReplayIds.CreateIterator();It;++It)
@@ -166,6 +168,7 @@ void ARTSCommander::RTSReplaySeek(int64 TargetTick)
     if (!ViewerSession) return RTSReplayStatus();
     if (TargetTick<0 || !ViewerSession->seek(uint64(TargetTick)))
         return SpatialMessage(TEXT("RTS replay tick outside recording"));
+    ReplayMeshes->SetAnimationTick(ViewerSession->tick(),true);
     SyncViewer();
     RTSReplayStatus();
 }

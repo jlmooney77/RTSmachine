@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.3 Animation
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Animation`, `quick-entity-catalog`, `quick-animation` and `quick-replay`.
+- [ ] Follow [Inspect recoil](Animation.md#inspect-recoil). Compare the paused shooter, target, selection ring and hash before and after disabling motion. Resume and confirm further hits.
+- [ ] In a fresh FoundryLab match select the Assembly Bay and train a Surveyor. Inspect `RTSAnimation 1` during production. Move the new unit and confirm the idle loop resumes after arrival.
+- [ ] Follow **Related** from Surveyor to ScoutMotion. On a disposable copy try duplicate state rows, zero duration and excessive travel. Each should fail validation.
+- [ ] On a listen server and client with matching content, train units and inspect the local motion controls independently. Confirm disabling motion on one peer leaves the other peer’s view unchanged.
+
 ## Phase 8.2 Entity definitions and visual models
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.EntityCatalog` and `quick-entity-catalog` in the results.

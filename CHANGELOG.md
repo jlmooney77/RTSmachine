@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.3
+
+### Phase 8.3 — Animation
+
+- Add [animation profiles](docs/Animation.md) for catalog models, with looping activity and interruptible recoil and impact clips.
+- Keep animation local to each presenter, preserve selection bounds and reset transient motion on seeks and removal.
+- Add ScoutMotion, FactoryMotion, the Motion script, workspace validation and paired combat regression tests.
+
 ## v0.8.2
 
 ### Phase 8.2 — Entity Definitions and Visual Models

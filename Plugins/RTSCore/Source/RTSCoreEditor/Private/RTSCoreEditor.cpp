@@ -3,6 +3,7 @@
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
+#include "RTSAnimation.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
@@ -952,6 +953,7 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 
 FString RTSWorkspace::ValidateDefinition(UObject* Asset)
 {
+    if (auto* Motion=Cast<URTSAnimationProfile>(Asset)) return Motion->ValidateAnimation();
     if (auto* Catalog=Cast<URTSEntityCatalog>(Asset)) return Catalog->ValidateCatalog();
     if (auto* Type=Cast<URTSCatalogEntity>(Asset)) return Type->ValidateEntity();
     if (auto* Library=Cast<URTSAssetLibrary>(Asset)) return Library->ValidateLibrary();

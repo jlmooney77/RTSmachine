@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes. Track A continues with animation in Phase 8.3.
+**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions. Phase 8.4 covers worlds and maps.
+
+Win64 UE 5.9 run `20261229-154645-pddr8fc_` passed all 12 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 70 Unreal tests. Validation found 128 definitions, zero errors and three existing optional sequence warnings. After updating replay controls, the final editor rebuild passed all 70 Unreal tests and the catalog, animation and replay stages again. Separate checks covered rendered poses and headless FoundryLab startup. Packaged executables, peer-specific motion controls and other platforms remain unverified for this milestone.
+
+**[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes.
 
 Win64 UE 5.9 editor run `20261229-152919-2_x9cry0` passed all eleven presentation stages. It passed 51 portable groups, 55 framework tests (one skip) and 69 Unreal tests. Validation reported 126 definitions, zero errors and three existing warnings. The catalog test verified production, replay, save restoration and rejection of incompatible saves. Separate local checks confirmed two player starters on a listen server, the Workshop script and a rendered view of all five types. Packaged and non-Windows checks remain pending for this milestone.
 

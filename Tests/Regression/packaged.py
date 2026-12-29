@@ -425,8 +425,9 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                           "-ExecCmds=RTSCampaignStatus" if name == "NorthernExpedition" else "-ExecCmds=RTSGames")
             check(name, game, [ASSETS, "RTS game selected id=" + name, marker])
         game = launch("FoundryLab", "/Engine/Maps/Entry?RTSGame=FoundryLab", *video, "-seconds=14",
-                      "-ExecCmds=RTSPause,RTSStep,RTSSpawn 102,RTSSpawn 103,RTSSpawn 104,RTSSpawn 105,RTSStep,RTSVisuals")
-        check("FoundryLab", game, [ASSETS, "RTS catalog id=Workshop types=5 starter=101", "Presented 5 entities"])
+                      "-ExecCmds=RTSPause,RTSStep,RTSSpawn 102,RTSSpawn 103,RTSSpawn 104,RTSSpawn 105,RTSStep,RTSVisuals,RTSAnimation 1,RTSAnimation 2")
+        check("FoundryLab", game, [ASSETS, "RTS catalog id=Workshop types=5 starter=101", "Presented 5 entities",
+                                   "Animation #1 FactoryMotion state=Rest", "Animation #2 ScoutMotion state=Idle"])
         for theme in ("Glacier", "Ember"):
             name = theme + "Demo"
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")
