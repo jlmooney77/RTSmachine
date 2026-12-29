@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Release engineering
+
+The framework suite includes [release tests](../Tests/Regression/test_release.py) using temporary Git repositories and synthetic packages. It checks tag isolation, repeatability, preservation of previous outputs, malformed inputs and verification before launch. The POSIX test checks executable modes and symbolic links. See [release engineering](ReleaseEngineering.md) for native packaging and testing the extracted bits.
+
 ## Game definitions
 
 Quick and full suites include [game-definitions](../Tests/Regression/quick/game-definitions.sh). It runs IronFront and NorthernExpedition, checks the Training mission, starts a listen server and verifies rejection of standalone Duel. It also exercises console travel from the sandbox. The [full multiplayer case](../Tests/Regression/full/game-definitions.sh) checks the Duel faction assignments, snapshot agreement and both perspectives on the hill victory. `RTS.Foundation.GameDefinitions` checks target resolution, defaults, overrides, duplicate IDs, invalid schemas and host policy. Workspace automation checks the campaign and mission links.

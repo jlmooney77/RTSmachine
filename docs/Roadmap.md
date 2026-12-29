@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign. Next is [Phase 7.14 — Release engineering](Phase7.md).
+**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy. Next is [Phase 7.15 — Production integration](Phase7.md).
+
+**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign.
 
 **[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging.
 

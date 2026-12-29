@@ -2,9 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign. Next is [Phase 7.14 — Release engineering](Phase7.md).
+**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy. Next is [Phase 7.15 — Production integration](Phase7.md).
 
-Win64 Development Editor passed all 66 Unreal tests and framework run `20261228-235928-3zefxs9b` passed 43 tests. Validation accepted 114 definitions with the three expected fallback warnings. Focused game launches covered both defaults, Training, console travel and host-only Duel rejection. Two local processes agreed on East winning Duel at tick 475 with matching snapshots. Fresh archive playback and native macOS and Linux testing remain unverified for this change.
+The Win64 Development build from tag `v0.7.13` (commit `41699cb`) validated 114 definitions with three expected sequence warnings. Two archives from the same 100 staged files matched byte for byte. Independent SHA-256 verification and both extracted game launches passed. Framework run `20261229-001023-tzjjjloj` passed 51 checks with one POSIX-only skip. See the [verification record](ReleaseEngineering.md#win64-verification). Native Mac, Linux and dedicated release archives and clean-machine acceptance remain unverified for this workflow.
+
+**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign.
+
+Win64 Development Editor passed all 66 Unreal tests and framework run `20261228-235928-3zefxs9b` passed 43 tests. Validation accepted 114 definitions with the three expected fallback warnings. Focused game launches covered both defaults, Training, console travel and host-only Duel rejection. Two local processes agreed on East winning Duel at tick 475 with matching snapshots. Phase 7.14 subsequently verified both packaged defaults on Win64. Native macOS and Linux testing remain outstanding.
 
 **[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging.
 

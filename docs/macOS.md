@@ -2,6 +2,8 @@
 
 Use a Mac to compile the UE 5.9 editor target and package a standalone Development game. The Development build and standalone game passed on Apple silicon. The [shared desktop scripts](CrossPlatform.md) select the Mac editor bundle, native packaging and regression commands. Install Python 3.9+ for the launch and test tools. The Windows batch files remain Windows-specific.
 
+For an annotated tag, use [release.sh](ReleaseEngineering.md) on the Mac and extract with `ditto -x -k` to preserve executable permissions and framework links. Verify the extracted app on macOS before distribution.
+
 ## Set up the Mac once
 
 1. Install the full Xcode app. [Epic's UE 5.9 release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes) recommend Xcode 26.1.1. [Apple's compatibility table](https://developer.apple.com/xcode/system-requirements) lists macOS Sequoia 15.6 through Tahoe 26.x for that version. Choose a compatible pair before installing.

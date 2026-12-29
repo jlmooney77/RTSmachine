@@ -4,6 +4,8 @@ Packaging now builds the editor and runs [content validation](ContentValidation.
 
 [Packaging](Packaging.md) · [Multiplayer](Multiplayer.md) · [Regression suite](Regression.md)
 
+For separate versioned server and client ZIPs, see the [dedicated release steps](ReleaseEngineering.md#dedicated-targets).
+
 ## Phase 7.8 deployment
 
 For a long-running server use the [deployment guide](../Deployment/Deployment.md) and [native recovery test](Regression.md#dedicated-deployment). The timed sandbox and mission checks below remain separate. The supervisor starts the inner executable directly so it can track the correct process.

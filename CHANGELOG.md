@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.14
+
+### Phase 7.14 — Release Engineering
+
+- Build desktop or dedicated Development packages from an annotated tag in a clean export.
+- Produce [versioned archives](docs/ReleaseEngineering.md) with a manifest, per-file checksums and an archive digest. Verify repeatability from the same staged payload and preserve existing releases.
+- Add isolated release tests and a desktop smoke check that extracts the archive and runs both example games.
+
 ## v0.7.13
 
 ### Phase 7.13 — Game Definitions

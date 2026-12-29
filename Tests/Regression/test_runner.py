@@ -16,6 +16,7 @@ import performance
 import packaged
 import dedicated
 import source_engine
+from test_release import ReleaseTests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Deployment"))
 import server

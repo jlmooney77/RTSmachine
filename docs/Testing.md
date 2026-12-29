@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.14 Release engineering
+
+- [ ] Run `bash regression.sh selftest` and review the release tests. POSIX link and mode checks run on a POSIX host.
+- [ ] Follow [the release guide](ReleaseEngineering.md) for a trusted annotated tag. Confirm that manifest commit and tag object match `git rev-parse "$VERSION^{commit}" "$VERSION"` with VERSION set to the chosen tag.
+- [ ] Repeat the bundle step using the original job. Confirm identical ZIP checksums and verify that an altered copy fails verification.
+- [ ] Smoke-test the extracted desktop ZIP. Check both games' logs and captures in Saved/ReleaseTests. Repeat on each native target before publishing it.
+- [ ] Verify separate Win64 client and server archives with the source engine. Record multiplayer and clean-machine acceptance separately.
+
 ## Phase 7.13 Game definitions
 
 - [ ] Run `bash validate-content.sh`. Check both game assets are included and there are no errors. Run `Automation RunTests RTS.Foundation.GameDefinitions` in the editor.

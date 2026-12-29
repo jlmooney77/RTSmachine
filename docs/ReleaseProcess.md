@@ -27,6 +27,8 @@ git log -1 --format=full
 git status -sb
 ```
 
+After creating the local tag, use the [release engineering workflow](ReleaseEngineering.md) to build it. Record the manifest commit and ZIP digest, verify the archive, reproduce it from the same staging directory and test the extracted desktop games before distribution. Keep build logs and acceptance results for each platform.
+
 Confirm the tested code matches the commit before tagging. If code or content changed after testing, repeat the relevant checks. For a release, set VERSION to the chosen unused tag, then create and inspect an annotated tag.
 
 ```bash

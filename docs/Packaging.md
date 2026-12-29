@@ -1,5 +1,7 @@
 # Windows executables and multiplayer builds
 
+Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
+
 Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. Both examples share the same executable. The package suite checks both default entries.
 
 Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
