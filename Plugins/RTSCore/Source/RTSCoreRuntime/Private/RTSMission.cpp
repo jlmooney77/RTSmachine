@@ -209,13 +209,27 @@ bool ARTSMatch::ConfigureMission(const rts::MissionDefinition& Input,FString& Er
 APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
     const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
 {
+    if (bProfilesRequired && (!bSimulationReady || UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"))))
+    {
+        ErrorMessage=TEXT("Reserved participants only");
+        return nullptr;
+    }
     if (Mission.active() && !Mission.definition().allowObservers &&
-        (!Mission.waiting() || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
+        ((!bProfilesRequired && !Mission.waiting()) || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
     {
         ErrorMessage=TEXT("Mission observers disabled");
         return nullptr;
     }
-    return Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
+    const bool Watching=UGameplayStatics::HasOption(Options,TEXT("RTSObserve")) ||
+        UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"));
+    if (bLobby && ((Watching && !Lobby.open) || (Lobby.started && !Lobby.open && !bProfilesRequired)))
+    {
+        ErrorMessage=TEXT("Lobby observers disabled");
+        return nullptr;
+    }
+    auto* Controller=Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
+    if (auto* PC=Cast<ARTSCommander>(Controller)) PC->bObserveLobby=Watching;
+    return Controller;
 }
 
 void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
@@ -226,11 +240,11 @@ void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
     const FString Seat=Previous ? MoveTemp(Previous->CampaignSeat) : FString();
     Super::HandleSeamlessTravelPlayer(Controller);
     auto* PC=Cast<ARTSCommander>(Controller);
-    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel) return;
+    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel || !AssignOwner(PC)) return;
     if (const auto* PS=PC->GetPlayerState<APlayerState>())
     {
         PC->CampaignSeat=Seat;
-        JoinRoster(PC,PS->GetPlayerId());
+        FinishAdmission(PC);
     }
 }
 
@@ -240,8 +254,11 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
     auto* Commander=Cast<ARTSCommander>(Controller);
     const bool Returning=bCampaignWorld && bCheckpointTravel && GetNetMode()!=NM_Standalone;
     const bool Reserved=Returning && Commander && !Commander->CampaignSeat.IsEmpty();
+    const auto* Reservation=bProfilesRequired && Commander ?
+        PlayerSessions.lookup(TCHAR_TO_UTF8(*Commander->ProfileKey)) : nullptr;
     const auto* Slot=PS && !PS->IsOnlyASpectator() && (!Returning || Reserved)
-        ? Mission.admit(Player,Simulation,Reserved?TCHAR_TO_UTF8(*Commander->CampaignSeat):"") : nullptr;
+        ? Mission.admit(Player,Simulation,Reservation ? Reservation->seat :
+            (Reserved ? std::string(TCHAR_TO_UTF8(*Commander->CampaignSeat)) : std::string{})) : nullptr;
     const auto& Definition=Mission.definition();
     if (!Slot)
     {
@@ -250,6 +267,9 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
         return;
     }
+    RuntimePlayers.assign(Player,Slot->id);
+    for (size_t I=0;I<Definition.slots.size();++I)
+        if (Definition.slots[I].passive) RuntimePlayers.assign(Mission.owner(I),Definition.slots[I].id);
     if (Commander && bCampaignWorld) Commander->CampaignSeat=UTF8_TO_TCHAR(Slot->id.c_str());
     const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
     if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);

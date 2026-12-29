@@ -2,6 +2,36 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 7.15 — Production integration](ProductionIntegration.md) (unreleased).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
+
+**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy.
+
+**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign.
+
+**[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging.
+
+**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing.
+
+**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz.
+
+**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders.
+
+**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart.
+
+**[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
+
+**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (v0.7.5).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available.
+
+**[Phase 7.4 — Replay viewer](ReplayViewer.md) (v0.7.4).** Watch a verified recording from the local seat, seek in either direction and return to the live game.
+
+**[Phase 7.3 — Command history and determinism](CommandHistory.md) (v0.7.3).** Record authority commands and verify them against per-tick fingerprints in an independent simulation.
+
+**[Phase 7.2 — Save and load](SaveLoad.md) (v0.7.2).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave.
+
+**[Phase 7.1 — Simulation state serialization](Serialization.md) (v0.7.1).** Restore authority state into a detached simulation and verify continued play.
+
+**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics.
+
 **[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
 
 **[Phase 6.14 — Strategy UI and authoring](StrategyAuthoring.md) (v0.6.14).** Browse, validate, edit and launch matchups.
@@ -143,7 +173,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [4.12 Gamepad Support](Gamepad.md) | Phase 4.11 desktop builds and existing gameplay orders | Complete all three integrated missions using a gamepad and verify mixed-input multiplayer. |
 | [5 Cinematics and campaigns](Phase5.md) | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
-| 7 Production readiness | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
+| [7 Production readiness](Phase7.md) | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
 

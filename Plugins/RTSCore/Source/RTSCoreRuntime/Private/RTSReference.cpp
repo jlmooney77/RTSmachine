@@ -21,11 +21,13 @@ void ARTSMatch::SetupCommandPanel(APlayerController* Controller,FVector Home)
 void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
 {
     const bool Spectator=NativeJoinIndex>=2;
-    const int32 Side=Spectator ? 0 : NativeJoinIndex==0 ? -1 : 1;
+    const int32 Index=bProfilesRequired ? Player-1 : NativeJoinIndex;
+    const int32 Side=Spectator ? 0 : Index==0 ? -1 : 1;
     auto* PC=Cast<ARTSCommander>(Controller);
     SetupCommandPanel(Controller,FVector(20,Side*rts::baseY,0));
     if (Spectator) return;
-    if (!OpenReferenceSeat(NativeJoinIndex,Player,PC)) return;
+    if (!OpenReferenceSeat(Index,Player,PC)) return;
+    RuntimePlayers.assign(Player,Side<0 ? "West" : "East");
     if (PC) PC->ClientFunds(BalanceFor(Player),TEXT("Base online"));
     ++NativeJoinIndex;
     if (NativeJoinIndex==1)
@@ -34,8 +36,11 @@ void ARTSMatch::JoinReference(APlayerController* Controller,int32 Player)
         if (!bPractice && !EastAI.enabled()) return;
         Player=MAX_int32;
         if (!OpenReferenceSeat(1,Player,nullptr)) return;
+        RuntimePlayers.assign(Player,"East");
         NativeJoinIndex=2;
     }
+    // A reserved East participant can authenticate before West.
+    if (bProfilesRequired && Player==1) std::swap(FirstOwner,Player);
     if (!TeamRules.west.empty() && !Simulation.bindTeams(TeamRules,FirstOwner,Player,bPractice))
     {
         UE_LOG(LogTemp,Error,TEXT("Invalid team assignment"));

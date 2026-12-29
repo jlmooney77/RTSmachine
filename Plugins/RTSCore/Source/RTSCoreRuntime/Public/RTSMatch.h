@@ -5,6 +5,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSPlayerSessions.h"
+#include "RTSLobby.h"
 #include "RTSSnapshot.h"
 #include "RTSMission.h"
 #include "RTSCampaignDefinition.h"
@@ -18,6 +20,19 @@
 #include "RTSSharedPlayback.h"
 #include "RTSFaction.h"
 #include "RTSMatch.generated.h"
+
+USTRUCT()
+struct FRTSLobbyView
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Revision=0;
+    UPROPERTY() int32 Permissions=0;
+    UPROPERTY() FString Status;
+    UPROPERTY() TArray<FString> Labels;
+    UPROPERTY() FString West;
+    UPROPERTY() FString East;
+    UPROPERTY() bool bReady=false;
+};
 
 USTRUCT()
 struct FRTSCampaignReport
@@ -82,6 +97,8 @@ struct RTSCORERUNTIME_API FRTSCost
     UPROPERTY(EditAnywhere, Category="Economy")
     int32 Amount=1;
 };
+
+namespace rts { struct SimulationState; class CommandHistory; class ReplayViewer; }
 
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityDefinition : public UPrimaryDataAsset
@@ -369,6 +386,76 @@ public:
     UFUNCTION(Exec)
     void RTSStats();
     UFUNCTION(Exec)
+    void RTSVersion();
+    UFUNCTION(Exec)
+    void RTSMatchInfo();
+    UFUNCTION(Exec)
+    void RTSSessionInfo();
+    UFUNCTION(Exec)
+    void RTSLobby(const FString& Action);
+    UFUNCTION(Server,Reliable)
+    void ServerLobby(int32 Revision,int32 Action);
+    UFUNCTION(Client,Reliable)
+    void ClientLobby(const FRTSLobbyView& View);
+    UFUNCTION(Client,Reliable)
+    void ClientProfileChallenge(const FString& Challenge);
+    UFUNCTION(Server,Reliable)
+    void ServerProfileProof(const FString& Key,const FString& Signature);
+    UFUNCTION(Client,Reliable)
+    void ClientSessionReady(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified,bool bReturning,uint64 OrderCursor,uint64 TradeCursor);
+    virtual void ProcessEvent(UFunction* Function,void* Parms) override;
+    UFUNCTION(Exec)
+    void RTSSimulationInfo();
+    UFUNCTION(Exec)
+    void RTSStateHash();
+    UFUNCTION(Exec)
+    void RTSSnapshotCheck();
+    UFUNCTION(Exec)
+    void RTSHistoryStart();
+    UFUNCTION(Exec)
+    void RTSHistoryStop();
+    UFUNCTION(Exec)
+    void RTSHistory();
+    UFUNCTION(Exec)
+    void RTSHistoryVerify();
+    UFUNCTION(Exec)
+    void RTSHistorySave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSHistoryVerifyFile(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSReplay();
+    UFUNCTION(Exec)
+    void RTSReplayOpen(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSReplayClose();
+    UFUNCTION(Exec)
+    void RTSReplayStatus();
+    UFUNCTION(Exec)
+    void RTSReplayPlay();
+    UFUNCTION(Exec)
+    void RTSReplayPause();
+    UFUNCTION(Exec)
+    void RTSReplaySeek(int64 TargetTick);
+    UFUNCTION(Exec)
+    void RTSReplayStep(int32 Direction);
+    UFUNCTION(Exec)
+    void RTSReplaySpeed(double Rate);
+    virtual bool ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObject* Executor) override;
+    UFUNCTION(Exec)
+    void RTSSave(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSLoad(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSLoadBackup(const FString& Slot);
+    UFUNCTION(Exec)
+    void RTSSaves();
+    UFUNCTION(Exec)
+    void RTSQuickSave();
+    UFUNCTION(Exec)
+    void RTSQuickLoad();
+    UFUNCTION(Exec)
+    void RTSCompatibility(int32 SimulationVersion,int32 ProtocolVersion,int32 ContentVersion);
+    UFUNCTION(Exec)
     void RTSStartMatch(int32 ObjectiveKey);
     UFUNCTION(Exec)
     void RTSOutcome();
@@ -378,6 +465,10 @@ public:
     void RTSFactions();
     UFUNCTION(Exec)
     void RTSStrategies();
+    UFUNCTION(Exec)
+    void RTSGames();
+    UFUNCTION(Exec)
+    void RTSPlayGame(const FString& GameId,const FString& EntryId);
     UFUNCTION(Exec)
     void RTSStrategyValidate(const FString& Id);
     UFUNCTION(Exec)
@@ -557,6 +648,14 @@ private:
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
     FString CampaignSeat;
+    FRTSLobbyView LobbyView;
+    int32 LobbyFocus=8;
+    bool bObserveLobby=false;
+    void LobbyInput();
+    FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
+    int32 SessionOwner=-1;
+    bool bSessionVerified=false,bReconnected=false,bRetiredSession=false;
+    FTimerHandle ProofDeadline;
     FRTSCampaignReport MissionReport;
     int32 ChoiceIndex=0;
     TOptional<rts::CampaignRuntime> ResumeDecision;
@@ -697,6 +796,21 @@ private:
     bool bShowLabels=true;
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
+    class ARTSMatch* SaveContext();
+    TSharedPtr<rts::ReplayViewer> ViewerSession;
+    UPROPERTY(Transient)
+    TObjectPtr<class ARTSVisuals> ReplayMeshes;
+    TSet<uint64> ReplayIds;
+    rts::CameraRig LiveRig;
+    bool bScrubbingReplay=false;
+    void OpenViewer(const FString* Slot);
+    void SyncViewer();
+    void TickViewer(float Delta);
+    bool ViewerInput();
+    void VerifyHistory(const FString* Slot);
+    void SaveMatch(const FString& Slot);
+    void LoadMatch(const FString& Slot,bool Backup);
+    void CaptureState(const ARTSMatch& Match,rts::SimulationState& Output);
     void SubmitSpatial(rts::Command Cmd);
     void SpatialMessage(const FString& Line);
     void QueryNearby(rts::Vector3 Center,double Radius,rts::DistanceMode Mode);
@@ -713,6 +827,8 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawLobby(const ARTSCommander& PC);
+    void DrawReplay(const ARTSCommander& PC);
     void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
     void DrawNavigation(const ARTSCommander& PC,const class ARTSMatch& Match);
@@ -728,10 +844,13 @@ class RTSCORERUNTIME_API ARTSMatch : public AGameModeBase
     GENERATED_BODY()
 public:
     ARTSMatch();
+    virtual void StartPlay() override;
     virtual void InitGameState() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
+    virtual void Logout(AController* Exiting) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void HandleSeamlessTravelPlayer(AController*& Controller) override;
     virtual void Tick(float DeltaSeconds) override;
@@ -747,6 +866,8 @@ private:
     TMap<int32,FString> ResourceNames;
     FString BalanceFor(int32 Player);
     void PublishEvents();
+    uint64 LastAutoTick=0,AutoInterval=0;
+    void CheckAutoSave();
     FString Summary() const;
     TArray<FString> Recent;
     bool bPanelVisible = true;
@@ -754,7 +875,21 @@ private:
     TWeakObjectPtr<ARTSCommander> ScriptOwner;
     TSharedPtr<struct FRTSPerformance> Performance;
     rts::Model Simulation;
+    FGuid RuntimeMatchId;
+    rts::Participants RuntimePlayers;
+    bool AssignOwner(APlayerController* Controller);
+    bool bProfilesRequired=false;
+    rts::PlayerSessions PlayerSessions;
+    bool ConfigureProfiles();
+    void AdmitPlayer(APlayerController* Controller);
+    void FinishAdmission(APlayerController* Controller);
+    void RejectProfile(ARTSCommander* PC);
+    void RestoreParticipant(ARTSCommander* PC,int32 Id);
+    void BeginProfile(ARTSCommander* PC);
+    bool BindProfile(ARTSCommander* PC,const FString& Key);
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
+    FString DeploymentStopFile;
+    double NextDeploymentCheck=0;
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
     rts::CampaignRuntime PendingCampaign;
@@ -776,6 +911,10 @@ private:
     void SendBriefing(ARTSCommander& PC);
     void CaptureCampaignOutcome();
     void AdvanceMissionState();
+    TWeakObjectPtr<ARTSCommander> ReplayOwner;
+    TSharedPtr<rts::CommandHistory> InputHistory;
+    void BeforeHistoryTick();
+    void FinishSimulationTick();
     float ViewDelay=0;
     void RefreshMissionViews();
     bool ReadMissionOptions(const FString& Options,rts::MissionDefinition& Input,FString& ErrorMessage);
@@ -790,6 +929,13 @@ private:
         FLinearColor Accent=FLinearColor::White;
     };
     TArray<FactionSeat> FactionSeats;
+    TArray<FactionSeat> LobbyFactions;
+    bool bLobby=false;
+    rts::Lobby Lobby;
+    bool InLobby() const { return bLobby && !Lobby.started; }
+    void BroadcastLobby();
+    bool LaunchLobby();
+    void LobbyRequest(ARTSCommander* PC,int32 Revision,int32 Action);
     rts::TeamRules TeamRules;
     rts::AIProfile EastAI;
     rts::GameModeRules VictoryRules;

@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSGameDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
@@ -14,7 +15,25 @@
 #include "Modules/ModuleManager.h"
 #include "Misc/AutomationTest.h"
 
-IMPLEMENT_MODULE(FDefaultModuleImpl, RTSCoreRuntime)
+#include "Misc/NetworkVersion.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+
+namespace
+{
+const FGuid RTSProtocolGuid(0xEC30D7D8,0xE820442A,0xA2E239B3,0x10B6E70C);
+}
+class FRTSCoreRuntimeModule final : public FDefaultModuleImpl
+{
+public:
+    virtual void StartupModule() override
+    {
+        constexpr int32 Version=rts::runtimeVersion.wire();
+        FNetworkVersion::RegisterNetworkCustomVersion(RTSProtocolGuid,Version,Version,FName(TEXT("RTSRuntime")));
+    }
+};
+IMPLEMENT_MODULE(FRTSCoreRuntimeModule, RTSCoreRuntime)
 DEFINE_LOG_CATEGORY_STATIC(LogRTS, Log, All);
 
 namespace
@@ -148,16 +167,48 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
-    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Options,TEXT("RTSPractice"));
+    if (GetNetMode()==NM_DedicatedServer)
+        FParse::Value(FCommandLine::Get(),TEXT("RTSStopFile="),DeploymentStopFile);
+    RuntimeMatchId=FGuid::NewGuid();
+    UE_LOG(LogRTS,Display,TEXT("RTS runtime authority match=%s phase=%s"),*RuntimeMatchId.ToString(),
+        UTF8_TO_TCHAR(rts::phaseName(rts::Phase::Initializing)));
+    FString Effective;
+    const bool Host=GetNetMode()==NM_DedicatedServer || GetNetMode()==NM_ListenServer ||
+        UGameplayStatics::HasOption(Options,TEXT("listen"));
+    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective);
+    if (!GameError.IsEmpty())
+    {
+        ErrorMessage=GameError;
+        UE_LOG(LogRTS,Error,TEXT("RTS game rejected: %s"),*GameError);
+        return;
+    }
+    if (Effective!=Options)
+        UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Options,TEXT("RTSGame")),Host);
+    bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Effective,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
-        UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
+        UGameplayStatics::HasOption(Effective,TEXT("RTSReference"));
+    bLobby=FParse::Param(FCommandLine::Get(),TEXT("RTSLobby"));
+    if (bLobby)
+    {
+        if (bPractice || Rules)
+        {
+            ErrorMessage=TEXT("Lobby requires a native two-player match");
+            return;
+        }
+        bReference=true;
+    }
     if (bReference && Rules)
     {
         ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
         return;
     }
     rts::MissionDefinition Input;
-    if (!ReadMissionOptions(Options,Input,ErrorMessage)) return;
+    if (!ReadMissionOptions(Effective,Input,ErrorMessage)) return;
+    if (bLobby && !Input.id.empty())
+    {
+        ErrorMessage=TEXT("Lobby cannot use a mission or campaign");
+        return;
+    }
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -232,7 +283,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
     }
-    if (!ConfigureFactions(Options,ErrorMessage))
+    if (!ConfigureFactions(Effective,ErrorMessage))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);
         return;
@@ -249,6 +300,7 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
             return;
         }
         Session=std::move(PendingCampaign);
+        PendingCampaign={};
         bCampaignWorld=true;
     }
     else if (Session.phase()==rts::CampaignPhase::Active)
@@ -257,6 +309,14 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     Starter=!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSWorkers")) ? 3 : Types.front().key;
     CameraHome=Rules ? Rules->Types[0]->SpawnPosition : FVector::ZeroVector;
+    if (!ConfigureProfiles())
+    {
+        ErrorMessage=TEXT("Invalid RTS profile configuration");
+        UE_LOG(LogRTS,Error,TEXT("RTS profile configuration rejected"));
+        return;
+    }
+    Lobby.reserved=bProfilesRequired;
+    Lobby.open=!bProfilesRequired;
     bSimulationReady=ErrorMessage.IsEmpty();
 }
 
@@ -264,24 +324,62 @@ void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
     if (bCampaignWorld) PublishCampaign();
-    if (GetNetMode()==NM_DedicatedServer)
+    if (bSimulationReady && GetNetMode()==NM_DedicatedServer)
     {
         UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
     }
     if (auto* State=GetGameState<ARTSSnapshotState>())
     {
-        if (SightRules.mobile)
-        {
-            // Public match facts only. Never stage a world seed on GameState.
-            State->Snapshot.Items.AddDefaulted();
-            State->Snapshot.PublishOutcome(Simulation);
-        }
-        else State->Snapshot.Seed(Simulation);
+        State->RuntimeMatchId=RuntimeMatchId;
+        State->SeedAuthority(Simulation,SightRules.mobile!=0);
     }
+}
+
+void ARTSMatch::EndPlay(const EEndPlayReason::Type Reason)
+{
+    bSimulationReady=false;
+    Simulation.shutdown();
+    Super::EndPlay(Reason);
+}
+
+// Allocate the model key on the authority. PlayerState replicates this key
+// to existing order, HUD and ownership adapters. Never accept it from a URL.
+bool ARTSMatch::AssignOwner(APlayerController* Controller)
+{
+    auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
+    if (!PS) return false;
+    const int32 OwnerKey=RuntimePlayers.allocate();
+    if (auto* PC=Cast<ARTSCommander>(Controller))
+    {
+        PC->SessionId=FGuid::NewGuid().ToString();
+        PC->ProfileKey.Reset();
+    }
+    if (OwnerKey<0) return false;
+    PS->SetPlayerId(OwnerKey);
+    UE_LOG(LogRTS,Display,TEXT("RTS runtime owner=%d match=%s"),OwnerKey,*RuntimeMatchId.ToString());
+    return true;
 }
 
 void ARTSMatch::PostLogin(APlayerController* NewPlayer)
 {
+    if (bProfilesRequired)
+    {
+        auto* PC=Cast<ARTSCommander>(NewPlayer);
+        if (!bSimulationReady || !PC || !PC->GetPlayerState<APlayerState>())
+        {
+            NewPlayer->Destroy();
+            return;
+        }
+        PC->GetPlayerState<APlayerState>()->SetPlayerId(-1);
+        Super::PostLogin(NewPlayer);
+        BeginProfile(PC);
+        return;
+    }
+    if (bSimulationReady && !AssignOwner(NewPlayer))
+    {
+        UE_LOG(LogRTS,Error,TEXT("RTS owner allocation failed"));
+        return;
+    }
     Super::PostLogin(NewPlayer);
     if (!bSimulationReady)
     {
@@ -289,6 +387,11 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         UE_LOG(LogRTS,Warning,TEXT("RTS gameplay blocked after initialization failure"));
         return;
     }
+    FinishAdmission(NewPlayer);
+}
+
+void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
+{
     if (auto* PC=Cast<ARTSCommander>(NewPlayer))
     {
         const auto& B=Simulation.bounds();
@@ -315,6 +418,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
                 NewPlayer->ClientMessage(TEXT("Mission seats unavailable. Observing only."));
                 return;
             }
+            RuntimePlayers.assign(Player,Slot->id);
             Simulation.economy().open(Player);
             if (auto* Commander=Cast<ARTSCommander>(NewPlayer))
                 Commander->ClientFunds(BalanceFor(Player),TEXT("Mission account opened"));
@@ -327,6 +431,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
             NewPlayer->ClientMessage(TEXT("Match already started. Observing only."));
             return;
         }
+        RuntimePlayers.assign(Player,"Sandbox"+std::to_string(Player));
         Simulation.economy().open(Player);
         if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
             AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
@@ -334,7 +439,8 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         // Count logins, including pending starters before the next simulation tick.
         if (!Rules && (GetNetMode()==NM_ListenServer || GetNetMode()==NM_DedicatedServer))
         {
-            const int32 Slot=NativeJoinIndex++;
+            const int32 Slot=bProfilesRequired ? Player-1 : NativeJoinIndex;
+            ++NativeJoinIndex;
             Spawn.action=rts::Action::SpawnAt;
             Spawn.transform.position={-480.*(Slot%8),480.*((Slot/8)%8),0.};
             if (GetNetMode()==NM_DedicatedServer)
@@ -387,8 +493,26 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 
 void ARTSMatch::Tick(float DeltaSeconds)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(RTS_AuthorityFrame);
     Super::Tick(DeltaSeconds);
+    if (!DeploymentStopFile.IsEmpty() && FPlatformTime::Seconds()>=NextDeploymentCheck)
+    {
+        NextDeploymentCheck=FPlatformTime::Seconds()+1.0;
+        if (IFileManager::Get().FileExists(*DeploymentStopFile))
+        {
+            UE_LOG(LogRTS,Display,TEXT("RTS deployment stopping"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (bSimulationReady && GetWorld()->GetNetDriver())
+        {
+            UE_LOG(LogRTS,Display,TEXT("RTS deployment pulse match=%s port=%d mode=%s players=%d"),
+                *RuntimeMatchId.ToString(),GetWorld()->URL.Port,InLobby()?TEXT("lobby"):TEXT("game"),GetNumPlayers());
+        }
+    }
     if (!bSimulationReady) return;
+    if (InLobby()) return;
+    if (auto* PC=ReplayOwner.Get()) return PC->TickViewer(DeltaSeconds);
     if (SharedToken.IsValid()) TickShared();
     if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
     {
@@ -401,19 +525,23 @@ void ARTSMatch::Tick(float DeltaSeconds)
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
 #endif
-    Simulation.advance(DeltaSeconds,[this]{
-        AdvanceMissionState();
-        if (auto* OwnerPC=ScriptOwner.Get())
-        {
-            PublishEvents();
-            OwnerPC->PumpScript(true);
-        }
-    });
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(RTS_SimulationAdvance);
+        Simulation.advance(DeltaSeconds,[this]{
+            FinishSimulationTick();
+            if (auto* OwnerPC=ScriptOwner.Get())
+            {
+                PublishEvents();
+                OwnerPC->PumpScript(true);
+            }
+        },[this]{ BeforeHistoryTick(); });
+    }
 #if WITH_DEV_AUTOMATION_TESTS
     if (Performance)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
 #endif
     PublishEvents();
+    CheckAutoSave();
     if (Mission.active() && Mission.definition().schema==2 && (ViewDelay-=DeltaSeconds)<=0)
     {
         ViewDelay=.25f;
@@ -423,6 +551,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(RTS_PublishEvents);
     for (const auto& Notice:Simulation.drainNotices())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -639,7 +768,7 @@ ARTSMatch* ARTSCommander::Diagnostics()
 {
 #if !UE_BUILD_SHIPPING
     if (IsLocalController() && HasAuthority())
-        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady) return Match;
+        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady && !Match->InLobby()) return Match;
 #endif
     ClientMessage(TEXT("Diagnostics require a local development host."));
     return nullptr;
@@ -696,6 +825,10 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
     ClientMessage(TEXT("RTSCampaignChoices | RTSCampaignChoose id"));
+    ClientMessage(TEXT("RTSSessionInfo"));
+    ClientMessage(TEXT("RTSReplay | RTSReplayOpen slot | RTSReplayPlay | RTSReplayPause | RTSReplaySeek tick | RTSReplayStep +/-1 | RTSReplaySpeed rate | RTSReplayStatus | RTSReplayClose"));
+    ClientMessage(TEXT("Host: RTSHistoryStart | RTSHistoryStop | RTSHistory | RTSHistoryVerify | RTSHistorySave slot | RTSHistoryVerifyFile slot"));
+    ClientMessage(TEXT("Standalone: RTSSave slot | RTSLoad slot | RTSLoadBackup slot | RTSSaves | RTSQuickSave | RTSQuickLoad"));
     ClientMessage(TEXT("RTSCampaignSave slot | RTSCampaignSaves | RTSCampaignResume slot"));
     ClientMessage(TEXT("RTSBriefing | RTSDebrief | RTSBeginMission | RTSReportPanel (I)"));
     ClientMessage(TEXT("RTSSubtitles | RTSDialogueStatus"));
@@ -764,6 +897,48 @@ void ARTSCommander::RTSType(int32 TypeKey)
     SpatialMessage(TEXT("Unknown RTS type key"));
 }
 
+void ARTSCommander::RTSVersion()
+{
+    constexpr auto V=rts::runtimeVersion;
+    SpatialMessage(FString::Printf(TEXT("RTS version simulation=%d protocol=%d content=%d wire=%d"),
+        V.simulation,V.protocol,V.content,V.wire()));
+}
+
+void ARTSCommander::RTSCompatibility(int32 SimulationVersion,int32 ProtocolVersion,int32 ContentVersion)
+{
+    const auto* Problem=rts::runtimeVersion.mismatch({SimulationVersion,ProtocolVersion,ContentVersion});
+    SpatialMessage(Problem ? FString(TEXT("RTS incompatible: "))+UTF8_TO_TCHAR(Problem) : FString(TEXT("RTS compatible")));
+}
+
+void ARTSCommander::RTSMatchInfo()
+{
+    const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!State || !State->RuntimeMatchId.IsValid() || !PS) return SpatialMessage(TEXT("Match identity pending"));
+    FString Line=FString::Printf(TEXT("RTS match=%s owner=%d"),*State->RuntimeMatchId.ToString(),PS->GetPlayerId());
+    if (const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>())
+        Line+=FString(TEXT(" seat="))+UTF8_TO_TCHAR(Match->RuntimePlayers.seatFor(PS->GetPlayerId()).c_str());
+    SpatialMessage(Line);
+}
+
+void ARTSCommander::RTSSimulationInfo()
+{
+    if (const auto* Match=Diagnostics())
+    {
+        const auto& Model=Match->Simulation;
+        SpatialMessage(FString::Printf(TEXT("RTS phase=%s tick=%llu hz=%d nextEntity=%llu admitted=%llu processed=%llu queued=%llu"),
+            UTF8_TO_TCHAR(rts::phaseName(Model.phase())),Model.time(),Model.rate(),Model.nextEntityId(),
+            Model.lastSequence(),Model.processedSequence(),static_cast<unsigned long long>(Model.queued())));
+    }
+}
+
+void ARTSCommander::RTSStateHash()
+{
+    if (const auto* Match=Diagnostics())
+        SpatialMessage(FString::Printf(TEXT("RTS state tick=%llu hash=%016llX"),
+            Match->Simulation.time(),Match->Simulation.diagnosticHash()));
+}
+
 void ARTSCommander::RTSStats()
 {
     if (auto* M=Diagnostics())
@@ -810,10 +985,12 @@ void ARTSCommander::RTSStep()
 {
     if (auto* M=Diagnostics())
     {
+        if (M->Simulation.phase()==rts::Phase::Paused) M->BeforeHistoryTick();
         if (M->Simulation.step())
         {
-            M->AdvanceMissionState();
+            M->FinishSimulationTick();
             M->PublishEvents();
+            M->CheckAutoSave();
             if (auto* OwnerPC=M->ScriptOwner.Get()) OwnerPC->PumpScript(true);
         }
         else ClientMessage(M->Simulation.outcome().ended ? TEXT("Match finished.") : TEXT("Use RTSPause before RTSStep."));
@@ -830,6 +1007,8 @@ void ARTSDebugHUD::DrawHUD()
     }
     Super::DrawHUD();
     const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    if (Canvas && Commander && Commander->LobbyView.Revision) return DrawLobby(*Commander);
+    if (Canvas && Commander && Commander->ViewerSession) return DrawReplay(*Commander);
     const bool Report=Canvas && Commander && Commander->bReportOpen &&
         Commander->Pad.page==rts::pad::Page::Field;
     if (Report && (Commander->bAwaitingStart || Commander->MissionReport.Tick))
@@ -1026,6 +1205,23 @@ void ARTSDebugHUD::DrawSimulation()
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSRuntimeContractTest,"RTS.Foundation.RuntimeContract",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSRuntimeContractTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("Registered network contract"),FNetworkVersion::GetNetworkProtocolVersion(RTSProtocolGuid),
+        static_cast<uint32>(rts::runtimeVersion.wire()));
+    rts::Model Game;
+    if (!Game.configure(20,rts::prototypeTypes()) || !Game.setPaused(true) ||
+        !Game.submit({rts::Action::Spawn,1,1,0})) return false;
+    auto Copy=Game;
+    TestTrue(TEXT("Same opening"),Copy.diagnosticHash()==Game.diagnosticHash());
+    TestTrue(TEXT("Capture blocks stepping"),Copy.beginCapture() && !Copy.step() && Copy.endCapture());
+    TestTrue(TEXT("Compare boundaries"),Game.step() && Game.diagnosticHash()!=Copy.diagnosticHash() &&
+        Copy.step() && Game.diagnosticHash()==Copy.diagnosticHash() && Copy.processedSequence()==1);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStepTest,"RTS.Foundation.Diagnostics",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSStepTest::RunTest(const FString& Parameters)
@@ -1045,6 +1241,48 @@ bool FRTSStepTest::RunTest(const FString& Parameters)
 #endif
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLargeScale,"RTS.Foundation.LargeScale",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSLargeScale::RunTest(const FString& Parameters)
+{
+    rts::Model Model;
+    if (!TestTrue(TEXT("Configure armies"),Model.configure(20,rts::referenceTypes()) &&
+        Model.bindNavigation({5,600,90,4}) && Model.setPaused(true))) return false;
+    constexpr int32 Count=1024;
+    for (int32 Side=0;Side<2;++Side)
+    {
+        for (int32 I=0;I<Count;++I)
+        {
+            const double X=(I%32-16)*250.,Y=(I/32-16)*250.;
+            if (!Model.submit({rts::Action::SpawnAt,Side+1,3,0,{{X,Y,0},{}}})) return false;
+        }
+        const auto Sequence=Model.lastSequence();
+        TestTrue(TEXT("Full queue rejects without consuming a sequence"),
+            !Model.submit({rts::Action::Spawn,1,3,0}) && Sequence==Model.lastSequence());
+        if (!Model.step()) return false;
+        Model.drain();
+    }
+    int32 Arrivals=0;
+    for (int32 Frame=0;Frame<41;++Frame)
+    {
+        if (Frame<2)
+        {
+            for (int32 I=0;I<Count;++I)
+            {
+                const double X=(I%32-16)*250.,Y=(I/32-16)*250.+(Frame ? -700. : 700.);
+                if (!Model.submit({rts::Action::Move,Frame+1,0,rts::Id(Frame*Count+I+1),{{X,Y,0},{}}})) return false;
+            }
+        }
+        if (!Model.step()) return false;
+        for (const auto& Event:Model.drain())
+            if (Event.result==rts::Result::Arrived) ++Arrivals;
+    }
+    TestEqual(TEXT("Both armies arrive through overlapping opposing traffic"),Arrivals,Count*2);
+    TestTrue(TEXT("All accepted orders processed"),Model.state().size()==Count*2 &&
+        !Model.queued() && Model.processedSequence()==Model.lastSequence());
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLifecycle,"RTS.Foundation.Lifecycle",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSLifecycle::RunTest(const FString& Parameters)

@@ -1,9 +1,9 @@
 source Tests/Regression/ue.sh
 # Start paused at the first committed roster tick. Only RTSStep advances this case.
-commands="RTSPause,RTSMissionStatus,RTSVariables,RTSTimers,RTSSetVariable Ready true,RTSAddVariable Supplies -3,RTSAddVariable Multiplier 0.125"
+commands="RTSPause,RTSHistoryStart,RTSMissionStatus,RTSVariables,RTSTimers,RTSSetVariable Ready true,RTSAddVariable Supplies -3,RTSAddVariable Multiplier 0.125"
 commands+=",RTSSetVariable Scout Missing,RTSSetVariable Supplies 2147483647,RTSAddVariable Supplies 1,RTSVariable Supplies"
 commands+=",RTSStartTimer Countdown 2,RTSStep,RTSPauseTimer Countdown,RTSStep,RTSTimer Countdown,RTSResumeTimer Countdown,RTSStep,RTSTimer Countdown"
-commands+=",RTSResetTimer Countdown,RTSStartTimer Pulse 2,RTSStep,RTSStep,RTSStep,RTSStep,RTSStopTimer Pulse,RTSStep,RTSMissionStatus"
+commands+=",RTSResetTimer Countdown,RTSStartTimer Pulse 2,RTSStep,RTSStep,RTSStep,RTSStep,RTSStopTimer Pulse,RTSStep,RTSMissionStatus,RTSHistoryStop,RTSHistoryVerify"
 run_editor -game -NullRHI -RTSMission=WatchPost -seconds=6 "-ExecCmds=$commands"
 log="$RTS_CASE_DIR/output.txt"
 grep -F 'Mission status id=WatchPost tick=1 slots=1/1' "$log"
@@ -21,4 +21,5 @@ grep -F 'Mission expiration id=Countdown tick=4 count=1' "$log"
 grep -F 'Mission expiration id=Pulse tick=6 count=1' "$log"
 grep -F 'Mission expiration id=Pulse tick=8 count=2' "$log"
 [[ $(grep -Fc 'Mission expiration id=' "$log") == 3 ]]
+grep -F 'RTS history verified tick=9 inputs=10 ' "$log"
 grep -F 'Mission status id=WatchPost tick=9 slots=1/1' "$log"

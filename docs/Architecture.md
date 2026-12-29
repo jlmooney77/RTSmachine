@@ -1,5 +1,27 @@
 # Simulation architecture
 
+## Lobby and launch
+
+The [lobby](Lobby.md) runs on the match authority. The portable [lobby rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSLobby.h) track the seated players, observers, leader, settings revision and approvals. The server resolves the caller through PlayerState and sends each controller its own button permissions. Only the authority can accept an action. The waiting world does not advance and gameplay requests are blocked.
+
+The server constructs a candidate simulation using the existing faction assets and native economy. It validates the selected terrain, starting positions, diplomacy, visibility and first deployment tick. On success the authority installs the model, publishes the opening events and transfers control to the normal command interfaces. The lobby is transient and stays outside battle snapshots.
+
+## Runtime boundaries
+
+[Runtime contracts](Runtime.md) separate match-scoped identity from the network connection. The authority assigns owner keys, replicates the match GUID and registers the version tuple with Unreal. The portable model owns lifecycle guards, command stamps and state comparisons. Clients continue to compare their filtered snapshots independently.
+
+[Simulation state serialization](Serialization.md) captures a detached authority state at a tick boundary. Restore validates a candidate and rebuilds navigation before publishing the state. The server keeps private intelligence, timers and queued commands out of client replication.
+
+The [standalone save adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatchSave.cpp) writes a verified temporary file, rotates one backup and checks the world and seat before restoring a candidate. Startup and load share the authority snapshot seeding path. Fogged games publish public outcomes and rebuild private visibility for the local owner. [Match saves](SaveLoad.md) and [campaign checkpoints](CampaignPersistence.md) have independent formats and directories.
+
+[Command history](CommandHistory.md) is optional and owned by the authority. The live and replay paths share the model tick and `MissionRuntime::advanceTick`. Unreal handles logging and presentation separately. The verifier restores a seed, submits external inputs through model admission, regenerates internal decisions and checks each completed tick without publishing replay events.
+
+The standalone [replay viewer](ReplayViewer.md) validates the entire history with the same seed and tick checks as the verifier. It indexes simulation snapshots and stream offsets every ten simulated seconds, doubling the interval as needed to fit 128 snapshots and 32 MiB of archive data. Seeking restores a preceding snapshot when needed and runs forward to the requested tick. Playback accumulates fractional ticks at the recorded rate, counting at most one second of elapsed time per frame.
+
+While the viewer owns the match clock, the live simulation stays frozen. The controller hides the live presenter and updates a separate presenter from seat-filtered reports. Closing or ending play releases that presenter and restores the live camera.
+
+[Player sessions](PlayerSessions.md) live on the authority outside the portable simulation. The roster maps each public key to an owner and seat at initialization. A controller in a reserved match starts with owner -1. Only a verified challenge can transition it to gameplay admission. Orders continue to derive their issuer from the server’s PlayerState. Logout checks both profile and binding ID. The owner-only confirmation carries no private key or proof.
+
 ## Strategy setup
 
 The [browser and editor](StrategyAuthoring.md) share faction catalog resolution and an isolated native deployment check. The game controller handles navigation before camera or field input. Practice and listen launches use Entry travel options. The server resolves the strategy ID against its local catalog and rejects conflicting setup arguments. Player connections do not choose the host's rules.
@@ -261,4 +283,6 @@ RTSPause leaves local camera input active. Dedicated servers require no viewport
 
 The [RTSCoreEditor module](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) owns the [authoring tab](MissionAuthoring.md), editor selection, transaction and launch code. It depends on RTSCoreRuntime for conversion and validation. Game targets consume the saved data assets. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
 
-Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and bandwidth limits for filtered snapshots. Ordered iteration alone gives no replay guarantee.
+[Reconnection](Reconnection.md) replaces only a disconnected binding after checking the profile and original seat. Logout records the order counter only for the current binding. The wallet holds the trade counter. The new controller receives both privately. It initializes presentation from the existing simulation and projects the current sight set even if the world is paused. First-time admissions retain their deployment path.
+
+Before public multiplayer, define per-player movement throttling and bandwidth limits for filtered snapshots. Ordered iteration alone gives no replay guarantee.

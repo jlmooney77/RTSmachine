@@ -1,6 +1,14 @@
 # Windows executables and multiplayer builds
 
+Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
+
+Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. Both examples share the same executable. The package suite checks both default entries.
+
+Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
+
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
+
+**[Match saves](SaveLoad.md).** The Development package runtime test writes a SummitRush slot, copies it to a fresh profile, loads it in a second process and compares hashes. To resume your own slot with `RTS_ARCHIVE` set, run `bash play.sh load Battle strategy SummitRush`.
 
 **[Strategy integration](StrategyIntegration.md).** Development archives include SummitOpening.rts. The `strategy-integration` check verifies both cooked strategies through victory against the isolated results.
 

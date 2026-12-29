@@ -296,6 +296,7 @@ public:
     int32 SchemaVersion=1;
     UPROPERTY(EditAnywhere,Category="AI",AssetRegistrySearchable)
     FString ProfileId;
+    bool IsValidProfile() const;
     UPROPERTY(EditAnywhere,Category="AI")
     int32 DecisionTicks=10;
     UPROPERTY(EditAnywhere,Category="AI")
@@ -330,6 +331,7 @@ public:
     int32 SchemaVersion=1;
     UPROPERTY(EditAnywhere,Category="Mode",AssetRegistrySearchable)
     FString ModeId;
+    bool IsValidMode() const;
     UPROPERTY(EditAnywhere,Category="Mode")
     ERTSVictoryMode Victory=ERTSVictoryMode::Headquarters;
     UPROPERTY(EditAnywhere,Category="Mode")
@@ -351,6 +353,7 @@ public:
     // Shared by the editor preview and the standalone match browser.
     FString ValidateStrategy(TArray<FString>& Summary) const;
     static TArray<FString> StrategyIds();
+    static FString ValidateLibrary();
     UPROPERTY(EditAnywhere,Category="Strategy")
     FString WestFaction=TEXT("Reference");
     UPROPERTY(EditAnywhere,Category="Strategy")

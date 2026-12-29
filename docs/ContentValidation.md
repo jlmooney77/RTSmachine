@@ -1,0 +1,33 @@
+# Phase 7.12 — Content validation
+
+Use **Window → RTS Workspace → Validate all** to check loaded definitions, including unsaved edits. The results appear in the left pane. Use **Refresh list** to return to the catalog, search for the reported ID and follow **Related** to inspect its dependencies. Save the corrected assets and rerun the check.
+
+## Check what will ship
+
+Set `UE_ROOT` to the Unreal Engine 5.9 installation. Close the editor before rebuilding. From the project root run
+
+```bash
+bash validate-content.sh
+```
+
+On Windows you can also run `validate-content.cmd` from Command Prompt. The wrapper builds the Development Editor, then runs the `RTSValidateContent` commandlet against saved assets with rendering disabled. It does not start a match, save assets or cook a build.
+
+- **Success** requires a zero process exit and a new `RTS validation passed` line in the current log.
+- **Failure** stops the wrapper before cooking. Read `Saved/ContentValidation.log` for commandlet startup and engine errors. A completed scan writes sorted diagnostics and a count to `Saved/ContentValidation.txt`. If startup failed, that text file may still describe an earlier run.
+- **Warnings** identify unsaved packages in the editor or absent optional camera sequences. The sample campaigns JointWatch, SafeLanding and SilentRelay deliberately reference `MissingApproach` to exercise [fallback playback](Sequencer.md).
+
+The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run this check automatically before BuildCookRun. A combined server and client invocation checks once. The wrappers leave previous archives in place after failure. Direct UAT calls, the Unreal Editor Package menu and regression runs that reuse an existing archive bypass the wrappers.
+
+## What the scan checks
+
+| Area | Checks |
+| --- | --- |
+| Discovery | Empty catalog, unregistered asset files in the eleven definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
+| References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |
+| Missions and campaigns | Saved world, mission rules and catalog, campaign routes, entry mission, outcomes and compatible seats via the authoring validators |
+| Strategy | Native faction library, technology graph, loadouts, game mode rules, AI settings and the strategy starting simulation |
+
+For example, `/Game/Strategies/BastionWatch [Strategy / BastionWatch] Missing Faction / Alchemists` means the strategy uses an ID absent from the faction catalog. Restore the intended definition or change the reference. Renaming a file alone does not change its authored ID.
+
+The scan checks the project's RTS definitions. It cannot establish that every possible game state is reachable, that every cinematic plays correctly or that an archive runs on another platform. Keep the [packaged runtime tests](Regression.md) and [manual checklist](Testing.md#phase-712-content-validation) in the release process.

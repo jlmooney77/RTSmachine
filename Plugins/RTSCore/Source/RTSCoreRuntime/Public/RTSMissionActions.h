@@ -17,6 +17,7 @@ struct MissionNotice {
 };
 
 class MissionActions {
+    friend class SimulationArchive;
     using Groups=std::map<std::string,std::vector<Id>>;
     std::map<std::string,size_t> seats;
     std::map<std::string,MissionGroup> specs;

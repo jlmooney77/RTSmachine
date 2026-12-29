@@ -206,6 +206,7 @@ struct CampaignResult {
 
 // Value data only. A world can go away without invalidating the last outcome.
 class CampaignRuntime {
+    friend class SimulationArchive;
     CampaignDefinition data;
     CampaignPhase state=CampaignPhase::Empty;
     size_t index=0;

@@ -2,6 +2,62 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Production integration
+
+`bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.
+
+## Release engineering
+
+The framework suite includes [release tests](../Tests/Regression/test_release.py) using temporary Git repositories and synthetic packages. It checks tag isolation, repeatability, preservation of previous outputs, malformed inputs and verification before launch. The POSIX test checks executable modes and symbolic links. See [release engineering](ReleaseEngineering.md) for native packaging and testing the extracted bits.
+
+## Game definitions
+
+Quick and full suites include [game-definitions](../Tests/Regression/quick/game-definitions.sh). It runs IronFront and NorthernExpedition, checks the Training mission, starts a listen server and verifies rejection of standalone Duel. It also exercises console travel from the sandbox. The [full multiplayer case](../Tests/Regression/full/game-definitions.sh) checks the Duel faction assignments, snapshot agreement and both perspectives on the hill victory. `RTS.Foundation.GameDefinitions` checks target resolution, defaults, overrides, duplicate IDs, invalid schemas and host policy. Workspace automation checks the campaign and mission links.
+
+Run `bash regression.sh package` to check both default games in a fresh archive. With `RTS_ARCHIVE` set to an existing build and `RTS_CASE_DIR` set to a new log folder, use `python Tests/Regression/packaged.py game-definitions` for the focused check. See [game definitions](GameDefinitions.md).
+
+## Content validation
+
+Quick and full editor automation require `RTS.Foundation.ContentValidation`. It scans live content and checks transient invalid definitions, duplicate IDs and cook paths. Framework tests exercise the packaging wrappers with mock tools, including failed validation and stale log output on Windows.
+
+After `bash validate-content.sh` succeeds on Win64, run `python Tests/Regression/validation_fixture.py` separately with the same UE_ROOT. It copies editor modules, configuration and assets to a temporary directory, excluding Alchemists. It requires a nonzero commandlet result and a BastionWatch error naming the missing faction. The working catalog remains intact. See [content validation](ContentValidation.md).
+
+## Advanced editor tools
+
+The quick and full automation stages require `RTS.Foundation.EditorTools`. It opens [RTS Workspace](Editor.md) in an unattended editor, switches between five asset types, verifies retained panel selections, checks catalog search and references against ConvoyRoad and BastionWatch, and exercises missing, unsaved and ambiguous dependencies with transient fixtures. The separate mission, campaign and strategy authoring tests remain required. Use the [interactive checklist](Testing.md#phase-711-advanced-editor-tools) for saved drafts and game windows.
+
+## Large-scale simulation
+
+The [scale suite](Scale.md) runs portable, framework and scale stages. It compiles [the fixture](../Tests/scale.cpp) with optimization enabled and launches two independent processes. The [validator](../Tests/Regression/scale.py) checks exact event totals, population coverage, checkpoint digests and timing consistency. Allow up to 900 seconds for the scale stage by default. Override with `--timeout scale=1800` on slower hosts. It runs separately from quick and full. Both editor suites include `RTS.Foundation.LargeScale` in automation.
+
+## Performance comparison
+
+The opt-in [performance suite](Performance.md) includes a [movement benchmark](../Tests/movement_profile.cpp) and a rendered host with one remote client. Portable tests compare blocker selection, detours, arrivals and event order against a small encounter using the linear scan. Framework tests reject missing or inconsistent measurements, duplicate input paths and mismatched host metadata. Timing differences are reported for review.
+
+## Dedicated deployment
+
+Run `bash regression.sh selftest` for configuration, bundle integrity, roster, log parsing, startup, watchdog and shutdown tests. On Win64 with UE_ROOT pointing to the source engine, use `bash regression.sh deployment` to build both targets and run [the native deployment scenario](../Tests/Regression/deployment.py). Set RTS_DEDICATED_ARCHIVE to a fresh absolute archive path. Use `--skip-build` to repeat on that same build. Set RTS_TEST_PORT to override UDP 17878.
+
+The scenario copies WindowsServer into the test directory, starts it from outside the bundle, checks readiness and rejects a duplicate supervisor. Two native clients launch a lobby match. A direct engine stop exercises unexpected exit recovery. The replacement must advertise a new empty lobby and stop on request. Inspect deployment.log and the per-attempt logs inside the server copy. [Clean-machine and LAN checks](Testing.md#phase-78-dedicated-server-deployment) are separate.
+
+## Feature coverage
+
+**[Multiplayer lobby](Lobby.md).** Portable tests exercise setup revisions, permissions, reservation order, role changes, leader transfer and failed deployments. `RTS.Foundation.Lobby` checks the launch gate and layout. [Full lobby](../Tests/Regression/full/lobby.sh) connects an observer before the second commander and verifies early launch rejection, forbidden configuration changes, a single deployment and an empty observer intelligence snapshot.
+
+**[Reconnection and late join](Reconnection.md).** Portable tests compare an offline owner’s simulation to uninterrupted play. `RTS.Foundation.Reconnection` checks duplicate admission and stale logout. [Full reconnection](../Tests/Regression/full/reconnection.sh) launches SilentWatch, disconnects West and uses a new client process to check fresh session IDs, unchanged deployment counts, private intelligence, movement and trade numbering. The mission case repeats the disconnect in TwinBases and checks the restored mission view and single deployment. Full intelligence checks the late guest observer’s empty view. Full snapshots verifies pre-existing entities and subsequent changes.
+
+**[Player sessions](PlayerSessions.md).** Portable tests cover invalid rosters, reverse arrival, duplicate admission and stale logout. `RTS.Foundation.PlayerSessions` checks correct and incorrect signatures and replay on a different challenge. [Full sessions](../Tests/Regression/full/sessions.sh) uses disposable keys, a listen host reserved for East, an unsigned guest and an authenticated West client. Run the same script with the argument `TwinBases` in a configured test environment to check mission deployment. The two cases expect eight deployed entities per participant. Quick runtime verifies guest status and protocol 4. Quick history checks the Phase 7.4 sandbox fingerprint after the network version change. Framework tests check profile and reserved launch arguments.
+
+**[Replay viewer](ReplayViewer.md).** Portable tests cover checkpoint seeks, fog changes, invalid recordings and timing. `RTS.Foundation.ReplayViewer` exercises playback and panel hit targets. [Quick replay](../Tests/Regression/quick/replay.sh) checks automatic stopping, read-only controls and stable live hashes. Quick history opens a saved recording in a fresh process and rejects a damaged file. Multiplayer checks listen-host rejection. Packaged runtime seeks a SummitRush recording to tick 61.
+
+**[Command history](CommandHistory.md).** The portable suite covers all queued payloads, mixed trades, rejection, mission outcomes, replay through both AI victories and first divergence at tick 5. `RTS.Foundation.CommandHistory` covers catch-up ticks and truncation. [Quick history](../Tests/Regression/quick/history.sh) verifies a file across processes and checks that the live hash stays unchanged. The state and save-load cases exercise variable edits, timers and restored matches. The multiplayer case checks the listen host. The packaged runtime case replays a tick after a fresh-profile load.
+
+**[Save and load](SaveLoad.md).** Portable tests cover slot grammar, truncation and failed restores. `RTS.Foundation.SaveLoad` verifies overwrite and recovery. [Quick save-load](../Tests/Regression/quick/save-load.sh) restarts SummitRush at tick 250, compares ticks 250 and 251 and verifies the outcome at 341. It also checks autosave rotation and rejects SummitSiege. [Persistence](../Tests/Regression/quick/persistence.sh) exercises both formats in one profile. The multiplayer case checks refusal on a listen server. The packaged runtime case copies a slot to a fresh profile and checks the resumed hash.
+
+**[Simulation serialization](Serialization.md).** Portable fixtures compare resumed battles through victory and verify atomic failure. The automation baseline includes `RTS.Foundation.Serialization`. The quick runtime and packaged runtime cases require `RTSSnapshotCheck` success on a sandbox and SummitRush respectively. The multiplayer case checks that the host can verify a queued move and that the verification message stays off the client.
+
+**[Runtime contracts](Runtime.md).** Portable tests cover admission, phases, seats and digest comparisons. `RTS.Foundation.RuntimeContract` checks Unreal version registration and capture boundaries. [Quick runtime](../Tests/Regression/quick/runtime.sh) compares isolated launches. [Multiplayer](../Tests/multiplayer.sh) checks the replicated GUID and owner keys. The focused Development package mode is `runtime`.
+
 **[Strategy integration](StrategyIntegration.md).** `RTS.Foundation.StrategyIntegration` checks both saved matchups. [Quick](../Tests/Regression/quick/strategy-integration.sh) compares isolated and live results. [Full](../Tests/Regression/full/strategy-integration.sh) hosts SummitSiege and checks observer privacy and snapshot agreement. The focused package mode is `strategy-integration`.
 
 **[Strategy UI](StrategyAuthoring.md).** Portable tests exercise hit boundaries and paging. `RTS.Foundation.StrategyBrowser` checks installed matchups and `RTS.Foundation.StrategyAuthoring` checks the tab and draft validation. [Quick](../Tests/Regression/quick/strategy-ui.sh) injects controller actions through practice launch. [Full](../Tests/Regression/full/strategy-ui.sh) hosts from the browser and verifies a remote hill win. The focused package mode is `strategy-ui`.
@@ -111,13 +167,15 @@ bash regression.sh full --rebuild
 | Mode | Coverage | Requirements |
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
+| `scale` | [Large armies and endurance](Scale.md) with deterministic repeat checks | Portable and framework requirements, no editor |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
 | `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md), [gamepad input](Gamepad.md) and PreciseMove | UE 5.9 and the native development toolchain |
 | `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
+| `deployment` | [Server bundle and recovery](#dedicated-deployment) with two native clients | Win64 native targets or matching archives with `--skip-build`, loopback port 17878 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
 | `lan-host` / `lan-client` | [Paired multiplayer checks](CrossPlatform.md#windowsmac-match) from existing archives | `RTS_HOST_IP`, matching builds and a reachable port |
-| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
+| `performance` | Portable checks, framework tests, editor build, movement checks and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
 | `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, graphical desktop and local networking |
 
 For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).
@@ -127,11 +185,11 @@ For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively t
 - **Existing binaries.** Use `--skip-build` only with current editor binaries or, for the package suite, an existing native archive. This omits the build stage entirely. It cannot be combined with `--rebuild`.
 - **Preview.** Add `--list` to print the planned labels, time limits and script paths without running checks. Explicit skip-build runs omit the build from the plan.
 
-A full run with a build currently has forty-one stages. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868 and 17869 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
+The full run discovers the quick and full scripts and checks the required stage list. The [display stage](Display.md) starts eight separate rendered processes in sequence. Allow extra time on slower machines with `--timeout full-display=600`. Movement, selection and rendered multiplayer retain their 1600 × 900 reference. Network scenarios run sequentially on loopback ports 17857, 17858, 17861, 17863, 17864, 17865, 17866, 17867, 17868, 17869, 17874, 17875 and 17876 by default. Use `RTS_TEST_PORT` for a different free port. Avoid concurrent runs in the same working tree because builds and ports are shared. See [manual acceptance](Testing.md) for physical input and visual inspection.
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated gets 720 seconds, quick-campaign and quick-persistence each get 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor and deployment each get 480 seconds. Native dedicated gets 720 seconds, quick-campaign and quick-persistence each get 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90

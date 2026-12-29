@@ -94,6 +94,7 @@ inline std::string valueText(const MissionValue& value) {
 }
 
 class MissionState {
+    friend class SimulationArchive;
     struct Variable { VariableSpec spec; MissionValue value; };
     struct Timer { TimerSpec spec; Countdown clock; };
     std::map<std::string,Variable> variables;

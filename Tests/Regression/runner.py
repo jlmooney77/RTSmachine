@@ -10,12 +10,13 @@ import tempfile
 import time
 
 import desktop
+import production
 from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -44,7 +45,12 @@ BROWSER_ASSETS = MODE_ASSETS + ["Content/Strategies/BastionWatch.uasset",
     "Content/Strategies/CrownCrossing.uasset", "Content/AI/Sentinel.uasset"]
 INTEGRATION_ASSETS = MODE_ASSETS + ["Content/AI/Marshal.uasset", "Content/Strategies/SummitRush.uasset",
     "Content/Strategies/SummitSiege.uasset"]
+GAME_ASSETS = BROWSER_ASSETS + ["Content/Games/IronFront.uasset", "Content/Games/NorthernExpedition.uasset",
+                               "Content/Campaigns/NorthernFront.uasset", "Content/Missions/IndustrialExpansion.uasset"]
 FIXTURES = {
+    "quick-game-definitions": GAME_ASSETS,
+    "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
+    "quick-save-load": INTEGRATION_ASSETS,
     "quick-strategy-integration": INTEGRATION_ASSETS + ["Scripts/SummitOpening.rts"],
     "full-strategy-integration": INTEGRATION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-strategy-ui": BROWSER_ASSETS,
@@ -68,6 +74,8 @@ FIXTURES = {
     "quick-territory": FACTION_ASSETS + ["Scripts/RidgeControl.rts", "Scripts/TwinWells.rts"],
     "full-territory": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-intelligence": FACTION_ASSETS + ["Scripts/SilentWatch.rts"],
+    "full-reconnection": FACTION_ASSETS + ["Tests/Regression/full/sessions.sh", "Content/Missions/TwinBases.uasset"],
+    "full-lobby": FACTION_ASSETS,
     "full-intelligence": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-visibility": FACTION_ASSETS + ["Scripts/ScoutWatch.rts"],
     "full-visibility": FACTION_ASSETS + ["Tests/Regression/full/factions.sh"],
@@ -144,7 +152,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -179,16 +187,23 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "production":
+        return {"portable": None, "framework": None, "build": None,
+                "content": BASE / "content.sh", "quick-automation": BASE / "quick/automation.sh",
+                "continuity": BASE / "continuity.sh", "full-game-definitions": BASE / "full/game-definitions.sh",
+                "scale": BASE / "movement.sh", "audit": BASE / "production.py"}
+    if args.suite == "scale":
+        return {"portable": None, "framework": None, "scale": BASE / "movement.sh"}
     if args.suite == "selftest":
         return {"framework": None}
-    if args.suite in ("dedicated", "dedicated-editor"):
+    if args.suite in ("dedicated", "dedicated-editor", "deployment"):
         stages = {"framework": None}
         if not args.skip_build:
-            if args.suite == "dedicated":
+            if args.suite in ("dedicated", "deployment"):
                 stages["dedicated-build"] = Path("dedicated.cmd")
             else:
                 stages["build"] = None
-        stages[args.suite] = BASE / "dedicated.py"
+        stages[args.suite] = BASE / ("deployment.py" if args.suite == "deployment" else "dedicated.py")
         return stages
     if args.suite in ("lan-host", "lan-client"):
         return {args.suite: BASE / "packaged.py"}
@@ -218,14 +233,16 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
-                                 "dedicated", "dedicated-editor"])
+                        choices=["production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                                 "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
     group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--timeout", action="append", default=[], metavar="[STAGE=]SECONDS")
     args = parser.parse_args(argv)
+    if args.suite == "production" and args.skip_build:
+        parser.error("production requires an editor build")
     stages = plan(args)
     if args.rebuild and "build" not in stages:
         parser.error("--rebuild requires an editor build suite")
@@ -239,8 +256,8 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "quick-campaign": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "package-smoke": 1200}
+    defaults = {"scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+                "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 
@@ -250,25 +267,38 @@ def prepare(name, path, args, env):
     env["RTS_RENDER_API"] = "-dx11" if desktop.HOST == "Windows" else ""
     files = list(FIXTURES.get(name, []))
     tools = []
-    if name == "dedicated" and desktop.HOST != "Windows":
+    if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name == "portable":
+    if name == "audit":
+        files += [path, BASE / "scale.py"]
+        command = [sys.executable, "-B", str(path)]
+    elif name == "portable":
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
+    elif name == "scale":
+        files += [path, BASE / "scale.py", "Tests/scale.cpp"]
+        tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
+        env["RTS_PYTHON"] = Path(sys.executable).as_posix()
+        command = [bash, path.as_posix(), "scale"]
     elif name == "package-build":
         files.append(path)
         if desktop.HOST == "Windows":
-            files.append("package.cmd")
+            files += ["package.cmd", "validate-content.cmd"]
+        else:
+            files += ["build.sh", "validate-content.sh"]
         env["RTS_PYTHON"] = sys.executable
         command = [bash, str(path)]
     elif name == "dedicated-build":
         if desktop.HOST != "Windows":
             raise ValueError("Native dedicated binaries require Windows")
-        files.append(path)
+        files += [path, "validate-content.cmd"]
         tools = ["cmd.exe"]
         env["MSYS2_ARG_CONV_EXCL"] = "*"
         command = ["cmd.exe", "/d", "/c", str(path)]
+    elif name == "deployment":
+        files += [path, BASE / "dedicated.py", "Deployment/server.py", "Deployment/Deployment.md"]
+        command = [sys.executable, "-B", str(path)]
     elif name in ("dedicated", "dedicated-editor"):
         files += [path, BASE / "packaged.py"]
         if name == "dedicated-editor" and not env.get("UE_ROOT"):
@@ -307,9 +337,14 @@ def prepare(name, path, args, env):
             tools = ["grep", "tee", "awk"]
             if desktop.HOST == "Windows":
                 tools.append("cygpath")
+            if name == "continuity":
+                files += GAME_ASSETS + [BASE / "production.py"]
+                tools.append("cp")
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name.endswith("-campaign-integration"):
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "performance":
+                files += [BASE / "performance.py", BASE / "movement.sh", "Tests/movement_profile.cpp"]
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
                 tools += ["sleep", "mkdir"]
             if name.startswith("full-"):
@@ -389,6 +424,8 @@ def main(argv=None):
         if shutil.which("git"):
             for cmd in (["rev-parse", "HEAD"], ["status", "--short"]):
                 subprocess.run(["git", *cmd], stdout=stream, stderr=stream)
+    if args.suite == "production":
+        report["inputs"] = production.inputs()
     record(out, report)
     blocked = ""
     try:

@@ -16,7 +16,7 @@ The [mission authoring tools](MissionAuthoring.md) use a separate editor module 
 
 ## 2. Apply gameplay commands on the authoritative tick
 
-The server derives player identity from PlayerState. It ages entities, expires them and processes admitted commands in arrival order. A newly created entity starts at age zero. Removal on an expiry tick can therefore return Missing. Queued work survives a simulation pause.
+The server allocates a [match-local owner key](Runtime.md) and publishes it through PlayerState. Trades settle first. It ages entities, expires them and processes admitted commands in arrival order. A newly created entity starts at age zero. Removal on an expiry tick can therefore return Missing. Queued work survives a simulation pause.
 
 The default 20 Hz gives a 50 ms interval. The eight-step catch-up cap limits burst work but can leave time debt. The 1,024-command queue limits pending work. Ordered processing alone cannot guarantee replay across machines.
 
@@ -32,7 +32,7 @@ The model uses double-precision centimeters, Z up and unit quaternions. The adap
 
 Every match allocates increasing 64-bit IDs. Controller diagnostics currently target positive signed 32-bit IDs. Events are drained once. During catch-up the presenter collects changed IDs and looks up their final state. An entity that spawns and expires within one frame can leave two log records and no visible mesh.
 
-**Revisit when** implementing persistence, reconnection or snapshot replication. Define match identity and wire ID width before external consumers depend on either.
+**Revisit when** implementing persistence, reconnection or snapshot replication. Preserve the match GUID and ID high-water marks when restoring state. Audit adapter ID widths before exposing larger IDs.
 
 ## 5. Batch meshes and keep picking independent of physics
 

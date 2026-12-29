@@ -1,6 +1,14 @@
 # Dedicated server and client
 
+Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
+
 [Packaging](Packaging.md) · [Multiplayer](Multiplayer.md) · [Regression suite](Regression.md)
+
+For separate versioned server and client ZIPs, see the [dedicated release steps](ReleaseEngineering.md#dedicated-targets).
+
+## Phase 7.8 deployment
+
+For a long-running server use the [deployment guide](../Deployment/Deployment.md) and [native recovery test](Regression.md#dedicated-deployment). The timed sandbox and mission checks below remain separate. The supervisor starts the inner executable directly so it can track the correct process.
 
 ## Phase 2.9.1 source workflow
 
@@ -61,7 +69,7 @@ With both archives available, start the server in one Bash terminal. Run the cli
 ./.out/Dedicated/WindowsClient/RTSmachineClient.exe 127.0.0.1:7777 -windowed -ResX=1280 -ResY=720
 ```
 
-Expect a server without a playable window. Check that each client can move only its own vehicle and observes the other player's movement. The default native map assigns starters in login order, beginning at (0, 0, 0) and (-480, 0, 0) cm. The 8 × 8 layout cycles after 64 logins. Authored rule sets retain their configured spawn positions. Reconnect identity, slot reclamation and collision-aware spawning remain open.
+Expect a server without a playable window. Check that each client can move only its own vehicle and observes the other player's movement. The default native map assigns starters in login order, beginning at (0, 0, 0) and (-480, 0, 0) cm. The 8 × 8 layout cycles after 64 logins. Authored rule sets retain their configured spawn positions. Use [reserved profiles](Reconnection.md) to bind returning clients to their original slots. Guest slots cannot be reclaimed. Collision-aware spawning remains open.
 
 The native server runs for 150 seconds, including client startup time. Each client runs for 35 seconds. Wait for orderly shutdown before interpreting the report. The editor server retains its 75-second lifetime.
 

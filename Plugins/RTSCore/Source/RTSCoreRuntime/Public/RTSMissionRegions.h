@@ -25,6 +25,7 @@ struct RegionOccupancy {
 };
 
 class MissionRegions {
+    friend class SimulationArchive;
     struct Volume {
         RegionSpec spec;
         size_t seat;

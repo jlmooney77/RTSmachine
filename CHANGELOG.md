@@ -2,11 +2,136 @@
 
 ## Unreleased
 
+### Phase 7.8 — Dedicated Server Deployment
+
+- Package a [Win64 server bundle](Deployment/Deployment.md) with payload verification, guest or reserved configuration and a local supervisor.
+- Report game-thread health, request orderly shutdown and recover unexpected exits with a bounded number of fresh matches.
+- Add framework checks, native two-client deployment regression and a clean-host checklist.
+
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.15
+
+### Phase 7.15 — Production Integration
+
+- Add a [production regression suite](docs/ProductionIntegration.md) covering the editor build, saved content, authoring, multiplayer and endurance.
+- Compare uninterrupted gameplay with a corrupted save, backup recovery and recorded input replay in three isolated game processes.
+- Check the run plan, project fingerprint, peer outcomes and scale evidence before producing a combined report.
+
+## v0.7.14
+
+### Phase 7.14 — Release Engineering
+
+- Build desktop or dedicated Development packages from an annotated tag in a clean export.
+- Produce [versioned archives](docs/ReleaseEngineering.md) with a manifest, per-file checksums and an archive digest. Verify repeatability from the same staged payload and preserve existing releases.
+- Add isolated release tests and a desktop smoke check that extracts the archive and runs both example games.
+
+## v0.7.13
+
+### Phase 7.13 — Game Definitions
+
+- Add [game definitions](docs/GameDefinitions.md) with named entries and standalone or hosted launches for strategies, campaigns and missions.
+- Ship IronFront and NorthernExpedition. Add game selection to play.sh and Development console commands for listing and launching games.
+- Include games in workspace navigation, content validation and cooking. Test selection, access policy, runtime launches and packaged defaults.
+
+## v0.7.12
+
+### Phase 7.12 — Content Validation
+
+- Add [project-wide validation](docs/ContentValidation.md) in RTS Workspace and a headless Unreal commandlet with a saved report.
+- Check AI research dependencies, asset locations, cook coverage and gameplay rules. Keep optional sequence fallback available.
+- Stop desktop and dedicated packaging on validation failure. Exercise invalid content in isolation and test that failed checks prevent cooking.
+
+## v0.7.11
+
+### Phase 7.11 — Advanced Editor Tools
+
+- Combine mission, campaign and strategy authoring in [RTS Workspace](docs/Editor.md) with searchable definitions, forward and reverse links and supporting asset editing.
+- Check saved dependencies before campaign and strategy playtests, including launches from the original tabs.
+- Require the EditorTools automation test in the regression suite.
+
+## v0.7.10
+
+### Phase 7.10 — Large-Scale Simulation
+
+- Replace the single-axis traffic index with a temporary XY grid. Preserve altitude, owner and entity priority checks during each move.
+- Add the [scale regression](docs/Scale.md) for stationary units, marches, packed rows, contested arrivals and a simulated hour of continuous movement.
+- Exercise full command queues, restore across cell boundaries and move two opposing armies in Unreal automation.
+
+## v0.7.9
+
+### Phase 7.9 — Profiling and Optimization
+
+- Index nearby traffic during large movement orders and preserve deterministic blocker selection and same-tick movement.
+- Add Unreal Insights CPU scopes, advance-time percentiles and [repeated performance comparisons](docs/Performance.md).
+- Test indexed and linear routes side by side and verify the movement workload and comparison reports.
+
+## v0.7.7
+
+### Phase 7.7 — Multiplayer Lobby and Match Configuration
+
+- Add a [skirmish lobby](docs/Lobby.md) for guest and reserved matches with two arena layouts, faction choices, diplomacy, fog and observer settings.
+- Require both players to approve the current settings. Validate the opening before deploying either side.
+- Move to network protocol 4, retain archive compatibility and add lobby and launcher tests.
+
+## v0.7.6
+
+### Phase 7.6 — Reconnection and Late Join
+
+- Allow a disconnected player to [rejoin a reserved match](docs/Reconnection.md) with a fresh challenge and session ID.
+- Restore the existing seat, order and trade numbering, economy, faction, mission state and private intelligence without deploying new units.
+- Update the session confirmation for protocol 3. Cover recovery, duplicate connections and filtered late join in automated tests.
+
+## v0.7.5
+
+### Phase 7.5 — Player Identity and Sessions
+
+- Add opt-in [profile enrollment and reserved sessions](docs/PlayerSessions.md), signed admission challenges and owner-specific session diagnostics.
+- Bind roster positions independently of arrival order. Keep disconnected seats reserved until the match ends.
+- Move network traffic to protocol 2 while preserving existing save and history framing. Add portable, automation, launcher and network coverage.
+
+## v0.7.4
+
+### Phase 7.4 — Replay Viewer
+
+- Watch stopped and saved [recordings](docs/ReplayViewer.md) with a scrub bar, single-tick stepping, camera controls and adjustable playback speed.
+- Verify each recording before display and filter entities by the recorded seat's visibility.
+- Cover rewind, live state isolation, file playback, network restrictions and packaged playback in regression tests.
+
+## v0.7.3
+
+### Phase 7.3 — Command History and Determinism
+
+- Record admitted authority inputs and per-tick fingerprints in [command histories](docs/CommandHistory.md).
+- Replay from a snapshot in a detached simulation and report the first differing tick and stage.
+- Add history files, host commands and portable, Unreal, multiplayer and packaged regression checks.
+
+## v0.7.2
+
+### Phase 7.2 — Save and Load
+
+- Add [standalone match saves](docs/SaveLoad.md), quicksave, quickload, timed autosaves and backup recovery.
+- Validate the selected scenario before restoring simulation state, local visibility, snapshots and mission displays. Keep campaign checkpoints separate.
+- Add a launcher shortcut and tests for cross-process continuation, incompatible files, backup recovery and packaged games.
+
+## v0.7.1
+
+### Phase 7.1 — Simulation State Serialization
+
+- Capture and restore [versioned authority snapshots](docs/Serialization.md) in memory, including pending commands, mission and campaign state, AI and navigation.
+- Add the host command `RTSSnapshotCheck`, corruption and continuation tests, and editor and packaged runtime checks.
+- Enable large object files for the Windows portable test build.
+
+## v0.7.0
+
+### Phase 7.0 — Runtime architecture hardening
+
+- Assign match GUIDs, owner keys and seats on the server. Register a versioned network contract and sequence model orders.
+- Add [runtime diagnostics](docs/Runtime.md), lifecycle safeguards, portable and Unreal tests, fresh-process comparisons, multiplayer identity verification and a packaged smoke test.
 
 ## v0.6.15
 

@@ -2,6 +2,60 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Verify production integration
+
+Run `bash regression.sh production` to exercise content validation, authoring, recovery, replay, a two-player match and endurance in one run. See [production integration](docs/ProductionIntegration.md) for the required evidence.
+
+## Build a versioned package
+
+Use `bash release.sh build v0.7.13` with UE_ROOT configured to build a local Development archive from an annotated tag. The [release engineering guide](docs/ReleaseEngineering.md) covers verification, repeatable ZIP creation, desktop smoke tests and dedicated targets.
+
+## Launch a game
+
+Run `bash play.sh game IronFront` for a defensive strategy match or `bash play.sh game NorthernExpedition` for a campaign. The [game definitions guide](docs/GameDefinitions.md) explains how to add another game with data assets and host the Duel entry.
+
+## Validate content
+
+Run `bash validate-content.sh` to check saved definitions before cooking. The [validation guide](docs/ContentValidation.md) covers the report and the **Validate all** button in RTS Workspace. Desktop and dedicated packaging scripts run the check automatically.
+
+## Author game content
+
+Open **Window → RTS Workspace** in Unreal Editor to create missions, campaigns and strategies, inspect linked assets and launch a test game. Follow the [workspace tutorial](docs/Editor.md) to build a campaign from a mission copy.
+
+## Test army capacity
+
+Run `bash regression.sh scale` to exercise up to 4,096 moving units and a separate simulated hour of orders for 1,024 workers. The [scale guide](docs/Scale.md) explains how to read timing, congestion and repeatability results. This suite runs without Unreal Engine.
+
+## Profile simulation and rendering
+
+Run `bash regression.sh performance` to sample a rendered host with a remote client and measure a separate movement workload. See [profiling and optimization](docs/Performance.md) for repeated comparisons and Unreal Insights scopes.
+
+## Deploy an independent server
+
+Follow the [Win64 deployment guide](Deployment/Deployment.md) to build, copy and operate a server without an editor on the host. Run `python server.py run` from the copied bundle and check `python server.py status` in another terminal. An automatic restart creates a fresh match.
+
+## Configure a multiplayer match
+
+Run `bash play.sh lobby` on the host. Use `bash play.sh join HOST` to play or `bash play.sh observe HOST` to watch. In the [match lobby](docs/Lobby.md), choose a layout, team relationship, fog settings and factions. Both commanders must ready up before the leader starts the match.
+
+## Reserve multiplayer seats
+
+Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 4. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
+
+## Save and resume a battle
+
+In a standalone Development game use `RTSSave Battle`, `RTSSaves` and `RTSLoad Battle`. To resume a SummitRush match after exiting, run `bash play.sh load Battle strategy SummitRush`. See [save and load](docs/SaveLoad.md) for quicksaves, autosaves, recovery and scenario requirements.
+
+## Verify a recorded match
+
+Run `RTSHistoryStart` in a Development game, issue orders, let several ticks complete, then use `RTSHistoryStop` and `RTSHistoryVerify`. See [command history and determinism](docs/CommandHistory.md) to save a recording, verify it in a different process and locate a divergence.
+
+In standalone Development play, stop recording and run `RTSReplay` to [watch the battle](docs/ReplayViewer.md). Press Space to play, drag the timeline to seek and press End to return. Use `RTSReplayOpen Trial` to watch a saved history.
+
+## Inspect the Phase 7 runtime
+
+In a Development sandbox use `RTSVersion`, `RTSMatchInfo`, `RTSSimulationInfo` and `RTSStateHash` to inspect a session. Run `RTSSnapshotCheck` to verify an in-memory [simulation snapshot](docs/Serialization.md) without changing the game. See [runtime contracts](docs/Runtime.md) and the [Phase 7 roadmap](docs/Phase7.md).
+
 ## Compare two victory rules
 
 Play **SummitRush** to contest Ridge or **SummitSiege** to defend your headquarters against the same Marshal opening. Use `RTSBalance SummitRush` in a Development console to measure an isolated match. See [strategy integration and balancing](docs/StrategyIntegration.md).

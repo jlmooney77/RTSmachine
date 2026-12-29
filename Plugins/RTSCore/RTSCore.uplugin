@@ -13,7 +13,7 @@
     {
       "Name": "RTSCoreEditor",
       "Type": "Editor",
-      "LoadingPhase": "PostEngineInit"
+      "LoadingPhase": "Default"
     }
   ]
 }

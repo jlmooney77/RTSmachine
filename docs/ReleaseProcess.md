@@ -11,8 +11,8 @@ Keep ongoing changes under **Unreleased** in the [changelog](../CHANGELOG.md). W
 ## Verify the candidate
 
 1. Close running game instances and Unreal Editor. Set UE_ROOT as shown in the [regression guide](Regression.md).
-2. Run `bash regression.sh full --list` to check coverage, then `bash regression.sh full --rebuild` for a fresh editor build and full editor suite. Confirm results.json reports PASS, every planned stage completed and the build mode is rebuild. Archive the full results directory with the candidate revision.
-3. Exercise the affected [manual cases](Testing.md), especially physical input, HUD layout and multiplayer ownership. For a binary release, run `bash regression.sh package` from the repository root and verify the [archive](Packaging.md) on a separate PC.
+2. Run [production integration](ProductionIntegration.md) and keep the audit report with the candidate. Run `bash regression.sh full --list` to check coverage, then `bash regression.sh full --rebuild` for a fresh editor build and full editor suite. Confirm results.json reports PASS, every planned stage completed and the build mode is rebuild. Archive the full results directory with the candidate revision.
+3. Exercise the affected [manual cases](Testing.md), especially physical input, HUD layout and multiplayer ownership. Review the [content validation report](ContentValidation.md) and investigate unexpected warnings. For a binary release, run `bash regression.sh package` from the repository root and verify the [archive](Packaging.md) on a separate PC.
 4. Review changes with `git diff --check` and `git status --short`. Stage the intended files explicitly, including new source, tests and guides. Inspect `git diff --cached --check` and `git diff --cached`. Exclude generated artifacts, local credentials and unrelated work.
 
 ## Commit and tag
@@ -26,6 +26,8 @@ git commit -m "feat: support independent multiplayer orders" \
 git log -1 --format=full
 git status -sb
 ```
+
+After creating the local tag, use the [release engineering workflow](ReleaseEngineering.md) to build it. Record the manifest commit and ZIP digest, verify the archive, reproduce it from the same staging directory and test the extracted desktop games before distribution. Keep build logs and acceptance results for each platform.
 
 Confirm the tested code matches the commit before tagging. If code or content changed after testing, repeat the relevant checks. For a release, set VERSION to the chosen unused tag, then create and inspect an annotated tag.
 

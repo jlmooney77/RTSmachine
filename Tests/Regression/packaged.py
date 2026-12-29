@@ -310,7 +310,7 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
     editor = mode in ("editor-chain", "editor-dawn")
     if editor:
@@ -384,6 +384,28 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("package", "runtime"):
+        game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
+                      "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 4 1,RTSMatchInfo,RTSStep,"
+                      "RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSSave Package,RTSResume")
+        check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=4 content=1 wire=262401",
+                                "RTS compatible", " owner=1 seat=West", "RTS phase=Paused tick=1 hz=20",
+                                "RTS state tick=1 hash=", "RTS snapshot verified schema=1 tick=1 bytes=", "AI assigned East profile=Marshal"])
+        slot = Path("Saved/SaveGames/Matches/slot_package.rtsg")
+        target = runtime / "restore" / slot
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(runtime / "runtime" / slot, target)
+        restored = launch("restore", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
+                          "-ExecCmds=RTSPause,RTSLoad Package,RTSHistoryStart,RTSStateHash,RTSStep,RTSHistoryVerify,RTSSimulationInfo,"
+                          + "RTSStep," * 120 + "RTSHistoryStop,RTSReplay,RTSReplaySeek 61")
+        check("restore", restored, ["RTS replay paused tick=61 range=1-122 speed=1.00 seat=West visible=",
+                                    "RTS loaded slot=package tick=1 ", "RTS history verified tick=2 inputs=0 ",
+                                    "RTS phase=Paused tick=2 hz=20"])
+        expected = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("runtime"))
+        if len(expected) != 1 or expected != re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})", read("restore")):
+            raise RuntimeError("Restored practice state diverged")
+        if mode == "runtime":
+            return
     if mode in ("package", "strategy-integration"):
         for strategy, tick, hold, rule in (("SummitRush", 341, 100, "KingOfTheHill"),
                                            ("SummitSiege", 704, 0, "Stronghold")):
@@ -395,6 +417,14 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                                    f"Defeat | Match ended winner=P2147483647 tick={tick} objective=12 mode={rule}",
                                    *([" hold=100/100"] if hold else [])])
         if mode == "strategy-integration":
+            return
+    if mode in ("package", "game-definitions"):
+        for name, marker in (("IronFront", "Strategy configured BastionWatch practice=1"),
+                             ("NorthernExpedition", "Campaign id=NorthernFront state=Active entry=IndustrialExpansion")):
+            game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14",
+                          "-ExecCmds=RTSCampaignStatus" if name == "NorthernExpedition" else "-ExecCmds=RTSGames")
+            check(name, game, [ASSETS, "RTS game selected id=" + name, marker])
+        if mode == "game-definitions":
             return
     if mode in ("package", "strategy-ui"):
         game = launch("browser", *video, "-seconds=18", "-RTSPadTest=7",

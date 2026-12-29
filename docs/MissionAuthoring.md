@@ -1,5 +1,7 @@
 # Phase 4.9 — Mission authoring
 
+Use [RTS Workspace](Editor.md) to open this panel alongside related definitions.
+
 Use **Window → RTS Mission Authoring** in the Unreal level editor to create, edit, validate and test a mission. If the tab is missing after updating the project, close the editor, run `bash build.sh` and reopen `RTSmachine.uproject`. The tab belongs to the editor target. The game reads saved mission assets.
 
 Duplicate an [integrated mission](MissionIntegration.md) to edit a complete scenario. In HoldTheLine, inspect Assault under Triggers. In OperationNorthernPass, compare each region’s marker value to its Enter condition.

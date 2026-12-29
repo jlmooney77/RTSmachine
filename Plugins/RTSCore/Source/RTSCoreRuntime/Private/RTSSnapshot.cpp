@@ -9,8 +9,14 @@
 void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ARTSSnapshotState,RuntimeMatchId);
     DOREPLIFETIME(ARTSSnapshotState,Snapshot);
     DOREPLIFETIME(ARTSSnapshotState,CampaignSummary);
+}
+
+void ARTSSnapshotState::OnRep_RuntimeMatchId()
+{
+    UE_LOG(LogTemp,Display,TEXT("RTS runtime replica match=%s"),*RuntimeMatchId.ToString());
 }
 
 const FRTSNetSnapshot& ARTSSnapshotState::View() const
@@ -59,6 +65,19 @@ void FRTSNetSnapshot::ProjectFor(const rts::Model& Model,int32 Viewer,const rts:
     {
         if (Unit && Rules.permits(Sight,Id)) Send(Id,*Unit);
     });
+}
+
+void ARTSSnapshotState::SeedAuthority(const rts::Model& Model,bool PrivateSight)
+{
+    check(HasAuthority());
+    Snapshot.ResetAuthority();
+    if (PrivateSight)
+    {
+        // Public match facts only. Never stage a fogged world seed on GameState.
+        Snapshot.Items.AddDefaulted();
+        Snapshot.PublishOutcome(Model);
+    }
+    else Snapshot.Seed(Model);
 }
 
 void FRTSNetSnapshot::Seed(const rts::Model& Model)

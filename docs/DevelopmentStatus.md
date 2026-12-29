@@ -2,6 +2,72 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
+
+Win64 editor run `20261229-083232-tpa5zls3` passed all nine stages of `bash regression.sh production`. It validated 114 definitions with three expected sequence warnings and passed 66 Unreal tests. Backup recovery restored tick 1 and replay reproduced the tick 21 state. Both IronFront Duel peers agreed on player 2 winning at tick 464. Two independent endurance runs matched across 72,000 ticks with 1,024 moving units. The final audit recorded the results in `Saved/Regression/20261229-083232-tpa5zls3/audit/production.json`.
+
+**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy.
+
+The Win64 Development build from tag `v0.7.13` (commit `41699cb`) validated 114 definitions with three expected sequence warnings. Two archives from the same 100 staged files matched byte for byte. Independent SHA-256 verification and both extracted game launches passed. Framework run `20261229-001023-tzjjjloj` passed 51 checks with one POSIX-only skip. See the [verification record](ReleaseEngineering.md#win64-verification). Native Mac, Linux and dedicated release archives and clean-machine acceptance remain unverified for this workflow.
+
+**[Phase 7.13 — Game definitions](GameDefinitions.md) (v0.7.13).** Select a game and named entry to run an existing strategy, mission or campaign.
+
+Win64 Development Editor passed all 66 Unreal tests and framework run `20261228-235928-3zefxs9b` passed 43 tests. Validation accepted 114 definitions with the three expected fallback warnings. Focused game launches covered both defaults, Training, console travel and host-only Duel rejection. Two local processes agreed on East winning Duel at tick 475 with matching snapshots. Phase 7.14 subsequently verified both packaged defaults on Win64. Native macOS and Linux testing remain outstanding.
+
+**[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging.
+
+Win64 Development Editor passed 65 Unreal automation tests. Framework run `20261228-233710-4t5us91x` passed 43 tests. The commandlet accepted 112 definitions with three expected MissingApproach warnings and rejected BastionWatch in an isolated copy without Alchemists. Packaging control flow used mock tools. Native macOS and Linux runs, fresh archives and interactive checks remain unverified for this change.
+
+**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing.
+
+The Win64 Development Editor build passed all 64 Unreal automation tests, including workspace navigation, retained selections and dependency checks. Framework run `20261228-230406-psrf13x9` passed 42 tests. The [interactive draft and playtest checklist](Testing.md#phase-711-advanced-editor-tools) remains open.
+
+**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz.
+
+The Win64 Development Editor passed 63 Unreal tests. Scale run `20261228-225442-36au5zpf` passed 51 portable groups, 42 framework tests and two independent passes through nine scenarios. All 4,096 workers completed the largest march. One simulated hour of 1,024 workers finished with matching checkpoints. [Measurements](Scale.md#local-measurements) cover simulation capacity. The separate rendered multiplayer check reached 256 stationary vehicles. Packaged, cross-platform and networked 4,096-unit capacity remain unverified.
+
+**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders.
+
+Win64 Development Editor passed 62 Unreal automation tests. Run `20261228-223249-40c5vxse` passed 50 portable groups, 40 framework tests and the performance stage. [Three runs per version](Performance.md#phase-79-measurements) showed 88.3% less median step time for 256 moving workers with traffic enabled. The separate stationary host recorded 14.2% higher tick cost at 256 vehicles. Cross-platform, packaged and congested movement profiles remain open.
+
+**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart.
+
+Windows UE 5.9.0 built and packaged the Development Server and Client. All 38 framework tests and the native deployment stage passed in local run `20261228-220915-cn1xvxdx`. Two native clients started a match on UDP 17878. A duplicate supervisor was blocked. After the clients exited, a direct engine stop triggered a new empty lobby with a different match ID on the same port. Operator shutdown then exited without restarting. The payload still matched the manifest. A separate reserved sandbox booted and stopped on UDP 17879. The Epic Launcher editor modules were rebuilt after native packaging and all 62 Unreal automation tests passed.
+
+This test used a copied server directory on the development PC. Clean Windows host acceptance, separate LAN clients, reserved client authentication on the managed server and physical network interruptions remain pending. Recovery starts a fresh world.
+
+**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (v0.7.7).** Configure a two-player skirmish and validate both commanders’ approval before launching.
+
+Windows UE 5.9 passed 49 portable groups, 31 framework tests and 62 Unreal automation tests. A three-process guest lobby rejected an early launch and a nonleader map change. It launched Divide once with neutral teams and fog. The observer received an empty private view that matched the authority. An authenticated two-player run kept the reserved sides fixed and launched Open field without fog. Protocol 4 and guest runtime checks passed. These tests used local editor game processes. Packaged builds, dedicated servers, physical controllers, macOS and Linux remain unverified for this milestone.
+
+**[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
+
+Windows UE 5.9 passed 48 portable groups, 31 framework tests and 61 Unreal automation tests. A fresh SilentWatch client recovered West’s position, private view and account, then received acceptance for order 2 and a refund for trade 2. A late guest observer received no entity or sight rows. TwinBases restored the same owner and live mission view after deployment. Runtime compatibility, late snapshot and command history checks passed. This run used local editor game processes. Packaged, dedicated, macOS, Linux and physical network outage tests remain open for this milestone.
+
+**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (v0.7.5).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available.
+
+Windows UE 5.9 passed 47 portable groups, 31 framework tests and 60 Unreal automation cases. A listen host reserved for East rejected an unsigned guest, admitted the West player against a conflicting URL and retained the reservation after disconnect. Both reference play and TwinBases deployed eight entities per player. Guest runtime and multiplayer checks passed. Fresh processes verified and displayed the Phase 7.4 recording at tick 3 (4C3A9F8C45A7EAD8) and restored the packaged SummitRush save at tick 1 (495D5013C6B40117). Both hashes matched the original build. This run used editor game processes on Windows. Packaged builds, dedicated servers, native macOS and Linux remain unverified for this milestone.
+
+**[Phase 7.4 — Replay viewer](ReplayViewer.md) (v0.7.4).** Watch a verified recording from the local seat, seek in either direction and return to the live game.
+
+Windows UE 5.9 passed 46 portable groups, 31 framework tests and 59 Unreal automation tests. The standalone replay test blocked spawn and step commands and preserved the live state hash. A fresh process opened a saved recording and rejected a damaged one. The listen host rejected viewer entry and completed multiplayer checks. The packaged Windows Development build restored SummitRush in a fresh profile and displayed the West replay at tick 61 of 122. Physical controller acceptance and native macOS and Linux testing remain open for this viewer.
+
+**[Phase 7.3 — Command history and determinism](CommandHistory.md) (v0.7.3).** Record authority commands and verify them against per-tick fingerprints in an independent simulation.
+
+Windows UE 5.9 verification passed 45 portable groups, 31 framework tests and 58 Unreal automation tests. A new process verified a saved recording without advancing its live match. WatchPost replayed ten accepted mission edits. The portable suite located an injected mismatch at tick 5, reproduced both strategy endings and produced identical history bytes for grouped and individual ticks. Save/load, listen-server multiplayer and packaged Development runtime and restore cases passed. Native macOS, Linux and dedicated server verification were outside this run.
+
+**[Phase 7.2 — Save and load](SaveLoad.md) (v0.7.2).** Resume a standalone match in a fresh process using a named slot, quicksave or autosave.
+
+Windows UE 5.9 verification passed 44 portable groups, 31 framework tests and 57 Unreal automation tests. A new process restored SummitRush at tick 250, reproduced tick 251 and reached the original ending at 341. Quicksave, autosave recovery, mismatched content, campaign persistence and multiplayer restrictions passed. The packaged Windows Development game restored a slot in a fresh profile with an identical state hash. Native macOS and Linux runs remain unverified for this revision.
+
+**[Phase 7.1 — Simulation state serialization](Serialization.md) (v0.7.1).** Restore authority state into a detached simulation and verify continued play.
+
+Windows UE 5.9 verification passed 43 portable groups, 30 regression framework tests and 56 Unreal automation tests. Restored battles matched every tick through both victories. GCC and MSVC exchanged identical schema 1 fixture bytes. Two fresh sandbox runs, the multiplayer case with simulated lag and packet loss, and the Windows Development package in SummitRush practice passed. Native macOS, Linux and dedicated server runs were outside this verification.
+
+**[Phase 7.0 — Runtime architecture hardening](Runtime.md) (v0.7.0).** Match-scoped identity, compatibility, lifecycle, command ordering and diagnostics.
+
+Windows UE 5.9 verification passed 42 portable groups, 30 framework tests and 55 Unreal automation tests. Two independent games produced distinct GUIDs and identical hashes at ticks zero and one. Roster deployment, multiplayer ownership under lag and loss, SummitSiege observer privacy and BorderRelay campaign travel passed. The Windows Development archive passed its runtime check and joined a matching listen host. The Phase 6.15 client received OutdatedClient before seat allocation. Cross-platform and native dedicated checks remain open for this revision.
+
 **[Phase 6.15 — Strategy integration and balancing](StrategyIntegration.md) (v0.6.15).** Compare Marshal's opening in SummitRush and SummitSiege with RTSBalance and measure simulation cost at three populations.
 
 Windows UE 5.9 verification passed 41 portable groups, 30 framework tests and 54 Unreal automation tests. Practice and rendered Development package runs matched the isolated East wins at tick 341 for SummitRush and 704 for SummitSiege. A loopback SummitSiege observer received a matching snapshot without private intelligence. Legacy victory, draw, reference gameplay, three mission scenarios and PassageOfDawn save and resume checks passed. The [scale measurements](StrategyIntegration.md#measure-simulation-cost) cover up to 260 live entities. Human competitive balance remains unverified.

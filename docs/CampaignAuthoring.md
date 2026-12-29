@@ -1,5 +1,7 @@
 # Phase 5.11 — Campaign authoring
 
+Use [RTS Workspace](Editor.md) to open this panel alongside related definitions.
+
 [Campaign rules](Campaigns.md#author-a-campaign) · [Mission authoring](MissionAuthoring.md) · [Acceptance tests](Testing.md#phase-511-campaign-authoring)
 
 Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window → RTS Campaign Authoring**. The panel edits campaign data assets under **Content → Campaigns**. The game and packaged builds read those assets without the editor module.

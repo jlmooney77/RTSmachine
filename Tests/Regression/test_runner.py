@@ -11,12 +11,116 @@ from unittest.mock import patch
 
 import desktop
 import runner
+import scale
+import production
 import performance
 import packaged
 import dedicated
 import source_engine
+from test_release import ReleaseTests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Deployment"))
+import server
+sys.path.pop(0)
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class DeploymentTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.bundle = root / "test bundle"
+        self.source = root / "WindowsServer"
+        for name in (server.EXE, "RTSmachineServer.exe", "RTSmachine/Content/Paks/content.pak",
+                     "RTSmachine/Saved/Identity/profile.key", "debug.pdb", "roster.txt"):
+            path = self.source / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(b"example")
+        server.pack(self.source, self.bundle)
+
+    def test_delivery(self):
+        self.assertEqual(server.verify(self.bundle), server.DEFAULT)
+        self.assertEqual(len(server.inventory(self.bundle / "WindowsServer")), 3)
+        with self.assertRaises(FileExistsError):
+            server.pack(self.source, self.bundle)
+        with self.assertRaises(ValueError):
+            server.pack(self.source, self.source / "recursive")
+        (self.bundle / "WindowsServer" / server.EXE).write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            server.verify(self.bundle)
+
+    def test_strict_config(self):
+        for invalid in (dict(port=True), dict(port=0), dict(port=65536), dict(mode="lobby -exec"),
+                        dict(bind="0.0.0.0"), dict(bind="localhost"), dict(reserved=1),
+                        dict(restarts=6), dict(args=""), dict(restarts=-1)):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                server.settings(dict(server.DEFAULT, **invalid))
+
+    def test_reserved(self):
+        server.save(self.bundle / "server.json", dict(server.DEFAULT, reserved=True))
+        roster = self.bundle / "roster.txt"
+        for bad in ("", "a"*64, "a"*64 + "\n" + "A"*64, "z"*64 + "\n" + "b"*64):
+            roster.write_text(bad)
+            with self.assertRaises(ValueError):
+                server.verify(self.bundle)
+        roster.write_text("a"*64 + "\n" + "b"*64 + "\n")
+        run = self.bundle / "run"
+        args = server.command(self.bundle, run, server.verify(self.bundle))
+        self.assertIn("-RTSProfiles", args)
+        self.assertIn("-RTSLobby", args)
+        self.assertEqual((run / "Saved/Identity/roster.txt").read_text(), roster.read_text())
+        self.assertNotIn("a"*64, " ".join(args))
+        plain = server.command(self.bundle, run, dict(server.DEFAULT, mode="sandbox"))
+        self.assertFalse({"-RTSLobby", "-RTSProfiles"}.intersection(plain))
+
+    def test_deployment_plan(self):
+        _, stages, limits = runner.options(["deployment"])
+        self.assertEqual(list(stages), ["framework", "dedicated-build", "deployment"])
+        self.assertEqual(limits["deployment"], 480)
+        _, stages, _ = runner.options(["deployment", "--skip-build"])
+        self.assertEqual(list(stages), ["framework", "deployment"])
+
+    @unittest.skipUnless(os.name == "nt", "Win64 deployment lock")
+    def test_occupied_port_exhausts_budget(self):
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            server.save(self.bundle / "server.json", dict(server.DEFAULT, port=sock.getsockname()[1], restarts=1))
+            with patch.object(server.signal, "signal"), patch.object(server.time, "sleep"), patch.object(server.subprocess, "Popen") as spawn:
+                self.assertEqual(server.supervise(self.bundle), 1)
+                spawn.assert_not_called()
+            result = json.loads((self.bundle / "state/status.json").read_text())
+            self.assertEqual((result["attempt"], result["status"]), (1, "failed"))
+
+    def test_health_records(self):
+        log = self.bundle / "server.log"
+        stream = server.pulses(log)
+        self.assertIsNone(next(stream))
+        log.write_bytes(b"Dedicated authority ready\nLogRTS: Display: RTS deployment pulse match=" + b"A"*32)
+        self.assertIsNone(next(stream))
+        with log.open("ab") as output:
+            output.write(b" port=7777 mode=lobby players=2\r\n")
+        self.assertEqual(next(stream), (b"A"*32, b"7777", b"lobby", b"2"))
+        self.assertIsNone(next(stream))
+
+    def test_health_timeouts(self):
+        child = unittest.mock.Mock()
+        child.poll.return_value = None
+        with patch.object(server.time, "monotonic", side_effect=[0, 121]), self.assertRaisesRegex(RuntimeError, "Startup"):
+            server.monitor(child, self.bundle, server.DEFAULT, None, lambda: False)
+        (self.bundle / "server.log").write_bytes(b"LogRTS: Display: RTS deployment pulse match=" +
+                                                b"A"*32 + b" port=7777 mode=lobby players=0\n")
+        with patch.object(server.time, "monotonic", side_effect=[0, 1, 22]), self.assertRaisesRegex(RuntimeError, "heartbeat"):
+            server.monitor(child, self.bundle, server.DEFAULT, unittest.mock.Mock(), lambda: False)
+        with self.assertRaisesRegex(RuntimeError, "port"):
+            server.monitor(child, self.bundle, dict(server.DEFAULT, port=8888), None, lambda: False)
+        child.wait.side_effect = [subprocess.TimeoutExpired("server", 30), 0]
+        with self.assertRaisesRegex(RuntimeError, "Forced"):
+            server.shutdown(child, self.bundle)
+        child.kill.assert_called_once()
+        self.assertTrue((self.bundle / "stop.request").exists())
 
 
 class RunnerTests(unittest.TestCase):
@@ -196,6 +300,7 @@ class RunnerTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows batch wrapper")
     def test_windows_package_rejects_stale_launcher(self):
         self.write("package.cmd", (CHECKER.parents[2] / "package.cmd").read_text(encoding="utf-8"))
+        self.write("validate-content.cmd", "exit /b 0")
         self.write("Archive/Windows/RTSmachine.exe", "previous package")
         env = dict(os.environ, RTS_ARCHIVE=str(Path("Archive").resolve()))
         for code in (-532462766, 1, 0):
@@ -205,12 +310,38 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(result.returncode == 0, code == 0, result.stderr)
             self.assertEqual("Game ready" in result.stdout, code == 0)
 
+    @unittest.skipUnless(os.name == "nt", "Windows preflight")
+    def test_packaging_stops_before_cook(self):
+        root = CHECKER.parents[2]
+        for name in ("package.cmd", "dedicated.cmd"):
+            self.write(name, (root / name).read_text(encoding="utf-8"))
+        wrapper = (root / "validate-content.cmd").read_text(encoding="utf-8")
+        self.write("validate-content.cmd", wrapper.replace("UnrealEditor-Cmd.exe", "probe.cmd")
+                   .replace('"%EDITOR%" "%PROJECT%"', 'call "%EDITOR%" "%PROJECT%"'))
+        self.write("Mock engine/Engine/Build/BatchFiles/Build.bat", "exit /b 0")
+        self.write("Mock engine/Engine/Build/BatchFiles/RunUAT.bat", "echo started > cook.txt\nexit /b 1")
+        for probe in ("echo RTS validation passed\nexit /b 1", "exit /b 0", "exit /b -1"):
+            self.write("Mock engine/Engine/Binaries/Win64/probe.cmd", probe)
+            for cmd in ("package.cmd", "dedicated.cmd server", "dedicated.cmd client"):
+                self.write("Saved/ContentValidation.log", "RTS validation passed")
+                result = subprocess.run(["cmd.exe", "/d", "/c", cmd], capture_output=True, timeout=15)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(Path("cook.txt").exists())
+        self.write("Mock engine/Engine/Binaries/Win64/probe.cmd", "echo RTS validation passed\nexit /b 0")
+        subprocess.run(["cmd.exe", "/d", "/c", "package.cmd"], capture_output=True, timeout=15)
+        self.assertTrue(Path("cook.txt").exists())
+
     def test_native_shell_commands(self):
         # Stub UE and Python, exercising the real wrappers with spaces in paths.
         root = CHECKER.parents[2]
         for script in ("build.sh", "package.sh", "play.sh"):
             self.write(script, (root / script).read_text(encoding="utf-8"))
         for shell, platform in (("darwin23", "Mac"), ("linux-gnu", "Linux")):
+            # The native wrappers start child shells. Keep the simulated host there too.
+            for name in ("build.sh", "validate-content.sh"):
+                self.write(name, "OSTYPE=" + shell + "\n" + (root / name).read_text(encoding="utf-8"))
+            editor = desktop.editor(Path("Mock engine/Engine"), platform)
+            self.write(editor, '#!/usr/bin/env bash\n[[ "$2" == -run=RTSValidateContent ]] || exit 2\necho "RTS validation passed"').chmod(0o755)
             batch = "Mock engine/Engine/Build/BatchFiles/"
             echo_args = 'for arg in "$@"; do echo "$arg"; done'
             self.write(batch + platform + "/Build.sh", echo_args)
@@ -226,14 +357,19 @@ class RunnerTests(unittest.TestCase):
                 self.write("Mock engine/bin/ditto", '#!/usr/bin/env bash\ncp -R "$1" "$2"').chmod(0o755)
                 self.write("Mock engine/bin/codesign", '#!/usr/bin/env bash\nexit 0').chmod(0o755)
 
-            def invoke(script, *args):
+            def invoke(script, *args, failure=False):
                 env = dict(os.environ, UE_ROOT="Mock engine", RTS_ARCHIVE="Games with spaces",
                            RTS_PYTHON="Mock engine/python")
                 env["PATH"] = str(Path("Mock engine/bin").resolve()) + os.pathsep + env["PATH"]
                 result = subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=$1; shift; source "$@"',
                                          "probe", shell, script, *args], env=env, text=True,
                                         capture_output=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
+                if failure:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Content validation failed", result.stderr)
+                    self.assertNotIn("BuildCookRun", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.splitlines()
 
             build = invoke("build.sh")
@@ -247,6 +383,7 @@ class RunnerTests(unittest.TestCase):
                                'mkdir -p "$dir"; echo "' + prefix + '" > "$dir/layout";; esac; done')
                 mock_archive("")
             package = invoke("package.sh")
+            self.assertIn("RTS validation passed", package)
             self.assertIn("-platform=" + platform, package)
             archive = next(a for a in package if a.startswith("-archivedirectory="))
             if platform == "Linux":
@@ -260,13 +397,38 @@ class RunnerTests(unittest.TestCase):
                 mock_archive("Mac/")
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
+            self.write(editor, "#!/usr/bin/env bash\nexit 0").chmod(0o755)
+            invoke("package.sh", failure=True)
+            self.write(editor, "#!/usr/bin/env bash\necho 'RTS validation passed'\nexit 1").chmod(0o755)
+            invoke("package.sh", failure=True)
+            self.assertIn("/Engine/Maps/Entry?RTSGame=IronFront", invoke("play.sh", "game", "IronFront"))
+            self.assertIn("/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel",
+                          invoke("play.sh", "host-game", "IronFront", "Duel"))
             self.assertIn("-RTSStrategy=BorderClash", invoke("play.sh", "strategy", "BorderClash"))
+            self.assertIn("-RTSLobby", invoke("play.sh", "lobby"))
+            self.assertIn("-RTSProfiles", invoke("play.sh", "reserved", "lobby"))
+            self.assertIn("127.0.0.1?RTSObserve", invoke("play.sh", "observe"))
+            self.assertIn("-RTSCreateProfile", invoke("play.sh", "profile"))
+            self.assertIn("-RTSProfiles", invoke("play.sh", "reserved", "host"))
+            self.assertIn("-RTSUseProfile", invoke("play.sh", "reserved", "join", "127.0.0.1"))
             host_args = invoke("play.sh", "host-strategy", "BorderClash")
             self.assertIn("/Engine/Maps/Entry?listen", host_args)
             self.assertIn("-RTSReference", host_args)
             self.assertIn("-RTSStrategy=BorderClash", host_args)
             self.assertIn("-RTSMission=HoldTheLine", invoke("play.sh", "mission", "HoldTheLine"))
             self.assertIn("-ExecCmds=RTSCampaignResume Quick", invoke("play.sh", "resume", "Quick"))
+
+            load = invoke("play.sh", "load", "Battle", "strategy", "SummitRush")
+            self.assertIn("-ExecCmds=RTSLoad Battle", load)
+            self.assertIn("-RTSStrategy=SummitRush", load)
+            self.assertIn("-RTSPractice", load)
+
+    def test_match_load_rejects_invalid_slot_or_network(self):
+        self.write("play.sh", (CHECKER.parents[2] / "play.sh").read_text(encoding="utf-8"))
+        for args in (("../Battle", "practice"), ("slot,RTSPause", "sandbox"),
+                     ("Quick", "host"), ("Auto", "join"), ("Test", "resume", "Campaign")):
+            result = subprocess.run([os.environ["RTS_BASH"], "play.sh", "load", *args], capture_output=True)
+            self.assertEqual(result.returncode, 2, (args, result.stderr))
 
     def test_native_archives(self):
         for platform, entry, data in (
@@ -357,6 +519,115 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packaged.validate_log(bad, markers)
 
+    def test_production_plan(self):
+        args, stages, limits = runner.options(["production"])
+        self.assertEqual(list(stages), list(production.STAGES))
+        self.assertFalse(args.skip_build)
+        self.assertEqual(limits["scale"], 900)
+        with self.assertRaises(SystemExit):
+            runner.options(["production", "--skip-build"])
+        rows = [dict(stage=name, result="PASS", exit_code=0) for name in production.STAGES[:-1]]
+        report = dict(suite="production", build="incremental", planned=list(stages), stages=rows)
+        production.check_plan(report)
+        for invalid in (rows[:-1], rows[::-1], rows + rows[:1], [dict(rows[0], result="SKIP")] + rows[1:]):
+            with self.assertRaises(ValueError):
+                production.check_plan(dict(report, stages=invalid))
+
+    def test_production_duel(self):
+        host = ("RTS game selected id=IronFront host=1\nStrategy configured CrownCrossing practice=0\n"
+                "Faction seat=West id=Alchemists\nDefeat")
+        client = "Faction seat=East id=Infernal\nSnapshot match\nVictory"
+        end = " | Match ended winner=P2 tick=475 objective=12 mode=KingOfTheHill holder=2 hold=100/100"
+        self.assertEqual(production.duel(host + end, client + end)["tick"], 475)
+        for bad in (end.replace("475", "476"), end.replace("P2", "P1"), end + "\nSnapshot mismatch",
+                    end.replace("100/100", "99/100")):
+            with self.assertRaises(ValueError):
+                production.duel(host + end, client + bad)
+
+    def test_production_recovery(self):
+        start, finish = "A" * 16, "B" * 16
+        prefix = "RTS game selected id=IronFront host=0\nStrategy configured BastionWatch practice=1\n"
+        first = "RTS state tick=1 hash=" + start + "\n"
+        last = "RTS state tick=21 hash=" + finish + "\n"
+        empty = "RTS state tick=0 hash=" + "C" * 16 + "\n"
+        trade = "Trade 1 type 5: Reserved\n"
+        baseline = (prefix + "RTS saved slot=drill tick=1 hash=" + start + "\n" + first + trade + last +
+                    "RTS saved slot=drill tick=21 hash=" + finish)
+        backup = f"RTS loaded slot=drill tick=1 hash={start} backup=1\n"
+        verified = f"RTS history verified tick=21 inputs=1 hash={finish}\n"
+        recovery = (prefix + empty + "RTS load rejected: corrupt or incompatible match\n" + empty + backup + first +
+                    "RTS history recording tick=1\n" + trade + "RTS history stopped start=1 end=21 inputs=1\n" +
+                    verified + "RTS history saved slot=drill\n" + last + "RTS snapshot verified schema=1 tick=21 bytes=12")
+        replay = (prefix + backup + first + verified + "RTS replay paused tick=11 range=1-21\nRTS replay read-only\n"
+                  "RTS replay paused tick=21 range=1-21\nRTS replay closed\n" + first)
+        self.assertEqual(production.continuity(baseline, recovery, replay)["final_hash"], finish)
+        for bad in (recovery.replace(finish, start), recovery.replace(empty, first, 1),
+                    recovery.replace("backup=1", "backup=0"), recovery.replace(trade, ""),
+                    recovery.replace("inputs=1", "inputs=0")):
+            with self.assertRaises(ValueError):
+                production.continuity(baseline, bad, replay)
+        for bad in (replay.replace(first, last, 1), replay.replace("read-only", "open"), replay.replace(finish, start)):
+            with self.assertRaises(ValueError):
+                production.continuity(baseline, recovery, bad)
+
+    def test_scale_plan(self):
+        _, stages, limits = runner.options(["scale"])
+        self.assertEqual(list(stages), ["portable", "framework", "scale"])
+        self.assertEqual(limits["scale"], 900)
+        self.assertNotIn("scale", runner.options(["quick"])[1])
+
+    def test_scale_reports(self):
+        rows = [f"{name} {units} {' '.join(map(str, totals))} 0 20 30 40 0123456789abcdef"
+                for (name, units), totals in scale.EXPECTED.items()]
+        text = "\n".join(rows)
+        self.assertEqual(scale.report(text, text)["largest_march_within_p95_budget"], 4096)
+        slow = text.replace("4096 243 983040 4096 0 0 20 30 40", "4096 243 983040 4096 0 20 20 51000 60000")
+        self.assertEqual(scale.report(text, slow)["largest_march_within_p95_budget"], 1024)
+        for bad in ("", text+"\n"+rows[0], text.replace("72000", "71999"),
+                    text.replace("512 512", "511 513"), text.replace("30 40", "nan 40"),
+                    text.replace("30 40", "30 60000"), text.replace("abcdef", "abcdfe")):
+            with self.assertRaises(ValueError):
+                scale.report(text, bad)
+
+    def test_movement_profile(self):
+        text = "".join(f"{n} {traffic} 12 20\n" for n in (2, 64, 256) for traffic in (0, 1))
+        self.assertEqual(performance.movement(text)[64]["traffic_p95_us"], 20)
+        for invalid in ("", text+text, text.replace("12", "nan"), text.replace("20", "11"),
+                        text.replace("64", "65"), text.replace("20", "inf")):
+            with self.assertRaises(ValueError):
+                performance.movement(invalid)
+
+    def test_repeat_comparison(self):
+        sizes = (2, 64, 256)
+        client = "".join(f"Received Snapshot tick=8 entities={n}\n" for n in sizes)
+        host = 'Metadata set : platform="Windows"\\ntaken with size: 1600 x 900\\n' + "".join(
+            f"RTS_PERF count={n} seconds=5 ticks=100 tick_us=5 frames=300 p95_ms=10 "
+            f"resident_bytes=2097152 out_bytes=300 ramp_bytes={0 if n==2 else n} advances=98 advance_p95_us=12\n"
+            for n in sizes)
+        for invalid in ("advances=101", "advances=1", "advances=0"):
+            with self.assertRaises(ValueError):
+                performance.summarize(host.replace("advances=98", invalid), client)
+        with self.assertRaises(ValueError):
+            performance.summarize(host, client + "Snapshot mismatch")
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / str(i) for i in range(6)]
+            for path, timing in zip(paths, (10, 12, 200, 5, 6, 7)):
+                path.mkdir()
+                (path / "host.txt").write_text(host)
+                (path / "client.txt").write_text(client)
+                (path / "movement.txt").write_text("".join(
+                    f"{n} {flag} {timing} 250\n" for n in sizes for flag in (0, 1)))
+            report = performance.compare(paths[:3], paths[3:])
+            self.assertEqual(report["medians"][2]["traffic_median_us"]["change_pct"], -50)
+            self.assertIsNone(report["medians"][0]["ramp_bytes"]["change_pct"])
+            for other in (paths[:3], paths[3:5]):
+                with self.assertRaises(ValueError):
+                    performance.compare(paths[:3], other)
+
+            (paths[-1] / "host.txt").write_text(host.replace("Windows", "Mac"))
+            with self.assertRaisesRegex(ValueError, "metadata"):
+                performance.compare(paths[:3], paths[3:])
+
     def test_performance_plan(self):
         _, stages, _ = runner.options(["performance"])
         self.assertEqual(list(stages), ["portable", "framework", "build", "performance"])
@@ -375,6 +646,7 @@ class RunnerTests(unittest.TestCase):
                          (60, 1, 100))
         for broken in ("", host + host, host.replace("1600", "800"),
                        host.replace("tick_us=3.5", "tick_us=nan"),
+                       host.replace("ticks=100", "ticks=50 ticks=100"),
                        host.replace("seconds=5", "seconds=4"),
                        host.replace("ramp_bytes=25", "ramp_bytes=0")):
             with self.assertRaises(ValueError):
@@ -482,7 +754,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence Lifecycle Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome Production Reference Research Scripts Selection SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

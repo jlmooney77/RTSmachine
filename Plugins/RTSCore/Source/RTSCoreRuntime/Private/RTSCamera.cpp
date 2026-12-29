@@ -80,15 +80,19 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         bPicking=false;
         return;
     }
+    if (LobbyView.Revision) return LobbyInput();
     if (Cinematic.active())
     {
         if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
             RTSCinematicSkip();
         return;
     }
-    if (ReportInput()) return;
-    if (StrategyInput() || ProcessPad(DeltaTime)) return;
-    if (!MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
+    if (ViewerSession)
+    {
+        if (ViewerInput()) return;
+    }
+    else if (ReportInput() || StrategyInput() || ProcessPad(DeltaTime)) return;
+    if (!ViewerSession && !MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))
     {
         bPicking=false;
@@ -111,7 +115,14 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     FVector2D Cursor;
     const bool Inside=GetMousePosition(Cursor.X,Cursor.Y) && Cursor.X>=0 && Cursor.Y>=0 &&
         Cursor.X<Width && Cursor.Y<Height;
-    SelectionInput(Inside,Cursor);
+    if (!ViewerSession) SelectionInput(Inside,Cursor);
+    else
+    {
+        Input.right+=rts::pad::analog(GetInputAnalogKeyState(EKeys::Gamepad_LeftX),.2);
+        Input.forward+=rts::pad::analog(GetInputAnalogKeyState(EKeys::Gamepad_LeftY),.2);
+        Input.turn+=rts::pad::analog(GetInputAnalogKeyState(EKeys::Gamepad_RightX),.2);
+        Input.wheel+=rts::pad::analog(GetInputAnalogKeyState(EKeys::Gamepad_RightY),.2)*DeltaTime*6;
+    }
     if (Inside && IsInputKeyDown(EKeys::MiddleMouseButton))
     {
         if (bDraggingView)
@@ -335,7 +346,7 @@ void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
         if (Y>=MinY && Y<=MaxY)
             Segment({MinX,Y,F.z},{MaxX,Y,F.z},Y0+I,FLinearColor(1.f,.36f,.16f));
     }
-    if (PC.bReference) return;
+    if (PC.bReference || PC.ViewerSession) return;
     const float CX=Canvas->ClipX*.5f,CY=Canvas->ClipY*.5f;
     DrawLine(CX-6,CY,CX+6,CY,FLinearColor::White,1.5f);
     DrawLine(CX,CY-6,CX,CY+6,FLinearColor::White,1.5f);

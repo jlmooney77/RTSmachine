@@ -1,0 +1,621 @@
+{
+  "base": "b36eee11314faa83126f93839657da15ba1128e4",
+  "candidate": "Phase 7.9 working tree",
+  "compiler": "MSYS GCC 16.2.0 -O2 C++17",
+  "movement": "20 warmup ticks, 200 timed ticks per case",
+  "medians": [
+    {
+      "count": 2,
+      "tick_us": {
+        "before": 14.653,
+        "after": 15.64,
+        "change_pct": 6.74
+      },
+      "fps": {
+        "before": 97.38,
+        "after": 101.41,
+        "change_pct": 4.14
+      },
+      "p95_ms": {
+        "before": 11.7799,
+        "after": 11.4149,
+        "change_pct": -3.1
+      },
+      "resident_mib": {
+        "before": 2807.54,
+        "after": 2829.72,
+        "change_pct": 0.79
+      },
+      "out_bytes_per_second": {
+        "before": 3650.79,
+        "after": 3727.62,
+        "change_pct": 2.1
+      },
+      "ramp_bytes": {
+        "before": 0,
+        "after": 0,
+        "change_pct": null
+      },
+      "free_median_us": {
+        "before": 0.2,
+        "after": 0.2,
+        "change_pct": 0.0
+      },
+      "free_p95_us": {
+        "before": 0.3,
+        "after": 0.2,
+        "change_pct": -33.33
+      },
+      "traffic_median_us": {
+        "before": 0.3,
+        "after": 0.2,
+        "change_pct": -33.33
+      },
+      "traffic_p95_us": {
+        "before": 0.3,
+        "after": 0.3,
+        "change_pct": 0.0
+      }
+    },
+    {
+      "count": 64,
+      "tick_us": {
+        "before": 19.9478,
+        "after": 21.8298,
+        "change_pct": 9.43
+      },
+      "fps": {
+        "before": 76.6,
+        "after": 77.9,
+        "change_pct": 1.7
+      },
+      "p95_ms": {
+        "before": 20.0467,
+        "after": 18.8459,
+        "change_pct": -5.99
+      },
+      "resident_mib": {
+        "before": 2807.4,
+        "after": 2827.09,
+        "change_pct": 0.7
+      },
+      "out_bytes_per_second": {
+        "before": 3162.42,
+        "after": 3228.39,
+        "change_pct": 2.09
+      },
+      "ramp_bytes": {
+        "before": 30201,
+        "after": 29452,
+        "change_pct": -2.48
+      },
+      "free_median_us": {
+        "before": 3.7,
+        "after": 2.45,
+        "change_pct": -33.78
+      },
+      "free_p95_us": {
+        "before": 3.9,
+        "after": 3.7,
+        "change_pct": -5.13
+      },
+      "traffic_median_us": {
+        "before": 28.6,
+        "after": 12.5,
+        "change_pct": -56.29
+      },
+      "traffic_p95_us": {
+        "before": 45.7,
+        "after": 17.1,
+        "change_pct": -62.58
+      }
+    },
+    {
+      "count": 256,
+      "tick_us": {
+        "before": 37.3259,
+        "after": 42.6421,
+        "change_pct": 14.24
+      },
+      "fps": {
+        "before": 36.91,
+        "after": 38.04,
+        "change_pct": 3.06
+      },
+      "p95_ms": {
+        "before": 31.6549,
+        "after": 30.1323,
+        "change_pct": -4.81
+      },
+      "resident_mib": {
+        "before": 2811.71,
+        "after": 2831.41,
+        "change_pct": 0.7
+      },
+      "out_bytes_per_second": {
+        "before": 1602.76,
+        "after": 1647.85,
+        "change_pct": 2.81
+      },
+      "ramp_bytes": {
+        "before": 67611,
+        "after": 67931,
+        "change_pct": 0.47
+      },
+      "free_median_us": {
+        "before": 9.1,
+        "after": 9.0,
+        "change_pct": -1.1
+      },
+      "free_p95_us": {
+        "before": 15.1,
+        "after": 14.4,
+        "change_pct": -4.64
+      },
+      "traffic_median_us": {
+        "before": 455.6,
+        "after": 53.3,
+        "change_pct": -88.3
+      },
+      "traffic_p95_us": {
+        "before": 713.9,
+        "after": 80.7,
+        "change_pct": -88.7
+      }
+    }
+  ],
+  "before": [
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.000841,
+          "ticks": 100,
+          "tick_us": 14.653,
+          "frames": 487,
+          "p95_ms": 11.7799,
+          "resident_bytes": 2972073984,
+          "out_bytes": 18257,
+          "ramp_bytes": 0,
+          "fps": 97.38,
+          "resident_mib": 2834.39,
+          "out_bytes_per_second": 3650.79,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.3,
+          "traffic_median_us": 0.3,
+          "traffic_p95_us": 0.3
+        },
+        {
+          "count": 64,
+          "seconds": 5.000291,
+          "ticks": 100,
+          "tick_us": 19.9478,
+          "frames": 383,
+          "p95_ms": 20.3482,
+          "resident_bytes": 2971967488,
+          "out_bytes": 15813,
+          "ramp_bytes": 30201,
+          "fps": 76.6,
+          "resident_mib": 2834.29,
+          "out_bytes_per_second": 3162.42,
+          "free_median_us": 3.7,
+          "free_p95_us": 3.9,
+          "traffic_median_us": 28.6,
+          "traffic_p95_us": 45.6
+        },
+        {
+          "count": 256,
+          "seconds": 5.011576,
+          "ticks": 100,
+          "tick_us": 36.8012,
+          "frames": 193,
+          "p95_ms": 29.6838,
+          "resident_bytes": 2977902592,
+          "out_bytes": 8353,
+          "ramp_bytes": 67956,
+          "fps": 38.51,
+          "resident_mib": 2839.95,
+          "out_bytes_per_second": 1666.74,
+          "free_median_us": 9.1,
+          "free_p95_us": 15.1,
+          "traffic_median_us": 485.85,
+          "traffic_p95_us": 790.7
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "before1"
+    },
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.002867,
+          "ticks": 100,
+          "tick_us": 13.4212,
+          "frames": 481,
+          "p95_ms": 12.1108,
+          "resident_bytes": 2936369152,
+          "out_bytes": 17817,
+          "ramp_bytes": 0,
+          "fps": 96.14,
+          "resident_mib": 2800.34,
+          "out_bytes_per_second": 3561.36,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.3,
+          "traffic_median_us": 0.3,
+          "traffic_p95_us": 0.3
+        },
+        {
+          "count": 64,
+          "seconds": 5.009432,
+          "ticks": 100,
+          "tick_us": 19.9729,
+          "frames": 382,
+          "p95_ms": 20.0467,
+          "resident_bytes": 2939265024,
+          "out_bytes": 15722,
+          "ramp_bytes": 28957,
+          "fps": 76.26,
+          "resident_mib": 2803.1,
+          "out_bytes_per_second": 3138.48,
+          "free_median_us": 3.7,
+          "free_p95_us": 3.9,
+          "traffic_median_us": 28.9,
+          "traffic_p95_us": 83.0
+        },
+        {
+          "count": 256,
+          "seconds": 5.024219,
+          "ticks": 100,
+          "tick_us": 44.3852,
+          "frames": 181,
+          "p95_ms": 35.168,
+          "resident_bytes": 2939633664,
+          "out_bytes": 7858,
+          "ramp_bytes": 67541,
+          "fps": 36.03,
+          "resident_mib": 2803.45,
+          "out_bytes_per_second": 1564.02,
+          "free_median_us": 8.9,
+          "free_p95_us": 9.0,
+          "traffic_median_us": 436.4,
+          "traffic_p95_us": 701.8
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "before2"
+    },
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.007448,
+          "ticks": 100,
+          "tick_us": 17.867,
+          "frames": 510,
+          "p95_ms": 11.5561,
+          "resident_bytes": 2943918080,
+          "out_bytes": 18774,
+          "ramp_bytes": 0,
+          "fps": 101.85,
+          "resident_mib": 2807.54,
+          "out_bytes_per_second": 3749.22,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.3,
+          "traffic_median_us": 0.3,
+          "traffic_p95_us": 0.3
+        },
+        {
+          "count": 64,
+          "seconds": 5.013384,
+          "ticks": 100,
+          "tick_us": 17.0182,
+          "frames": 413,
+          "p95_ms": 19.4094,
+          "resident_bytes": 2943774720,
+          "out_bytes": 16802,
+          "ramp_bytes": 30427,
+          "fps": 82.38,
+          "resident_mib": 2807.4,
+          "out_bytes_per_second": 3351.43,
+          "free_median_us": 3.7,
+          "free_p95_us": 3.8,
+          "traffic_median_us": 28.2,
+          "traffic_p95_us": 45.7
+        },
+        {
+          "count": 256,
+          "seconds": 5.011966,
+          "ticks": 101,
+          "tick_us": 37.3259,
+          "frames": 185,
+          "p95_ms": 31.6549,
+          "resident_bytes": 2948292608,
+          "out_bytes": 8033,
+          "ramp_bytes": 67611,
+          "fps": 36.91,
+          "resident_mib": 2811.71,
+          "out_bytes_per_second": 1602.76,
+          "free_median_us": 13.85,
+          "free_p95_us": 17.6,
+          "traffic_median_us": 455.6,
+          "traffic_p95_us": 713.9
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "before3"
+    }
+  ],
+  "after": [
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.005069,
+          "ticks": 100,
+          "tick_us": 15.9258,
+          "frames": 483,
+          "p95_ms": 12.1743,
+          "resident_bytes": 2974851072,
+          "out_bytes": 18657,
+          "ramp_bytes": 0,
+          "advances": 100,
+          "advance_p95_us": 26.0025,
+          "fps": 96.5,
+          "resident_mib": 2837.04,
+          "out_bytes_per_second": 3727.62,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.2,
+          "traffic_median_us": 0.2,
+          "traffic_p95_us": 0.3
+        },
+        {
+          "count": 64,
+          "seconds": 5.007785,
+          "ticks": 100,
+          "tick_us": 20.6769,
+          "frames": 412,
+          "p95_ms": 18.8459,
+          "resident_bytes": 2977685504,
+          "out_bytes": 16977,
+          "ramp_bytes": 29077,
+          "advances": 100,
+          "advance_p95_us": 34.0976,
+          "fps": 82.27,
+          "resident_mib": 2839.74,
+          "out_bytes_per_second": 3390.12,
+          "free_median_us": 3.6,
+          "free_p95_us": 3.7,
+          "traffic_median_us": 12.7,
+          "traffic_p95_us": 12.8
+        },
+        {
+          "count": 256,
+          "seconds": 5.020471,
+          "ticks": 100,
+          "tick_us": 39.6562,
+          "frames": 191,
+          "p95_ms": 30.1323,
+          "resident_bytes": 2983276544,
+          "out_bytes": 8273,
+          "ramp_bytes": 68011,
+          "advances": 100,
+          "advance_p95_us": 53.402,
+          "fps": 38.04,
+          "resident_mib": 2845.07,
+          "out_bytes_per_second": 1647.85,
+          "free_median_us": 9.0,
+          "free_p95_us": 9.1,
+          "traffic_median_us": 54.2,
+          "traffic_p95_us": 83.1
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "after1"
+    },
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.006058,
+          "ticks": 100,
+          "tick_us": 15.4151,
+          "frames": 510,
+          "p95_ms": 11.3078,
+          "resident_bytes": 2967175168,
+          "out_bytes": 18817,
+          "ramp_bytes": 0,
+          "advances": 100,
+          "advance_p95_us": 23.4023,
+          "fps": 101.88,
+          "resident_mib": 2829.72,
+          "out_bytes_per_second": 3758.85,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.2,
+          "traffic_median_us": 0.2,
+          "traffic_p95_us": 0.3
+        },
+        {
+          "count": 64,
+          "seconds": 5.004603,
+          "ticks": 100,
+          "tick_us": 21.8298,
+          "frames": 344,
+          "p95_ms": 17.9717,
+          "resident_bytes": 2964414464,
+          "out_bytes": 14427,
+          "ramp_bytes": 29452,
+          "advances": 100,
+          "advance_p95_us": 33.5984,
+          "fps": 68.74,
+          "resident_mib": 2827.09,
+          "out_bytes_per_second": 2882.75,
+          "free_median_us": 2.45,
+          "free_p95_us": 4.6,
+          "traffic_median_us": 12.5,
+          "traffic_p95_us": 18.0
+        },
+        {
+          "count": 256,
+          "seconds": 5.004958,
+          "ticks": 100,
+          "tick_us": 46.5037,
+          "frames": 176,
+          "p95_ms": 33.0488,
+          "resident_bytes": 2968952832,
+          "out_bytes": 7647,
+          "ramp_bytes": 67702,
+          "advances": 100,
+          "advance_p95_us": 63.0021,
+          "fps": 35.17,
+          "resident_mib": 2831.41,
+          "out_bytes_per_second": 1527.88,
+          "free_median_us": 8.9,
+          "free_p95_us": 14.4,
+          "traffic_median_us": 53.3,
+          "traffic_p95_us": 80.7
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "after2"
+    },
+    {
+      "viewport": [
+        1600,
+        900
+      ],
+      "samples": [
+        {
+          "count": 2,
+          "seconds": 5.009308,
+          "ticks": 100,
+          "tick_us": 15.64,
+          "frames": 508,
+          "p95_ms": 11.4149,
+          "resident_bytes": 2953879552,
+          "out_bytes": 18457,
+          "ramp_bytes": 0,
+          "advances": 100,
+          "advance_p95_us": 26.3005,
+          "fps": 101.41,
+          "resident_mib": 2817.04,
+          "out_bytes_per_second": 3684.54,
+          "free_median_us": 0.2,
+          "free_p95_us": 0.6,
+          "traffic_median_us": 0.2,
+          "traffic_p95_us": 0.2
+        },
+        {
+          "count": 64,
+          "seconds": 5.006209,
+          "ticks": 100,
+          "tick_us": 22.1619,
+          "frames": 390,
+          "p95_ms": 20.2252,
+          "resident_bytes": 2957332480,
+          "out_bytes": 16162,
+          "ramp_bytes": 29837,
+          "advances": 100,
+          "advance_p95_us": 35.502,
+          "fps": 77.9,
+          "resident_mib": 2820.33,
+          "out_bytes_per_second": 3228.39,
+          "free_median_us": 2.0,
+          "free_p95_us": 2.1,
+          "traffic_median_us": 11.2,
+          "traffic_p95_us": 17.1
+        },
+        {
+          "count": 256,
+          "seconds": 5.023356,
+          "ticks": 100,
+          "tick_us": 42.6421,
+          "frames": 192,
+          "p95_ms": 29.5676,
+          "resident_bytes": 2961932288,
+          "out_bytes": 8298,
+          "ramp_bytes": 67931,
+          "advances": 100,
+          "advance_p95_us": 70.5011,
+          "fps": 38.22,
+          "resident_mib": 2824.72,
+          "out_bytes_per_second": 1651.88,
+          "free_median_us": 12.8,
+          "free_p95_us": 21.8,
+          "traffic_median_us": 48.45,
+          "traffic_p95_us": 70.7
+        }
+      ],
+      "environment": {
+        "platform": "Windows",
+        "config": "Development",
+        "engineversion": "5.9.0-61469031+++UE5+Release-5.9",
+        "cpu": "AuthenticAMD|AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+        "rhiname": "D3D11",
+        "gpu": "AMD Radeon(TM) 890M Graphics",
+        "gpudriver": "AMD Software: Adrenalin Edition 25.10.30.02"
+      },
+      "run": "20261228-223249-40c5vxse"
+    }
+  ]
+}

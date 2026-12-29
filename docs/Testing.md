@@ -1,5 +1,132 @@
 # Regression and acceptance checklist
 
+## Phase 7.15 Production integration
+
+- [ ] Run `bash regression.sh production` with UE_ROOT set. Confirm nine stages passed and inspect [the integration report](ProductionIntegration.md#reading-a-result).
+- [ ] Check the tick-1 backup and tick-21 final hashes against the uninterrupted run. Confirm the corrupt primary was rejected, one input was recorded and the playback session could not advance the live match.
+- [ ] Compare host and client logs for matching winner, final tick, hill control and snapshot. Check the two endurance passes have identical checkpoint digests.
+- [ ] Attach the regression directory and separate platform, release archive and clean-machine results to the candidate review.
+
+## Phase 7.14 Release engineering
+
+- [ ] Run `bash regression.sh selftest` and review the release tests. POSIX link and mode checks run on a POSIX host.
+- [ ] Follow [the release guide](ReleaseEngineering.md) for a trusted annotated tag. Confirm that manifest commit and tag object match `git rev-parse "$VERSION^{commit}" "$VERSION"` with VERSION set to the chosen tag.
+- [ ] Repeat the bundle step using the original job. Confirm identical ZIP checksums and verify that an altered copy fails verification.
+- [ ] Smoke-test the extracted desktop ZIP. Check both games' logs and captures in Saved/ReleaseTests. Repeat on each native target before publishing it.
+- [ ] Verify separate Win64 client and server archives with the source engine. Record multiplayer and clean-machine acceptance separately.
+
+## Phase 7.13 Game definitions
+
+- [ ] Run `bash validate-content.sh`. Check both game assets are included and there are no errors. Run `Automation RunTests RTS.Foundation.GameDefinitions` in the editor.
+- [ ] In **RTS Workspace**, select NorthernExpedition and use **Related** to visit NorthernFront and IndustrialExpansion. Check the reverse links and run **Validate all**.
+- [ ] Try the [example commands](GameDefinitions.md#play-the-examples). Check Defense assigns Sentinel, Story activates NorthernFront and Training starts just the mission. Confirm standalone Duel is rejected.
+- [ ] Host Duel and connect a second player with `bash play.sh join`. Verify both players reach CrownCrossing. Check `RTSGames` and use `RTSPlayGame NorthernExpedition Training` from a standalone sandbox.
+- [ ] Duplicate a game in a disposable project. Break an alternate target, confirm validation fails, restore the ID and confirm it passes. Run the packaged checks on a fresh archive.
+
+## Phase 7.12 Content validation
+
+- [ ] Run `bash regression.sh selftest` and confirm the packaging checks pass. Run `bash validate-content.sh` and review [the report](ContentValidation.md). The baseline with both example games contains 114 definitions and three optional sequence warnings.
+- [ ] On Win64 run `python Tests/Regression/validation_fixture.py`. Confirm BastionWatch fails in isolation and the working copy still passes.
+- [ ] In Unreal run `Automation RunTests RTS.Foundation.ContentValidation`. Open **Window → RTS Workspace → Validate all** and compare the saved baseline.
+- [ ] In a disposable strategy copy, set West Faction to an unknown ID. Check that **Validate all** identifies the strategy and missing faction. Restore the reference, validate again and discard the copy.
+- [ ] When building release archives, verify validation precedes BuildCookRun and run the packaged runtime smoke checks for each target.
+
+## Phase 7.11 Advanced editor tools
+
+- [ ] Run `bash regression.sh selftest` and `bash regression.sh quick`. Confirm `RTS.Foundation.EditorTools` succeeds. For a focused editor run use `Automation RunTests RTS.Foundation.EditorTools` with saved sample assets.
+- [ ] Follow the [workspace tutorial](Editor.md#create-a-linked-campaign) using fresh IDs. Verify the new mission links back to its campaign and switching panels retains the drafts.
+- [ ] Edit the copied mission description without saving. Return to the campaign and choose **Save & Test**. Expect the mission ID in the warning and no game window. Save the mission and retry. Confirm the copied mission starts.
+- [ ] Open BastionWatch, inspect Alchemists, Stronghold and Sentinel, then follow a reverse link. Run **Validate & Preview** and check the practice launch. Leave the supplied examples unchanged.
+- [ ] Close and reopen the workspace. Confirm saved copies are searchable and the original three Window menu entries still work.
+
+## Phase 7.10 Large-scale simulation
+
+- [ ] Run `bash regression.sh scale` and inspect both passes in [capacity.json](Scale.md#interpreting-capacity). Verify that every march finishes and both passes agree on all checkpoint digests.
+- [ ] Check the contested destinations case for 512 arrivals and 512 blocked routes. Confirm the one-hour scenario processed 307,200 arrivals and 73,728,000 movements.
+- [ ] Confirm the portable archive test resumes 1,024 movers. In Unreal run `Automation RunTests RTS.Foundation.LargeScale` and verify both opposing armies arrive.
+- [ ] Run `bash regression.sh performance` separately for the rendered stationary host, client population checks and the smaller movement samples. Record hardware and background workloads.
+
+## Phase 7.9 Profiling and optimization
+
+- [ ] Run `bash regression.sh performance` and check the portable indexed traffic test, framework checks and all three client population counts.
+- [ ] Repeat on the same build twice with `--skip-build`. Follow [Compare repeated runs](Performance.md#compare-repeated-runs) to compare with three independent reference runs. Check traffic-on and traffic-off results separately.
+- [ ] Inspect an Unreal Insights CPU trace for the authority frame, simulation and publication scopes. Capture traces separately from baseline measurements.
+- [ ] Record host and build details. Include increases in tick cost, frame time, memory or network traffic alongside improvements. Recheck dense traffic and large armies in Phase 7.10.
+
+## Phase 7.8 Dedicated server deployment
+
+- [ ] Run the [deployment suite](Regression.md#dedicated-deployment). Record the Git revision, engine version, report path and trusted bundle manifest.
+- [ ] Follow the [operator guide](../Deployment/Deployment.md) on a clean Windows x64 machine with Python and UE runtime prerequisites only. Record the OS build and installed prerequisites. Verify the bundle and start from a directory with spaces.
+- [ ] Confirm a second supervisor is rejected. From two separate client machines join the selected LAN address, approve a match, move units and compare the reported player count and match ID before and after launch.
+- [ ] Stop only the test game process by creating an empty stop.request next to its active server.log. Confirm the supervisor starts a fresh lobby on the same port with a new ID. Rejoin both clients. Repeat through the retry limit and confirm failed status.
+- [ ] Start again. Use server.py stop and check the port is released with no automatic restart. Flip one byte in a disposable payload copy and confirm verification blocks launch. Test rollback with the intact previous bundle.
+- [ ] Repeat with two enrolled public keys. Confirm a guest cannot claim a seat and that a returning commander can reconnect while the server stays running. Record evidence without collecting private keys.
+
+## Phase 7.7 Multiplayer lobby and match configuration
+
+- [ ] Follow [Host a match](Lobby.md#host-a-match). Confirm the host starts in West and the lobby shows an open East seat. No entities or resources should appear during setup.
+- [ ] Join as an observer first, then as a second commander. Check the observer count, leader label and local control permissions. Try mouse, keyboard and controller navigation.
+- [ ] Have both players ready up. Change the map, faction or starting relationship. Both approvals should clear. Try starting before the other player is ready and changing the map from the nonleader.
+- [ ] Swap the guest teams, disconnect the nonleader and take the vacant seat from the observer window. Confirm the updated sides and approvals.
+- [ ] Start with Divide, neutral teams and fog. Verify the starting wallets, movement around the central barrier, team relationship and private view. Confirm a single deployment.
+- [ ] Repeat in a reserved lobby. Check that observing and swapping are disabled, each profile keeps its side and reconnecting before launch requires a fresh approval.
+
+## Phase 7.6 Reconnection and late join
+
+- [ ] Follow [Return to a running match](Reconnection.md#return-to-a-running-match). Record the initial match, owner, seat and session IDs. Start a long move and queue production. Disconnect the client while the host stays running.
+- [ ] Rejoin with the enrolled profile. Expect the same match, owner and seat, a different session ID and `rejoined=1`. Verify the original entities and production progress. Check the balance and submit a new order and a trade.
+- [ ] Repeat with the host paused. Verify the view appears without a tick. Check `RTSIntelligence` and `RTSNetCompare` in SilentWatch. A late guest observer in a separate, unreserved fog game must receive no private rows.
+- [ ] Rejoin TwinBases after deployment. Check mission objectives, camera and account. Verify that the host logs deployment only once.
+- [ ] Try a different key and a still-connected profile. Both must be denied. Repeat with the correct key after logout and check that a second reconnect succeeds.
+
+## Phase 7.5 Player identity and sessions
+
+- [ ] Follow the [reserved reference match](PlayerSessions.md#host-a-two-player-reference-match) instructions. Generate each profile twice and verify that its public key is stable.
+- [ ] Reserve East for the host and West for the client. Confirm the two `RTSSessionInfo` outputs have different session IDs, correct owners and the same `RTSMatchInfo` match GUID. Verify each can command only its own units.
+- [ ] Attempt an unsigned join and then a valid join. Confirm no extra base or account. Try a second connection using the same enrolled profile and confirm rejection while the original remains active.
+- [ ] Disconnect and retry after the host records logout. Expect the same owner with a fresh binding. Restart the match and confirm fresh session IDs and the same seat assignments.
+- [ ] Try a duplicate roster key and a missing roster. Both must fail closed. Run a guest game without flags and confirm normal admission. Check a schema 2 mission in reverse human slot order.
+- [ ] Run [automated session coverage](Regression.md). Keep all private key files out of shared test artifacts.
+
+## Phase 7.4 Replay viewer
+
+- [ ] Follow [Watch a battle](ReplayViewer.md#watch-a-battle). Check the starting seat and tick, moving units and both ends of the scrub bar. Confirm playback stops at the last tick and Play starts over.
+- [ ] Try each speed and step both ways with the mouse, keyboard and Xbox controller. Pan, rotate and zoom. Confirm clicks and orders cannot change the match.
+- [ ] Close the viewer and compare the paused state hash and camera with the original. Repeat from a running game and check that the live clock resumes on close.
+- [ ] Reopen Trial after restarting. Try a missing slot and a different map. In a fog scenario seek across first contact in both directions and check that unseen opponents disappear on rewind.
+- [ ] Run the [regression cases](Regression.md). Check the packaged restore capture for readable labels and a timeline near halfway.
+
+## Phase 7.3 Command history and determinism
+
+- [ ] Follow the [sandbox walkthrough](CommandHistory.md#try-a-recording). Check the recorded sequence order, start and end ticks and three external inputs. Verify twice while paused and compare live hashes.
+- [ ] Verify the saved file from a new game with the same setup. Check that the original terminal hash is reproduced while the new match stays at its own tick.
+- [ ] Try a missing file, a damaged copy in an isolated profile and a different scenario. Check that the live game remains unchanged.
+- [ ] Record a strategy game through an AI decision and a mission through a timer expiry. Verify the completed histories. Load a match and confirm that `RTSHistory` reports an empty recording.
+- [ ] Run the [automated cases](Regression.md), including the portable first-divergence fixture. Expect the first mismatch at tick 5 even though tick 6 was recorded.
+
+## Phase 7.2 Save and load
+
+- [ ] Follow the [two-launch example](SaveLoad.md#try-it-across-two-launches). Match the saved and subsequent hash, visible units, fog, resource balances and pause state.
+- [ ] Select a unit, save with a move pending, step and reload. Check that the old selection clears and the pending order executes once. Issue a new order after loading.
+- [ ] Save twice under the same name at different ticks. Use `RTSSaves` and `RTSLoadBackup` to recover the earlier tick. Check that a different strategy refuses the save without changing the paused hash.
+- [ ] In a standalone campaign, save a checkpoint and a match under the same name. Verify the checkpoint restarts the mission and the match restores the saved tick.
+- [ ] Run the [automated save regressions](Regression.md) and confirm a network host cannot replace a live session.
+
+## Phase 7.1 Simulation state serialization
+
+- [ ] Run the [sandbox walkthrough](Serialization.md#check-a-running-game). Confirm both verified messages, unchanged paused hashes and exactly one tick of progress.
+- [ ] In SummitRush practice, pause while units are moving. Check a snapshot and resume. Verify movement continues and the AI responds.
+- [ ] On a listen server run `RTSSnapshotCheck` as host and as remote player. Only the host should receive the verification message. Verify both players retain their seats.
+- [ ] Run `bash check.sh` and the [runtime regression cases](Regression.md). Check both strategy continuations, the serialization automation result and the packaged host message.
+
+## Phase 7.0 Runtime architecture hardening
+
+- [ ] Follow the [runtime walkthrough](Runtime.md#inspect-a-match). Confirm the compatible tuple and all three mismatch categories using 2 1 1, 1 2 1 and 1 1 2.
+- [ ] In a paused sandbox compare hashes before and after submitting a spawn, then step and check the admission and processing counters.
+- [ ] Connect two players. Verify a common match GUID, different owners and host-only access to simulation hashes. Start a new match and check that the GUID changes.
+- [ ] With a Phase 7.0 listen server running, connect a Phase 6.15 client from a separate archive. Expect OutdatedClient and no new owner key on the server. Repeat with the matching Phase 7.0 build and verify successful admission.
+- [ ] Run `bash regression.sh quick`, `bash regression.sh full` and `bash regression.sh package` for the complete editor, network and archive coverage. Keep separate evidence for cross-platform connections.
+
 ## Phase 6.15 Strategy integration and balancing
 
 - [ ] Run `bash check.sh` and compare the six balance rows with the [scale fixture](StrategyIntegration.md#measure-simulation-cost). Record timing separately from pass or fail.

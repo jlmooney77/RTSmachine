@@ -26,6 +26,23 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 
 | Command | Access | Effect |
 | --- | --- | --- |
+| `RTSVersion` | Local | Show the simulation, protocol and content versions. |
+| `RTSCompatibility 1 4 1` | Local | Compare a candidate version tuple. |
+| `RTSLobby Status` | Lobby | Inspect seats, settings and the current revision. See [lobby controls](Lobby.md#controls) for settings, readiness and launch commands. |
+| `RTSSessionInfo` | Local | Show guest or verified status, owner, seat and [session ID](PlayerSessions.md). A [recovered seat](Reconnection.md) shows `rejoined=1`. |
+| `RTSMatchInfo` | Local | Show the match GUID and player key. The authority also shows its seat. |
+| `RTSSimulationInfo` | Development host | Show phase, tick, rate, next entity key, admitted and processed sequences and pending gameplay slots. |
+| `RTSSave slot` / `RTSLoad slot` | Standalone Development | [Save or replace a live match](SaveLoad.md) in a matching scenario. |
+| `RTSSaves` / `RTSLoadBackup slot` | Standalone Development | List primary slots or recover the previous generation. |
+| `RTSQuickSave` / `RTSQuickLoad` | Standalone Development | Write or restore Quick. Use `RTSLoad Auto` for the timed save. |
+| `RTSReplay` / `RTSReplayOpen slot` | Standalone Development | Watch the latest stopped history or a saved [replay](ReplayViewer.md). |
+| `RTSReplayStatus` / `RTSReplayPlay` / `RTSReplayPause` / `RTSReplayClose` | Viewer | Inspect playback, play, pause or return to the match. |
+| `RTSReplaySeek tick` / `RTSReplayStep direction` / `RTSReplaySpeed rate` | Viewer | Seek to an absolute tick, step by -1 or 1, or set 0.25–4× speed. |
+| `RTSHistoryStart` / `RTSHistoryStop` | Development host | Start or stop a [command recording](CommandHistory.md). |
+| `RTSHistory` / `RTSHistoryVerify` | Development host | Inspect recent inputs or check the completed ticks for divergence. |
+| `RTSHistorySave slot` / `RTSHistoryVerifyFile slot` | Development host | Export a private history or verify a trusted local file in a matching scenario. |
+| `RTSSnapshotCheck` | Development host | [Round-trip the authority state](Serialization.md) in memory and report schema, tick and byte count. |
+| `RTSStateHash` | Development host | Compare [simulation fingerprints](Runtime.md#interpreting-a-state-hash) at a common tick. |
 | `RTSGather <id>` | Player | Send selected workers to a [deposit](Harvesting.md). |
 | `RTSPreview key X Y Z` | Player | Check [placement](Construction.md) and draw a local outline. |
 | `RTSBuild key X Y Z` | Player | Commit a site after authoritative validation. |

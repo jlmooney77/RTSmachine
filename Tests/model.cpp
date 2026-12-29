@@ -1,4 +1,8 @@
 #include "RTSModel.h"
+#include "RTSLobby.h"
+#include "RTSPlayerSessions.h"
+#include "RTSMatchSave.h"
+#include "RTSReplayViewer.h"
 #include "RTSBalance.h"
 #include <chrono>
 #include "RTSIntelligence.h"
@@ -1304,6 +1308,7 @@ static void gameModeTests() {
             assert(game.damage(13,100) && game.step());
         }
         assert(game.outcome().winner==0 && !game.step() && !game.canPlay(0));
+        assert(game.phase()==Phase::Completed && !game.setPaused(false) && !game.beginCapture());
     }
     Model game;
     start(game,hill);
@@ -1332,6 +1337,290 @@ static void gameModeTests() {
     std::puts("RTS game mode tests passed");
 }
 
+static rts::SimulationState roundTrip(const rts::SimulationState& source) {
+    using namespace rts;
+    SimulationArchive::Bytes bytes,again;
+    SimulationState destination;
+    assert(SimulationArchive::capture(source,bytes));
+    assert(SimulationArchive::restore(bytes,SimulationArchive::content(source),destination));
+    assert(SimulationArchive::capture(destination,again) && bytes==again);
+    assert(source.model.diagnosticHash()==destination.model.diagnosticHash());
+    return destination;
+}
+
+static void replayViewerTests() {
+    using namespace rts;
+    SimulationState source;
+    assert(source.participants.assign(1,"West"));
+    auto& model=source.model;
+    assert(model.configure(20,prototypeTypes()) && model.setPaused(true));
+    for (int i=0;i<7;++i) assert(model.step());
+    CommandHistory history;
+    assert(history.begin(source,"Entry"));
+    for (int i=0;i<450;++i) {
+        if (!i) assert(model.submit({Action::Spawn,1,1,0}));
+        if (i==1) assert(model.submit({Action::Move,1,0,1,{{50000,0,0},{}}}));
+        if (i==440) assert(model.submit({Action::Destroy,1,0,1}));
+        history.beforeTick(model);
+        assert(model.step());
+        history.afterTick(model,source.mission);
+        model.drain();
+    }
+    SimulationArchive::Bytes bytes;
+    ReplayViewer view;
+    assert(history.exportBytes(bytes));
+    assert(!view.play() && !view.seek(0) && !view.open(bytes,"Other",source,1));
+    assert(!view.open(bytes,"Entry",source,2) && view.open(bytes,"Entry",source,1));
+    assert(view.start()==7 && view.end()==457 && !view.playing() && view.entities().empty());
+    assert(!view.seek(6) && !view.seek(458) && view.tick()==7);
+    assert(!view.setSpeed(.1) && !view.setSpeed(5) && !view.setSpeed(NAN));
+    assert(view.setSpeed(.25) && view.play() && !view.advance(.125));
+    assert(view.advance(.125) && view.tick()==8 && view.entities().count(1));
+    view.pause();
+    assert(!view.advance(.2) && !view.playing() && view.tick()==8);
+    assert(view.setSpeed(4) && view.play() && view.advance(.5) && view.tick()==48);
+    assert(view.scrub(.5) && view.tick()==232 && !view.playing() && view.fraction()==.5);
+    const auto x=view.entities().at(1).transform.position.x;
+    assert(view.seek(430) && view.entities().at(1).transform.position.x>x);
+    assert(view.seek(232) && view.entities().at(1).transform.position.x==x);
+    assert(view.seek(447) && view.entities().size()==1 && view.play() && view.advance(.5));
+    assert(view.tick()==457 && !view.playing() && view.entities().empty());
+    assert(view.play() && view.tick()==7 && view.seek(8) && view.entities().count(1));
+    bytes.back()^=1;
+    assert(!view.open(bytes,"Entry",source,1) && view.tick()==8 && view.entities().count(1));
+    assert(model.time()==457 && model.state().empty() && model.isPaused());
+    std::puts("RTS replay viewer tests passed");
+}
+
+static void historyTests() {
+    using namespace rts;
+    using Bytes=SimulationArchive::Bytes;
+    SimulationState state;
+    auto& game=state.model;
+    CommandHistory journal;
+    Bytes data;
+    assert(!journal.begin(state,"Entry") && !journal.exportBytes(data));
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(1) && game.submit({Action::Spawn,1,1,0}));
+    assert(game.setPaused(true) && journal.begin(state,"Entry") && !journal.begin(state,"Entry"));
+    const Id signature=SimulationArchive::content(state);
+    auto step=[&](bool inject=false) {
+        journal.beforeTick(game);
+        assert(game.step());
+        state.mission.advanceTick(game);
+        if (inject) assert(game.economy().credit(1,1,1));
+        journal.afterTick(game,state.mission);
+        game.drain();
+    };
+    auto verify=[&](const Bytes& bytes) { return CommandHistory::verifyBytes(bytes,"Entry",signature); };
+    // The starter is in the seed. A rejected trade never receives a sequence.
+    assert(game.damage(1,15) && game.submitTrade(1,5,1,false) && !game.submitTrade(1,5,1,false));
+    assert(game.heal(1,5) && game.submitTrade(1,5,2,true));
+    step();
+    assert(game.state().at(1).health==90 && journal.inputs()==4);
+    assert(journal.tail().size()==4 && journal.tail()[1].find("sequence=3 trade")!=std::string::npos);
+    assert(game.submit({Action::Move,1,0,1,{{1000,0,0},{}}}));
+    assert(game.submit({Action::Destroy,1,0,999})); // admitted, fails during execution
+    step();
+    assert(game.setPaused(false));
+    game.advance(.125,[&]{ journal.afterTick(game,state.mission); },[&]{ journal.beforeTick(game); });
+    assert(game.time()==4 && journal.inputs()==6 && journal.exportBytes(data));
+    const Id before=game.diagnosticHash();
+    auto verified=verify(data);
+    assert(verified.verified() && verified.orders==6 && verified.tick==4 && verified.actual==before);
+    assert(game.diagnosticHash()==before && verify(data).verified());
+    assert(!CommandHistory::verifyBytes(data,"Other",signature).verified());
+    assert(!CommandHistory::verifyBytes(data,"Entry",signature+1).verified());
+    auto broken=data;
+    broken[broken.size()/2]^=1;
+    assert(verify(broken).status==HistoryResult::Status::Invalid);
+    broken=data;
+    broken.pop_back();
+    assert(!verify(broken).verified());
+    broken=data;
+    broken[4]++;
+    const auto sum=MatchSave::checksum(broken,broken.size()-8);
+    for (size_t i=0;i<8;++i) broken[broken.size()-8+i]=std::uint8_t(sum>>(8*i));
+    assert(!verify(broken).verified());
+
+    // Inject an unrecorded state change after tick 5, then advance again.
+    // Verification must stop at the first mismatch, with both fingerprints.
+    assert(game.setPaused(true));
+    step(true);
+    step();
+    journal.stop();
+    assert(!journal.active() && journal.lastTick()==6 && journal.exportBytes(data));
+    const auto divergence=verify(data);
+    assert(divergence.status==HistoryResult::Status::Diverged && divergence.tick==5 &&
+        divergence.expected!=divergence.actual && std::string(divergence.stage)=="model");
+    assert(journal.begin(state,"Entry") && !journal.exportBytes(data));
+    step();
+    assert(journal.exportBytes(data) && verify(data).verified());
+    for (int i=0;i<1025;++i) journal.variable("Flag","1",false);
+    assert(journal.truncated() && !journal.active() && journal.lastTick()==7);
+    assert(journal.exportBytes(data) && verify(data).verified());
+    // Tick records must be independent of how a render frame batches ticks.
+    auto recordFrames=[](int frames) {
+        SimulationState run;
+        auto& model=run.model;
+        assert(model.configure(20,prototypeTypes()));
+        CommandHistory log;
+        assert(log.begin(run,"Frames"));
+        assert(model.submit({Action::Spawn,1,1,0}) && model.startMatch(0));
+        for (int i=0;i<frames;++i) {
+            model.advance(.25/frames,[&] {
+                run.mission.advanceTick(model);
+                log.afterTick(model,run.mission);
+            },[&]{ log.beforeTick(model); });
+            model.drain();
+        }
+        Bytes bytes;
+        assert(log.lastTick()==5 && log.inputs()==2 && log.exportBytes(bytes));
+        assert(CommandHistory::verifyBytes(bytes,"Frames",SimulationArchive::content(run)).verified());
+        return bytes;
+    };
+    assert(recordFrames(1)==recordFrames(5));
+    std::puts("RTS command history tests passed");
+}
+
+static void verifyOrderReplay(rts::Model model, const std::function<void(rts::Model&)>& submit) {
+    using namespace rts;
+    SimulationState state;
+    state.model=std::move(model);
+    CommandHistory history;
+    SimulationArchive::Bytes bytes;
+    const auto signature=SimulationArchive::content(state);
+    assert(history.begin(state,"OrderTest"));
+    submit(state.model);
+    history.beforeTick(state.model);
+    assert(state.model.step());
+    history.afterTick(state.model,state.mission);
+    assert(history.inputs() && history.exportBytes(bytes));
+    const auto result=CommandHistory::verifyBytes(bytes,"OrderTest",signature);
+    assert(result.verified() && result.actual==state.model.diagnosticHash());
+}
+
+static void matchSaveTests() {
+    using namespace rts;
+    assert(MatchSave::validSlot("Quick") && MatchSave::validSlot("Auto"));
+    assert(!MatchSave::manualSlot("qUick") && !MatchSave::manualSlot("AUTO"));
+    for (const auto* value:{"","../out","/out","a.b","a b","A\\B","A:out","1start"})
+        assert(!MatchSave::validSlot(value));
+    assert(MatchSave::manualSlot(std::string(32,'A')) && !MatchSave::validSlot(std::string(33,'B')));
+    SimulationState source;
+    assert(source.model.configure(20,prototypeTypes()));
+    source.matchId="match";
+    assert(source.participants.assign(source.participants.allocate(),"West"));
+    auto setup=source;
+    assert(source.model.submit({Action::Spawn,1,1,0}));
+    source.model.advance(.0625);
+    assert(source.model.time()==1 && source.model.damage(1,10));
+    MatchSave::Bytes bytes;
+    assert(MatchSave::encode(source,"/Game/A",bytes));
+    SimulationState result;
+    result.matchId="unchanged";
+    assert(!MatchSave::decode(bytes,"/Game/B",setup,1,result));
+    assert(!MatchSave::decode(bytes,"/Game/A",setup,2,result));
+    setup.practice=true;
+    assert(!MatchSave::decode(bytes,"/Game/A",setup,1,result));
+    setup.practice=false;
+    for (size_t n=0;n<bytes.size();++n)
+        assert(!MatchSave::decode({bytes.begin(),bytes.begin()+n},"/Game/A",setup,1,result));
+    for (auto index:{size_t(0),size_t(4),size_t(6),bytes.size()/2,bytes.size()-1}) {
+        auto bad=bytes;
+        bad[index]^=1;
+        assert(!MatchSave::decode(bad,"/Game/A",setup,1,result));
+    }
+    assert(result.matchId=="unchanged" && result.model.phase()==Phase::Uninitialized);
+    assert(MatchSave::decode(bytes,"/Game/A",setup,1,result));
+    assert(result.matchId=="match" && result.model.phase()==Phase::Running);
+    result.model.advance(.04);
+    source.model.advance(.04);
+    assert(result.model.state().at(1).health==90 && result.model.diagnosticHash()==source.model.diagnosticHash());
+    const auto before=bytes;
+    source.checkpointTravel=true;
+    assert(!MatchSave::encode(source,"/Game/A",bytes) && bytes==before);
+    std::puts("RTS match save tests passed");
+}
+
+static void serializationTests() {
+    using namespace rts;
+    using Archive=SimulationArchive;
+    SimulationState original;
+    Archive::Bytes bytes{42};
+    assert(!Archive::capture(original,bytes) && bytes==Archive::Bytes{42});
+    // Schema 1 fixture independently produced and restored with GCC and MSVC.
+    // Changing these bytes calls for an explicit archive compatibility review.
+    SimulationState fixture;
+    assert(fixture.model.configure(20,{{1,0}}));
+    assert(fixture.participants.assign(fixture.participants.allocate(),"West"));
+    fixture.matchId="CrossCompiler";
+    fixture.model.advance(.03125);
+    assert(fixture.model.submit({Action::Spawn,1,1,0}));
+    assert(Archive::capture(fixture,bytes) && bytes.size()==1351);
+    Id golden=0;
+    for (size_t i=0;i<8;++i) golden|=Id(bytes[bytes.size()-8+i])<<(8*i);
+    assert(golden==0x06a2c680382baf44ull);
+    original.matchId="example";
+    assert(original.participants.assign(original.participants.allocate(),"West"));
+    assert(original.model.configure(20,prototypeTypes()) && configureNativeEconomy(original.model.economy()));
+    assert(original.model.economy().open(1));
+    original.model.advance(.03125);
+    assert(original.model.submit({Action::Spawn,1,1,0}) && original.model.submitTrade(1,5,1,false));
+    assert(original.model.damage(1,10));
+    original.clock=2;
+    original.viewers={1,2};
+    assert(original.shared.begin(2,0,10) && original.shared.prepare(0,1) &&
+        original.shared.prepare(1,1) && original.shared.vote(1,2));
+    auto restored=roundTrip(original);
+    assert(restored.shared.vote(0,2) && restored.shared.status(2)==CameraState::Skipped);
+    assert(restored.participants.allocate()==2 && restored.participants.seatFor(1)=="West");
+    original.model.advance(.02);
+    restored.model.advance(.02);
+    assert(original.model.time()==1 && restored.model.state().at(1).health==90 &&
+        restored.model.diagnosticHash()==original.model.diagnosticHash());
+    const Id signature=Archive::content(original);
+    assert(Archive::capture(original,bytes));
+    Archive::Bytes before,after;
+    assert(Archive::capture(restored,before));
+    auto reject=[&](Archive::Bytes bad,bool repair=false) {
+        if (repair) {
+            Id hash=14695981039346656037ull;
+            for (size_t i=0;i<bad.size()-8;++i) hash=(hash^bad[i])*1099511628211ull;
+            for (size_t i=0;i<8;++i) bad[bad.size()-8+i]=std::uint8_t(hash>>(8*i));
+        }
+        assert(!Archive::restore(bad,signature,restored));
+        assert(Archive::capture(restored,after) && before==after);
+    };
+    reject({});
+    for (size_t i:{0u,4u,8u,12u,23u}) {
+        auto bad=bytes;
+        bad[i]^=0x80;
+        reject(bad,true);
+    }
+    // A correctly checksummed archive with an impossible viewer count.
+    auto invalid=bytes;
+    invalid.erase(invalid.end()-12,invalid.end()-8);
+    invalid[invalid.size()-16]=1;
+    reject(invalid,true);
+    auto bad=bytes;
+    bad[bad.size()/2]^=1;
+    reject(bad);
+    bad=bytes;
+    bad.pop_back();
+    reject(bad,true);
+    bad=bytes;
+    bad.push_back(0);
+    reject(bad,true);
+    SimulationState other;
+    assert(other.model.configure(30,prototypeTypes()));
+    assert(!Archive::restore(bytes,Archive::content(other),restored));
+    assert(Archive::capture(restored,after) && before==after);
+    assert(original.model.beginCapture() && !Archive::capture(original,after) && after==before);
+    assert(original.model.endCapture() && original.model.shutdown() && !Archive::capture(original,after));
+    std::puts("RTS serialization tests passed");
+}
+
 static void integrationBalanceTests(const rts::Model& base,const rts::AIProfile& plan) {
     using namespace rts;
     for (bool hill:{false,true}) {
@@ -1350,6 +1639,26 @@ static void integrationBalanceTests(const rts::Model& base,const rts::AIProfile&
             assert(contested.capture==393 && contested.assault==321 && contested.ended &&
                 contested.ticks==492 && contested.winner==2 && contested.hold==100);
         }
+        SimulationState battle;
+        battle.model=game;
+        while (battle.model.time()<250) assert(battle.model.step());
+        auto resumed=roundTrip(battle);
+        CommandHistory history;
+        assert(history.begin(battle,"Summit"));
+        while (!battle.model.outcome().ended) {
+            history.beforeTick(battle.model);
+            assert(battle.model.step() && resumed.model.step());
+            history.afterTick(battle.model,battle.mission);
+            assert(battle.model.diagnosticHash()==resumed.model.diagnosticHash());
+            assert(battle.model.time()<=704);
+        }
+        assert(resumed.model.time()==(hill?341u:704u) && resumed.model.outcome().winner==2);
+        SimulationArchive::Bytes live,loaded,recording;
+        assert(!history.active() && !history.inputs() && history.exportBytes(recording));
+        const auto replay=CommandHistory::verifyBytes(recording,"Summit",SimulationArchive::content(battle));
+        assert(replay.verified() && replay.tick==battle.model.time() && replay.actual==battle.model.diagnosticHash());
+        assert(SimulationArchive::capture(battle,live) && SimulationArchive::capture(resumed,loaded) && live==loaded);
+        assert(roundTrip(battle).model.phase()==Phase::Completed);
         auto partial=game;
         const auto early=measureOpening(partial,2,2,96);
         assert(!early.ended && early.ticks==96 && !early.capture && !early.research && !early.assault);
@@ -1615,6 +1924,9 @@ static void formationTests() {
             for (double y:{-1150.,-1600.,-2050.}) assert(m.submit({Action::SpawnAt,0,3,0,{{0,y,0},{}}}));
         }
         assert(m.step());
+        verifyOrderReplay(m,[&](Model& copy) {
+            assert(copy.submitFormation({0,{1,2},{0,900,0},shape,false,1}));
+        });
         assert(!m.submitFormation({1,{1,2},{0,900,0},shape,false,1}));
         assert(!m.submitFormation({0,{1,1},{0,900,0},shape,false,1}));
         assert(!m.submitFormation({0,{2,1},{0,900,0},shape,false,1}));
@@ -1895,6 +2207,33 @@ static void visibilityTests() {
     assert(deployBases(m,0,1,{3,3,5},{3,3,5}));
     m.setPaused(true);
     assert(m.step());
+    {
+        SimulationState fog;
+        fog.model=m;
+        assert(fog.participants.assign(0,"West") && fog.participants.assign(1,"East"));
+        CommandHistory history;
+        assert(history.begin(fog,"Fog"));
+        auto jumpScout=[&](double y) {
+            assert(fog.model.submit({Action::Teleport,0,0,2,{{0,y,0},{}}}));
+            history.beforeTick(fog.model);
+            assert(fog.model.step());
+            history.afterTick(fog.model,fog.mission);
+        };
+        jumpScout(850);
+        jumpScout(-1800);
+        SimulationArchive::Bytes bytes;
+        ReplayViewer viewer;
+        assert(history.exportBytes(bytes) && viewer.open(bytes,"Fog",fog,0));
+        assert(!viewer.entities().count(12) && viewer.entities().count(4));
+        assert(viewer.seek(2) && viewer.entities().count(12));
+        assert(viewer.seek(3) && !viewer.entities().count(12));
+        assert(viewer.seek(2) && viewer.entities().count(12));
+        assert(viewer.seek(1) && !viewer.entities().count(12));
+        auto wrong=fog;
+        wrong.participants={};
+        assert(wrong.participants.assign(0,"East") && !viewer.open(bytes,"Fog",wrong,0));
+        assert(viewer.open(bytes,"Fog",fog,1) && viewer.entities().count(12) && !viewer.entities().count(4));
+    }
     const auto& west=*m.sight(0);
     const auto& east=*m.sight(1);
     assert(!m.sight(3) && west.live.count(4) && !west.live.count(12) && !east.live.count(4));
@@ -1960,6 +2299,7 @@ static void diplomacyTests() {
     };
     Model m;
     setup(m);
+    verifyOrderReplay(m,[](Model& copy){ assert(copy.requestTreaty(7,2)); });
     assert(!m.requestTreaty(9,2) && !m.requestTreaty(7,-1) && !m.requestTreaty(0,4));
     Command attack{Action::Attack,7,0,4,{},false,0,12};
     assert(m.submit(attack) && m.requestTreaty(7,2) && m.step());
@@ -2064,7 +2404,12 @@ static void statusTests() {
     assert(m.submit({Action::Move,1,0,3,{{500,1000,0},{}}}));
     step();
     assert(unit.transform.position.y==12.5);
+    SimulationState slowed;
+    slowed.model=m;
+    auto loaded=roundTrip(slowed);
+    assert(loaded.model.step() && loaded.model.step());
     step(2);
+    assert(loaded.model.diagnosticHash()==m.diagnosticHash());
     assert(unit.transform.position.y==40 && m.effectiveDefinition(1,5)->speed==550);
     step();
     assert(unit.statuses.empty() && unit.transform.position.y==67.5);
@@ -2135,6 +2480,7 @@ static void abilityTests() {
     };
     spawn(0,5,0); spawn(1,5,500); spawn(1,3,450); spawn(0,5,-800); spawn(1,6,100);
     assert(m.step());
+    verifyOrderReplay(m,[](Model& copy){ assert(copy.requestAbility(0,1,"Shot",2)); });
     auto wallet=m.economy().find(0);
     auto cast=[&](int player,Id id,const std::string& name,Id target){
         assert(m.requestAbility(player,id,name,target));
@@ -2254,6 +2600,9 @@ static void upgradeTests() {
     assert(m.submit({Action::SpawnAt,1,5,0,{{400,0,0},{}}}));
     assert(m.step() && m.damage(1,20) && m.step());
     assert(!m.requestUpgrade(2,"SteelKit",true) && !m.requestUpgrade(0,"bad id",true));
+    verifyOrderReplay(m,[](Model& copy) {
+        assert(copy.requestUpgrade(0,"SteelKit",true) && copy.requestResearch(0,"Tempering"));
+    });
     assert(m.requestUpgrade(0,"SteelKit",true) && m.requestResearch(0,"Tempering") && m.step());
     assert(!m.upgradeActive(0,"SteelKit") && m.state().at(1).maxHealth==150);
     assert(m.requestResearch(0,"",true) && m.step() && !m.upgradeActive(0,"SteelKit"));
@@ -2587,6 +2936,13 @@ static void rosterTests() {
     reject([](auto& x){for (auto& slot:x.slots) slot.passive=true;});
     assert(runtime.initialize(d,m,d.map).empty());
     assert(runtime.admit(10,m) && !runtime.admit(10,m) && runtime.waiting());
+    assert(m.phase()==Phase::WaitingForPlayers && !m.beginCapture());
+    SimulationState lobby;
+    lobby.model=m;
+    lobby.mission=runtime;
+    auto joined=roundTrip(lobby);
+    assert(joined.mission.waiting() && joined.mission.admit(20,joined.model));
+    assert(joined.model.state().size()==5 && !joined.mission.waiting());
     m.advance(5);
     m.setPaused(true);
     assert(!m.step() && !m.time() && !m.startMatch(0) && !m.submit({Action::Spawn,10,1,0}));
@@ -2707,7 +3063,23 @@ static void missionOutcomeTests() {
         };
         const auto& result=model.outcome();
         assert(!update() && result.started==1 && !model.startMatch(0));
+        SimulationState checkpoint;
+        checkpoint.model=model;
+        checkpoint.mission=runtime;
+        CommandHistory history;
+        assert(history.begin(checkpoint,"Mission"));
+        auto loaded=roundTrip(checkpoint);
+        history.beforeTick(loaded.model);
+        assert(loaded.mission.triggers().at(1).pending==1 && loaded.model.step());
+        auto expired=loaded.mission.state().advance(loaded.model.time());
+        loaded.mission.advanceTriggers(loaded.model,expired);
+        assert(loaded.mission.resolveMissionOutcome(loaded.model,expired));
+        history.afterTick(loaded.model,loaded.mission);
+        SimulationArchive::Bytes log;
+        assert(history.exportBytes(log));
+        assert(CommandHistory::verifyBytes(log,"Mission",SimulationArchive::content(checkpoint)).verified());
         assert(runtime.triggers().at(1).pending==1 && model.step() && update());
+        assert(loaded.model.diagnosticHash()==model.diagnosticHash());
         assert(result.ended==2 && result.rule==(variant?"Timeout":"Saved"));
         assert(result.winner==(variant?-1:19) && result.defeated.count(19)==(variant==1));
         assert(!runtime.triggers().at(1).pending && !runtime.state().set("Safe","false"));
@@ -3568,6 +3940,11 @@ static void checkpointTests() {
     assert(!trip.finish("A","Captured",2,7,7,{{"west",{151,2}}}));
     assert(trip.finish("A","Captured",2,7,7,{{"west",grant}}));
     assert(!trip.finish("A","Captured",3,7,7,{{"west",grant}}));
+    SimulationState travel;
+    assert(travel.model.configure(20,prototypeTypes()));
+    travel.campaign=trip;
+    auto savedTrip=::roundTrip(travel);
+    assert(savedTrip.campaign.advance() && savedTrip.campaign.incoming()->at("west").metal==87);
     CampaignCheckpoint carry;
     assert(decodeCheckpoint(encodeCheckpoint(trip),carry).empty() && carry.transfers);
     auto forged=carry;
@@ -3590,7 +3967,282 @@ static void checkpointTests() {
     std::puts("RTS checkpoint tests passed");
 }
 
+static void lobbyTests() {
+    using namespace rts;
+    Lobby room;
+    auto act=[&](int id,int action){return room.apply(id,room.revision,action,3);};
+    assert(!room.join(-1) && room.join(4) && !room.join(4));
+    assert(room.leader==4 && !act(4,Lobby::Start));
+    assert(act(4,Lobby::Observers) && !room.join(5,true));
+    assert(room.join(5) && !room.join(6) && !act(5,Lobby::Observers));
+    assert(act(4,Lobby::Observers) && room.join(6));
+    assert(!act(6,Lobby::Ready) && !act(6,Lobby::Start) && !act(4,Lobby::Observers));
+    assert(!act(5,Lobby::Map) && !act(4,Lobby::East) && !act(4,255));
+    assert(act(4,Lobby::Ready) && act(5,Lobby::Ready) && room.approved());
+    const int old=room.revision;
+    assert(act(5,Lobby::East) && !room.approved() && !room.seats[0].ready);
+    assert(!room.apply(4,old,Lobby::Ready,3));
+    assert(act(4,Lobby::Swap) && room.side(4)==1 && room.seats[0].faction==1);
+    assert(act(4,Lobby::Map) && act(4,Lobby::Teams) && act(4,Lobby::Fog));
+    assert(act(5,Lobby::Role) && room.side(5)<0 && act(6,Lobby::Role) && room.side(6)==0);
+    assert(act(6,Lobby::Ready) && act(4,Lobby::Ready));
+    room.leave(4);
+    assert(room.leader==6 && !room.approved() && act(5,Lobby::Role));
+    assert(act(5,Lobby::Ready) && act(6,Lobby::Ready) && !act(5,Lobby::Start));
+    assert(act(5,Lobby::Wait) && !act(6,Lobby::Start) && act(5,Lobby::Ready));
+    Faction faction{"Demo","Demo"};
+    Model game;
+    assert(room.prepare(game,faction,faction) && game.time()==1 && game.state().size()==16);
+    assert(game.state().at(1).owner==6 && game.state().at(9).owner==5 && !game.sight(6));
+    assert(game.diplomacy().between(6,5)==Relation::Neutral && !game.clearFor(5,{0,0,0}));
+    assert(act(6,Lobby::Start) && !act(6,Lobby::Start) && !act(6,Lobby::Map) && !room.join(88));
+    Lobby locked;
+    locked.open=false;
+    locked.reserved=true;
+    assert(locked.join(2) && locked.join(1) && !locked.join(3) && locked.side(1)==0);
+    assert(!locked.allowed(1,Lobby::Role) && !locked.allowed(2,Lobby::Swap));
+    assert(locked.apply(1,locked.revision,Lobby::Ready,3));
+    locked.leave(2);
+    assert(!locked.seats[0].ready && locked.join(2) && locked.side(2)==1);
+    for (int id:{1,2}) assert(locked.apply(id,locked.revision,Lobby::Ready,3));
+    Model fog;
+    assert(locked.prepare(fog,faction,faction) && fog.sight(1) && !fog.sight(1)->live.count(12));
+    Faction invalid=faction;
+    invalid.starters.clear();
+    Model failed;
+    assert(!locked.prepare(failed,invalid,faction) && !locked.started);
+    std::puts("RTS lobby tests passed");
+}
+
+static void reconnectionTests() {
+    using namespace rts;
+    const std::string a(64,'A'),b(64,'B');
+    PlayerSessions sessions;
+    Participants owners;
+    assert(sessions.configure({a,b},{"West","East"}));
+    assert(!sessions.reconnectVerified(a,"unknown",owners));
+    assert(sessions.bindVerified(a,"first") && sessions.bindVerified(b,"other"));
+    assert(owners.assign(1,"West") && owners.assign(2,"East"));
+    assert(!sessions.reconnectVerified(a,"concurrent",owners));
+    Model game;
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(1) && game.setPaused(true));
+    assert(game.submit({Action::Spawn,1,1,0}) && game.step());
+    assert(game.submit({Action::Move,1,0,1,{{2000,0,0},{}}}) && game.step() && game.route(1));
+    assert(game.submitTrade(1,5,3,false));
+    const auto paused=game.diagnosticHash();
+    assert(sessions.disconnect(a,"first",17));
+    Participants wrong;
+    assert(wrong.assign(1,"East"));
+    assert(!sessions.reconnectVerified(a,"replacement",wrong));
+    assert(!sessions.reconnectVerified(b,"replacement",owners));
+    assert(!sessions.reconnectVerified(a,"other",owners));
+    assert(!sessions.reconnectVerified(a,"first",owners));
+    assert(!sessions.reconnectVerified(a,"",owners));
+    assert(game.diagnosticHash()==paused);
+    auto uninterrupted=game;
+    for (int i=0;i<4;++i) assert(game.step() && uninterrupted.step());
+    const auto* restored=sessions.reconnectVerified(a,"second",owners);
+    assert(restored && restored->owner==1 && restored->seat=="West" && restored->lastRequest==17);
+    assert(!sessions.disconnect(a,"first",200) && restored->connected && restored->lastRequest==17);
+    assert(game.route(1) && game.state().size()==1 && game.diagnosticHash()==uninterrupted.diagnosticHash());
+    assert(!game.submitTrade(1,5,3,false) && game.submitTrade(1,5,4,true));
+    assert(sessions.disconnect(a,"second",19));
+    assert(sessions.reconnectVerified(a,"third",owners)->lastRequest==19);
+    std::puts("RTS reconnection tests passed");
+}
+
+static void sessionTests() {
+    using namespace rts;
+    const std::string a(64,'A'),b(64,'B'),c(64,'C');
+    PlayerSessions sessions;
+    assert(!sessions.configure({},{}));
+    assert(!sessions.configure({a,a},{"West","East"}));
+    assert(!sessions.configure({a,b},{"West","West"}));
+    assert(!sessions.configure({a,b},{"West"}));
+    assert(!sessions.configure({"invalid"},{"East"}));
+    assert(!sessions.configure({a},{"Observer"}));
+    assert(sessions.configure({a,b},{"West","East"}));
+    assert(!sessions.configure({c},{"South"}));
+    assert(!sessions.bindVerified(c,"other") && !sessions.bindVerified(b,""));
+    const auto* east=sessions.bindVerified(b,"connection1");
+    assert(east && east->owner==2 && east->seat=="East" && east->connected);
+    assert(!sessions.bindVerified(b,"connection2") && !sessions.bindVerified(a,"connection1"));
+    const auto* west=sessions.bindVerified(a,"connection2");
+    assert(west && west->owner==1 && west->seat=="West");
+    assert(!sessions.disconnect(b,"connection2") && east->connected);
+    assert(sessions.disconnect(b,"connection1") && !east->connected);
+    assert(!sessions.disconnect(b,"connection1") && !sessions.bindVerified(b,"new"));
+    assert(sessions.lookup(b)->owner==2 && west->connected);
+    PlayerSessions next;
+    assert(next.configure({b},{"West"}) && next.bindVerified(b,"fresh")->owner==1);
+    std::puts("RTS player session tests passed");
+}
+
+static void runtimeContractTests() {
+    using namespace rts;
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==262401 && !runtimeVersion.mismatch({1,4,1}));
+    assert(std::string(runtimeVersion.mismatch({2,4,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,3,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,4,0}))=="content");
+    Participants roster;
+    const int first=roster.allocate(), second=roster.allocate();
+    assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
+    assert(roster.assign(first,"West") && roster.assign(first,"West"));
+    assert(!roster.assign(first,"East") && !roster.assign(second,"West"));
+    assert(roster.assign(second,"East") && roster.seatFor(first)=="West");
+    assert(roster.assign(std::numeric_limits<int>::max(),"Computer"));
+    assert(roster.allocate()==3 && !roster.assign(-1,"Invalid"));
+
+    Model game;
+    assert(game.phase()==Phase::Uninitialized && !game.beginCapture() && !game.endCapture());
+    assert(!game.setPaused(true) && !game.shutdown() && !game.configure(0,prototypeTypes()));
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(first) && game.phase()==Phase::Running);
+    const Command spawn{Action::Spawn,first,1,0};
+    assert(game.submit(spawn) && game.submitTrade(first,5,1,false));
+    assert(!game.submitTrade(first,5,1,false) && game.lastSequence()==2);
+    assert(game.damage(1,10) && game.commandStamp(0).sequence==1 && game.commandStamp(1).sequence==3);
+    assert(game.commandStamp(1).admitted==0 && game.commandStamp(1).execution==1);
+    assert(game.setPaused(true) && game.phase()==Phase::Paused);
+    auto copy=game;
+    const auto before=game.diagnosticHash();
+    assert(game.beginCapture() && game.phase()==Phase::Saving && !game.beginCapture());
+    assert(!game.setPaused(false) && !game.submit(spawn) && !game.submitTrade(first,5,2,true));
+    assert(!game.step() && !game.shutdown() && !game.damage(1,1));
+    game.advance(3);
+    assert(game.endCapture() && game.phase()==Phase::Paused && game.diagnosticHash()==before);
+    assert(game.step() && game.state().at(1).health==90 && game.processedSequence()==3);
+    assert(game.diagnosticHash()!=copy.diagnosticHash() && copy.step());
+    assert(game.diagnosticHash()==copy.diagnosticHash() && !game.commandStamp(0).sequence);
+    game.drain();
+    assert(game.diagnosticHash()==copy.diagnosticHash());
+    assert(copy.economy().adjust(first,1,1) && copy.diagnosticHash()!=game.diagnosticHash());
+    copy=game;
+    assert(game.submit({Action::Move,first,0,1,{{100,0,0},{}}}));
+    assert(copy.submit({Action::Move,first,0,1,{{200,0,0},{}}}));
+    assert(game.diagnosticHash()!=copy.diagnosticHash() && game.step() && copy.step());
+    assert(game.diagnosticHash()!=copy.diagnosticHash());
+    assert(game.submit({Action::Destroy,first,0,1}) && game.submit(spawn) && game.step());
+    assert(!game.state().count(1) && game.state().count(2) && game.nextEntityId()==3);
+    assert(game.setPaused(false) && game.beginCapture() && game.endCapture() && game.phase()==Phase::Running);
+    assert(game.shutdown() && game.phase()==Phase::Shutdown && !game.submit(spawn) && !game.shutdown());
+    const auto last=game.time();
+    game.advance(1);
+    assert(game.time()==last && !game.setPaused(true) && !game.step() && !game.beginCapture());
+    std::puts("RTS runtime contract tests passed");
+}
+
+static void trafficIndexTests() {
+    using namespace rts;
+    // Extra remote movers trigger the indexed path without affecting the local encounter.
+    Model small,large;
+    for (Model* m:{&small,&large}) {
+        auto types=referenceTypes();
+        for (auto& type:types) if (type.key==3) type.speed=6000;
+        assert(m->configure(20,types) && m->bindNavigation({5,600,90,2}));
+        m->setPaused(true);
+        auto spawn=[&](int owner,int key,double x,double y) {
+            assert(m->submit({Action::SpawnAt,owner,key,0,{{x,y,0},{}}}));
+        };
+        spawn(1,3,0,-300);
+        spawn(1,3,-300,0);
+        spawn(1,3,400,60);
+        spawn(1,3,400,-60); // higher ID, earlier row
+        spawn(1,3,100,-90);
+        spawn(2,3,-200,0);
+        spawn(1,5,-100,0);
+        if (m==&large)
+            for (int i=0;i<20;++i) spawn(1,3,10000+i*300.,-15000);
+        assert(m->step());
+        m->drain();
+        auto move=[&](Id id,double x,double y) {
+            assert(m->submit({Action::Move,1,0,id,{{x,y,0},{}}}));
+        };
+        move(1,0,1500);
+        move(2,1700,0);
+        move(5,950,-90);
+        if (m==&large) for (Id i=0;i<20;++i) move(i+8,10000+i*300.,35000);
+    }
+    for (int step=0;step<70;++step) {
+        assert(small.step() && large.step());
+        if (!step) assert(large.state().at(2).transform.position.x==-300); // 1 entered its path
+        auto a=small.drain(),b=large.drain();
+        b.erase(std::remove_if(b.begin(),b.end(),[](const auto& event){return event.id>7;}),b.end());
+        assert(a.size()==b.size());
+        for (size_t i=0;i<a.size();++i)
+            assert(a[i].id==b[i].id && a[i].result==b[i].result && a[i].tick==b[i].tick);
+        for (Id id=1;id<=7;++id) {
+            const auto p=small.state().at(id).transform.position,q=large.state().at(id).transform.position;
+            assert(p.x==q.x && p.y==q.y && p.z==q.z);
+            const auto *left=small.route(id),*right=large.route(id);
+            assert(bool(left)==bool(right));
+            if (!left) continue;
+            assert(left->size()==right->size());
+            for (size_t j=0;j<left->size();++j) {
+                const auto& l=left->at(j);
+                const auto& r=right->at(j);
+                assert(l.destination==r.destination && pathLength(l.position,r.position)==0);
+            }
+        }
+    }
+    std::puts("RTS indexed traffic tests passed");
+}
+
+static void largeScaleTests() {
+    using namespace rts;
+    SimulationState seed;
+    seed.matchId="Scale";
+    assert(seed.participants.assign(seed.participants.allocate(),"West"));
+    auto& m=seed.model;
+    assert(m.configure(20,referenceTypes()) && m.bindNavigation({5,600,90,4}) && m.setPaused(true));
+    for (int i=0;i<1024;++i)
+        assert(m.submit({Action::SpawnAt,1,3,0,{{(i%32-16)*256.,(i/32-16)*256.,0},{}}}));
+    assert(m.step() && m.drain().size()==1024);
+    for (int i=0;i<1024;++i)
+        assert(m.submit({Action::Move,1,0,Id(i+1),{{(i%32-16)*256.+700.,(i/32-16)*256.,0},{}}}));
+    assert(!m.submit({Action::Stop,1,0,1}) && m.lastSequence()==2048);
+    for (int tick=0;tick<14;++tick) {
+        assert(m.step());
+        m.drain();
+    }
+    // The next step crosses cell boundaries. A restored world must rebuild
+    // its index from live positions and agree through arrival.
+    auto restored=roundTrip(seed);
+    for (int tick=14;tick<40;++tick) {
+        assert(m.step() && restored.model.step());
+        assert(m.diagnosticHash()==restored.model.diagnosticHash());
+        assert(m.drain().size()==restored.model.drain().size());
+    }
+    for (Id id=1;id<=1024;++id) assert(!m.route(id));
+
+    // A single very long diagonal segment must still hit an intervening blocker.
+    Model sweep;
+    auto types=referenceTypes();
+    for (auto& type:types) if (type.key==3) type.speed=200000;
+    assert(sweep.configure(20,types) && sweep.bindNavigation({5,600,90,4}) && sweep.setPaused(true));
+    for (int i=0;i<16;++i) {
+        const double y=-3000.+i*300.;
+        assert(sweep.submit({Action::SpawnAt,1,3,0,{{-3000,y,0},{}}}));
+        assert(sweep.submit({Action::Move,1,0,Id(i+1),{{3000,y+6000,0},{}}}));
+    }
+    assert(sweep.submit({Action::SpawnAt,1,3,0,{{0,0,0},{}}}) && sweep.step());
+    assert(sweep.state().at(1).transform.position.x==-3000 && sweep.route(1));
+    assert(sweep.state().at(2).transform.position.x==3000 && !sweep.route(2));
+    std::puts("RTS large scale tests passed");
+}
+
 int main() {
+    largeScaleTests();
+    trafficIndexTests();
+    serializationTests();
+    matchSaveTests();
+    historyTests();
+    replayViewerTests();
+    lobbyTests();
+    reconnectionTests();
+    sessionTests();
+    runtimeContractTests();
     checkpointTests();
     sharedPlaybackTests();
     campaignTests();
@@ -3668,7 +4320,8 @@ int main() {
     m.advance(.05);
     assert(m.time()==19);
     for(int i=0;i<1024;++i) assert(m.submit(spawn));
-    assert(!m.submit(spawn));
+    const auto boundary=m.lastSequence();
+    assert(!m.submit(spawn) && m.lastSequence()==boundary);
     Model clockTest;
     assert(clockTest.configure(20,{{1,2}}));
     assert(!clockTest.step());

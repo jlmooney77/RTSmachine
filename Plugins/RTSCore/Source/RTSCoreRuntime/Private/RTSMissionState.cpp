@@ -1,5 +1,6 @@
 #include "RTSMissionState.h"
 #include "RTSMatch.h"
+#include "RTSCommandHistory.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
 #include "Net/UnrealNetwork.h"
@@ -127,12 +128,12 @@ void ARTSCommander::RTSGroups()
 void ARTSMatch::AdvanceMissionState()
 {
     if (Mission.waiting()) return;
-    const bool UpdatedRegions=!Mission.definition().regions.empty() && Mission.advanceRegions(Simulation);
-    auto LogRegions=[&](size_t Begin)
+    const auto SummaryForTick=Mission.advanceTick(Simulation);
+    auto LogRegions=[&](size_t Begin,size_t End)
     {
         const TCHAR* Causes[]={TEXT("spawn"),TEXT("travel"),TEXT("teleport"),TEXT("remove")};
         const auto& Crossings=Mission.regions().events();
-        for (size_t I=Begin;I<Crossings.size();++I)
+        for (size_t I=Begin;I<End;++I)
         {
             const auto& Crossing=Crossings[I];
             const auto& Spec=Mission.definition().regions[Crossing.region];
@@ -142,27 +143,22 @@ void ARTSMatch::AdvanceMissionState()
                 Causes[static_cast<int>(Crossing.cause)],Crossing.owner,Crossing.type);
         }
     };
-    if (UpdatedRegions) LogRegions(0);
+    if (SummaryForTick.regions) LogRegions(0,SummaryForTick.beforeTriggers);
     if (!Mission.definition().objectives.empty())
     {
-        Mission.advanceObjectives(Simulation);
         for (size_t I=0;I<Mission.definition().objectives.size();++I)
             if (Mission.objective(I).changed==Mission.elapsed(Simulation.time()))
                 UE_LOG(LogTemp,Display,TEXT("%s"),*ObjectiveLine(Mission,I));
     }
     if (Mission.state().empty() && Mission.definition().triggers.empty() && Mission.definition().outcomes.empty()) return;
     const auto Tick=Mission.elapsed(Simulation.time());
-    const auto Expired=Mission.state().advance(Tick,Simulation.outcome().ended!=0);
-    for (const auto& Event:Expired)
+    for (const auto& Event:SummaryForTick.expired)
         UE_LOG(LogTemp,Display,TEXT("Mission expiration id=%s tick=%llu count=%llu"),
             UTF8_TO_TCHAR(Event.id.c_str()),static_cast<unsigned long long>(Event.tick),
             static_cast<unsigned long long>(Event.occurrence));
-    const auto Before=Mission.regions().events().size();
-    const bool Advanced=Mission.advanceTriggers(Simulation,Expired);
-    const bool Finished=Mission.resolveMissionOutcome(Simulation,Expired);
-    if (Advanced)
+    if (SummaryForTick.triggers)
     {
-        if (Mission.regions().events().size()>Before) LogRegions(Before);
+        LogRegions(SummaryForTick.beforeTriggers,Mission.regions().events().size());
         for (const auto& Message:Mission.actions().messages())
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
             {
@@ -181,7 +177,7 @@ void ARTSMatch::AdvanceMissionState()
                 UTF8_TO_TCHAR(Rule.source.c_str()));
         }
     }
-    if (Finished)
+    if (SummaryForTick.finished)
         UE_LOG(LogTemp,Display,TEXT("Mission outcome rule=%s tick=%llu"),
             UTF8_TO_TCHAR(Simulation.outcome().rule.c_str()),static_cast<unsigned long long>(Tick));
 }
@@ -243,6 +239,7 @@ void ARTSCommander::ChangeVariable(const FString& Id,const FString& Text,bool bA
     if (!Match) return;
     if (Match->Mission.waiting() || !Match->Mission.state().set(TCHAR_TO_UTF8(*Id),TCHAR_TO_UTF8(*Text),bAdd))
         return SpatialMessage(TEXT("Mission variable change rejected"));
+    if (Match->InputHistory) Match->InputHistory->variable(TCHAR_TO_UTF8(*Id),TCHAR_TO_UTF8(*Text),bAdd);
     RTSVariable(Id);
 }
 
@@ -255,6 +252,7 @@ void ARTSCommander::ChangeTimer(const FString& Id,rts::TimerAction Action,int32 
     if (!Match) return;
     if (Match->Mission.waiting() || !Match->Mission.state().control(TCHAR_TO_UTF8(*Id),Action,Ticks))
         return SpatialMessage(TEXT("Mission timer change rejected"));
+    if (Match->InputHistory) Match->InputHistory->timer(TCHAR_TO_UTF8(*Id),Action,Ticks);
     RTSTimer(Id);
 }
 

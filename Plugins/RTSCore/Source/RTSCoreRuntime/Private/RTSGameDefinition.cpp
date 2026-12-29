@@ -1,0 +1,289 @@
+#include "RTSGameDefinition.h"
+#include "RTSCampaignDefinition.h"
+#include "RTSFactionDefinition.h"
+#include "RTSMissionDefinition.h"
+#include "RTSMatch.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/AutomationTest.h"
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+#include "Misc/PackageName.h"
+#include "UObject/SavePackage.h"
+#endif
+
+namespace RTSGameCatalog
+{
+bool ValidId(const FString& Id)
+{
+    return rts::missionName(TCHAR_TO_UTF8(*Id));
+}
+
+template<class T>
+TArray<FAssetData> Assets(const TCHAR* Path)
+{
+    auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+#if WITH_EDITOR
+    Registry.ScanPathsSynchronous({FString(Path)});
+#endif
+    TArray<FAssetData> Rows;
+    Registry.GetAssetsByPath(FName(Path),Rows,true);
+    Rows.RemoveAll([](const FAssetData& Row){return Row.AssetClassPath!=T::StaticClass()->GetClassPathName();});
+    Rows.Sort([](const FAssetData& A,const FAssetData& B){return A.PackageName.LexicalLess(B.PackageName);});
+    return Rows;
+}
+
+template<class T>
+FString Find(const TCHAR* Path,FString T::*Key,const FString& Id,const T*& Found)
+{
+    Found=nullptr;
+    for (const auto& Row:Assets<T>(Path))
+    {
+        const auto* Asset=Cast<T>(Row.GetAsset());
+        if (!Asset) return TEXT("Cannot read ")+Row.PackageName.ToString();
+        if (!(Asset->*Key).Equals(Id,ESearchCase::IgnoreCase)) continue;
+        if (Found) return TEXT("Duplicate ID ")+Id;
+        Found=Asset;
+    }
+    return Found ? FString() : TEXT("Unknown ID ")+Id;
+}
+
+FString CheckTarget(const FRTSGameEntry& Entry)
+{
+    int32 Humans=0;
+    if (Entry.Target==ERTSGameTarget::Strategy)
+    {
+        const URTSStrategyDefinition* Strategy=nullptr;
+        const FString Error=Find(TEXT("/Game/Strategies"),&URTSStrategyDefinition::StrategyId,Entry.TargetId,Strategy);
+        if (!Error.IsEmpty()) return Error;
+        TArray<FString> Summary;
+        return Strategy->ValidateStrategy(Summary);
+    }
+    if (Entry.Target==ERTSGameTarget::Campaign)
+    {
+        const URTSCampaignDefinition* Campaign=nullptr;
+        FString Error=Find(TEXT("/Game/Campaigns"),&URTSCampaignDefinition::CampaignId,Entry.TargetId,Campaign);
+        if (!Error.IsEmpty()) return Error;
+        rts::CampaignRuntime Run;
+        Error=Campaign->BuildRuntime(Run);
+        if (!Error.IsEmpty()) return Error;
+        Humans=static_cast<int32>(Run.definition().seats.size());
+    }
+    else
+    {
+        const URTSMissionDefinition* Mission=nullptr;
+        const FString Error=Find(TEXT("/Game/Missions"),&URTSMissionDefinition::MissionId,Entry.TargetId,Mission);
+        if (!Error.IsEmpty()) return Error;
+        if (Mission->Level.ToSoftObjectPath().GetLongPackageName()!=TEXT("/Engine/Maps/Entry"))
+            return TEXT("Game missions require the Entry map");
+        for (const auto& Slot:Mission->PlayerSlots) if (!Slot.bPassive) ++Humans;
+    }
+    if (Humans>1 && Entry.Access!=ERTSGameAccess::Host) return TEXT("Multiple human slots require Host access");
+    return {};
+}
+
+FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options)
+{
+    const FString& Id=Requested.IsEmpty() ? Game.DefaultEntry : Requested;
+    for (const auto& Entry:Game.Entries)
+    {
+        if (!Entry.EntryId.Equals(Id,ESearchCase::IgnoreCase)) continue;
+        if (Host && Entry.Access==ERTSGameAccess::Standalone) return TEXT("Standalone entry cannot be hosted");
+        if (!Host && Entry.Access==ERTSGameAccess::Host) return TEXT("Entry requires a host");
+        if (Entry.Target==ERTSGameTarget::Strategy) Options+=Host ? TEXT("?RTSReference") : TEXT("?RTSPractice");
+        Options+=TEXT("?RTS")+Entry.Kind()+TEXT("=")+Entry.TargetId;
+        return {};
+    }
+    return TEXT("Unknown game entry ")+Id;
+}
+}
+
+FString FRTSGameEntry::Kind() const
+{
+    switch (Target)
+    {
+        case ERTSGameTarget::Mission: return TEXT("Mission");
+        case ERTSGameTarget::Campaign: return TEXT("Campaign");
+        case ERTSGameTarget::Strategy: return TEXT("Strategy");
+        default: return {};
+    }
+}
+
+FString URTSGameDefinition::ValidateGame() const
+{
+    if (SchemaVersion!=1 || !RTSGameCatalog::ValidId(GameId) || DisplayName.IsEmptyOrWhitespace())
+        return TEXT("Expected schema 1, a valid game ID and a title");
+    if (Entries.IsEmpty() || Entries.Num()>64) return TEXT("Expected 1 to 64 game entries");
+    TSet<FString> Seen;
+    for (const auto& Entry:Entries)
+    {
+        const FString Key=Entry.EntryId.ToLower();
+        if (!RTSGameCatalog::ValidId(Entry.EntryId) || Seen.Contains(Key))
+            return TEXT("Invalid or duplicate entry ")+Entry.EntryId;
+        Seen.Add(Key);
+        if (Entry.Kind().IsEmpty() || Entry.Access>ERTSGameAccess::Either || !RTSGameCatalog::ValidId(Entry.TargetId))
+            return TEXT("Invalid target or access for ")+Entry.EntryId;
+    }
+    if (!Seen.Contains(DefaultEntry.ToLower())) return TEXT("Missing default entry ")+DefaultEntry;
+    for (const auto& Entry:Entries)
+    {
+        const FString Problem=RTSGameCatalog::CheckTarget(Entry);
+        if (!Problem.IsEmpty()) return Entry.EntryId+TEXT(" / ")+Entry.Kind()+TEXT(" / ")+Entry.TargetId+TEXT(": ")+Problem;
+    }
+    return {};
+}
+
+FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective)
+{
+    Effective=Options;
+    TArray<FString> Parts;
+    Options.ParseIntoArray(Parts,TEXT("?"),true);
+    FString GameId,EntryId;
+    int32 Games=0,EntriesRequested=0;
+    const TSet<FString> Modes={TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
+        TEXT("rtsreference"),TEXT("rtslobby"),TEXT("rtswestfaction"),TEXT("rtseastfaction"),TEXT("rtsworkers"),
+        TEXT("rtsdepots"),TEXT("rtsmatchplayers"),TEXT("rtsobjective")};
+    auto Key=[](const FString& Part){
+        int32 I=0;
+        return (Part.FindChar(TEXT('='),I) ? Part.Left(I) : Part).ToLower();
+    };
+    bool Conflict=false;
+    for (const auto& Part:Parts)
+    {
+        const FString Name=Key(Part);
+        if (Name==TEXT("rtsgame")) { ++Games; GameId=Part.Mid(8); }
+        else if (Name==TEXT("rtsentry")) { ++EntriesRequested; EntryId=Part.Mid(9); }
+        else if (Modes.Contains(Name)) Conflict=true;
+    }
+    if (!Games && !EntriesRequested) return {};
+    FString Token;
+    while (FParse::Token(Arguments,Token,false))
+        if (Token.StartsWith(TEXT("-")) && Modes.Contains(Key(Token.Mid(1)))) Conflict=true;
+    if (Conflict || Games!=1 || EntriesRequested>1 || !RTSGameCatalog::ValidId(GameId) ||
+        (EntriesRequested && !RTSGameCatalog::ValidId(EntryId)))
+        return TEXT("Specify one valid game and optional entry without other startup modes");
+    const URTSGameDefinition* Game=nullptr;
+    FString Error=RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,GameId,Game);
+    if (!Error.IsEmpty()) return Error;
+    Error=Game->ValidateGame();
+    if (!Error.IsEmpty()) return Error;
+    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective);
+}
+
+void ARTSCommander::RTSGames()
+{
+    for (const auto& Row:RTSGameCatalog::Assets<URTSGameDefinition>(TEXT("/Game/Games")))
+    {
+        const auto* Game=Cast<URTSGameDefinition>(Row.GetAsset());
+        if (!Game) continue;
+        SpatialMessage(TEXT("Game ")+Game->GameId+TEXT(" / ")+Game->DisplayName.ToString()+TEXT(" default=")+Game->DefaultEntry);
+        for (const auto& Entry:Game->Entries)
+            SpatialMessage(Entry.EntryId+TEXT(" / ")+Entry.Kind()+TEXT(" / ")+Entry.TargetId+TEXT(" / ")+
+                StaticEnum<ERTSGameAccess>()->GetNameStringByValue(static_cast<int64>(Entry.Access)));
+    }
+}
+
+void ARTSCommander::RTSPlayGame(const FString& GameId,const FString& EntryId)
+{
+    if (!CanBrowseStrategies()) return SpatialMessage(TEXT("Launch games from the standalone sandbox"));
+    if (!RTSGameCatalog::ValidId(GameId) || (!EntryId.IsEmpty() && !RTSGameCatalog::ValidId(EntryId)))
+        return SpatialMessage(TEXT("Invalid game or entry ID"));
+    FString Options=TEXT("RTSGame=")+GameId;
+    if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
+    FString Effective;
+    const FString Error=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),false,Effective);
+    if (!Error.IsEmpty()) return SpatialMessage(Error);
+    UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_EDITOR
+namespace RTSGameCatalog
+{
+bool SaveExample(const FString& Id,bool Strategy)
+{
+    const FString Path=TEXT("/Game/Games/")+Id;
+    if (FPackageName::DoesPackageExist(Path)) return true;
+    auto* Package=CreatePackage(*Path);
+    auto* Game=NewObject<URTSGameDefinition>(Package,*Id,RF_Public|RF_Standalone);
+    Game->GameId=Id;
+    Game->DisplayName=FText::FromString(Strategy ? TEXT("Iron Front") : TEXT("Northern Expedition"));
+    auto Add=[&](const TCHAR* Name,ERTSGameTarget Kind,const TCHAR* Target,ERTSGameAccess Access)
+    {
+        auto& Entry=Game->Entries.AddDefaulted_GetRef();
+        Entry.EntryId=Name;
+        Entry.Target=Kind;
+        Entry.TargetId=Target;
+        Entry.Access=Access;
+    };
+    if (Strategy)
+    {
+        Add(TEXT("Defense"),ERTSGameTarget::Strategy,TEXT("BastionWatch"),ERTSGameAccess::Either);
+        Add(TEXT("Duel"),ERTSGameTarget::Strategy,TEXT("CrownCrossing"),ERTSGameAccess::Host);
+    }
+    else
+    {
+        Add(TEXT("Story"),ERTSGameTarget::Campaign,TEXT("NorthernFront"),ERTSGameAccess::Standalone);
+        Add(TEXT("Training"),ERTSGameTarget::Mission,TEXT("IndustrialExpansion"),ERTSGameAccess::Standalone);
+    }
+    Game->DefaultEntry=Game->Entries[0].EntryId;
+    if (!Game->ValidateGame().IsEmpty()) return false;
+    FAssetRegistryModule::AssetCreated(Game);
+    FSavePackageArgs Args;
+    Args.TopLevelFlags=RF_Public|RF_Standalone;
+    const FString File=FPackageName::LongPackageNameToFilename(Path,FPackageName::GetAssetPackageExtension());
+    return UPackage::SavePackage(Package,Game,*File,Args);
+}
+}
+#endif
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSGameDefinitionTest,"RTS.Foundation.GameDefinitions",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSGameDefinitionTest::RunTest(const FString&)
+{
+#if WITH_EDITOR
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSCreateGameExamples")) &&
+        (!RTSGameCatalog::SaveExample(TEXT("IronFront"),true) ||
+         !RTSGameCatalog::SaveExample(TEXT("NorthernExpedition"),false)))
+    {
+        AddError(TEXT("Cannot save example game definitions"));
+        return false;
+    }
+#endif
+    FString Options;
+    auto Resolve=[&](const TCHAR* Input,bool Host=false,const TCHAR* Arguments=TEXT(""))
+    {
+        return URTSGameDefinition::ResolveLaunch(Input,Arguments,Host,Options).IsEmpty();
+    };
+    TestTrue(TEXT("Legacy options"),Resolve(TEXT("?RTSMission=LastScout")));
+    TestEqual(TEXT("Preserve legacy launch"),Options,FString(TEXT("?RTSMission=LastScout")));
+    TestTrue(TEXT("Strategy default"),Resolve(TEXT("?RTSGame=ironfront")));
+    TestTrue(TEXT("Practice"),Options.EndsWith(TEXT("?RTSPractice?RTSStrategy=BastionWatch")));
+    TestTrue(TEXT("Host"),Resolve(TEXT("?listen?RTSGame=IronFront?RTSEntry=Duel"),true));
+    TestTrue(TEXT("Multiplayer"),Options.EndsWith(TEXT("?RTSReference?RTSStrategy=CrownCrossing")));
+    TestTrue(TEXT("Story"),Resolve(TEXT("?RTSGame=NorthernExpedition")));
+    TestTrue(TEXT("Campaign target"),Options.EndsWith(TEXT("?RTSCampaign=NorthernFront")));
+    TestTrue(TEXT("Training"),Resolve(TEXT("?RTSGame=NorthernExpedition?RTSEntry=training")));
+    TestTrue(TEXT("Mission target"),Options.EndsWith(TEXT("?RTSMission=IndustrialExpansion")));
+    TestFalse(TEXT("No story host"),Resolve(TEXT("?RTSGame=NorthernExpedition"),true));
+    TestFalse(TEXT("No mode override"),Resolve(TEXT("?RTSGame=IronFront"),false,TEXT("-RTSPractice")));
+    for (const TCHAR* Bad:{TEXT("?RTSGame=IronFront?RTSEntry=Duel"),TEXT("?RTSGame=Unknown713"),
+        TEXT("?RTSGame=IronFront?RTSEntry=Story"),TEXT("?RTSGame=IronFront?RTSEntry="),
+        TEXT("?RTSEntry=Story"),TEXT("?RTSGame=../IronFront"),TEXT("?RTSGame=IronFront?RTSGame=IronFront"),
+        TEXT("?RTSGame=IronFront?RTSMission=LastScout"),TEXT("?RTSGame=IronFront?RTSEntry=Duel?RTSEntry=Defense")})
+        TestFalse(Bad,Resolve(Bad));
+    auto* Source=LoadObject<URTSGameDefinition>(nullptr,TEXT("/Game/Games/IronFront.IronFront"));
+    if (!TestNotNull(TEXT("Example"),Source)) return false;
+    auto* Draft=DuplicateObject<URTSGameDefinition>(Source,GetTransientPackage());
+    if (!TestEqual(TEXT("Example count"),Draft->Entries.Num(),2)) return false;
+    Draft->Entries[1].TargetId=TEXT("Missing713");
+    TestFalse(TEXT("Broken alternate"),Draft->ValidateGame().IsEmpty());
+    Draft->Entries[1].EntryId=TEXT("defense");
+    TestTrue(TEXT("Duplicate entry"),Draft->ValidateGame().Contains(TEXT("duplicate")));
+    Draft->Entries.SetNum(1);
+    Draft->DefaultEntry=TEXT("Missing");
+    TestTrue(TEXT("Missing default"),Draft->ValidateGame().Contains(TEXT("default")));
+    Draft->SchemaVersion=2;
+    TestTrue(TEXT("Unknown schema"),Draft->ValidateGame().Contains(TEXT("schema")));
+    return !HasAnyErrors();
+}
+#endif
