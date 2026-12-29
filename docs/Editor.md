@@ -2,6 +2,8 @@
 
 Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window → RTS Workspace**. The workspace is editor-only. The original authoring tabs remain available.
 
+Use **Validate all** to check the whole project. See [content validation](ContentValidation.md) for errors, warnings and the saved-content command.
+
 ## Find and follow an asset
 
 Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.
@@ -14,6 +16,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | --- | --- |
 | Campaign | Starting mission and mission roster |
 | Strategy | West and East factions, game mode and East AI profile |
+| AI profile | Research order technologies |
 | Faction | Technologies and abilities |
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |

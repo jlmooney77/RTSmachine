@@ -12,6 +12,7 @@ case "$OSTYPE" in
   linux*) platform=Linux ;;
   *) echo "Unsupported host: $OSTYPE" >&2; exit 2 ;;
 esac
+bash validate-content.sh
 [[ $RTS_ARCHIVE = /* ]] || RTS_ARCHIVE="$PWD/$RTS_ARCHIVE"
 archive="$RTS_ARCHIVE"
 if [[ $platform == Mac ]]; then

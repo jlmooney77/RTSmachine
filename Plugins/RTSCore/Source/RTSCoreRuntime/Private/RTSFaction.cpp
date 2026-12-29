@@ -49,6 +49,25 @@ rts::Faction ReadFaction(const URTSFactionDefinition& Asset)
     return Data;
 }
 
+rts::AIProfile ReadProfile(const URTSAIProfileDefinition* Asset)
+{
+    rts::AIProfile Profile={TCHAR_TO_UTF8(*Asset->ProfileId),Asset->DecisionTicks,Asset->OrdersPerDecision,Asset->EngagementCm};
+    Profile.wave=Asset->AttackWaveSize;
+    auto Position=[](const FVector& V){ return rts::Vector3{V.X,V.Y,V.Z}; };
+    Profile.factory=Position(Asset->FactorySite);
+    Profile.outpost=Position(Asset->OutpostSite);
+    Profile.rally=Position(Asset->AssemblyPoint);
+    for (const auto& Tech:Asset->ResearchOrder) Profile.research.emplace_back(TCHAR_TO_UTF8(*Tech));
+    for (const auto& Point:Asset->Posts) Profile.posts.push_back({Point.X,Point.Y,Point.Z});
+    return Profile;
+}
+
+rts::GameModeRules ReadMode(const URTSGameModeDefinition* Asset)
+{
+    return {TCHAR_TO_UTF8(*Asset->ModeId),static_cast<rts::VictoryMode>(Asset->Victory),
+        TCHAR_TO_UTF8(*Asset->HillTerritory),Asset->HoldTicks};
+}
+
 struct FactionLibrary
 {
     rts::FactionCatalog Catalog;
@@ -203,8 +222,7 @@ struct FactionLibrary
                 if (!Asset->ModeId.Equals(Match->GameModeId,ESearchCase::IgnoreCase)) continue;
                 if (Selected.enabled() || Asset->SchemaVersion!=1)
                     return TEXT("Duplicate or incompatible game mode ")+Match->GameModeId;
-                Selected={TCHAR_TO_UTF8(*Asset->ModeId),static_cast<rts::VictoryMode>(Asset->Victory),
-                    TCHAR_TO_UTF8(*Asset->HillTerritory),Asset->HoldTicks};
+                Selected=ReadMode(Asset);
             }
             if (!Selected.valid() || (Selected.kind==rts::VictoryMode::Hill &&
                 std::none_of(Zones.begin(),Zones.end(),[&](const auto& Zone){return Selected.scores(Zone);})))
@@ -240,14 +258,7 @@ struct FactionLibrary
                 if (!Asset->ProfileId.Equals(Match->EastAIProfile,ESearchCase::IgnoreCase)) continue;
                 if (Profile.enabled() || Asset->SchemaVersion!=1)
                     return TEXT("Duplicate or incompatible AI profile ")+Match->EastAIProfile;
-                Profile={TCHAR_TO_UTF8(*Asset->ProfileId),Asset->DecisionTicks,Asset->OrdersPerDecision,Asset->EngagementCm};
-                Profile.wave=Asset->AttackWaveSize;
-                auto Position=[](const FVector& V){ return rts::Vector3{V.X,V.Y,V.Z}; };
-                Profile.factory=Position(Asset->FactorySite);
-                Profile.outpost=Position(Asset->OutpostSite);
-                Profile.rally=Position(Asset->AssemblyPoint);
-                for (const auto& Tech:Asset->ResearchOrder) Profile.research.emplace_back(TCHAR_TO_UTF8(*Tech));
-                for (const auto& Point:Asset->Posts) Profile.posts.push_back({Point.X,Point.Y,Point.Z});
+                Profile=ReadProfile(Asset);
             }
             if (!Profile.valid({})) return TEXT("Missing or invalid AI profile ")+Match->EastAIProfile;
             if (Profile.strategic())
@@ -305,6 +316,22 @@ FString InspectFaction(const FString& Id,const FString& Field)
         UTF8_TO_TCHAR(Data->title.c_str()),Data->resources.at(1),Data->resources.at(2),
         *Keys(Data->starters),*Library.Descriptions.FindChecked(Name));
 }
+}
+
+bool URTSAIProfileDefinition::IsValidProfile() const
+{
+    return SchemaVersion==1 && ReadProfile(this).valid({});
+}
+
+bool URTSGameModeDefinition::IsValidMode() const
+{
+    return SchemaVersion==1 && ReadMode(this).valid();
+}
+
+FString URTSStrategyDefinition::ValidateLibrary()
+{
+    FactionLibrary Library;
+    return LoadNativeLibrary(Library);
 }
 
 TArray<FString> URTSStrategyDefinition::StrategyIds()

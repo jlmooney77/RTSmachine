@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Content validation
+
+Quick and full editor automation require `RTS.Foundation.ContentValidation`. It scans live content and checks transient invalid definitions, duplicate IDs and cook paths. Framework tests exercise the packaging wrappers with mock tools, including failed validation and stale log output on Windows.
+
+After `bash validate-content.sh` succeeds on Win64, run `python Tests/Regression/validation_fixture.py` separately with the same UE_ROOT. It copies editor modules, configuration and assets to a temporary directory, excluding Alchemists. It requires a nonzero commandlet result and a BastionWatch error naming the missing faction. The working catalog remains intact. See [content validation](ContentValidation.md).
+
 ## Advanced editor tools
 
 The quick and full automation stages require `RTS.Foundation.EditorTools`. It opens [RTS Workspace](Editor.md) in an unattended editor, switches between four asset types, verifies retained panel selections, checks catalog search and references against ConvoyRoad and BastionWatch, and exercises missing, unsaved and ambiguous dependencies with transient fixtures. The separate mission, campaign and strategy authoring tests remain required. Use the [interactive checklist](Testing.md#phase-711-advanced-editor-tools) for saved drafts and game windows.

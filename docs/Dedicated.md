@@ -1,5 +1,7 @@
 # Dedicated server and client
 
+Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
+
 [Packaging](Packaging.md) · [Multiplayer](Multiplayer.md) · [Regression suite](Regression.md)
 
 ## Phase 7.8 deployment

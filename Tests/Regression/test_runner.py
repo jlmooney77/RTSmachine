@@ -298,6 +298,7 @@ class RunnerTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows batch wrapper")
     def test_windows_package_rejects_stale_launcher(self):
         self.write("package.cmd", (CHECKER.parents[2] / "package.cmd").read_text(encoding="utf-8"))
+        self.write("validate-content.cmd", "exit /b 0")
         self.write("Archive/Windows/RTSmachine.exe", "previous package")
         env = dict(os.environ, RTS_ARCHIVE=str(Path("Archive").resolve()))
         for code in (-532462766, 1, 0):
@@ -307,12 +308,38 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(result.returncode == 0, code == 0, result.stderr)
             self.assertEqual("Game ready" in result.stdout, code == 0)
 
+    @unittest.skipUnless(os.name == "nt", "Windows preflight")
+    def test_packaging_stops_before_cook(self):
+        root = CHECKER.parents[2]
+        for name in ("package.cmd", "dedicated.cmd"):
+            self.write(name, (root / name).read_text(encoding="utf-8"))
+        wrapper = (root / "validate-content.cmd").read_text(encoding="utf-8")
+        self.write("validate-content.cmd", wrapper.replace("UnrealEditor-Cmd.exe", "probe.cmd")
+                   .replace('"%EDITOR%" "%PROJECT%"', 'call "%EDITOR%" "%PROJECT%"'))
+        self.write("Mock engine/Engine/Build/BatchFiles/Build.bat", "exit /b 0")
+        self.write("Mock engine/Engine/Build/BatchFiles/RunUAT.bat", "echo started > cook.txt\nexit /b 1")
+        for probe in ("echo RTS validation passed\nexit /b 1", "exit /b 0", "exit /b -1"):
+            self.write("Mock engine/Engine/Binaries/Win64/probe.cmd", probe)
+            for cmd in ("package.cmd", "dedicated.cmd server", "dedicated.cmd client"):
+                self.write("Saved/ContentValidation.log", "RTS validation passed")
+                result = subprocess.run(["cmd.exe", "/d", "/c", cmd], capture_output=True, timeout=15)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(Path("cook.txt").exists())
+        self.write("Mock engine/Engine/Binaries/Win64/probe.cmd", "echo RTS validation passed\nexit /b 0")
+        subprocess.run(["cmd.exe", "/d", "/c", "package.cmd"], capture_output=True, timeout=15)
+        self.assertTrue(Path("cook.txt").exists())
+
     def test_native_shell_commands(self):
         # Stub UE and Python, exercising the real wrappers with spaces in paths.
         root = CHECKER.parents[2]
         for script in ("build.sh", "package.sh", "play.sh"):
             self.write(script, (root / script).read_text(encoding="utf-8"))
         for shell, platform in (("darwin23", "Mac"), ("linux-gnu", "Linux")):
+            # The native wrappers start child shells. Keep the simulated host there too.
+            for name in ("build.sh", "validate-content.sh"):
+                self.write(name, "OSTYPE=" + shell + "\n" + (root / name).read_text(encoding="utf-8"))
+            editor = desktop.editor(Path("Mock engine/Engine"), platform)
+            self.write(editor, '#!/usr/bin/env bash\n[[ "$2" == -run=RTSValidateContent ]] || exit 2\necho "RTS validation passed"').chmod(0o755)
             batch = "Mock engine/Engine/Build/BatchFiles/"
             echo_args = 'for arg in "$@"; do echo "$arg"; done'
             self.write(batch + platform + "/Build.sh", echo_args)
@@ -328,14 +355,19 @@ class RunnerTests(unittest.TestCase):
                 self.write("Mock engine/bin/ditto", '#!/usr/bin/env bash\ncp -R "$1" "$2"').chmod(0o755)
                 self.write("Mock engine/bin/codesign", '#!/usr/bin/env bash\nexit 0').chmod(0o755)
 
-            def invoke(script, *args):
+            def invoke(script, *args, failure=False):
                 env = dict(os.environ, UE_ROOT="Mock engine", RTS_ARCHIVE="Games with spaces",
                            RTS_PYTHON="Mock engine/python")
                 env["PATH"] = str(Path("Mock engine/bin").resolve()) + os.pathsep + env["PATH"]
                 result = subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=$1; shift; source "$@"',
                                          "probe", shell, script, *args], env=env, text=True,
                                         capture_output=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
+                if failure:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Content validation failed", result.stderr)
+                    self.assertNotIn("BuildCookRun", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.splitlines()
 
             build = invoke("build.sh")
@@ -349,6 +381,7 @@ class RunnerTests(unittest.TestCase):
                                'mkdir -p "$dir"; echo "' + prefix + '" > "$dir/layout";; esac; done')
                 mock_archive("")
             package = invoke("package.sh")
+            self.assertIn("RTS validation passed", package)
             self.assertIn("-platform=" + platform, package)
             archive = next(a for a in package if a.startswith("-archivedirectory="))
             if platform == "Linux":
@@ -362,6 +395,10 @@ class RunnerTests(unittest.TestCase):
                 mock_archive("Mac/")
                 invoke("package.sh")
                 self.assertEqual(layout.read_text().strip(), "Mac/")
+            self.write(editor, "#!/usr/bin/env bash\nexit 0").chmod(0o755)
+            invoke("package.sh", failure=True)
+            self.write(editor, "#!/usr/bin/env bash\necho 'RTS validation passed'\nexit 1").chmod(0o755)
+            invoke("package.sh", failure=True)
             self.assertIn("-RTSStrategy=BorderClash", invoke("play.sh", "strategy", "BorderClash"))
             self.assertIn("-RTSLobby", invoke("play.sh", "lobby"))
             self.assertIn("-RTSProfiles", invoke("play.sh", "reserved", "lobby"))
@@ -661,7 +698,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

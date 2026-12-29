@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 7.12 Content validation
+
+- [ ] Run `bash regression.sh selftest` and confirm the packaging checks pass. Run `bash validate-content.sh` and review [the report](ContentValidation.md). The baseline contains 112 definitions and three optional sequence warnings.
+- [ ] On Win64 run `python Tests/Regression/validation_fixture.py`. Confirm BastionWatch fails in isolation and the working copy still passes.
+- [ ] In Unreal run `Automation RunTests RTS.Foundation.ContentValidation`. Open **Window → RTS Workspace → Validate all** and compare the saved baseline.
+- [ ] In a disposable strategy copy, set West Faction to an unknown ID. Check that **Validate all** identifies the strategy and missing faction. Restore the reference, validate again and discard the copy.
+- [ ] When building release archives, verify validation precedes BuildCookRun and run the packaged runtime smoke checks for each target.
+
 ## Phase 7.11 Advanced editor tools
 
 - [ ] Run `bash regression.sh selftest` and `bash regression.sh quick`. Confirm `RTS.Foundation.EditorTools` succeeds. For a focused editor run use `Automation RunTests RTS.Foundation.EditorTools` with saved sample assets.

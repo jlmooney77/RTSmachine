@@ -9,11 +9,11 @@ if not exist "%UAT%" (
     echo Missing "%UAT%"
     exit /b 2
 )
+if not "%~1"=="" if /i not "%~1"=="server" if /i not "%~1"=="client" exit /b 2
+call "%~dp0validate-content.cmd"
+if not "%errorlevel%"=="0" exit /b 1
 if not defined RTS_DEDICATED_ARCHIVE set "RTS_DEDICATED_ARCHIVE=%~dp0.out\Dedicated"
-if /i "%~1"=="server" goto server
 if /i "%~1"=="client" goto client
-if not "%~1"=="" exit /b 2
-:server
 call :package Server -server -noclient
 if errorlevel 1 exit /b %errorlevel%
 if /i "%~1"=="server" exit /b 0

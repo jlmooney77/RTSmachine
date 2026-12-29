@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.12
+
+### Phase 7.12 — Content Validation
+
+- Add [project-wide validation](docs/ContentValidation.md) in RTS Workspace and a headless Unreal commandlet with a saved report.
+- Check AI research dependencies, asset locations, cook coverage and gameplay rules. Keep optional sequence fallback available.
+- Stop desktop and dedicated packaging on validation failure. Exercise invalid content in isolation and test that failed checks prevent cooking.
+
 ## v0.7.11
 
 ### Phase 7.11 — Advanced Editor Tools

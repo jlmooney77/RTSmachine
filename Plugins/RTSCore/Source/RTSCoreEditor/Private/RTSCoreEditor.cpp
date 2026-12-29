@@ -6,6 +6,7 @@
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Editor.h"
+#include "Misc/CoreDelegates.h"
 #include "Selection.h"
 #include "GameFramework/Actor.h"
 #include "Widgets/SBoxPanel.h"
@@ -947,12 +948,38 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 #endif
 }
 
+FString RTSWorkspace::ValidateDefinition(UObject* Asset)
+{
+    if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
+    if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))
+    {
+        int32 Humans=0;
+        return CampaignAuthor::CheckCampaign(*Campaign,Humans);
+    }
+    if (auto* Strategy=Cast<URTSStrategyDefinition>(Asset))
+    {
+        TArray<FString> Lines;
+        return StrategyAuthor::CheckStrategy(*Strategy,Lines);
+    }
+    if (auto* AI=Cast<URTSAIProfileDefinition>(Asset))
+        if (!AI->IsValidProfile()) return TEXT("Invalid AI profile");
+    if (auto* Mode=Cast<URTSGameModeDefinition>(Asset))
+        if (!Mode->IsValidMode()) return TEXT("Invalid game mode");
+    return {};
+}
+
 class FRTSCoreEditorModule : public IModuleInterface
 {
 public:
     void StartupModule() override
     {
+        // Commandlets are discovered before PostEngineInit. Keep Slate registration late.
         if (!GIsEditor || IsRunningCommandlet()) return;
+        if (GEngine) RegisterTabs();
+        else FCoreDelegates::OnPostEngineInit.AddRaw(this,&FRTSCoreEditorModule::RegisterTabs);
+    }
+    void RegisterTabs()
+    {
         FGlobalTabmanager::Get()->RegisterNomadTabSpawner(WorkspaceTab,FOnSpawnTab::CreateLambda(
             [](const FSpawnTabArgs&){return SNew(SDockTab).TabRole(ETabRole::NomadTab)
                 [RTSWorkspace::Create(SNew(SMissionAuthor),SNew(CampaignAuthor::SCampaignAuthor),SNew(StrategyAuthor::SStrategyAuthor))];}))
@@ -973,6 +1000,7 @@ public:
     }
     void ShutdownModule() override
     {
+        FCoreDelegates::OnPostEngineInit.RemoveAll(this);
         if (GIsEditor && !IsRunningCommandlet() && FSlateApplication::IsInitialized())
         {
             FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(WorkspaceTab);

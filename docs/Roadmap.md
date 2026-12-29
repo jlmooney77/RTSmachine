@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing. Next is [Phase 7.12 — Content validation](Phase7.md).
+**[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging. Next is [Phase 7.13 — Game definitions](Phase7.md).
+
+**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing.
 
 **[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz.
 

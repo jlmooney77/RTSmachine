@@ -269,13 +269,15 @@ def prepare(name, path, args, env):
     elif name == "package-build":
         files.append(path)
         if desktop.HOST == "Windows":
-            files.append("package.cmd")
+            files += ["package.cmd", "validate-content.cmd"]
+        else:
+            files += ["build.sh", "validate-content.sh"]
         env["RTS_PYTHON"] = sys.executable
         command = [bash, str(path)]
     elif name == "dedicated-build":
         if desktop.HOST != "Windows":
             raise ValueError("Native dedicated binaries require Windows")
-        files.append(path)
+        files += [path, "validate-content.cmd"]
         tools = ["cmd.exe"]
         env["MSYS2_ARG_CONV_EXCL"] = "*"
         command = ["cmd.exe", "/d", "/c", str(path)]

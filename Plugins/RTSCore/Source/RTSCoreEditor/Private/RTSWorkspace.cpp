@@ -1,4 +1,6 @@
 #include "RTSWorkspace.h"
+#include "Misc/ConfigCacheIni.h"
+#include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
@@ -53,6 +55,8 @@ TArray<FString> References(UObject* Object)
         Add(TEXT("AI"),Strategy->EastAIProfile);
         Add(TEXT("Mode"),Strategy->GameModeId);
     }
+    if (auto* AI=Cast<URTSAIProfileDefinition>(Object))
+        for (const auto& Id:AI->ResearchOrder) Add(TEXT("Technology"),Id);
     if (auto* Faction=Cast<URTSFactionDefinition>(Object))
     {
         for (const auto& Id:Faction->Technologies) Add(TEXT("Technology"),Id);
@@ -69,21 +73,60 @@ TArray<FString> References(UObject* Object)
 
 using FCatalog=TArray<FEntry>;
 
-FCatalog Scan()
+bool CoveredByCookPath(const TArray<FString>& Paths,const FString& Folder)
+{
+    for (const auto& Item:Paths)
+    {
+        FString Path;
+        if (!FParse::Value(*Item,TEXT("Path="),Path)) continue;
+        Path.RemoveFromEnd(TEXT("/"));
+        if (!Path.IsEmpty() && (Folder.Equals(Path) || Folder.StartsWith(Path+TEXT("/")))) return true;
+    }
+    return false;
+}
+
+FCatalog Scan(FContentReport* Report=nullptr)
 {
     FCatalog Rows;
     auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+    TArray<FString> CookPaths;
+    if (Report)
+    {
+        // A commandlet starts before the editor has indexed the built-in Entry world.
+        Registry.ScanPathsSynchronous({TEXT("/Game"),TEXT("/Engine/Maps")});
+        GConfig->GetArray(TEXT("/Script/UnrealEd.ProjectPackagingSettings"),TEXT("DirectoriesToAlwaysCook"),CookPaths,GGameIni);
+    }
     auto Read=[&]<typename T>(const TCHAR* Folder,const TCHAR* Kind,FString T::*Id)
     {
         const FString Path=FString(TEXT("/Game/"))+Folder;
         Registry.ScanPathsSynchronous({Path});
         TArray<FAssetData> Assets;
-        Registry.GetAssetsByPath(FName(*Path),Assets,true);
+        if (Report)
+        {
+            Registry.GetAssetsByClass(T::StaticClass()->GetClassPathName(),Assets);
+            if (!CoveredByCookPath(CookPaths,Path))
+                Report->Errors.Add(Path+TEXT(" missing from DirectoriesToAlwaysCook"));
+            TArray<FString> Files;
+            IFileManager::Get().FindFilesRecursive(Files,*(FPaths::ProjectContentDir()/Folder),TEXT("*.uasset"),true,false);
+            for (const auto& File:Files)
+            {
+                FString Package;
+                if (!FPackageName::TryConvertFilenameToLongPackageName(File,Package) ||
+                    !Registry.GetAssetByObjectPath(FSoftObjectPath(Package+TEXT(".")+FPaths::GetBaseFilename(File))).IsValid())
+                    Report->Errors.Add(TEXT("Unregistered asset file ")+File);
+            }
+        }
+        else Registry.GetAssetsByPath(FName(*Path),Assets,true);
         for (const auto& Data:Assets)
         {
             if (Data.AssetClassPath!=T::StaticClass()->GetClassPathName()) continue;
+            const FString Name=Data.PackageName.ToString();
+            if (!Name.StartsWith(TEXT("/Game/"))) continue;
+            if (Report && !Name.StartsWith(Path+TEXT("/")))
+                Report->Errors.Add(Name+TEXT(" belongs under ")+Path);
             if (auto* Asset=Cast<T>(Data.GetAsset()))
                 Rows.Add(FEntry{FString(Kind)+TEXT(" / ")+(Asset->*Id),TStrongObjectPtr<UObject>(Asset),References(Asset)});
+            else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
@@ -115,6 +158,50 @@ const FEntry* Resolve(const FCatalog& Rows,const FString& Key,FString& Error)
     }
     if (!Found) Error=TEXT("Missing ")+Key;
     return Found;
+}
+
+FString FContentReport::Summary() const
+{
+    return FString::Printf(TEXT("RTS validation %s | %d definitions | %d errors | %d warnings"),
+        Errors.IsEmpty() ? TEXT("passed") : TEXT("failed"),Count,Errors.Num(),Warnings.Num());
+}
+
+void CheckCatalog(const FCatalog& Rows,FContentReport& Report)
+{
+    Report.Count=Rows.Num();
+    if (Rows.IsEmpty()) Report.Errors.Add(TEXT("No RTS definitions found"));
+    for (const auto& Row:Rows)
+    {
+        UObject* Asset=Row.Asset.Get();
+        const FString Prefix=Asset->GetOutermost()->GetName()+TEXT(" [")+Row.Key+TEXT("] ");
+        FString Error;
+        if (!Resolve(Rows,Row.Key,Error)) Report.Errors.Add(Prefix+Error);
+        for (const auto& Link:Row.Links)
+            if (!Resolve(Rows,Link,Error)) Report.Errors.Add(Prefix+Error);
+        if (Asset->GetOutermost()->IsDirty())
+            Report.Warnings.Add(Prefix+TEXT("Unsaved edits are excluded from packaging"));
+        if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))
+        {
+            for (const auto& Camera:Campaign->OpeningCameras)
+                if (!Camera.LevelSequenceId.IsEmpty() &&
+                    !FPackageName::DoesPackageExist(TEXT("/Game/Cinematics/")+Camera.LevelSequenceId))
+                    Report.Warnings.Add(Prefix+TEXT("Missing optional sequence ")+Camera.LevelSequenceId);
+        }
+        const FString Problem=ValidateDefinition(Asset);
+        if (!Problem.IsEmpty()) Report.Errors.Add(Prefix+Problem);
+    }
+}
+
+FContentReport ValidateContent()
+{
+    FContentReport Report;
+    const auto Rows=Scan(&Report);
+    CheckCatalog(Rows,Report);
+    const FString Problem=URTSStrategyDefinition::ValidateLibrary();
+    if (!Problem.IsEmpty()) Report.Errors.Add(TEXT("Faction library: ")+Problem);
+    Report.Errors.Sort();
+    Report.Warnings.Sort();
+    return Report;
 }
 
 FString CheckLinks(const FCatalog& Rows,TArray<FString> Pending)
@@ -236,6 +323,18 @@ class SWorkspace : public SCompoundWidget
         return FReply::Handled();
     }
 
+    FReply ValidateAll()
+    {
+        const auto Report=ValidateContent();
+        List->ClearChildren();
+        List->ScrollToStart();
+        Show(Report.Summary());
+        for (const auto& Error:Report.Errors) Show(TEXT("ERROR ")+Error);
+        for (const auto& Warning:Report.Warnings) Show(TEXT("WARNING ")+Warning);
+        Show(TEXT("Use Refresh list to return to the catalog."));
+        return FReply::Handled();
+    }
+
     FReply SaveSupport()
     {
         if (!Support.IsValid()) return FReply::Handled();
@@ -264,6 +363,7 @@ public:
             })];
             ++Index;
         }
+        Tools->AddSlot()[SNew(SButton).Text(FText::FromString(TEXT("Validate all"))).OnClicked(this,&SWorkspace::ValidateAll)];
         ChildSlot.Padding(6)
         [
             SNew(SHorizontalBox)
@@ -315,6 +415,38 @@ TSharedRef<SWidget> Create(TSharedRef<SPanel> Missions,TSharedRef<SPanel> Campai
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSContentValidationTest,"RTS.Foundation.ContentValidation",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSContentValidationTest::RunTest(const FString&)
+{
+    TestTrue(TEXT("Parent cook directory"),CoveredByCookPath({TEXT("(Path=\"/Game\")")},TEXT("/Game/AI")));
+    TestFalse(TEXT("Similar folder"),CoveredByCookPath({TEXT("(Path=\"/Game/A\")")},TEXT("/Game/AI")));
+    const auto Live=ValidateContent();
+    for (const auto& Error:Live.Errors) AddError(Error);
+    TestTrue(TEXT("Installed definitions"),Live.Count>0);
+    FContentReport Empty;
+    CheckCatalog({},Empty);
+    TestFalse(TEXT("Empty catalog rejected"),Empty.Errors.IsEmpty());
+    auto* AI=NewObject<URTSAIProfileDefinition>();
+    AI->ProfileId=TEXT("Test");
+    AI->ResearchOrder.Add(TEXT("MissingTech"));
+    auto* Mode=NewObject<URTSGameModeDefinition>();
+    Mode->ModeId=TEXT("Test");
+    Mode->HoldTicks=1;
+    FCatalog Rows;
+    Rows.Add(FEntry{TEXT("AI / Test"),TStrongObjectPtr<UObject>(AI),References(AI)});
+    Rows.Add(FEntry{TEXT("Mode / Test"),TStrongObjectPtr<UObject>(Mode),{}});
+    FContentReport Invalid;
+    CheckCatalog(Rows,Invalid);
+    TestEqual(TEXT("Invalid AI, research and mode, independent namespaces"),Invalid.Errors.Num(),3);
+    TestTrue(TEXT("Missing technology identified"),FString::Join(Invalid.Errors,TEXT(" ")).Contains(TEXT("MissingTech")));
+    Rows.Add(FEntry{TEXT("AI / test"),TStrongObjectPtr<UObject>(AI),{}});
+    FContentReport Duplicate;
+    CheckCatalog(Rows,Duplicate);
+    TestTrue(TEXT("Case-insensitive duplicate"),FString::Join(Duplicate.Errors,TEXT(" ")).Contains(TEXT("Ambiguous")));
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSWorkspaceTest,"RTS.Foundation.EditorTools",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSWorkspaceTest::RunTest(const FString&)

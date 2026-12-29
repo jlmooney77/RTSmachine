@@ -1,5 +1,7 @@
 # Windows executables and multiplayer builds
 
+Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
+
 [Project home](../README.md) · [Regression suite](Regression.md) · [Multiplayer](Multiplayer.md)
 
 **[Match saves](SaveLoad.md).** The Development package runtime test writes a SummitRush slot, copies it to a fresh profile, loads it in a second process and compares hashes. To resume your own slot with `RTS_ARCHIVE` set, run `bash play.sh load Battle strategy SummitRush`.

@@ -9,6 +9,8 @@ if not exist "%UAT%" (
     echo RunUAT.bat not found in "%UE_ROOT%".
     exit /b 2
 )
+call "%~dp0validate-content.cmd"
+if not "%errorlevel%"=="0" exit /b 1
 if not defined RTS_ARCHIVE set "RTS_ARCHIVE=%~dp0.out\Packages"
 call "%UAT%" BuildCookRun "-project=%~dp0RTSmachine.uproject" -noP4 -platform=Win64 -clientconfig=Development -unattended -utf8output -build -cook -map=/Engine/Maps/Entry -stage -pak -archive "-archivedirectory=%RTS_ARCHIVE%"
 if not "%errorlevel%"=="0" exit /b 1

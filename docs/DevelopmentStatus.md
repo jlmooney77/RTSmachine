@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing. Next is [Phase 7.12 — Content validation](Phase7.md).
+**[Phase 7.12 — Content validation](ContentValidation.md) (v0.7.12).** Check definitions in RTS Workspace and reject invalid saved dependencies before packaging. Next is [Phase 7.13 — Game definitions](Phase7.md).
+
+Win64 Development Editor passed 65 Unreal automation tests. Framework run `20261228-233710-4t5us91x` passed 43 tests. The commandlet accepted 112 definitions with three expected MissingApproach warnings and rejected BastionWatch in an isolated copy without Alchemists. Packaging control flow used mock tools. Native macOS and Linux runs, fresh archives and interactive checks remain unverified for this change.
+
+**[Phase 7.11 — Advanced editor tools](Editor.md) (v0.7.11).** Create missions, campaigns and strategies in one workspace, follow references and check saved dependencies before testing.
 
 The Win64 Development Editor build passed all 64 Unreal automation tests, including workspace navigation, retained selections and dependency checks. Framework run `20261228-230406-psrf13x9` passed 42 tests. The [interactive draft and playtest checklist](Testing.md#phase-711-advanced-editor-tools) remains open.
 
