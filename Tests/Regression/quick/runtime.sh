@@ -5,9 +5,9 @@ for attempt in 1 2; do
   RTS_CASE_DIR="$base/$attempt"
   mkdir -p "$RTS_CASE_DIR"
   run_editor -game -NullRHI -seconds=7 \
-    "-ExecCmds=RTSPause,RTSVersion,RTSMatchInfo,RTSSessionInfo,RTSCompatibility 1 3 1,RTSCompatibility 1 1 1,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSStep,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck"
+    "-ExecCmds=RTSPause,RTSVersion,RTSMatchInfo,RTSSessionInfo,RTSCompatibility 1 4 1,RTSCompatibility 1 1 1,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSStep,RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck"
   log="$RTS_CASE_DIR/output.txt"
-  grep -F 'RTS version simulation=1 protocol=3 content=1 wire=196865' "$log"
+  grep -F 'RTS version simulation=1 protocol=4 content=1 wire=262401' "$log"
   grep -F 'RTS session guest owner=1 seat=Sandbox1 id=' "$log"
   for tick in 0 1; do
     grep -F "RTS snapshot verified schema=1 tick=$tick bytes=" "$log"

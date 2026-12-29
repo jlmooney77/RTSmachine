@@ -41,6 +41,24 @@ void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 
 void ARTSCommander::PlayerTick(float DeltaTime)
 {
+#if WITH_DEV_AUTOMATION_TESTS
+    if (IsLocalController() && LobbyView.Revision && !SmokeStage)
+    {
+        if (!HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyPeer")))
+        {
+            SmokeStage=1;
+            RTSLobby(TEXT("Map"));
+            RTSLobby(TEXT("Ready"));
+        }
+        if (HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyLeader")) &&
+            LobbyView.East.Contains(TEXT("/   READY")))
+        {
+            SmokeStage=1;
+            RTSLobby(TEXT("Ready"));
+            RTSLobby(TEXT("Start"));
+        }
+    }
+#endif
     if (PadInjecting) InjectPad(DeltaTime);
     Super::PlayerTick(DeltaTime);
     TickCinematic(DeltaTime);

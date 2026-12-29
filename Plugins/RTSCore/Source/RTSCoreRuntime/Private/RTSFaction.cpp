@@ -477,6 +477,21 @@ bool ARTSMatch::ConfigureFactions(const FString& Options,FString& Error)
         }
         Args.Add(TEXT("-RTSStrategy"),Value);
     }
+    if (bLobby)
+    {
+        if (!Args.IsEmpty()) { Error=TEXT("Configure factions in the lobby"); return false; }
+        FactionLibrary OptionsLibrary;
+        Error=OptionsLibrary.Load(Simulation);
+        if (!Error.IsEmpty()) return false;
+        for (const auto& Pair:OptionsLibrary.Catalog.entries)
+        {
+            const auto& Data=Pair.second;
+            LobbyFactions.Add(FactionSeat{Data,OptionsLibrary.Colors.FindChecked(UTF8_TO_TCHAR(Data.id.c_str()))});
+        }
+        if (LobbyFactions.IsEmpty()) { Error=TEXT("Lobby requires faction assets"); return false; }
+        Lobby.seats[1].faction=LobbyFactions.Num()>1 ? 1 : 0;
+        return true;
+    }
     if (Args.IsEmpty()) return true;
     if (!bReference || (Args.Contains(TEXT("-RTSStrategy")) && Args.Num()!=1))
     {

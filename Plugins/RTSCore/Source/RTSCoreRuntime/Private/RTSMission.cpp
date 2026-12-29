@@ -220,7 +220,16 @@ APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,con
         ErrorMessage=TEXT("Mission observers disabled");
         return nullptr;
     }
-    return Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
+    const bool Watching=UGameplayStatics::HasOption(Options,TEXT("RTSObserve")) ||
+        UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"));
+    if (bLobby && ((Watching && !Lobby.open) || (Lobby.started && !Lobby.open && !bProfilesRequired)))
+    {
+        ErrorMessage=TEXT("Lobby observers disabled");
+        return nullptr;
+    }
+    auto* Controller=Super::Login(NewPlayer,InRemoteRole,Portal,Options,UniqueId,ErrorMessage);
+    if (auto* PC=Cast<ARTSCommander>(Controller)) PC->bObserveLobby=Watching;
+    return Controller;
 }
 
 void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)

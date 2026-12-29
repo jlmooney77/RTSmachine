@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSLobby.h"
 #include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
 #include "RTSReplayViewer.h"
@@ -3966,6 +3967,53 @@ static void checkpointTests() {
     std::puts("RTS checkpoint tests passed");
 }
 
+static void lobbyTests() {
+    using namespace rts;
+    Lobby room;
+    auto act=[&](int id,int action){return room.apply(id,room.revision,action,3);};
+    assert(!room.join(-1) && room.join(4) && !room.join(4));
+    assert(room.leader==4 && !act(4,Lobby::Start));
+    assert(act(4,Lobby::Observers) && !room.join(5,true));
+    assert(room.join(5) && !room.join(6) && !act(5,Lobby::Observers));
+    assert(act(4,Lobby::Observers) && room.join(6));
+    assert(!act(6,Lobby::Ready) && !act(6,Lobby::Start) && !act(4,Lobby::Observers));
+    assert(!act(5,Lobby::Map) && !act(4,Lobby::East) && !act(4,255));
+    assert(act(4,Lobby::Ready) && act(5,Lobby::Ready) && room.approved());
+    const int old=room.revision;
+    assert(act(5,Lobby::East) && !room.approved() && !room.seats[0].ready);
+    assert(!room.apply(4,old,Lobby::Ready,3));
+    assert(act(4,Lobby::Swap) && room.side(4)==1 && room.seats[0].faction==1);
+    assert(act(4,Lobby::Map) && act(4,Lobby::Teams) && act(4,Lobby::Fog));
+    assert(act(5,Lobby::Role) && room.side(5)<0 && act(6,Lobby::Role) && room.side(6)==0);
+    assert(act(6,Lobby::Ready) && act(4,Lobby::Ready));
+    room.leave(4);
+    assert(room.leader==6 && !room.approved() && act(5,Lobby::Role));
+    assert(act(5,Lobby::Ready) && act(6,Lobby::Ready) && !act(5,Lobby::Start));
+    assert(act(5,Lobby::Wait) && !act(6,Lobby::Start) && act(5,Lobby::Ready));
+    Faction faction{"Demo","Demo"};
+    Model game;
+    assert(room.prepare(game,faction,faction) && game.time()==1 && game.state().size()==16);
+    assert(game.state().at(1).owner==6 && game.state().at(9).owner==5 && !game.sight(6));
+    assert(game.diplomacy().between(6,5)==Relation::Neutral && !game.clearFor(5,{0,0,0}));
+    assert(act(6,Lobby::Start) && !act(6,Lobby::Start) && !act(6,Lobby::Map) && !room.join(88));
+    Lobby locked;
+    locked.open=false;
+    locked.reserved=true;
+    assert(locked.join(2) && locked.join(1) && !locked.join(3) && locked.side(1)==0);
+    assert(!locked.allowed(1,Lobby::Role) && !locked.allowed(2,Lobby::Swap));
+    assert(locked.apply(1,locked.revision,Lobby::Ready,3));
+    locked.leave(2);
+    assert(!locked.seats[0].ready && locked.join(2) && locked.side(2)==1);
+    for (int id:{1,2}) assert(locked.apply(id,locked.revision,Lobby::Ready,3));
+    Model fog;
+    assert(locked.prepare(fog,faction,faction) && fog.sight(1) && !fog.sight(1)->live.count(12));
+    Faction invalid=faction;
+    invalid.starters.clear();
+    Model failed;
+    assert(!locked.prepare(failed,invalid,faction) && !locked.started);
+    std::puts("RTS lobby tests passed");
+}
+
 static void reconnectionTests() {
     using namespace rts;
     const std::string a(64,'A'),b(64,'B');
@@ -4033,10 +4081,10 @@ static void sessionTests() {
 
 static void runtimeContractTests() {
     using namespace rts;
-    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==196865 && !runtimeVersion.mismatch({1,3,1}));
-    assert(std::string(runtimeVersion.mismatch({2,3,1}))=="simulation");
-    assert(std::string(runtimeVersion.mismatch({1,2,1}))=="protocol");
-    assert(std::string(runtimeVersion.mismatch({1,3,0}))=="content");
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==262401 && !runtimeVersion.mismatch({1,4,1}));
+    assert(std::string(runtimeVersion.mismatch({2,4,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,3,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,4,0}))=="content");
     Participants roster;
     const int first=roster.allocate(), second=roster.allocate();
     assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
@@ -4090,6 +4138,7 @@ int main() {
     matchSaveTests();
     historyTests();
     replayViewerTests();
+    lobbyTests();
     reconnectionTests();
     sessionTests();
     runtimeContractTests();

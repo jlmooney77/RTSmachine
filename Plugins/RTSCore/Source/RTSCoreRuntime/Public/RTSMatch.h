@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
 #include "RTSPlayerSessions.h"
+#include "RTSLobby.h"
 #include "RTSSnapshot.h"
 #include "RTSMission.h"
 #include "RTSCampaignDefinition.h"
@@ -19,6 +20,19 @@
 #include "RTSSharedPlayback.h"
 #include "RTSFaction.h"
 #include "RTSMatch.generated.h"
+
+USTRUCT()
+struct FRTSLobbyView
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Revision=0;
+    UPROPERTY() int32 Permissions=0;
+    UPROPERTY() FString Status;
+    UPROPERTY() TArray<FString> Labels;
+    UPROPERTY() FString West;
+    UPROPERTY() FString East;
+    UPROPERTY() bool bReady=false;
+};
 
 USTRUCT()
 struct FRTSCampaignReport
@@ -377,6 +391,12 @@ public:
     void RTSMatchInfo();
     UFUNCTION(Exec)
     void RTSSessionInfo();
+    UFUNCTION(Exec)
+    void RTSLobby(const FString& Action);
+    UFUNCTION(Server,Reliable)
+    void ServerLobby(int32 Revision,int32 Action);
+    UFUNCTION(Client,Reliable)
+    void ClientLobby(const FRTSLobbyView& View);
     UFUNCTION(Client,Reliable)
     void ClientProfileChallenge(const FString& Challenge);
     UFUNCTION(Server,Reliable)
@@ -624,6 +644,10 @@ private:
     friend class ARTSDebugHUD;
     friend class ARTSMatch;
     FString CampaignSeat;
+    FRTSLobbyView LobbyView;
+    int32 LobbyFocus=8;
+    bool bObserveLobby=false;
+    void LobbyInput();
     FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
     int32 SessionOwner=-1;
     bool bSessionVerified=false,bReconnected=false,bRetiredSession=false;
@@ -799,6 +823,7 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawLobby(const ARTSCommander& PC);
     void DrawReplay(const ARTSCommander& PC);
     void DrawMission(const ARTSCommander& PC);
     void DrawReference(const ARTSCommander& PC,int32 LocalId);
@@ -898,6 +923,13 @@ private:
         FLinearColor Accent=FLinearColor::White;
     };
     TArray<FactionSeat> FactionSeats;
+    TArray<FactionSeat> LobbyFactions;
+    bool bLobby=false;
+    rts::Lobby Lobby;
+    bool InLobby() const { return bLobby && !Lobby.started; }
+    void BroadcastLobby();
+    bool LaunchLobby();
+    void LobbyRequest(ARTSCommander* PC,int32 Revision,int32 Action);
     rts::TeamRules TeamRules;
     rts::AIProfile EastAI;
     rts::GameModeRules VictoryRules;

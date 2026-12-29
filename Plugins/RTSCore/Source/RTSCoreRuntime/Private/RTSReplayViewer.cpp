@@ -33,6 +33,17 @@ struct FReplayPanel
 
 bool ARTSCommander::ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObject* Executor)
 {
+    if (LobbyView.Revision)
+    {
+        const TCHAR* LobbyCursor=Cmd;
+        const FString CommandName=FParse::Token(LobbyCursor,false).ToLower();
+        if (CommandName.StartsWith(TEXT("rts")) && CommandName!=TEXT("rtslobby") &&
+            CommandName!=TEXT("rtsversion") && CommandName!=TEXT("rtsmatchinfo"))
+        {
+            SpatialMessage(TEXT("RTS lobby waiting for launch"));
+            return true;
+        }
+    }
     if (ViewerSession)
     {
         const TCHAR* Cursor=Cmd;

@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.6 — Reconnection and late join](Reconnection.md) (unreleased).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view. Next is [Phase 7.7 — Multiplayer lobby](Phase7.md).
+**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (unreleased).** Configure a two-player skirmish and validate both commanders’ approval before launching. Next is [Phase 7.8 — Dedicated deployment](Phase7.md).
+
+Windows UE 5.9 passed 49 portable groups, 31 framework tests and 62 Unreal automation tests. A three-process guest lobby rejected an early launch and a nonleader map change. It launched Divide once with neutral teams and fog. The observer received an empty private view that matched the authority. An authenticated two-player run kept the reserved sides fixed and launched Open field without fog. Protocol 4 and guest runtime checks passed. These tests used local editor game processes. Packaged builds, dedicated servers, physical controllers, macOS and Linux remain unverified for this milestone.
+
+**[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
 
 Windows UE 5.9 passed 48 portable groups, 31 framework tests and 61 Unreal automation tests. A fresh SilentWatch client recovered West’s position, private view and account, then received acceptance for order 2 and a refund for trade 2. A late guest observer received no entity or sight rows. TwinBases restored the same owner and live mission view after deployment. Runtime compatibility, late snapshot and command history checks passed. This run used local editor game processes. Packaged, dedicated, macOS, Linux and physical network outage tests remain open for this milestone.
 

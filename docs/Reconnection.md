@@ -4,7 +4,7 @@
 
 ## Return to a running match
 
-Use the same Phase 7.6 build on both machines. Start with the [two-player setup](PlayerSessions.md#host-a-two-player-reference-match). For a match with fog of war, the host can run `bash play.sh reserved host-strategy SilentWatch`.
+Use the same Phase 7.7 build on both machines. Start with the [two-player setup](PlayerSessions.md#host-a-two-player-reference-match). For a match with fog of war, the host can run `bash play.sh reserved host-strategy SilentWatch`.
 
 1. Keep the original server running. On the remote machine use the same OS account, game directory and Unreal profile as the first connection.
 2. Join again with the original address. Replace the example address with the host's address.

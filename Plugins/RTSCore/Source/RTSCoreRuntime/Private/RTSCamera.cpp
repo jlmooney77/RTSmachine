@@ -80,6 +80,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         bPicking=false;
         return;
     }
+    if (LobbyView.Revision) return LobbyInput();
     if (Cinematic.active())
     {
         if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))

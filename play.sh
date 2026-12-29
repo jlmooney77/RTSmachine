@@ -6,9 +6,9 @@ reserved=
 if [[ ${1:-} == reserved ]]; then
   shift
   case "${1:-}" in
-    host|host-mission|host-strategy) reserved=-RTSProfiles ;;
+    lobby|host|host-mission|host-strategy) reserved=-RTSProfiles ;;
     join) reserved=-RTSUseProfile ;;
-    *) echo "Use reserved with host, host-mission, host-strategy or join." >&2; exit 2 ;;
+    *) echo "Use reserved with lobby, host, host-mission, host-strategy or join." >&2; exit 2 ;;
   esac
 fi
 match_slot=
@@ -55,9 +55,11 @@ case "${1:-}" in
     mode+=("-RTSStrategy=$2")
     ;;
   practice) mode=(/Engine/Maps/Entry -RTSPractice) ;;
+  lobby) mode=('/Engine/Maps/Entry?listen' -RTSLobby) ;;
+  observe) mode=("${2:-127.0.0.1}?RTSObserve") ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | practice | strategy ID | host-strategy ID | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi

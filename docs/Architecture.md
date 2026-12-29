@@ -1,5 +1,11 @@
 # Simulation architecture
 
+## Lobby and launch
+
+The [lobby](Lobby.md) runs on the match authority. The portable [lobby rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSLobby.h) track the seated players, observers, leader, settings revision and approvals. The server resolves the caller through PlayerState and sends each controller its own button permissions. Only the authority can accept an action. The waiting world does not advance and gameplay requests are blocked.
+
+The server constructs a candidate simulation using the existing faction assets and native economy. It validates the selected terrain, starting positions, diplomacy, visibility and first deployment tick. On success the authority installs the model, publishes the opening events and transfers control to the normal command interfaces. The lobby is transient and stays outside battle snapshots.
+
 ## Runtime boundaries
 
 [Runtime contracts](Runtime.md) separate match-scoped identity from the network connection. The authority assigns owner keys, replicates the match GUID and registers the version tuple with Unreal. The portable model owns lifecycle guards, command stamps and state comparisons. Clients continue to compare their filtered snapshots independently.

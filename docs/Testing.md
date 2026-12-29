@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 7.7 Multiplayer lobby and match configuration
+
+- [ ] Follow [Host a match](Lobby.md#host-a-match). Confirm the host starts in West and the lobby shows an open East seat. No entities or resources should appear during setup.
+- [ ] Join as an observer first, then as a second commander. Check the observer count, leader label and local control permissions. Try mouse, keyboard and controller navigation.
+- [ ] Have both players ready up. Change the map, faction or starting relationship. Both approvals should clear. Try starting before the other player is ready and changing the map from the nonleader.
+- [ ] Swap the guest teams, disconnect the nonleader and take the vacant seat from the observer window. Confirm the updated sides and approvals.
+- [ ] Start with Divide, neutral teams and fog. Verify the starting wallets, movement around the central barrier, team relationship and private view. Confirm a single deployment.
+- [ ] Repeat in a reserved lobby. Check that observing and swapping are disabled, each profile keeps its side and reconnecting before launch requires a fresh approval.
+
 ## Phase 7.6 Reconnection and late join
 
 - [ ] Follow [Return to a running match](Reconnection.md#return-to-a-running-match). Record the initial match, owner, seat and session IDs. Start a long move and queue production. Disconnect the client while the host stays running.

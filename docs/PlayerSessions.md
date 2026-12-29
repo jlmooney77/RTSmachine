@@ -6,7 +6,7 @@
 
 Regular play uses **guest** sessions. The server gives each new participant an owner number in join order. A guest has no proof of an earlier identity.
 
-A **reserved** game uses public keys chosen by the host. A player proves possession of the matching private key. Neither a player name, a session ID nor a URL option can claim a seat. Use a matching Phase 7.6 build on all machines.
+A **reserved** game uses public keys chosen by the host. A player proves possession of the matching private key. Neither a player name, a session ID nor a URL option can claim a seat. Use a matching Phase 7.7 build on all machines.
 
 ## Host a two-player reference match
 
@@ -25,6 +25,8 @@ bash play.sh reserved join 192.168.1.20
 ```
 
 Open the console with **~** and run `RTSSessionInfo`. Expect `verified`, the owner, seat and a session ID. Compare the match GUID with `RTSMatchInfo`. A host listed second should see owner 2, East, even when it arrives first. The first listed player gets owner 1, West. A client omitting the reserved option cannot claim a seat on that host.
+
+For an interactive setup, run `bash play.sh reserved lobby` with the same two-key roster. [Lobby rules](Lobby.md) keep the reserved sides fixed and disable observers. A disconnect before launch withdraws both approvals.
 
 ## Seat policy
 

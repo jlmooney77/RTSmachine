@@ -169,6 +169,16 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Options,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
         UGameplayStatics::HasOption(Options,TEXT("RTSReference"));
+    bLobby=FParse::Param(FCommandLine::Get(),TEXT("RTSLobby"));
+    if (bLobby)
+    {
+        if (bPractice || Rules)
+        {
+            ErrorMessage=TEXT("Lobby requires a native two-player match");
+            return;
+        }
+        bReference=true;
+    }
     if (bReference && Rules)
     {
         ErrorMessage=TEXT("Reference matches use the native catalog. Clear the custom rules asset.");
@@ -176,6 +186,11 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     rts::MissionDefinition Input;
     if (!ReadMissionOptions(Options,Input,ErrorMessage)) return;
+    if (bLobby && !Input.id.empty())
+    {
+        ErrorMessage=TEXT("Lobby cannot use a mission or campaign");
+        return;
+    }
     std::vector<rts::Definition> Types;
     if (Rules)
     {
@@ -282,6 +297,8 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         UE_LOG(LogRTS,Error,TEXT("RTS profile configuration rejected"));
         return;
     }
+    Lobby.reserved=bProfilesRequired;
+    Lobby.open=!bProfilesRequired;
     bSimulationReady=ErrorMessage.IsEmpty();
 }
 
@@ -460,6 +477,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bSimulationReady) return;
+    if (InLobby()) return;
     if (auto* PC=ReplayOwner.Get()) return PC->TickViewer(DeltaSeconds);
     if (SharedToken.IsValid()) TickShared();
     if (CampaignAdvanceDelay>=0 && (CampaignAdvanceDelay-=DeltaSeconds)<=0)
@@ -712,7 +730,7 @@ ARTSMatch* ARTSCommander::Diagnostics()
 {
 #if !UE_BUILD_SHIPPING
     if (IsLocalController() && HasAuthority())
-        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady) return Match;
+        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady && !Match->InLobby()) return Match;
 #endif
     ClientMessage(TEXT("Diagnostics require a local development host."));
     return nullptr;
@@ -951,6 +969,7 @@ void ARTSDebugHUD::DrawHUD()
     }
     Super::DrawHUD();
     const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    if (Canvas && Commander && Commander->LobbyView.Revision) return DrawLobby(*Commander);
     if (Canvas && Commander && Commander->ViewerSession) return DrawReplay(*Commander);
     const bool Report=Canvas && Commander && Commander->bReportOpen &&
         Commander->Pad.page==rts::pad::Page::Field;

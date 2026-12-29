@@ -148,6 +148,13 @@ void ARTSCommander::ProcessEvent(UFunction* Function,void* Parms)
     if ((bRetiredSession || !ProfileChallenge.IsEmpty()) && Function->HasAnyFunctionFlags(FUNC_NetServer) &&
         Function->GetOuterUClass()==StaticClass() &&
         (bRetiredSession || Function->GetFName()!=GET_FUNCTION_NAME_CHECKED(ARTSCommander,ServerProfileProof))) return;
+    if (Function->HasAnyFunctionFlags(FUNC_NetServer) && Function->GetOuterUClass()==StaticClass() &&
+        Function->GetFName()!=GET_FUNCTION_NAME_CHECKED(ARTSCommander,ServerProfileProof) &&
+        Function->GetFName()!=GET_FUNCTION_NAME_CHECKED(ARTSCommander,ServerLobby))
+    {
+        auto* Match=GetWorld() ? GetWorld()->GetAuthGameMode<ARTSMatch>() : nullptr;
+        if (Match && Match->InLobby()) return;
+    }
     Super::ProcessEvent(Function,Parms);
 }
 
@@ -221,7 +228,7 @@ void ARTSMatch::RestoreParticipant(ARTSCommander* PC,int32 Id)
         FVector(B.upper.x,B.upper.y,B.upper.z),Home,Rules);
     if (bReference)
     {
-        const int32 Side=Id-1;
+        const int32 Side=RuntimePlayers.seatFor(Id)=="West" ? 0 : 1;
         SetupCommandPanel(PC,FVector(20,Side==0 ? -rts::baseY : rts::baseY,0));
         if (FactionSeats.IsValidIndex(Side))
         {
@@ -242,6 +249,20 @@ void ARTSMatch::FinishAdmission(APlayerController* Controller)
 {
     auto* PC=Cast<ARTSCommander>(Controller);
     const auto* PS=Controller->GetPlayerState<APlayerState>();
+    if (InLobby())
+    {
+        if (!PC || !PS) { Controller->Destroy(); return; }
+        const int32 OwnerKey=PS->GetPlayerId();
+        if (!Lobby.join(OwnerKey,PC->bObserveLobby))
+        {
+            if (!GameSession || !GameSession->KickPlayer(PC,FText::FromString(TEXT("Lobby full")))) PC->Destroy();
+            return;
+        }
+        if (bProfilesRequired)
+            RuntimePlayers.assign(OwnerKey,OwnerKey==1 ? "West" : "East");
+        BroadcastLobby();
+        return;
+    }
     if (bProfilesRequired && PC && PS && PC->bReconnected)
         RestoreParticipant(PC,PS->GetPlayerId());
     else AdmitPlayer(Controller);
@@ -289,6 +310,11 @@ void ARTSMatch::Logout(AController* Exiting)
     {
         GetWorldTimerManager().ClearTimer(PC->ProofDeadline);
         PC->bRetiredSession=true;
+        if (InLobby())
+        {
+            if (auto* PS=PC->GetPlayerState<APlayerState>()) Lobby.leave(PS->GetPlayerId());
+            BroadcastLobby();
+        }
         if (PlayerSessions.disconnect(TCHAR_TO_UTF8(*PC->ProfileKey),TCHAR_TO_UTF8(*PC->SessionId),PC->LastRequest))
             UE_LOG(LogTemp,Display,TEXT("RTS session disconnected reservation retained"));
     }

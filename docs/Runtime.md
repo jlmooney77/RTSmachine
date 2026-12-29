@@ -8,7 +8,7 @@ Start a fresh standalone Development sandbox. Open the console with **~**. Run o
 
 ```text
 RTSVersion
-RTSCompatibility 1 3 1
+RTSCompatibility 1 4 1
 RTSCompatibility 1 1 1
 RTSMatchInfo
 RTSPause
@@ -37,7 +37,7 @@ The connection supplies no owner key. The match allocates it and uses PlayerStat
 
 ## Version contract
 
-[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Simulation 1, protocol 3 and content 1 produce 0x030101 (196865). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. Protocol 1 and 2 clients cannot join protocol 3 hosts. Archive and history headers retain 0x010101 because the new session messages do not change serialized simulation data. Upgrade both sides together.
+[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Simulation 1, protocol 4 and content 1 produce 0x040101 (262401). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. Protocols 1 through 3 cannot join protocol 4 hosts. The lobby adds setup requests and owner-specific views. Archive and history headers retain 0x010101 because the new session messages do not change serialized simulation data. Upgrade both sides together.
 
 Increment simulation for incompatible state schema changes, protocol for incompatible wire changes and content for incompatible catalog interpretation. Content version describes the shared contract. Individual assets retain their schema validators. A matching version alone cannot verify identical asset files. Save migration and content manifests are future work.
 

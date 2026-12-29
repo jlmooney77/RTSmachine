@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.6 — Reconnection and late join](Reconnection.md) (unreleased).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view. Next is [Phase 7.7 — Multiplayer lobby](Phase7.md).
+**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (unreleased).** Configure a two-player skirmish and validate both commanders’ approval before launching. Next is [Phase 7.8 — Dedicated deployment](Phase7.md).
+
+**[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
 
 **[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (v0.7.5).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available.
 

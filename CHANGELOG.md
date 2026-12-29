@@ -2,17 +2,27 @@
 
 ## Unreleased
 
-### Phase 7.6 — Reconnection and Late Join
-
-- Allow a disconnected player to [rejoin a reserved match](docs/Reconnection.md) with a fresh challenge and session ID.
-- Restore the existing seat, order and trade numbering, economy, faction, mission state and private intelligence without deploying new units.
-- Update the session confirmation for protocol 3. Cover recovery, duplicate connections and filtered late join in automated tests.
-
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.7
+
+### Phase 7.7 — Multiplayer Lobby and Match Configuration
+
+- Add a [skirmish lobby](docs/Lobby.md) for guest and reserved matches with two arena layouts, faction choices, diplomacy, fog and observer settings.
+- Require both players to approve the current settings. Validate the opening before deploying either side.
+- Move to network protocol 4, retain archive compatibility and add lobby and launcher tests.
+
+## v0.7.6
+
+### Phase 7.6 — Reconnection and Late Join
+
+- Allow a disconnected player to [rejoin a reserved match](docs/Reconnection.md) with a fresh challenge and session ID.
+- Restore the existing seat, order and trade numbering, economy, faction, mission state and private intelligence without deploying new units.
+- Update the session confirmation for protocol 3. Cover recovery, duplicate connections and filtered late join in automated tests.
 
 ## v0.7.5
 
