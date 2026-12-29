@@ -24,7 +24,7 @@ For a listen server run `bash play.sh host-game FoundryLab Workshop` and use `ba
 
 ## Reuse a catalog on a different map
 
-[AtlasLab](Worlds.md) uses Workshop without modifying its assets. A mapped game uses the world’s bounds, the map’s ordered starts and camera homes, and the catalog’s starter type, economy and navigation settings.
+[AtlasLab](Worlds.md) uses Workshop without modifying its assets. A mapped game uses the world’s bounds, the map’s ordered starts and camera homes, and the catalog’s starter type, economy and navigation settings. [TerrainLab](Terrain.md) uses the same catalog and adds ground height, slope limits and sight through its map profiles.
 
 ## Author another type
 

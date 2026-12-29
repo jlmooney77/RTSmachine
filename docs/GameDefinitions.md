@@ -12,6 +12,7 @@ Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [deskt
 | --- | --- |
 | `bash play.sh game IronFront` | Defense starts BastionWatch in practice. Sentinel controls East. |
 | `bash play.sh host-game IronFront Duel` | CrownCrossing opens as a listen server. Use `bash play.sh join` from a second shell on the same machine or append the host address. |
+| `bash play.sh game TerrainLab` | Ridge blocks movement and sight. Add `Pass` after the game ID for the [open route](Terrain.md). |
 | `bash play.sh game AtlasLab` | CrossDeck uses the Workshop catalog on RelayDeck. |
 | `bash play.sh host-game AtlasLab LongDeck` | Host the alternate [map layout](Worlds.md) with South and North starts. |
 | `bash play.sh game FoundryLab` | Workshop starts with one Assembly Bay. Use `RTSRun Workshop` to inspect all five models. |

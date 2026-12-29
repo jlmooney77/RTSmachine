@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Console](Diagnostics.md) · [Regression checklist](Testing.md)
 
+The examples below use free XYZ movement. On [terrain maps](Terrain.md), in-bounds ground orders follow the surface and movement speed is measured horizontally.
+
 ## Try a vertical separation test
 
 Start a fresh standalone session with the native RTSMatch rules. Wait for starter #1 at the origin. Open the game console and enter one line at a time. Watch LogRTS in the Output Log. Substitute the actual new ID if the match already contains entities.

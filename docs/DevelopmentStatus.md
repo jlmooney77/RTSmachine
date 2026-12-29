@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout. Phase 8.5 covers terrain.
+**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders. Phase 8.6 covers effects.
+
+Win64 UE 5.9 editor run `20261229-165159-kpp282ae` passed all 16 presentation stages, including 72 Unreal tests. Validation found 137 definitions, zero errors and three existing optional sequence warnings. The final portable and framework reruns passed 52 portable groups and 55 framework tests with one skip. Ridge exposed only the remote player's factory on a listen server. An editor dedicated server hosted Pass for two loopback clients, each with both factories in sight.
+
+The separate `full-terrain-render` check matched tick 3 hashes across headless and rendered runs for Ridge (`BBEB5ADBD07B5576`) and Pass (`A523150756D90A3D`). It verified a rejected hill site, a completed flat-ground factory and a Surveyor climbing to 150 cm. Both example script runs were captured in the [terrain guide](Terrain.md). Packaged builds and non-Windows platforms remain unverified for this milestone.
+
+**[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout.
 
 Win64 UE 5.9 editor run `20261229-161828-udjdzeu1` passed all 14 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 71 Unreal tests. Validation checked 132 definitions with zero errors and three existing optional sequence warnings. CrossDeck passed standalone persistence, boundary checks and a two-process listen-server match. A separate editor dedicated server hosted LongDeck for two clients on loopback. Both clients loaded RelayDeck and received their own camera homes. The rendered deck, example script and standalone console travel were checked separately. Packaged builds and non-Windows platforms remain unverified for this milestone.
 

@@ -474,6 +474,8 @@ public:
     UFUNCTION(Exec)
     void RTSMap();
     UFUNCTION(Exec)
+    void RTSTerrain(double X,double Y);
+    UFUNCTION(Exec)
     void RTSPlayGame(const FString& GameId,const FString& EntryId);
     UFUNCTION(Exec)
     void RTSStrategyValidate(const FString& Id);

@@ -5,6 +5,7 @@
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSAnimation.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
@@ -58,6 +59,8 @@ TArray<FString> References(UObject* Object)
     }
     if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Environment)
         Add(TEXT("World"),Layout->Environment->WorldId);
+    if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Terrain)
+        Add(TEXT("Terrain"),Layout->Terrain->TerrainId);
     if (auto* Type=Cast<URTSCatalogEntity>(Object); Type && Type->Animation)
         Add(TEXT("Animation"),Type->Animation->AnimationId);
     if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
@@ -152,6 +155,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     };
     if (Report && !CoveredByCookPath(CookPaths,TEXT("/Game/Levels")))
         Report->Errors.Add(TEXT("/Game/Levels missing from DirectoriesToAlwaysCook"));
+    Read(TEXT("Terrains"),TEXT("Terrain"),&URTSTerrainDefinition::TerrainId);
     Read(TEXT("Worlds"),TEXT("World"),&URTSWorldDefinition::WorldId);
     Read(TEXT("MapDefinitions"),TEXT("Map"),&URTSMapDefinition::MapId);
     Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);

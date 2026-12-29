@@ -25,6 +25,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | Discovery | Empty catalog, unregistered asset files in the eighteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
 | [Animation profiles](Animation.md) | Profile ID, nonempty clips, unique states, duration, travel and angular limits |
 | [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
+| [Terrain](Terrain.md) | Grid size and sample count, grade limits, range and barrier budget. Check world coverage, heights, starts and catalog restrictions on linked maps. |
 | [Worlds and maps](Worlds.md) | Saved level under /Game/Levels, XYZ bounds, unique starts and camera limits. Catalog entries also check type spawns, starter altitude, footprints, blocked areas and player count. |
 | [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
 | [Themes and libraries](Themes.md) | Game theme, library owner, private paths, type keys, palette, scales, slot IDs, required assets and Unreal classes. Missing optional assets produce warnings. |

@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.5
+
+### Phase 8.5 — Terrain
+
+- Add optional [height grids](docs/Terrain.md) to catalog maps. Use the same triangles for rendering, cursor picking, movement, construction and sight.
+- Include terrain in snapshots and content checks while preserving existing maps and archives.
+- Add TerrainLab, Ridge and Pass, two terrain profiles, a command script, editor validation and regression coverage.
+
 ## v0.8.4
 
 ### Phase 8.4 — Worlds and Maps

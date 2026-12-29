@@ -15,8 +15,8 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "terrain", "terrain-render", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -57,7 +57,13 @@ CATALOG_ASSETS = ["Content/Entities/" + name + ".uasset" for name in
 WORLD_ASSETS = CATALOG_ASSETS + THEME_ASSETS + [
     "Content/Games/AtlasLab.uasset", "Content/Worlds/RelayWorld.uasset", "Content/Levels/RelayDeck.umap",
     "Content/MapDefinitions/CrossDeck.uasset", "Content/MapDefinitions/LongDeck.uasset"]
+TERRAIN_ASSETS = WORLD_ASSETS + [
+    "Content/Games/TerrainLab.uasset", "Content/MapDefinitions/Ridge.uasset", "Content/MapDefinitions/Pass.uasset",
+    "Content/Terrains/HighRidge.uasset", "Content/Terrains/OpenPass.uasset"]
 FIXTURES = {
+    "quick-terrain": TERRAIN_ASSETS,
+    "full-terrain": TERRAIN_ASSETS,
+    "full-terrain-render": TERRAIN_ASSETS + ["Tests/Regression/quick/terrain.sh"],
     "quick-worlds": WORLD_ASSETS,
     "full-worlds": WORLD_ASSETS,
     "quick-animation": CATALOG_ASSETS + THEME_ASSETS,
@@ -167,7 +173,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": WORLD_ASSETS + GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": TERRAIN_ASSETS + GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -207,10 +213,11 @@ def plan(args):
         if not args.skip_build:
             stages["build"] = None
         stages["content"] = BASE / "content.sh"
-        for name in ("automation", "runtime", "game-definitions", "entity-catalog", "animation", "worlds", "themes", "replay"):
+        for name in ("automation", "runtime", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "themes", "replay"):
             stages["quick-" + name] = BASE / "quick" / (name + ".sh")
         stages["full-game-definitions"] = BASE / "full/game-definitions.sh"
         stages["full-worlds"] = BASE / "full/worlds.sh"
+        stages["full-terrain"] = BASE / "full/terrain.sh"
         return stages
     if args.suite == "production":
         return {"portable": None, "framework": None, "build": None,

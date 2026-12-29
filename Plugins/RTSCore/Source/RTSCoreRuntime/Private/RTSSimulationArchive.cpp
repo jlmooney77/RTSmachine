@@ -47,7 +47,7 @@ void ARTSCommander::RTSSnapshotCheck()
         return;
     }
     SpatialMessage(FString::Printf(TEXT("RTS snapshot verified schema=%u tick=%llu bytes=%llu"),
-        Archive::schema,Restored->model.time(),uint64(Bytes.size())));
+        Archive::versionFor(Restored->model),Restored->model.time(),uint64(Bytes.size())));
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

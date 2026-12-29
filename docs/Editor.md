@@ -15,7 +15,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Selected asset | Links followed |
 | --- | --- |
 | [Game](GameDefinitions.md) | Optional theme, map layouts and every mission, campaign, strategy and catalog entry |
-| [Map](Worlds.md) | World definition |
+| [Map](Worlds.md) | World definition and optional [terrain](Terrain.md) |
 | World | Inspect the saved Unreal level in the Level picker. |
 | [Catalog](EntityCatalogs.md) | Ordered list of entity definitions |
 | Entity | Optional animation profile. Inspect the static mesh in the Data Asset editor. |

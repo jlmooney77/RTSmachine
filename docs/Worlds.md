@@ -40,6 +40,8 @@ Unreal handles the network connection and level transfer request. Install matchi
 
 ## Author a map
 
+For ground-following units, assign a [terrain profile](Terrain.md#author-a-terrain-profile) to the map. The world supplies the level and limits. The optional profile supplies heights, grade limits and sight range. AtlasLab leaves this field empty.
+
 1. Save a level under `/Game/Levels`. Leave the game mode override unset to inherit RTSMatch. Keep the playable surface aligned with your authored coordinates. For a first experiment use RelayDeck.
 2. Duplicate RelayWorld under `/Game/Worlds` or create an **RTS World Definition** data asset. Give it a unique **World Id**, a **Level** reference and finite **Lower** and **Upper** corners. Each upper coordinate must exceed its lower counterpart.
 3. Duplicate CrossDeck under `/Game/MapDefinitions` or create an **RTS Map Definition**. Set **Map Id**, select the world in **Environment**, and add 1–64 **Starts**. Each row has a unique **Start Id**, a starter position and an independent camera focus. The first row is used in standalone play. Guests use admission order and reserved players use their assigned player index.

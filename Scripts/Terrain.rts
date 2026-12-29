@@ -1,0 +1,12 @@
+# Fresh TerrainLab Ridge or Pass. Compare sight and the route to the other side.
+RTSPause
+RTSStep
+RTSSpawnEnemy 102 0 1500 0
+RTSSpawnAt 102 0 -1000 0
+RTSStep
+RTSVisibility 2
+RTSSelect 3
+RTSMove 0 1000 0
+RTSStep
+RTSPosition 3
+RTSResume

@@ -44,6 +44,8 @@ public:
     FString MapId;
     UPROPERTY(EditAnywhere,Category="Map")
     TObjectPtr<URTSWorldDefinition> Environment;
+    UPROPERTY(EditAnywhere,Category="Map")
+    TObjectPtr<class URTSTerrainDefinition> Terrain;
     UPROPERTY(EditAnywhere,Category="Map",meta=(TitleProperty="StartId"))
     TArray<FRTSMapStart> Starts;
 

@@ -2,6 +2,7 @@
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
@@ -305,6 +306,16 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
         Performance=MakeShared<FRTSPerformance>();
 #endif
+    if (Layout && Layout->Terrain)
+    {
+        const auto Field=Layout->Terrain->MakeSurface();
+        if (!Simulation.bindSurface(Field,Layout->Starts.Num()))
+        {
+            ErrorMessage=TEXT("Invalid terrain or incompatible catalog");
+            return;
+        }
+        SightRules={Field.vision,Field.vision,0,false};
+    }
     if (!ConfigureEconomy())
     {
         ErrorMessage=TEXT("Invalid RTS resources or costs. Check unique keys, labels, limits and positive prices.");
@@ -368,6 +379,9 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
 void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
+    if (bSimulationReady && ActiveLayout && ActiveLayout->Terrain)
+        if (auto* Surface=GetWorld()->SpawnActor<ARTSTerrainSurface>())
+            Surface->Initialize(ActiveLayout->Terrain);
     if (bCampaignWorld) PublishCampaign();
     if (bSimulationReady && GetNetMode()==NM_DedicatedServer)
     {
@@ -914,7 +928,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSAddSelection ID | RTSFormation Default/Line/Wedge/Column/Free"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
-    ClientMessage(TEXT("RTSLabels | RTSVisuals | RTSMap"));
+    ClientMessage(TEXT("RTSLabels | RTSVisuals | RTSMap | RTSTerrain X Y"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));

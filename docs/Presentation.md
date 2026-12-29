@@ -4,7 +4,7 @@
 
 [Animation profiles](Animation.md) apply a local offset to the resolved model. The presenter keeps the base pose for selection and facing markers and drops the track when visibility ends.
 
-[Worlds and maps](Worlds.md) let catalog entries select a saved Unreal level. The local game engine resolves the entry before loading the world. Remote clients follow Unreal’s normal connection flow and receive the game presentation and seat camera from the authority.
+[Worlds and maps](Worlds.md) let catalog entries select a saved Unreal level. Optional [terrain](Terrain.md) affects simulation and belongs in the content fingerprint. The local mesh and its colors do not. The local game engine resolves the entry before loading the world. Remote clients follow Unreal’s normal connection flow and receive the game presentation and seat camera from the authority.
 
 ## Try a scale override
 

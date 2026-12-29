@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.5 Terrain
+
+- [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.Terrain`, `quick-terrain` and `full-terrain` pass.
+- [ ] [Compare Ridge and Pass](Terrain.md#compare-the-routes) in fresh standalone games. Check the initial visibility report and the Surveyor route against the captures.
+- [ ] [Inspect the two placement previews](Terrain.md#inspect-an-order). Right-click the teal hill with a Surveyor selected and check its Z. A click on the amber ridge must leave it outside the cliff.
+- [ ] Join a host on each layout. Compare `RTSTerrain 0 0` and `RTSVisibility 1` on player two. Verify that the ridge hides the host and the opening reveals it.
+- [ ] Duplicate a terrain and map, remove a corner, offset the grid or move a start onto a cliff. Validate after each edit. Leave Terrain empty on the original AtlasLab maps and check that free movement still works.
+
 ## Phase 8.4 Worlds and maps
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Worlds`, `quick-worlds` and `full-worlds`.

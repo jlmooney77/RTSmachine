@@ -1,4 +1,5 @@
 #include "RTSWorldDefinition.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/World.h"
@@ -46,6 +47,30 @@ FString URTSMapDefinition::ValidateMap(const URTSEntityCatalog* Catalog) const
                 return TEXT("Catalog spawn outside world bounds");
         Radius=Catalog->Types[0]->FootprintHalfWidth;
     }
+    rts::GroundSurface Field;
+    rts::Navigation Graph;
+    if (Terrain)
+    {
+        const FString Issue=Terrain->ValidateTerrain();
+        if (!Issue.IsEmpty()) return Issue;
+        Field=Terrain->MakeSurface();
+        if (!Field.valid(Bounds)) return TEXT("Terrain must cover world XY exactly and fit world Z");
+        auto Blocks=Field.exclusions();
+        if (Catalog)
+        {
+            const auto Range=std::minmax_element(Field.heights.begin(),Field.heights.end());
+            for (const auto& Type:Catalog->Types)
+            {
+                const auto Policy=Type->ToDefinition().spatial;
+                if (Policy.restrictZ && (*Range.first<Policy.lowZ || *Range.second>Policy.highZ))
+                    return TEXT("Terrain outside catalog altitude range");
+            }
+            for (const auto& Block:Catalog->BlockedAreas)
+                Blocks.push_back({Block.Lower.X,Block.Lower.Y,Block.Upper.X,Block.Upper.Y});
+        }
+        if (!Graph.setup(Bounds,Blocks,Catalog ? Catalog->NavigationClearance : 0.))
+            return TEXT("Invalid combined terrain and catalog navigation barriers");
+    }
     TSet<FString> Names;
     for (int32 I=0;I<Starts.Num();++I)
     {
@@ -63,6 +88,8 @@ FString URTSMapDefinition::ValidateMap(const URTSEntityCatalog* Catalog) const
             if (FMath::Max(FMath::Abs(Delta.X),FMath::Abs(Delta.Y))<=2.*Radius)
                 return TEXT("Overlapping starts: ")+Row.StartId;
         }
+        if (Terrain && (!Graph.clear(P,P) || (Radius>0 && !Field.buildable({P.x-Radius,P.y-Radius,P.x+Radius,P.y+Radius}))))
+            return TEXT("Unsuitable terrain at start: ")+Row.StartId;
         if (!Catalog) continue;
         if (!Catalog->Types[0]->ToDefinition().spatial.allows(P))
             return TEXT("Starter altitude rejected: ")+Row.StartId;

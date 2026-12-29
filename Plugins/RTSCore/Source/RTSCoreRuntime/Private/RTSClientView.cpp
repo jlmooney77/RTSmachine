@@ -1,4 +1,5 @@
 #include "RTSClientView.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
 #include "RTSVisuals.h"
@@ -165,6 +166,14 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             SpatialMessage(TEXT("Observer East AI=")+PrivateView.Header()->ComputerName);
         RTSIntelligence();
         RTSNetCompare();
+        SmokeStage=1;
+    }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSTerrainSmoke")) &&
+        Remote.visible.count(2) && ARTSTerrainSurface::Find(GetWorld()))
+    {
+        RTSTerrain(0,0);
+        RTSVisibility(1);
+        SpatialMessage(FString::Printf(TEXT("Terrain client entities=%d"),int32(Remote.visible.size())));
         SmokeStage=1;
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisibilitySmoke")) && Remote.visible.count(12))

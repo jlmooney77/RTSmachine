@@ -4,13 +4,15 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
 The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
 
 The [animation stage](../Tests/Regression/quick/animation.sh) compares two Surveyor fights. One interrupts recoil. Inspect `quick-animation/normal/hashes` and `quick-animation/interrupted/hashes` for identical state at ticks 5 and 19. The catalog stage also inspects factory activity and separate live and replay animation settings.
 
 The [worlds stage](../Tests/Regression/quick/worlds.sh) launches both AtlasLab layouts in one isolated user directory. CrossDeck accepts its own save and recording. LongDeck must reject both. The [network stage](../Tests/Regression/full/worlds.sh) launches a listen server and a separate client on loopback and requires the actual RelayDeck package on each peer. Check `full-worlds/host.txt` for both spawns and `full-worlds/client.txt` for the second camera home.
+
+The [terrain stage](../Tests/Regression/quick/terrain.sh) compares Ridge and Pass. Inspect `quick-terrain/Ridge.txt` and `Pass.txt` for first-step positions, initial sight, rejected and valid construction previews, history verification and matching save hashes. The [terrain multiplayer stage](../Tests/Regression/full/terrain.sh) checks that the remote client receives HighRidge and only its own factory. The full suite also [compares tick 3 hashes](../Tests/Regression/full/terrain-render.sh) with rendering on and off in both layouts. It then commits both build requests in a fresh game and checks the completed factory and the Surveyor's 150 cm climb. The packaged game checks also sample HighRidge and the walkable hill.
 
 ## Production integration
 

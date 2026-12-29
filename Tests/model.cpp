@@ -4246,7 +4246,90 @@ static void largeScaleTests() {
     std::puts("RTS large scale tests passed");
 }
 
+static void terrainTests() {
+    using namespace rts;
+    const Bounds box{{-2000,-2000,-500},{2000,2000,1500}};
+    GroundSurface ground{8,8,500,50,5,5000,-2000,-2000,{}};
+    assert(!ground.valid(box));
+    // A ridge along the internal diagonal is invisible to grid-edge-only sampling.
+    GroundSurface diagonal{1,1,500,50,5,3000,100,200,{200,0,0,200}};
+    const Bounds shifted{{100,200,-50},{600,700,300}};
+    assert(diagonal.valid(shifted));
+    assert(!diagonal.clearSight({600,200,0},{100,700,0}));
+    assert(!diagonal.clearSight({100,700,0},{600,200,0}));
+    assert(diagonal.project({350,450,0}).z==200);
+    assert(!diagonal.permits(0,0,50)); // two 40% components exceed 50% together
+    diagonal.heights={0,250,0,250};
+    assert(diagonal.permits(0,0,50) && !diagonal.permits(0,0,49));
+    assert(diagonal.project({350,600,0}).z==125);
+    assert(!diagonal.buildable({99,200,600,700}));
+    diagonal.heights[0]=301;
+    assert(!diagonal.valid(shifted));
+    diagonal.heights[0]=0;
+    diagonal.walkGrade=4;
+    assert(!diagonal.valid(shifted));
+    ground.heights.assign(81,0);
+    ground.heights[4*9+4]=600;
+    ground.heights[6*9+6]=150;
+    assert(ground.valid(box) && ground.exclusions().size()==1);
+    auto fragmented=ground;
+    fragmented.columns=fragmented.rows=32;
+    fragmented.heights.assign(33*33,0);
+    for (int i=1;i<32;i+=4) for (int j=1;j<32;j+=4) fragmented.heights[i*33+j]=600;
+    assert(fragmented.exclusions().size()==64);
+    auto crowded=std::make_unique<Model>();
+    assert(crowded->configure(20,{{1,0}},{{-2000,-2000,-500},{14000,14000,1500}}));
+    assert(!crowded->bindSurface(fragmented,2) && !crowded->ground().enabled());
+    assert(ground.project({0,0,0}).z==600 && ground.project({2000,2000,4}).z==0);
+    assert(ground.project({250,125,0}).z==300);
+    assert(!ground.permits(4,4,ground.walkGrade) && ground.permits(6,6,ground.walkGrade));
+    assert(!ground.buildable({900,900,1100,1100}) && ground.buildable({-1500,900,-1300,1100}));
+    assert(!ground.clearSight({0,-1200,0},{0,1200,0}));
+    assert(ground.clearSight({0,-1200,600},{0,1200,600}));
+    Vector3 pick;
+    assert(ground.hit({0,0,1800},{0,0,-1},pick) && pick.z==600);
+    assert(!ground.hit({0,0,1800},{0,0,1},pick));
+    assert(!ground.hit({2001,0,1800},{0,0,-1},pick));
+    assert(ground.hit({2000,2000,1800},{0,0,-1},pick) && pick.z==0);
+    assert(ground.hit({0,-1500,900},{0,1,-.5},pick) && std::abs(pick.z-ground.project(pick).z)<1e-6);
+    auto state=std::make_unique<SimulationState>();
+    auto& m=state->model;
+    assert(m.configure(20,{{1,0}},box) && m.bindSurface(ground,2));
+    assert(!m.bindSurface(ground,2));
+    m.setPaused(true);
+    m.submit({Action::SpawnAt,1,1,0,{{0,-1200,200},{}}});
+    m.submit({Action::SpawnAt,2,1,0,{{0,1200,0},{}}});
+    m.submit({Action::SpawnAt,1,1,0,{{0,0,0},{}}});
+    assert(m.step() && m.state().size()==2 && m.state().at(1).transform.position.z==0);
+    assert(!m.sight(1)->live.count(2));
+    m.submit({Action::Move,1,0,1,{{0,1200,0},{}}});
+    assert(m.step() && m.route(1) && m.route(1)->size()>1);
+    for (int i=0;i<140;++i) assert(m.step());
+    assert(!m.route(1) && m.sight(1)->live.count(2));
+    m.submit({Action::Move,1,0,1,{{1000,1000,0},{}}});
+    for (int i=0;i<55;++i) {
+        assert(m.step());
+        const auto location=m.state().at(1).transform.position;
+        assert(location.z==ground.project(location).z);
+    }
+    assert(m.state().at(1).transform.position.z==150);
+    state->matchId="Hill";
+    SimulationArchive::Bytes bytes;
+    const auto content=SimulationArchive::content(*state);
+    assert(SimulationArchive::capture(*state,bytes));
+    auto restored=std::make_unique<SimulationState>();
+    assert(SimulationArchive::restore(bytes,content,*restored));
+    assert(restored->model.ground().heights==ground.heights);
+    ground.heights[0]=1;
+    Model other;
+    assert(other.configure(20,{{1,0}},box) && other.bindSurface(ground,2));
+    restored->model=std::move(other);
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(*restored),*state));
+    std::puts("RTS terrain tests passed");
+}
+
 int main() {
+    terrainTests();
     largeScaleTests();
     trafficIndexTests();
     serializationTests();

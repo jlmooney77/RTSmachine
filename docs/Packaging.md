@@ -2,7 +2,7 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
-Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. The same executable can launch several games. [AtlasLab](Worlds.md) requires the cooked Levels, Worlds and MapDefinitions folders. The package suite checks that RelayDeck loads with the CrossDeck camera and starter.
+Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. The same executable can launch several games. [AtlasLab](Worlds.md) requires the cooked Levels, Worlds and MapDefinitions folders. The package suite checks that RelayDeck loads with the CrossDeck camera and starter. [TerrainLab](Terrain.md) also cooks `/Game/Terrains` and uses the Procedural Mesh Component plugin. The package suite samples the ridge and walkable hill. Rebuild the package after changing profiles and deploy identical content to peers.
 
 Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
 

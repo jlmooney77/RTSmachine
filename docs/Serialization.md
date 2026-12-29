@@ -18,7 +18,7 @@ RTSSnapshotCheck
 RTSResume
 ```
 
-Expect `RTS snapshot verified schema=1 tick=… bytes=…` twice. The two hashes around the first check agree if no orders arrived. The second check reports the next tick. Byte counts vary with state. On failure the host reports `RTS snapshot failed` and keeps playing. The command runs synchronously, copies the match, compares the restored hash and checks for identical bytes after re-encoding. Use it on demand. No file is written or client state replaced.
+Expect `RTS snapshot verified schema=1 tick=… bytes=…` twice on a map without terrain. A terrain map reports schema 2. The two hashes around the first check agree if no orders arrived. The second check reports the next tick. Byte counts vary with state. On failure the host reports `RTS snapshot failed` and keeps playing. The command runs synchronously, copies the match, compares the restored hash and checks for identical bytes after re-encoding. Use it on demand. No file is written or client state replaced.
 
 ## Capture and restore
 
@@ -49,7 +49,9 @@ Navigation graphs are rebuilt from recorded barriers and clearance without repla
 
 The archive excludes Unreal objects, connections, replication caches, HUD, local camera, input, audio and Sequencer instances. It contains private intelligence for every seat. Keep it on the authority. Continue using [filtered replication](Snapshots.md) for clients.
 
-## Schema 1
+## Schemas 1 and 2
+
+Maps without a terrain profile retain the schema 1 encoding. [Terrain maps](Terrain.md) use schema 2. The archive appends grid dimensions, cell size, walk and build grades, sight range, origin and corner heights after the common state and before the checksum. These values participate in the content fingerprint. The same rule applies to save slots and recordings. Older readers cannot open schema 2.
 
 The header contains four ASCII bytes `RTSS`, a 32-bit archive schema, the 32-bit [runtime version](Runtime.md#version-contract) and a 64-bit content fingerprint. The payload follows the explicit field order in the archive. The last eight bytes hold FNV-1a over the header and payload. This detects accidental corruption. Only decode trusted authority data. The checksum provides no authentication.
 

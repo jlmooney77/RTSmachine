@@ -65,6 +65,7 @@ void ARTSCommander::ServerConstruction_Implementation(uint64 Sequence,uint64 Wor
     {
         const auto* Type=Model.definition(Key);
         const auto Status=Model.preview(PS->GetPlayerId(),Worker,Key,Goal);
+        Point.Z=Model.ground().project(Goal).z;
         ClientPlacement(Sequence,Point,Type ? Type->halfWidth : 0.,static_cast<int32>(Status));
         return;
     }

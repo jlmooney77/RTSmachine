@@ -432,6 +432,11 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                       "-ExecCmds=RTSPause,RTSStep,RTSMap,RTSPosition 1,RTSVisuals")
         check("AtlasLab", game, [ASSETS, "RTS level=/Game/Levels/RelayDeck home=(0,-1350,0)",
                                  "#1 P1 K101 XYZ (0.000, -1500.000, 0.000)"])
+        game = launch("TerrainLab", "/Engine/Maps/Entry?RTSGame=TerrainLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSTerrain 0 0,RTSTerrain 2500 -1000")
+        check("TerrainLab", game, ["RTS terrain=HighRidge grid=20x20 barriers=1",
+                                   "Terrain HighRidge height=550.0 walk=0 build=0",
+                                   "Terrain HighRidge height=150.0 walk=1 build=0"])
         for theme in ("Glacier", "Ember"):
             name = theme + "Demo"
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")
