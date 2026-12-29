@@ -22,6 +22,10 @@ To test production independently, start a fresh game and enter `RTSSelect 1`, th
 
 For a listen server run `bash play.sh host-game FoundryLab Workshop` and use `bash play.sh join` from a second local shell. Use matching builds and assets. The host selects Workshop. The second starter is at (0, 1600, 0) cm.
 
+## Reuse a catalog on a different map
+
+[AtlasLab](Worlds.md) uses Workshop without modifying its assets. A mapped game uses the world’s bounds, the map’s ordered starts and camera homes, and the catalog’s starter type, economy and navigation settings.
+
 ## Author another type
 
 1. In the Content Browser duplicate Surveyor under `/Game/Entities`. Use the **RTS Catalog Entity** data asset class for a new asset. Assign a unique **Entity Id**, a **Display Name** and a positive numeric **Key**, for example 106. IDs identify authored assets. Keys identify simulation types. An individual spawned entity gets its own instance ID.

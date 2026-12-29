@@ -10,7 +10,7 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | [8.1 Themes and asset libraries](Themes.md) | Shared visual profiles and asset validation | Two profiles can style one scenario. |
 | [8.2 Entity definitions and visual models](EntityCatalogs.md) | Game-selectable catalogs, named types and static meshes | Author a type with existing capabilities without adding a native class. |
 | [8.3 Animation](Animation.md) | State-driven motion profiles for instanced static meshes | Interrupt an animation without changing attack resolution. |
-| 8.4 Worlds and maps | Validated map references and start positions | Load an authored map on both peers. |
+| [8.4 Worlds and maps](Worlds.md) | Game-selected levels, world bounds, player starts and camera homes | Load an authored map on both peers. |
 | 8.5 Terrain | Portable terrain data | Agree on routes, placement and sight without rendering. |
 | 8.6 Effects | Visibility-filtered effect events | Hidden enemies reveal no effects. |
 | 8.7 Audio | Local spatial audio and channel settings | Respect player visibility and mute settings. |
@@ -23,4 +23,4 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
 | 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
 
-8.0 through 8.3 cover engine infrastructure and generic examples. Later milestones are proposals.
+8.0 through 8.4 cover engine infrastructure and generic examples. Later milestones are proposals.

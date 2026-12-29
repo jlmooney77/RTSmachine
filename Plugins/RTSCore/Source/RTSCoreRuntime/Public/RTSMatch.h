@@ -472,6 +472,8 @@ public:
     UFUNCTION(Exec)
     void RTSGames();
     UFUNCTION(Exec)
+    void RTSMap();
+    UFUNCTION(Exec)
     void RTSPlayGame(const FString& GameId,const FString& EntryId);
     UFUNCTION(Exec)
     void RTSStrategyValidate(const FString& Id);
@@ -926,6 +928,10 @@ private:
     void JoinRoster(APlayerController* Controller,int32 Player);
     void SetupCommandPanel(APlayerController* Controller,FVector Home);
     FString MissionMap() const;
+    FString MatchMapKey() const;
+    UPROPERTY(Transient)
+    TObjectPtr<class URTSMapDefinition> ActiveLayout;
+    FVector SeatCamera(int32 Index) const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
     struct FactionSeat {

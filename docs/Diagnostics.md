@@ -86,6 +86,9 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSAnimation <id>` | Local player | Inspect the visible instance’s [animation](Animation.md), state age and offset. |
 | `RTSAnimations 0` / `RTSAnimations 1` | Local player | Disable or enable motion in the current live or replay view. |
 | `RTSVisuals` | Host or client | Print entity and mesh instance counts under LogRTS. |
+| `RTSGames` | Local | List installed games, targets, access policies and any map IDs. |
+| `RTSPlayGame <game> <entry>` | Standalone sandbox | Open a game entry such as `RTSPlayGame AtlasLab LongDeck`. |
+| `RTSMap` | Local | Print the [level package, camera home and XYZ bounds](Worlds.md). |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |
 | `RTSResetCamera` | Local | Restore initial pose. |

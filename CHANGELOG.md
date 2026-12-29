@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.4
+
+### Phase 8.4 — Worlds and Maps
+
+- Load [authored levels and layouts](docs/Worlds.md) from catalog game entries. Apply bounds and seat-specific starts and camera positions.
+- Validate content and workspace links. Check the layout ID when restoring saves, verifying command history and opening replays.
+- Add AtlasLab, RelayWorld, RelayDeck, CrossDeck and LongDeck, a demonstration script and automated standalone, multiplayer and packaged launch checks.
+
 ## v0.8.3
 
 ### Phase 8.3 — Animation

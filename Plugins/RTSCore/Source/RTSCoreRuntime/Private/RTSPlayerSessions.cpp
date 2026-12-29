@@ -212,7 +212,7 @@ void ARTSMatch::RestoreParticipant(ARTSCommander* PC,int32 Id)
     // Restore presentation only. The authority continues executing orders,
     // tracking visibility and maintaining balances while the player is away.
     const auto& B=Simulation.bounds();
-    FVector Home=CameraHome;
+    FVector Home=SeatCamera(Id-1);
     if (Mission.active())
     {
         const auto& Slots=Mission.definition().slots;

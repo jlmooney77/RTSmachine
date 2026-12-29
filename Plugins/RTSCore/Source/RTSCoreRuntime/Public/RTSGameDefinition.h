@@ -25,6 +25,9 @@ struct RTSCORERUNTIME_API FRTSGameEntry
     UPROPERTY(EditAnywhere,Category="Entry")
     ERTSGameAccess Access=ERTSGameAccess::Standalone;
 
+    UPROPERTY(EditAnywhere,Category="Entry")
+    FString MapId;
+
     FString Kind() const;
 };
 
@@ -50,5 +53,6 @@ public:
     FString ThemeId;
 
     FString ValidateGame() const;
-    static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective);
+    static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,
+        const class URTSMapDefinition** SelectedMap=nullptr);
 };

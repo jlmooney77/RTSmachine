@@ -86,7 +86,7 @@ void ARTSCommander::OpenViewer(const FString* Slot)
     CaptureState(*Match,*Live);
     auto Candidate=MakeShared<rts::ReplayViewer>();
     const int32 OwnerKey=GetPlayerState<APlayerState>()->GetPlayerId();
-    if (!Candidate->open(std::move(Bytes),TCHAR_TO_UTF8(*Match->MissionMap()),*Live,OwnerKey))
+    if (!Candidate->open(std::move(Bytes),TCHAR_TO_UTF8(*Match->MatchMapKey()),*Live,OwnerKey))
         return SpatialMessage(TEXT("RTS replay rejected: check recording, map, content and seat"));
     ReplayMeshes=GetWorld()->SpawnActor<ARTSVisuals>();
     if (!ReplayMeshes) return SpatialMessage(TEXT("RTS replay visual setup failed"));

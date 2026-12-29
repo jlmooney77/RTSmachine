@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions. Phase 8.4 covers worlds and maps.
+**[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout. Phase 8.5 covers terrain.
+
+**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions.
 
 **[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes.
 

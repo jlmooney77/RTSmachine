@@ -428,6 +428,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                       "-ExecCmds=RTSPause,RTSStep,RTSSpawn 102,RTSSpawn 103,RTSSpawn 104,RTSSpawn 105,RTSStep,RTSVisuals,RTSAnimation 1,RTSAnimation 2")
         check("FoundryLab", game, [ASSETS, "RTS catalog id=Workshop types=5 starter=101", "Presented 5 entities",
                                    "Animation #1 FactoryMotion state=Rest", "Animation #2 ScoutMotion state=Idle"])
+        game = launch("AtlasLab", "/Engine/Maps/Entry?RTSGame=AtlasLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSMap,RTSPosition 1,RTSVisuals")
+        check("AtlasLab", game, [ASSETS, "RTS level=/Game/Levels/RelayDeck home=(0,-1350,0)",
+                                 "#1 P1 K101 XYZ (0.000, -1500.000, 0.000)"])
         for theme in ("Glacier", "Ember"):
             name = theme + "Demo"
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")

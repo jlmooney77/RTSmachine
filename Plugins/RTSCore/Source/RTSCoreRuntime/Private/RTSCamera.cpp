@@ -43,7 +43,12 @@ void ARTSCommander::ClientCameraSetup_Implementation(FVector Lower,FVector Upper
     if (!HasAuthority()) { RemoteRules=Definition; ClearView(); }
     const rts::Vector3 Point{Start.X,Start.Y,Start.Z};
     if (Rig.configure({{Lower.X,Lower.Y,Lower.Z},{Upper.X,Upper.Y,Upper.Z}},Point))
+    {
         HomePoint=Rig.focus;
+        if (Definition && GetWorld()->GetOutermost()->GetName().StartsWith(TEXT("/Game/Levels/")))
+            UE_LOG(LogRTSCamera,Display,TEXT("RTS view level=%s home=(%.0f,%.0f,%.0f) client=%d"),
+                *GetWorld()->GetOutermost()->GetName(),Start.X,Start.Y,Start.Z,!HasAuthority());
+    }
 }
 
 void ARTSCameraManager::UpdateViewTargetInternal(FTViewTarget& OutVT,float DeltaTime)

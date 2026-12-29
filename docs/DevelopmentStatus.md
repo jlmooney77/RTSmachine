@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions. Phase 8.4 covers worlds and maps.
+**[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout. Phase 8.5 covers terrain.
+
+Win64 UE 5.9 editor run `20261229-161828-udjdzeu1` passed all 14 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 71 Unreal tests. Validation checked 132 definitions with zero errors and three existing optional sequence warnings. CrossDeck passed standalone persistence, boundary checks and a two-process listen-server match. A separate editor dedicated server hosted LongDeck for two clients on loopback. Both clients loaded RelayDeck and received their own camera homes. The rendered deck, example script and standalone console travel were checked separately. Packaged builds and non-Windows platforms remain unverified for this milestone.
+
+**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions.
 
 Win64 UE 5.9 run `20261229-154645-pddr8fc_` passed all 12 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 70 Unreal tests. Validation found 128 definitions, zero errors and three existing optional sequence warnings. After updating replay controls, the final editor rebuild passed all 70 Unreal tests and the catalog, animation and replay stages again. Separate checks covered rendered poses and headless FoundryLab startup. Packaged executables, peer-specific motion controls and other platforms remain unverified for this milestone.
 

@@ -2,7 +2,7 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
-Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. Both examples share the same executable. The package suite checks both default entries.
+Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. The same executable can launch several games. [AtlasLab](Worlds.md) requires the cooked Levels, Worlds and MapDefinitions folders. The package suite checks that RelayDeck loads with the CrossDeck camera and starter.
 
 Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
 

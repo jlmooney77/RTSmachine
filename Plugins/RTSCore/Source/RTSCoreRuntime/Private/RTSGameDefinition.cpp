@@ -1,5 +1,6 @@
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
+#include "RTSWorldDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
@@ -58,8 +59,13 @@ FString CheckTarget(const FRTSGameEntry& Entry)
         if (!Error.IsEmpty()) return Error;
         if (Catalog->MatchPlayers>1 && Entry.Access!=ERTSGameAccess::Host)
             return TEXT("Multiplayer catalogs require Host access");
-        return Catalog->ValidateCatalog();
+        const FString CatalogError=Catalog->ValidateCatalog();
+        if (!CatalogError.IsEmpty() || Entry.MapId.IsEmpty()) return CatalogError;
+        const URTSMapDefinition* Layout=nullptr;
+        const FString MapError=URTSMapDefinition::Resolve(Entry.MapId,Layout);
+        return MapError.IsEmpty() ? Layout->ValidateMap(Catalog) : MapError;
     }
+    if (!Entry.MapId.IsEmpty()) return TEXT("Map layouts require a catalog entry");
     int32 Humans=0;
     if (Entry.Target==ERTSGameTarget::Strategy)
     {
@@ -92,7 +98,7 @@ FString CheckTarget(const FRTSGameEntry& Entry)
     return {};
 }
 
-FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options)
+FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options,const URTSMapDefinition** SelectedMap=nullptr)
 {
     const FString& Id=Requested.IsEmpty() ? Game.DefaultEntry : Requested;
     for (const auto& Entry:Game.Entries)
@@ -100,6 +106,11 @@ FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host
         if (!Entry.EntryId.Equals(Id,ESearchCase::IgnoreCase)) continue;
         if (Host && Entry.Access==ERTSGameAccess::Standalone) return TEXT("Standalone entry cannot be hosted");
         if (!Host && Entry.Access==ERTSGameAccess::Host) return TEXT("Entry requires a host");
+        if (SelectedMap && !Entry.MapId.IsEmpty())
+        {
+            const FString Problem=URTSMapDefinition::Resolve(Entry.MapId,*SelectedMap);
+            if (!Problem.IsEmpty()) return Problem;
+        }
         if (Entry.Target==ERTSGameTarget::Strategy) Options+=Host ? TEXT("?RTSReference") : TEXT("?RTSPractice");
         Options+=TEXT("?RTS")+Entry.Kind()+TEXT("=")+Entry.TargetId;
         return {};
@@ -118,6 +129,11 @@ FString FRTSGameEntry::Kind() const
         case ERTSGameTarget::Strategy: return TEXT("Strategy");
         default: return {};
     }
+}
+
+FString URTSMapDefinition::Resolve(const FString& Id,const URTSMapDefinition*& Found)
+{
+    return RTSGameCatalog::Find(TEXT("/Game/MapDefinitions"),&URTSMapDefinition::MapId,Id,Found);
 }
 
 FString URTSEntityCatalog::Resolve(const FString& Id,const URTSEntityCatalog*& Found)
@@ -205,14 +221,15 @@ FString URTSGameDefinition::ValidateGame() const
     return {};
 }
 
-FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective)
+FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap)
 {
+    if (SelectedMap) *SelectedMap=nullptr;
     Effective=Options;
     TArray<FString> Parts;
     Options.ParseIntoArray(Parts,TEXT("?"),true);
     FString GameId,EntryId;
     int32 Games=0,EntriesRequested=0;
-    const TSet<FString> Modes={TEXT("rtscatalog"),TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
+    const TSet<FString> Modes={TEXT("rtsmap"),TEXT("rtsworld"),TEXT("rtscatalog"),TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
         TEXT("rtsreference"),TEXT("rtslobby"),TEXT("rtswestfaction"),TEXT("rtseastfaction"),TEXT("rtsworkers"),
         TEXT("rtsdepots"),TEXT("rtsmatchplayers"),TEXT("rtsobjective")};
     auto Key=[](const FString& Part){
@@ -239,7 +256,7 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
     if (!Error.IsEmpty()) return Error;
     Error=Game->ValidateGame();
     if (!Error.IsEmpty()) return Error;
-    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective);
+    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap);
 }
 
 void ARTSCommander::RTSGames()
@@ -251,7 +268,8 @@ void ARTSCommander::RTSGames()
         SpatialMessage(TEXT("Game ")+Game->GameId+TEXT(" / ")+Game->DisplayName.ToString()+TEXT(" default=")+Game->DefaultEntry);
         for (const auto& Entry:Game->Entries)
             SpatialMessage(Entry.EntryId+TEXT(" / ")+Entry.Kind()+TEXT(" / ")+Entry.TargetId+TEXT(" / ")+
-                StaticEnum<ERTSGameAccess>()->GetNameStringByValue(static_cast<int64>(Entry.Access)));
+                StaticEnum<ERTSGameAccess>()->GetNameStringByValue(static_cast<int64>(Entry.Access))+
+                (Entry.MapId.IsEmpty() ? FString() : TEXT(" map=")+Entry.MapId));
     }
 }
 
@@ -263,9 +281,11 @@ void ARTSCommander::RTSPlayGame(const FString& GameId,const FString& EntryId)
     FString Options=TEXT("RTSGame=")+GameId;
     if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
     FString Effective;
-    const FString Error=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),false,Effective);
+    const URTSMapDefinition* Layout=nullptr;
+    const FString Error=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),false,Effective,&Layout);
     if (!Error.IsEmpty()) return SpatialMessage(Error);
-    UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
+    const FString Package=Layout ? Layout->Environment->Level.ToSoftObjectPath().GetLongPackageName() : TEXT("/Engine/Maps/Entry");
+    UGameplayStatics::OpenLevel(this,FName(*Package),true,Options);
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

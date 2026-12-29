@@ -4,6 +4,8 @@
 
 Save a battle in a standalone Development game, exit, and continue from the saved tick. The simulation remembers pending orders, fractional time, AI decisions, economy, combat, fog of war, mission timers and campaign progress. A paused save loads paused. A running save resumes as the game advances.
 
+For [mapped catalog games](Worlds.md), use the same level package and map ID. A CrossDeck slot named Deck can be reopened with `bash play.sh load Deck game AtlasLab CrossDeck`. LongDeck rejects it even though it uses the same level.
+
 ## Try it across two launches
 
 Use the same game build, profile, map and scenario for both launches. In Bash, set `UE_ROOT` for the editor or `RTS_ARCHIVE` to the directory containing the packaged platform folder.

@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Load an authored map
+
+Run `bash play.sh game AtlasLab` for CrossDeck or `bash play.sh game AtlasLab LongDeck` for different starting positions on the same level. Enter `RTSMap` to inspect bounds and camera home. See [Worlds and maps](docs/Worlds.md) for hosting, joining and authoring.
+
 ## See animation in action
 
 Run `bash play.sh game FoundryLab`, then enter `RTSRun Motion` in the console. The demonstration pauses during a shot. Try `RTSAnimations 0` to inspect the same scene at rest. The [animation guide](docs/Animation.md) covers the profiles and controls.

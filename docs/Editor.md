@@ -14,7 +14,9 @@ Click **Related** again after editing references, changing a picker or creating 
 
 | Selected asset | Links followed |
 | --- | --- |
-| [Game](GameDefinitions.md) | Optional theme and every mission, campaign, strategy and catalog entry |
+| [Game](GameDefinitions.md) | Optional theme, map layouts and every mission, campaign, strategy and catalog entry |
+| [Map](Worlds.md) | World definition |
+| World | Inspect the saved Unreal level in the Level picker. |
 | [Catalog](EntityCatalogs.md) | Ordered list of entity definitions |
 | Entity | Optional animation profile. Inspect the static mesh in the Data Asset editor. |
 | [Animation](Animation.md) | Inspect state clips in the Data Asset editor. |
@@ -27,7 +29,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers the sixteen definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
+The browser covers eighteen definition types. Level actors, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

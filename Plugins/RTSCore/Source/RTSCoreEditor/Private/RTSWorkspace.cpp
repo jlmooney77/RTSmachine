@@ -4,6 +4,7 @@
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
+#include "RTSWorldDefinition.h"
 #include "RTSAnimation.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
@@ -49,8 +50,14 @@ TArray<FString> References(UObject* Object)
     if (auto* Game=Cast<URTSGameDefinition>(Object))
     {
         Add(TEXT("Theme"),Game->ThemeId);
-        for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
+        for (const auto& Entry:Game->Entries)
+        {
+            Add(*Entry.Kind(),Entry.TargetId);
+            Add(TEXT("Map"),Entry.MapId);
+        }
     }
+    if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Environment)
+        Add(TEXT("World"),Layout->Environment->WorldId);
     if (auto* Type=Cast<URTSCatalogEntity>(Object); Type && Type->Animation)
         Add(TEXT("Animation"),Type->Animation->AnimationId);
     if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
@@ -143,6 +150,10 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    if (Report && !CoveredByCookPath(CookPaths,TEXT("/Game/Levels")))
+        Report->Errors.Add(TEXT("/Game/Levels missing from DirectoriesToAlwaysCook"));
+    Read(TEXT("Worlds"),TEXT("World"),&URTSWorldDefinition::WorldId);
+    Read(TEXT("MapDefinitions"),TEXT("Map"),&URTSMapDefinition::MapId);
     Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);
     Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);
     Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
@@ -512,6 +523,11 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     const auto* Theme=Resolve(Rows,TEXT("Theme / Ember"),Error);
     TestTrue(TEXT("Game to theme to library"),Demo && Theme && Demo->Links.Contains(TEXT("Theme / Ember")) &&
         Theme->Links.Contains(TEXT("Library / BasicForms")) && CheckLinks(Rows,Theme->Links).IsEmpty());
+    const auto* Atlas=Resolve(Rows,TEXT("Game / AtlasLab"),Error);
+    const auto* Map=Resolve(Rows,TEXT("Map / CrossDeck"),Error);
+    TestTrue(TEXT("Game layouts and shared world"),Atlas && Map && Atlas->Links.Contains(TEXT("Map / CrossDeck")) &&
+        Atlas->Links.Contains(TEXT("Map / LongDeck")) && Map->Links.Contains(TEXT("World / RelayWorld")) &&
+        CheckLinks(Rows,Atlas->Links).IsEmpty());
     TestTrue(TEXT("Game dependencies saved"),CheckLinks(Rows,Game->Links).IsEmpty());
     TestTrue(TEXT("Search by path"),Campaign->Matches(TEXT("/game/campaigns/")));
     TestFalse(TEXT("Filter unrelated assets"),Strategy->Matches(TEXT("convoyroad")));

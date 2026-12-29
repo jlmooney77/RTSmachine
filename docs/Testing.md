@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.4 Worlds and maps
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Worlds`, `quick-worlds` and `full-worlds`.
+- [ ] [Launch AtlasLab](Worlds.md#play-atlaslab) and inspect `RTSMap` and `RTSPosition 1` in both layouts. Run `RTSRun Deck` on CrossDeck. Compare the tiled floor and three models with the capture.
+- [ ] Follow [Host and join](Worlds.md#host-and-join). Verify the two camera homes, owners and ability to produce a unit on each peer.
+- [ ] Follow **Related** from AtlasLab to CrossDeck and RelayWorld. On disposable copies, clear the level, invert a bound, repeat a start name, overlap starter footprints and move the camera outside the world. Check each error separately.
+- [ ] Launch FoundryLab without a map and confirm the original Entry starter is still at the origin. Check the AtlasLab launch again in a fresh package when available.
+
 ## Phase 8.3 Animation
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Animation`, `quick-entity-catalog`, `quick-animation` and `quick-replay`.

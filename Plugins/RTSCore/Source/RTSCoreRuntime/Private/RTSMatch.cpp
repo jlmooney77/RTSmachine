@@ -1,6 +1,7 @@
 #include "RTSMatch.h"
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
+#include "RTSWorldDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
 #include "RTSVisuals.h"
@@ -165,6 +166,26 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
         SpeedCmPerSecond,{MaxHealth,CargoCapacity,GatherRate,BuildRate,ProductKey,Damage,CooldownTicks,RangeCm},DepositKey,InitialStock,bStorage,BuildWork,FootprintHalfWidth,ProductionTicks};
 }
 
+FString ARTSMatch::MatchMapKey() const
+{
+    return ActiveLayout ? MissionMap()+TEXT("#")+ActiveLayout->MapId : MissionMap();
+}
+
+FVector ARTSMatch::SeatCamera(int32 Index) const
+{
+    return ActiveLayout && ActiveLayout->Starts.IsValidIndex(Index) ?
+        ActiveLayout->Starts[Index].Camera : CameraHome;
+}
+
+void ARTSCommander::RTSMap()
+{
+    if (!IsLocalController()) return;
+    const auto& B=Rig.limits();
+    SpatialMessage(FString::Printf(TEXT("RTS level=%s home=(%.0f,%.0f,%.0f) bounds=(%.0f,%.0f,%.0f)-(%.0f,%.0f,%.0f)"),
+        *GetWorld()->GetOutermost()->GetName(),HomePoint.x,HomePoint.y,HomePoint.z,
+        B.lower.x,B.lower.y,B.lower.z,B.upper.x,B.upper.y,B.upper.z));
+}
+
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
@@ -176,12 +197,26 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     FString Effective;
     const bool Host=GetNetMode()==NM_DedicatedServer || GetNetMode()==NM_ListenServer ||
         UGameplayStatics::HasOption(Options,TEXT("listen"));
-    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective);
+    const URTSMapDefinition* Layout=nullptr;
+    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective,&Layout);
     if (!GameError.IsEmpty())
     {
         ErrorMessage=GameError;
         UE_LOG(LogRTS,Error,TEXT("RTS game rejected: %s"),*GameError);
         return;
+    }
+    if (Layout)
+    {
+        const FString Expected=Layout->Environment->Level.ToSoftObjectPath().GetLongPackageName();
+        if (MissionMap()!=Expected)
+        {
+            ErrorMessage=TEXT("Expected level ")+Expected+TEXT(" for map ")+Layout->MapId;
+            UE_LOG(LogRTS,Error,TEXT("RTS map rejected: %s"),*ErrorMessage);
+            return;
+        }
+        ActiveLayout=const_cast<URTSMapDefinition*>(Layout);
+        UE_LOG(LogRTS,Display,TEXT("RTS map=%s world=%s level=%s starts=%d"),*Layout->MapId,
+            *Layout->Environment->WorldId,*Expected,Layout->Starts.Num());
     }
     if (Effective!=Options)
         UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Options,TEXT("RTSGame")),Host);
@@ -240,7 +275,8 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     else Types=(bReference || Input.headquartersMatch) ? rts::referenceTypes() : rts::prototypeTypes();
     rts::Bounds WorldLimits;
-    if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
+    if (Layout) WorldLimits={ToModel(Layout->Environment->Lower),ToModel(Layout->Environment->Upper)};
+    else if (Rules) WorldLimits={ToModel(Rules->WorldMin),ToModel(Rules->WorldMax)};
     std::vector<rts::Barrier> Obstacles;
     if (Rules)
         for (const auto& Area:Rules->BlockedAreas)
@@ -407,8 +443,10 @@ void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
     if (auto* PC=Cast<ARTSCommander>(NewPlayer))
     {
         const auto& B=Simulation.bounds();
+        const auto* PS=PC->GetPlayerState<APlayerState>();
+        const int32 Seat=bProfilesRequired && PS ? PS->GetPlayerId()-1 : NativeJoinIndex;
         PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),
-            FVector(B.upper.x,B.upper.y,B.upper.z),CameraHome,Rules);
+            FVector(B.upper.x,B.upper.y,B.upper.z),SeatCamera(Seat),Rules);
     }
     if (const auto* PS=NewPlayer->GetPlayerState<APlayerState>())
     {
@@ -445,7 +483,8 @@ void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
         }
         const auto* Catalog=Cast<URTSEntityCatalog>(Rules);
         const int32 SlotIndex=bProfilesRequired ? Player-1 : NativeJoinIndex;
-        if (Catalog && SlotIndex>0 && !Catalog->AdditionalStarts.IsValidIndex(SlotIndex-1))
+        if (ActiveLayout ? !ActiveLayout->Starts.IsValidIndex(SlotIndex) :
+            (Catalog && SlotIndex>0 && !Catalog->AdditionalStarts.IsValidIndex(SlotIndex-1)))
         {
             NewPlayer->ClientMessage(TEXT("Catalog seats full. Observing only."));
             return;
@@ -458,7 +497,15 @@ void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
         if (Catalog)
         {
             ++NativeJoinIndex;
-            if (SlotIndex>0)
+            if (ActiveLayout)
+            {
+                const auto& Start=ActiveLayout->Starts[SlotIndex];
+                Spawn.action=rts::Action::SpawnAt;
+                Spawn.transform.position=ToModel(Start.Position);
+                UE_LOG(LogRTS,Display,TEXT("RTS map seat=%s player=%d spawn=(%.0f,%.0f,%.0f)"),
+                    *Start.StartId,Player,Start.Position.X,Start.Position.Y,Start.Position.Z);
+            }
+            else if (SlotIndex>0)
             {
                 Spawn.action=rts::Action::SpawnAt;
                 Spawn.transform.position=ToModel(Catalog->AdditionalStarts[SlotIndex-1]);
@@ -867,7 +914,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSAddSelection ID | RTSFormation Default/Line/Wedge/Column/Free"));
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
-    ClientMessage(TEXT("RTSLabels | RTSVisuals"));
+    ClientMessage(TEXT("RTSLabels | RTSVisuals | RTSMap"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
