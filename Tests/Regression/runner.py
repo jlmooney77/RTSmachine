@@ -182,6 +182,8 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "scale":
+        return {"portable": None, "framework": None, "scale": BASE / "movement.sh"}
     if args.suite == "selftest":
         return {"framework": None}
     if args.suite in ("dedicated", "dedicated-editor", "deployment"):
@@ -221,7 +223,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -242,7 +244,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -259,6 +261,11 @@ def prepare(name, path, args, env):
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
+    elif name == "scale":
+        files += [path, BASE / "scale.py", "Tests/scale.cpp"]
+        tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
+        env["RTS_PYTHON"] = Path(sys.executable).as_posix()
+        command = [bash, path.as_posix(), "scale"]
     elif name == "package-build":
         files.append(path)
         if desktop.HOST == "Windows":

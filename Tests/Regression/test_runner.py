@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import desktop
 import runner
+import scale
 import performance
 import packaged
 import dedicated
@@ -476,6 +477,25 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packaged.validate_log(bad, markers)
 
+    def test_scale_plan(self):
+        _, stages, limits = runner.options(["scale"])
+        self.assertEqual(list(stages), ["portable", "framework", "scale"])
+        self.assertEqual(limits["scale"], 900)
+        self.assertNotIn("scale", runner.options(["quick"])[1])
+
+    def test_scale_reports(self):
+        rows = [f"{name} {units} {' '.join(map(str, totals))} 0 20 30 40 0123456789abcdef"
+                for (name, units), totals in scale.EXPECTED.items()]
+        text = "\n".join(rows)
+        self.assertEqual(scale.report(text, text)["largest_march_within_p95_budget"], 4096)
+        slow = text.replace("4096 243 983040 4096 0 0 20 30 40", "4096 243 983040 4096 0 20 20 51000 60000")
+        self.assertEqual(scale.report(text, slow)["largest_march_within_p95_budget"], 1024)
+        for bad in ("", text+"\n"+rows[0], text.replace("72000", "71999"),
+                    text.replace("512 512", "511 513"), text.replace("30 40", "nan 40"),
+                    text.replace("30 40", "30 60000"), text.replace("abcdef", "abcdfe")):
+            with self.assertRaises(ValueError):
+                scale.report(text, bad)
+
     def test_movement_profile(self):
         text = "".join(f"{n} {traffic} 12 20\n" for n in (2, 64, 256) for traffic in (0, 1))
         self.assertEqual(performance.movement(text)[64]["traffic_p95_us"], 20)
@@ -641,7 +661,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction Delivery Diagnostics Dialogue Diplomacy Economy Factions Formations GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

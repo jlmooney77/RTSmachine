@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Large-scale simulation
+
+The [scale suite](Scale.md) runs portable, framework and scale stages. It compiles [the fixture](../Tests/scale.cpp) with optimization enabled and launches two independent processes. The [validator](../Tests/Regression/scale.py) checks exact event totals, population coverage, checkpoint digests and timing consistency. Allow up to 900 seconds for the scale stage by default. Override with `--timeout scale=1800` on slower hosts. It runs separately from quick and full. Both editor suites include `RTS.Foundation.LargeScale` in automation.
+
 ## Performance comparison
 
 The opt-in [performance suite](Performance.md) includes a [movement benchmark](../Tests/movement_profile.cpp) and a rendered host with one remote client. Portable tests compare blocker selection, detours, arrivals and event order against a small encounter using the linear scan. Framework tests reject missing or inconsistent measurements, duplicate input paths and mismatched host metadata. Timing differences are reported for review.
@@ -139,6 +143,7 @@ bash regression.sh full --rebuild
 | Mode | Coverage | Requirements |
 | --- | --- | --- |
 | `selftest` | Framework validation using temporary projects | Bash, Python and standard shell tools including awk and sleep |
+| `scale` | [Large armies and endurance](Scale.md) with deterministic repeat checks | Portable and framework requirements, no editor |
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
 | `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md), [gamepad input](Gamepad.md) and PreciseMove | UE 5.9 and the native development toolchain |
 | `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |

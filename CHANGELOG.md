@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.10
+
+### Phase 7.10 — Large-Scale Simulation
+
+- Replace the single-axis traffic index with a temporary XY grid. Preserve altitude, owner and entity priority checks during each move.
+- Add the [scale regression](docs/Scale.md) for stationary units, marches, packed rows, contested arrivals and a simulated hour of continuous movement.
+- Exercise full command queues, restore across cell boundaries and move two opposing armies in Unreal automation.
+
 ## v0.7.9
 
 ### Phase 7.9 — Profiling and Optimization

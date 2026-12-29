@@ -1228,6 +1228,48 @@ bool FRTSStepTest::RunTest(const FString& Parameters)
 #endif
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLargeScale,"RTS.Foundation.LargeScale",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSLargeScale::RunTest(const FString& Parameters)
+{
+    rts::Model Model;
+    if (!TestTrue(TEXT("Configure armies"),Model.configure(20,rts::referenceTypes()) &&
+        Model.bindNavigation({5,600,90,4}) && Model.setPaused(true))) return false;
+    constexpr int32 Count=1024;
+    for (int32 Side=0;Side<2;++Side)
+    {
+        for (int32 I=0;I<Count;++I)
+        {
+            const double X=(I%32-16)*250.,Y=(I/32-16)*250.;
+            if (!Model.submit({rts::Action::SpawnAt,Side+1,3,0,{{X,Y,0},{}}})) return false;
+        }
+        const auto Sequence=Model.lastSequence();
+        TestTrue(TEXT("Full queue rejects without consuming a sequence"),
+            !Model.submit({rts::Action::Spawn,1,3,0}) && Sequence==Model.lastSequence());
+        if (!Model.step()) return false;
+        Model.drain();
+    }
+    int32 Arrivals=0;
+    for (int32 Frame=0;Frame<41;++Frame)
+    {
+        if (Frame<2)
+        {
+            for (int32 I=0;I<Count;++I)
+            {
+                const double X=(I%32-16)*250.,Y=(I/32-16)*250.+(Frame ? -700. : 700.);
+                if (!Model.submit({rts::Action::Move,Frame+1,0,rts::Id(Frame*Count+I+1),{{X,Y,0},{}}})) return false;
+            }
+        }
+        if (!Model.step()) return false;
+        for (const auto& Event:Model.drain())
+            if (Event.result==rts::Result::Arrived) ++Arrivals;
+    }
+    TestEqual(TEXT("Both armies arrive through overlapping opposing traffic"),Arrivals,Count*2);
+    TestTrue(TEXT("All accepted orders processed"),Model.state().size()==Count*2 &&
+        !Model.queued() && Model.processedSequence()==Model.lastSequence());
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSLifecycle,"RTS.Foundation.Lifecycle",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSLifecycle::RunTest(const FString& Parameters)

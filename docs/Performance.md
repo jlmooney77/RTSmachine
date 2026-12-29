@@ -70,7 +70,7 @@ At 256 workers the [traffic index](Navigation.md#movement-and-traffic-rules) red
 | 64 | 19.95 → 21.83 | 76.60 → 77.90 | 20.05 → 18.85 | 2807.40 → 2827.09 | 3162 → 3228 |
 | 256 | 37.33 → 42.64 | 36.91 → 38.04 | 31.65 → 30.13 | 2811.71 → 2831.41 | 1603 → 1648 |
 
-The stationary host never exercises traffic avoidance. At 256 vehicles, tick cost rose 14.2%, memory rose 0.7% and outbound traffic rose 2.8%. Frame p95 fell 4.8%. Tick measurements overlap across runs. These small samples cannot isolate instrumentation overhead or demonstrate a general rendering or networking improvement. Recheck stationary costs and congested movement during Phase 7.10.
+The stationary host never exercises traffic avoidance. At 256 vehicles, tick cost rose 14.2%, memory rose 0.7% and outbound traffic rose 2.8%. Frame p95 fell 4.8%. Tick measurements overlap across runs. These small samples cannot isolate instrumentation overhead or demonstrate a general rendering or networking improvement. See the [Phase 7.10 results](Scale.md) for the subsequent congestion and stationary checks.
 
 A separate headless CPU trace exported 7,435 calls for each of the three scopes. Unreal Insights reported allocation tag errors during analysis. Memory figures above come from FPlatformMemory on the rendered host. No allocation attribution is inferred from the trace.
 

@@ -9,6 +9,7 @@
 #include "RTSVisibility.h"
 #include "RTSGameMode.h"
 #include <map>
+#include <unordered_map>
 #include <set>
 #include <string>
 #include <vector>
@@ -757,8 +758,45 @@ class Model {
     // Explicit movement and rallies yield to same-owner traffic. Gathering,
     // pursuit and building already have their own approach and arrival semantics.
     // This index lives only during advanceRoutes. Keep the linear path for small orders.
-    using TrafficRows=std::map<std::pair<double,Id>,const Entity*>;
-    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path,const TrafficRows& rows) {
+    struct TrafficGrid {
+        using Entry=std::pair<Id,const Entity*>;
+        std::unordered_multimap<Id,Entry> cells;
+        static int cell(double v) {
+            // Saturate coordinates outside normal map sizes before integer conversion.
+            return int(std::floor(std::clamp(v/256.,-1.e8,1.e8)));
+        }
+        static Id key(int x,int y) {
+            return (Id(std::uint32_t(x))<<32)|std::uint32_t(y);
+        }
+        static Id bucket(Vector3 p) { return key(cell(p.x),cell(p.y)); }
+        void relocate(Id id,Vector3 from,const Entity& unit) {
+            const Id old=bucket(from),now=bucket(unit.transform.position);
+            if (old==now) return;
+            const auto range=cells.equal_range(old);
+            for (auto it=range.first;it!=range.second;++it) {
+                if (it->second.first!=id) continue;
+                auto node=cells.extract(it);
+                node.key()=now;
+                cells.insert(std::move(node));
+                return;
+            }
+        }
+        template<class Visit>
+        bool visit(Vector3 start,Vector3 end,double pad,Visit consider) const {
+            if (cells.empty() || !end.valid()) return false;
+            const int x0=cell(std::min(start.x,end.x)-pad),x1=cell(std::max(start.x,end.x)+pad);
+            const int y0=cell(std::min(start.y,end.y)-pad),y1=cell(std::max(start.y,end.y)+pad);
+            // Very long sweeps can cross more cells than there are units.
+            if (x1-x0>8 || y1-y0>8) return false;
+            for (int y=y0;y<=y1;++y) for (int x=x0;x<=x1;++x) {
+                const auto range=cells.equal_range(key(x,y));
+                for (auto it=range.first;it!=range.second;++it)
+                    consider(it->second.first,*it->second.second);
+            }
+            return true;
+        }
+    };
+    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path,const TrafficGrid& grid) {
         if (!lanes.enabled() || jobs.count(id) || attackers.count(id) || gathering.count(id)) return false;
         const auto start=unit.transform.position;
         Id blocker=0;
@@ -774,19 +812,13 @@ class Model {
             blocker=candidate;
             center=point;
         };
-        if (rows.empty()) {
+        // A conservative margin includes rounded boundary contacts. The lowest
+        // matching ID wins regardless of hash table or cell traversal order.
+        if (!grid.visit(start,end,lanes.spacing*2.,consider)) {
             for (const auto& pair:entities) {
                 consider(pair.first,pair.second);
                 if (blocker) break;
             }
-        } else {
-            // Include the full swept segment with a margin for rounded boundary contacts.
-            // The lowest matching ID wins regardless of row traversal order.
-            const double pad=lanes.spacing*2.;
-            const double high=std::max(start.y,end.y)+pad;
-            for (auto it=rows.lower_bound({std::min(start.y,end.y)-pad,0});
-                 it!=rows.end() && it->first.first<=high;++it)
-                consider(it->first.second,*it->second);
         }
         if (blocker) {
             const auto box=footprint(center,lanes.spacing);
@@ -818,17 +850,18 @@ class Model {
         return false;
     }
     void advanceRoutes() {
-        TrafficRows rows;
+        TrafficGrid grid;
         if (lanes.enabled() && routes.size()>=16) {
+            grid.cells.reserve(entities.size());
             for (const auto& pair:entities)
                 if (!types.at(pair.second.key).spatial.stationary)
-                    rows.emplace(std::make_pair(pair.second.transform.position.y,pair.first),&pair.second);
+                    grid.cells.emplace(TrafficGrid::bucket(pair.second.transform.position),TrafficGrid::Entry{pair.first,&pair.second});
         }
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
             auto& e=entities.at(id);
             auto& p=e.transform.position;
-            const double initialY=p.y;
+            const auto initial=p;
             auto& path=it->second;
             double remaining=statusSpeed(e.statuses,stats(e).speed)/hz;
             bool moved=false;
@@ -839,7 +872,7 @@ class Model {
                 if (length>0) {
                     const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
                     const double fraction=std::min(1.,remaining/length);
-                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path,rows)) break;
+                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path,grid)) break;
                     faceTravel(e.transform.rotation,delta);
                     moved=true;
                     if (length>remaining) {
@@ -858,8 +891,7 @@ class Model {
                 if (goal.destination) events.push_back({tick,Result::Arrived,id,e.owner});
             }
             // Later movers must see the position reached earlier in this same tick.
-            if (!rows.empty() && initialY!=p.y && rows.erase({initialY,id}))
-                rows.emplace(std::make_pair(p.y,id),&e);
+            if (moved && !grid.cells.empty()) grid.relocate(id,initial,e);
             if (moved) events.push_back({tick,Result::Moved,id,e.owner});
             if (path.empty()) { traffic.erase(id); it=routes.erase(it); }
             else ++it;

@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders. Next is [Phase 7.10 — Large-scale simulation](Phase7.md).
+**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz. Next is [Phase 7.11 — Advanced editor tools](Phase7.md).
+
+**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders.
 
 **[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart.
 

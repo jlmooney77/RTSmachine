@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 7.10 Large-scale simulation
+
+- [ ] Run `bash regression.sh scale` and inspect both passes in [capacity.json](Scale.md#interpreting-capacity). Verify that every march finishes and both passes agree on all checkpoint digests.
+- [ ] Check the contested destinations case for 512 arrivals and 512 blocked routes. Confirm the one-hour scenario processed 307,200 arrivals and 73,728,000 movements.
+- [ ] Confirm the portable archive test resumes 1,024 movers. In Unreal run `Automation RunTests RTS.Foundation.LargeScale` and verify both opposing armies arrive.
+- [ ] Run `bash regression.sh performance` separately for the rendered stationary host, client population checks and the smaller movement samples. Record hardware and background workloads.
+
 ## Phase 7.9 Profiling and optimization
 
 - [ ] Run `bash regression.sh performance` and check the portable indexed traffic test, framework checks and all three client population counts.

@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders. Next is [Phase 7.10 — Large-scale simulation](Phase7.md).
+**[Phase 7.10 — Large-scale simulation](Scale.md) (v0.7.10).** Test movement, congestion and sustained orders at 20 Hz. Next is [Phase 7.11 — Advanced editor tools](Phase7.md).
+
+The Win64 Development Editor passed 63 Unreal tests. Scale run `20261228-225442-36au5zpf` passed 51 portable groups, 42 framework tests and two independent passes through nine scenarios. All 4,096 workers completed the largest march. One simulated hour of 1,024 workers finished with matching checkpoints. [Measurements](Scale.md#local-measurements) cover simulation capacity. The separate rendered multiplayer check reached 256 stationary vehicles. Packaged, cross-platform and networked 4,096-unit capacity remain unverified.
+
+**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders.
 
 Win64 Development Editor passed 62 Unreal automation tests. Run `20261228-223249-40c5vxse` passed 50 portable groups, 40 framework tests and the performance stage. [Three runs per version](Performance.md#phase-79-measurements) showed 88.3% less median step time for 256 moving workers with traffic enabled. The separate stationary host recorded 14.2% higher tick cost at 256 vehicles. Cross-platform, packaged and congested movement profiles remain open.
 

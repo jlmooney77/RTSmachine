@@ -4189,7 +4189,51 @@ static void trafficIndexTests() {
     std::puts("RTS indexed traffic tests passed");
 }
 
+static void largeScaleTests() {
+    using namespace rts;
+    SimulationState seed;
+    seed.matchId="Scale";
+    assert(seed.participants.assign(seed.participants.allocate(),"West"));
+    auto& m=seed.model;
+    assert(m.configure(20,referenceTypes()) && m.bindNavigation({5,600,90,4}) && m.setPaused(true));
+    for (int i=0;i<1024;++i)
+        assert(m.submit({Action::SpawnAt,1,3,0,{{(i%32-16)*256.,(i/32-16)*256.,0},{}}}));
+    assert(m.step() && m.drain().size()==1024);
+    for (int i=0;i<1024;++i)
+        assert(m.submit({Action::Move,1,0,Id(i+1),{{(i%32-16)*256.+700.,(i/32-16)*256.,0},{}}}));
+    assert(!m.submit({Action::Stop,1,0,1}) && m.lastSequence()==2048);
+    for (int tick=0;tick<14;++tick) {
+        assert(m.step());
+        m.drain();
+    }
+    // The next step crosses cell boundaries. A restored world must rebuild
+    // its index from live positions and agree through arrival.
+    auto restored=roundTrip(seed);
+    for (int tick=14;tick<40;++tick) {
+        assert(m.step() && restored.model.step());
+        assert(m.diagnosticHash()==restored.model.diagnosticHash());
+        assert(m.drain().size()==restored.model.drain().size());
+    }
+    for (Id id=1;id<=1024;++id) assert(!m.route(id));
+
+    // A single very long diagonal segment must still hit an intervening blocker.
+    Model sweep;
+    auto types=referenceTypes();
+    for (auto& type:types) if (type.key==3) type.speed=200000;
+    assert(sweep.configure(20,types) && sweep.bindNavigation({5,600,90,4}) && sweep.setPaused(true));
+    for (int i=0;i<16;++i) {
+        const double y=-3000.+i*300.;
+        assert(sweep.submit({Action::SpawnAt,1,3,0,{{-3000,y,0},{}}}));
+        assert(sweep.submit({Action::Move,1,0,Id(i+1),{{3000,y+6000,0},{}}}));
+    }
+    assert(sweep.submit({Action::SpawnAt,1,3,0,{{0,0,0},{}}}) && sweep.step());
+    assert(sweep.state().at(1).transform.position.x==-3000 && sweep.route(1));
+    assert(sweep.state().at(2).transform.position.x==3000 && !sweep.route(2));
+    std::puts("RTS large scale tests passed");
+}
+
 int main() {
+    largeScaleTests();
     trafficIndexTests();
     serializationTests();
     matchSaveTests();

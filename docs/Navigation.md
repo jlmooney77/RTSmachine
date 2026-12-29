@@ -54,7 +54,7 @@ Keep the padded obstacles clear of starting units, ground depots and resource no
 
 ## Movement and traffic rules
 
-With at least 16 active routes, lane-enabled games build a temporary index of mobile units by Y coordinate. Each moving unit checks the rows along its full travel segment, including a margin for boundary contacts. Exact collision checks still choose the lowest blocking entity ID. Rows update after each unit moves so later units see the new position in the same tick. The index is discarded after route processing and never enters saves, replays or network snapshots. Dense groups in one row can still require a full scan. See [performance measurements](Performance.md).
+With at least 16 active routes, lane-enabled games group mobile units into 256 cm XY cells. Each mover checks cells across its full segment with a margin of twice the spacing. Travel across more than nine cells on either axis uses a full scan. Exact checks retain the same owner, altitude, overlap and lowest-ID rules. Each unit changes cells before the next mover is processed. The temporary grid is rebuilt each tick and stays outside saves, replays and snapshots. Dense stacks within a single cell can still require many checks. See [large-scale simulation](Scale.md).
 
 - Spawns, movement orders, queued moves and factory rallies use the configured plane. The console still requires a valid world-space XYZ target. Teleports require the exact plane height and an unobstructed point. Combat still measures 3D range.
 - The server tests each travel segment against friendly mobile units belonging to the same player on the same plane. Auto-approach for combat, gathering and construction uses its existing arrival rules. An enemy hidden by fog cannot cause a traffic notification.
