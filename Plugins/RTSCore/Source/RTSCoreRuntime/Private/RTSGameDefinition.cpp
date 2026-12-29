@@ -3,6 +3,7 @@
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "RTSMatch.h"
+#include "Engine/World.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
@@ -108,10 +109,26 @@ FString FRTSGameEntry::Kind() const
     }
 }
 
+void URTSPresentationSubsystem::ApplyGame(const FString& GameId)
+{
+    if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
+    const URTSGameDefinition* Game=nullptr;
+    if (!GameId.IsEmpty() && RTSGameCatalog::ValidId(GameId) &&
+        RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,GameId,Game).IsEmpty())
+    {
+        UE_LOG(LogTemp,Display,TEXT("RTS presentation game=%s overrides=%d"),*Game->GameId,Game->Presentation.Overrides.Num());
+        ApplyProfile(Game->Presentation);
+        return;
+    }
+    ApplyProfile({});
+}
+
 FString URTSGameDefinition::ValidateGame() const
 {
     if (SchemaVersion!=1 || !RTSGameCatalog::ValidId(GameId) || DisplayName.IsEmptyOrWhitespace())
         return TEXT("Expected schema 1, a valid game ID and a title");
+    const FString ProfileError=Presentation.Validate();
+    if (!ProfileError.IsEmpty()) return ProfileError;
     if (Entries.IsEmpty() || Entries.Num()>64) return TEXT("Expected 1 to 64 game entries");
     TSet<FString> Seen;
     for (const auto& Entry:Entries)

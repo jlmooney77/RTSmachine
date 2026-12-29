@@ -35,6 +35,8 @@ The development grid is a screen overlay and draws over geometry. Labels project
 
 ## Configure a type
 
+Game definitions can override mesh and scale by type key. See [presentation profiles](Presentation.md) for precedence and fallback.
+
 Follow the [Data Asset setup](Architecture.md). Each RTSEntityDefinition has two presentation settings.
 
 - **Visual Mesh** accepts an optional static mesh. Use a base-centered pivot with +X forward and +Z up. Its assigned materials are preserved. On the unlit entry map use an emissive material or supply lighting in your own map. The team chevron remains visible.
@@ -48,4 +50,4 @@ Unfinished [construction](Construction.md) rises with work progress. World label
 
 ## Scope
 
-The host draws the simulation. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured barriers and completed buildings. Meshes do not participate in collision or automatic avoidance. Team diplomacy and fog of war remain future work.
+The host draws its permitted view. Remote clients draw [interpolated snapshots](Multiplayer.md) using their own ownership colors. Dedicated servers skip the presenter. [Selection](Selection.md) uses visible mesh bounds and the Selectable flag. [Movement](Movement.md) respects configured barriers and completed buildings. Meshes do not participate in collision or automatic avoidance. See [visibility](Visibility.md) and [intelligence](Intelligence.md) for view filtering.

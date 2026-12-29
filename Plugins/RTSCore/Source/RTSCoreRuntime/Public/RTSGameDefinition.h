@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "RTSPresentationSubsystem.h"
 #include "RTSGameDefinition.generated.h"
 
 UENUM(BlueprintType)
@@ -42,6 +43,9 @@ public:
     FString DefaultEntry;
     UPROPERTY(EditAnywhere,Category="Game",meta=(TitleProperty="EntryId"))
     TArray<FRTSGameEntry> Entries;
+
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    FRTSPresentationProfile Presentation;
 
     FString ValidateGame() const;
     static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective);

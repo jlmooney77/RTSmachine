@@ -187,6 +187,15 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "presentation":
+        stages = {"portable": None, "framework": None}
+        if not args.skip_build:
+            stages["build"] = None
+        stages["content"] = BASE / "content.sh"
+        for name in ("automation", "runtime", "game-definitions", "replay"):
+            stages["quick-" + name] = BASE / "quick" / (name + ".sh")
+        stages["full-game-definitions"] = BASE / "full/game-definitions.sh"
+        return stages
     if args.suite == "production":
         return {"portable": None, "framework": None, "build": None,
                 "content": BASE / "content.sh", "quick-automation": BASE / "quick/automation.sh",
@@ -233,7 +242,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")

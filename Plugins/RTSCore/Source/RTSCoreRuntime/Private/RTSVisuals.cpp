@@ -26,7 +26,11 @@ ARTSVisuals::ARTSVisuals()
 
 void ARTSVisuals::Configure(const URTSEntityDefinition& Type)
 {
-    Styles.Add(Type.Key,FStyle{Type.VisualMesh.Get(),Type.VisualScale});
+    auto& Style=Styles.FindOrAdd(Type.Key);
+    Style.TypeKey=Type.Key;
+    Style.Mesh=Type.VisualMesh;
+    Style.Scale=Type.VisualScale;
+    if (Presentation.IsValid()) Presentation->RequestMesh(Style.Mesh);
 }
 
 UInstancedStaticMeshComponent* ARTSVisuals::BatchFor(UStaticMesh* Mesh,int32 Palette)
@@ -55,31 +59,92 @@ UInstancedStaticMeshComponent* ARTSVisuals::BatchFor(UStaticMesh* Mesh,int32 Pal
     return Batch;
 }
 
+void ARTSVisuals::PostActorCreated()
+{
+    Super::PostActorCreated();
+    Presentation=GetWorld()->GetSubsystem<URTSPresentationSubsystem>();
+    if (Presentation.IsValid()) Presentation->Changed.AddUObject(this,&ARTSVisuals::Refresh);
+}
+
+void ARTSVisuals::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (Presentation.IsValid()) Presentation->Changed.RemoveAll(this);
+    Changed.Clear();
+    Super::EndPlay(Reason);
+}
+
+UStaticMesh* ARTSVisuals::Resolve(int32 Key,double& Scale) const
+{
+    const auto* Override=Presentation.IsValid() ? Presentation->FindStyle(Key) : nullptr;
+    const auto* Base=Styles.Find(Key);
+    Scale=Override ? Override->Scale : (Base ? Base->Scale : 1.);
+    if (Override && Override->Mesh.IsValid()) return Override->Mesh.Get();
+    return Base ? Base->Mesh.Get() : nullptr;
+}
+
+void ARTSVisuals::RemoveParts(rts::Id Id)
+{
+    if (auto* Parts=Entries.Find(Id))
+    {
+        for (const auto& Part:*Parts) Part.Batch->RemoveInstanceById(Part.Handle);
+        Entries.Remove(Id);
+    }
+}
+
+void ARTSVisuals::Refresh(const FSoftObjectPath& Path)
+{
+    // A load may complete after an entity disappears or while the game is paused.
+    // Rebuild only current permitted poses, without emitting another gameplay change.
+    for (const auto& Pair:Poses)
+    {
+        const int32 Key=Pair.Value.Key;
+        const auto* Override=Presentation->FindStyle(Key);
+        const auto* Base=Styles.Find(Key);
+        if (Path.IsValid() && (!Override || Override->Mesh.ToSoftObjectPath()!=Path) &&
+            (!Base || Base->Mesh.ToSoftObjectPath()!=Path)) continue;
+        RemoveParts(Pair.Key);
+        Render(Pair.Key,Pair.Value);
+    }
+}
+
 void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 {
-    auto* Parts=Entries.Find(Id);
     if (!Entity)
     {
-        if (Parts)
+        if (Poses.Remove(Id))
         {
-            for (const auto& Part:*Parts) Part.Batch->RemoveInstanceById(Part.Handle);
-            Entries.Remove(Id);
+            RemoveParts(Id);
+            Changed.Broadcast(Id,EChange::Removed);
         }
         return;
     }
-
     const auto& P=Entity->transform.position;
     const auto& Q=Entity->transform.rotation;
-    const FStyle* Style=Styles.Find(Entity->key);
-    const double Scale=Style ? Style->Scale : 1.0;
-    const FTransform Pose(FQuat(Q.x,Q.y,Q.z,Q.w),FVector(P.x,P.y,P.z),FVector(Scale,Scale,Scale*(Entity->site.builder ?
-        .12+.88*Entity->site.done/Entity->site.required : 1.)));
-    if (Parts)
+    const FPose Frame{Entity->key,Entity->owner==LocalPlayer,Entity->harvest.storage,
+        Entity->harvest.depositKey!=0,FTransform(FQuat(Q.x,Q.y,Q.z,Q.w),FVector(P.x,P.y,P.z),
+            FVector(1.,1.,Entity->site.builder ? .12+.88*Entity->site.done/Entity->site.required : 1.))};
+    const auto* Prior=Poses.Find(Id);
+    const bool Added=!Prior;
+    if (Prior && (Prior->Key!=Frame.Key || Prior->Local!=Frame.Local ||
+        Prior->Storage!=Frame.Storage || Prior->Deposit!=Frame.Deposit)) RemoveParts(Id);
+    Poses.Add(Id,Frame);
+    Render(Id,Frame);
+    Changed.Broadcast(Id,Added ? EChange::Added : EChange::Updated);
+}
+
+void ARTSVisuals::Render(rts::Id Id,const FPose& Frame)
+{
+    double Scale;
+    auto* MeshOverride=Resolve(Frame.Key,Scale);
+    auto Pose=Frame.Transform;
+    Pose.SetScale3D(Pose.GetScale3D()*Scale);
+    if (auto* Parts=Entries.Find(Id))
     {
         for (const auto& Part:*Parts)
             Part.Batch->UpdateInstanceTransformById(Part.Handle,Part.Local*Pose,true,true);
         return;
     }
+    const bool Native=!Styles.Contains(Frame.Key);
 
     if (!Cube)
     {
@@ -118,14 +183,14 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
             NewParts.Add(FPart{Batch,Handle,Local});
         }
     };
-    const int32 Team=Entity->owner==LocalPlayer ? LocalTeam : OtherTeam;
+    const int32 Team=Frame.Local ? LocalTeam : OtherTeam;
     // Engine primitives are 100 cm across. The root is the ground contact point.
-    if (Style && Style->Mesh.IsValid())
+    if (MeshOverride)
     {
-        Add(Style->Mesh.Get(),INDEX_NONE,FVector::ZeroVector,FVector::OneVector);
+        Add(MeshOverride,INDEX_NONE,FVector::ZeroVector,FVector::OneVector);
     }
     // Only the native catalog reserves these keys. Authored styles retain their fallback.
-    else if (!Style && Entity->key==3)
+    else if (Native && Frame.Key==3)
     {
         // Cargo bed, raised cab and twin lifting forks.
         Add(Cube,Hull,{-12,0,35},{1.65,1.34,.62});
@@ -138,7 +203,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
             Add(Cube,Team,{103,Side*38.,18},{.88,.16,.18});
         }
     }
-    else if (!Style && Entity->key==4)
+    else if (Native && Frame.Key==4)
     {
         // Raised roof, loading bay and exhaust stacks.
         Add(Cube,Hull,{0,0,60},{3.,3.2,1.2});
@@ -154,7 +219,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         }
         return;
     }
-    else if (!Style && Entity->key==5)
+    else if (Native && Frame.Key==5)
     {
         Add(Cube,Hull,{0,0,42},{2.,1.62,.72});
         for (int32 Side : {-1,1})
@@ -164,9 +229,9 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Add(Cube,Lamp,{107,0,120},{1.36,.16,.16});
         Add(Cube,Hull,{167,0,120},{.4,.28,.28});
     }
-    else if (!Style && (Entity->key==11 || Entity->key==12))
+    else if (Native && (Frame.Key==11 || Frame.Key==12))
     {
-        if (Entity->key==12)
+        if (Frame.Key==12)
         {
             for (double Side:{-1.,1.})
             {
@@ -182,7 +247,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
         Add(Cylinder,Lamp,{0,0,241},{1.3,1.3,.12});
         return;
     }
-    else if (!Style && Entity->harvest.storage)
+    else if (Native && Frame.Storage)
     {
         Add(Cube,Trim,{0,0,12},{2.4,2.6,.24});
         Add(Cube,Hull,{-22,0,66},{1.72,2.32,1.08});
@@ -193,16 +258,16 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
             Add(Cube,Team,{92,Side*72.,28},{.55,.12,.1});
         return;
     }
-    else if (!Style && Entity->harvest.depositKey)
+    else if (Native && Frame.Deposit)
     {
         Add(Cylinder,Trim,{0,0,12},{2.,2.,.24});
         for (int32 Side : {-1,1})
             Add(Cylinder,Hull,{Side*55.,0,46},{.58,.58,.72});
-        Add(Cylinder,Entity->key==6 ? Hull : Lamp,{0,0,72},{.85,.85,1.24});
+        Add(Cylinder,Frame.Key==6 ? Hull : Lamp,{0,0,72},{.85,.85,1.24});
         Add(Cylinder,Lamp,{0,0,138},{.86,.86,.1});
         return;
     }
-    else if (Entity->key==2)
+    else if (Frame.Key==2)
     {
         Add(Cylinder,Hull,{0,0,18},{1.9,1.9,.36});
         Add(Cylinder,Team,{0,0,40},{1.65,1.65,.12});
@@ -230,10 +295,10 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
 
 double ARTSVisuals::LabelRadius(int32 Key) const
 {
-    const auto* Style=Styles.Find(Key);
-    if (!Style) return Key==4 || Key==11 || Key==12 ? 320. : 168.;
-    const auto* Mesh=Style->Mesh.Get();
-    return Style->Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : 168.);
+    double Scale;
+    const auto* Mesh=Resolve(Key,Scale);
+    const bool Large=!Styles.Contains(Key) && (Key==4 || Key==11 || Key==12);
+    return Scale*(Mesh ? Mesh->GetBounds().SphereRadius+Mesh->GetBounds().Origin.Size() : (Large ? 320. : 168.));
 }
 
 int32 ARTSVisuals::InstanceCount() const
@@ -244,6 +309,102 @@ int32 ARTSVisuals::InstanceCount() const
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+// Let the real streamable manager finish while the test world has no simulation tick.
+class FRTSWaitForPresentation final : public IAutomationLatentCommand
+{
+    FAutomationTestBase* Test;
+    ARTSVisuals* View;
+    TSharedRef<int32> Loads;
+    const double Deadline=FPlatformTime::Seconds()+15.;
+public:
+    FRTSWaitForPresentation(FAutomationTestBase* InTest,ARTSVisuals* InView,TSharedRef<int32> InLoads)
+        : Test(InTest),View(InView),Loads(InLoads) {}
+    virtual bool Update() override
+    {
+        if (!*Loads && FPlatformTime::Seconds()<Deadline) return false;
+        Test->TestEqual(TEXT("One completion for a shared path"),*Loads,1);
+        Test->TestEqual(TEXT("Late load retains only current IDs"),View->Count(),1);
+        Test->TestEqual(TEXT("Late mesh plus team markers"),View->InstanceCount(),3);
+        View->GetWorld()->DestroyWorld(false);
+        return true;
+    }
+};
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSPresentationTest,"RTS.Foundation.Presentation",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSPresentationTest::RunTest(const FString& Parameters)
+{
+    FRTSPresentationProfile Profile;
+    auto& Style=Profile.Overrides.AddDefaulted_GetRef();
+    Style.TypeKey=3;
+    Style.Scale=2.;
+    TestTrue(TEXT("Scale-only style"),Profile.Validate().IsEmpty());
+    auto Invalid=Profile;
+    Invalid.Overrides.Add(Style);
+    TestFalse(TEXT("Duplicate style rejected"),Invalid.Validate().IsEmpty());
+    Invalid=Profile;
+    Invalid.Overrides[0].Scale=0.;
+    TestFalse(TEXT("Invalid scale rejected"),Invalid.Validate().IsEmpty());
+    Invalid.Overrides[0].Scale=1.;
+    Invalid.Overrides[0].TypeKey=0;
+    TestFalse(TEXT("Invalid key rejected"),Invalid.Validate().IsEmpty());
+
+    UWorld* World=UWorld::CreateWorld(EWorldType::Game,false);
+    if (!TestNotNull(TEXT("Presentation world"),World)) return false;
+    auto* System=World->GetSubsystem<URTSPresentationSubsystem>();
+    auto* Live=World->SpawnActor<ARTSVisuals>();
+    auto* Replay=World->SpawnActor<ARTSVisuals>();
+    if (TestNotNull(TEXT("World subsystem"),System) && TestNotNull(TEXT("Live"),Live) &&
+        TestNotNull(TEXT("Replay"),Replay))
+    {
+        using Change=ARTSVisuals::EChange;
+        TArray<Change> Events;
+        Live->Changed.AddLambda([&](rts::Id Id,Change Kind){ if (Id==9) Events.Add(Kind); });
+        rts::Entity Unit{7,3,0,0};
+        Live->Sync(9,&Unit,7);
+        const int32 DefaultCount=Live->InstanceCount();
+        TestTrue(TEXT("Native fallback"),DefaultCount>3);
+        System->ApplyProfile(Profile);
+        TestEqual(TEXT("Scale applies to existing type"),Live->LabelRadius(3),336.);
+        TestEqual(TEXT("Native shape retained"),Live->InstanceCount(),DefaultCount);
+        TestEqual(TEXT("Unrelated type unchanged"),Live->LabelRadius(4),320.);
+        Replay->Sync(9,&Unit,7);
+        Unit.transform.position.x=500.;
+        Live->Sync(9,&Unit,7);
+        Live->Sync(9,nullptr,7);
+        Live->Sync(9,nullptr,7);
+        Style.Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+        System->ApplyProfile(Profile);
+        TestEqual(TEXT("Replay rebuilt in place"),Replay->InstanceCount(),3);
+        TestEqual(TEXT("Removed pose stays absent"),Live->InstanceCount(),0);
+        Live->Sync(9,&Unit,7);
+        TestEqual(TEXT("New view uses cached style"),Live->InstanceCount(),3);
+        System->ApplyProfile({});
+        TestEqual(TEXT("Reset restores fallback"),Live->InstanceCount(),DefaultCount);
+        TestTrue(TEXT("Cosmetic refresh emits no extra view changes"),
+            Events==TArray<Change>{Change::Added,Change::Updated,Change::Removed,Change::Added});
+        Live->Changed.Clear();
+        Replay->Destroy();
+        System->ApplyProfile(Profile);
+        TestEqual(TEXT("Independent live presenter"),Live->InstanceCount(),3);
+
+        const FSoftObjectPath Path(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+        auto Loads=MakeShared<int32>(0);
+        System->Changed.AddLambda([Path,Loads](const FSoftObjectPath& Asset){
+            if (Asset==Path) ++*Loads;
+        });
+        Style.Mesh=TSoftObjectPtr<UStaticMesh>(Path);
+        System->ApplyProfile(Profile);
+        System->RequestMesh(Style.Mesh);
+        Live->Sync(10,&Unit,7);
+        Live->Sync(10,nullptr,7);
+        ADD_LATENT_AUTOMATION_COMMAND(FRTSWaitForPresentation(this,Live,Loads));
+        return true;
+    }
+    World->DestroyWorld(false);
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSVisualTest,"RTS.Foundation.Visuals",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSVisualTest::RunTest(const FString& Parameters)

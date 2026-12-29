@@ -4,6 +4,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "RTSModel.h"
+#include "RTSPresentationSubsystem.h"
 #include "RTSVisuals.generated.h"
 
 class URTSEntityDefinition;
@@ -15,6 +16,11 @@ class ARTSVisuals : public AActor
     GENERATED_BODY()
 public:
     ARTSVisuals();
+    virtual void PostActorCreated() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    enum class EChange { Added, Updated, Removed };
+    DECLARE_MULTICAST_DELEGATE_TwoParams(FChanged,rts::Id,EChange);
+    FChanged Changed;
     void Configure(const URTSEntityDefinition& Type);
     void Sync(rts::Id Id, const rts::Entity* Entity, int32 LocalPlayer);
     bool HitParts(rts::Id Id,const FVector& Origin,const FVector& Direction,double& Closest) const;
@@ -28,12 +34,21 @@ private:
         FPrimitiveInstanceId Handle;
         FTransform Local;
     };
-    struct FStyle
+    struct FPose
     {
-        TWeakObjectPtr<UStaticMesh> Mesh;
-        double Scale;
+        int32 Key;
+        bool Local;
+        bool Storage;
+        bool Deposit;
+        FTransform Transform;
     };
-    TMap<int32,FStyle> Styles;
+    TWeakObjectPtr<URTSPresentationSubsystem> Presentation;
+    TMap<int32,FRTSPresentationStyle> Styles;
+    TMap<uint64,FPose> Poses;
+    UStaticMesh* Resolve(int32 Key,double& Scale) const;
+    void Refresh(const FSoftObjectPath& Path);
+    void RemoveParts(rts::Id Id);
+    void Render(rts::Id Id,const FPose& Frame);
     TMap<uint64,TArray<FPart>> Entries;
     UPROPERTY(Transient)
     TArray<TObjectPtr<UInstancedStaticMeshComponent>> Batches;

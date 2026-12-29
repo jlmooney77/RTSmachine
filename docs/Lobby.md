@@ -4,7 +4,7 @@
 
 ## Host a match
 
-Use matching protocol 4 builds on all machines. From the project root on the host run
+Use matching protocol 5 builds on all machines. From the project root on the host run
 
 ```bash
 bash play.sh lobby

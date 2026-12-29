@@ -141,7 +141,7 @@ public:
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
-    TObjectPtr<UStaticMesh> VisualMesh;
+    TSoftObjectPtr<UStaticMesh> VisualMesh;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation", meta=(ClampMin="0.01", ClampMax="100"))
     double VisualScale=1.0;
     UPROPERTY(EditAnywhere, Category="RTS")

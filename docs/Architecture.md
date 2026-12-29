@@ -1,5 +1,9 @@
 # Simulation architecture
 
+## Local presentation
+
+The [presentation subsystem](Presentation.md) shares optional assets within one game world. Live and replay presenters retain separate permitted views. The authority supplies a game ID through GameState. Clients resolve cosmetic overrides locally. The portable model never reads presentation state.
+
 ## Lobby and launch
 
 The [lobby](Lobby.md) runs on the match authority. The portable [lobby rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSLobby.h) track the seated players, observers, leader, settings revision and approvals. The server resolves the caller through PlayerState and sends each controller its own button permissions. Only the authority can accept an action. The waiting world does not advance and gameplay requests are blocked.

@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Presentation
+
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation` in addition to the existing visuals test.
+
 ## Production integration
 
 `bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.
@@ -46,7 +50,7 @@ The scenario copies WindowsServer into the test directory, starts it from outsid
 
 **[Reconnection and late join](Reconnection.md).** Portable tests compare an offline owner’s simulation to uninterrupted play. `RTS.Foundation.Reconnection` checks duplicate admission and stale logout. [Full reconnection](../Tests/Regression/full/reconnection.sh) launches SilentWatch, disconnects West and uses a new client process to check fresh session IDs, unchanged deployment counts, private intelligence, movement and trade numbering. The mission case repeats the disconnect in TwinBases and checks the restored mission view and single deployment. Full intelligence checks the late guest observer’s empty view. Full snapshots verifies pre-existing entities and subsequent changes.
 
-**[Player sessions](PlayerSessions.md).** Portable tests cover invalid rosters, reverse arrival, duplicate admission and stale logout. `RTS.Foundation.PlayerSessions` checks correct and incorrect signatures and replay on a different challenge. [Full sessions](../Tests/Regression/full/sessions.sh) uses disposable keys, a listen host reserved for East, an unsigned guest and an authenticated West client. Run the same script with the argument `TwinBases` in a configured test environment to check mission deployment. The two cases expect eight deployed entities per participant. Quick runtime verifies guest status and protocol 4. Quick history checks the Phase 7.4 sandbox fingerprint after the network version change. Framework tests check profile and reserved launch arguments.
+**[Player sessions](PlayerSessions.md).** Portable tests cover invalid rosters, reverse arrival, duplicate admission and stale logout. `RTS.Foundation.PlayerSessions` checks correct and incorrect signatures and replay on a different challenge. [Full sessions](../Tests/Regression/full/sessions.sh) uses disposable keys, a listen host reserved for East, an unsigned guest and an authenticated West client. Run the same script with the argument `TwinBases` in a configured test environment to check mission deployment. The two cases expect eight deployed entities per participant. Quick runtime verifies guest status and protocol 5. Quick history checks the Phase 7.4 sandbox fingerprint after the network version change. Framework tests check profile and reserved launch arguments.
 
 **[Replay viewer](ReplayViewer.md).** Portable tests cover checkpoint seeks, fog changes, invalid recordings and timing. `RTS.Foundation.ReplayViewer` exercises playback and panel hit targets. [Quick replay](../Tests/Regression/quick/replay.sh) checks automatic stopping, read-only controls and stable live hashes. Quick history opens a saved recording in a fresh process and rejects a damaged file. Multiplayer checks listen-host rejection. Packaged runtime seeks a SummitRush recording to tick 61.
 

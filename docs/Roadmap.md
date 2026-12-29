@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.15 — Production integration](ProductionIntegration.md) (unreleased).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
+**[Phase 8.0 — Presentation architecture](Presentation.md) (v0.8.0).** Begin [Track A engine presentation](Phase8.md) with game-level mesh and scale overrides and a world-local cache.
+
+**[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
 
 **[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy.
 
@@ -17,6 +19,8 @@
 **[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders.
 
 **[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart.
+
+**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (v0.7.7).** Configure seats and match rules before starting the simulation.
 
 **[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
 
@@ -174,6 +178,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [5 Cinematics and campaigns](Phase5.md) | Missions, camera ownership and progression | Linked missions support briefings, dialogue, branching, Sequencer and coordinated skipping. |
 | [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | [7 Production readiness](Phase7.md) | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
+| [8 Engine presentation](Phase8.md) | Filtered views and game definitions | Reusable world presentation, interfaces and generic reference fixtures. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
 

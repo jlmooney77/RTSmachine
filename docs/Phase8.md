@@ -1,0 +1,26 @@
+# Phase 8 — Engine presentation and player interfaces
+
+[Roadmap](Roadmap.md) · [Presentation architecture](Presentation.md) · [Acceptance checks](Testing.md#phase-80-presentation-architecture)
+
+Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-specific artwork, factions, story, balance and production releases belong to Track B. Use generic fixtures and existing engine examples to verify the engine.
+
+| Milestone | Engine deliverable | Acceptance target |
+| --- | --- | --- |
+| [8.0 Presentation architecture](Presentation.md) | Local world profiles and visual events | Substitute a mesh without changing simulation hashes. Recover the current view after removal, replacement and replay. |
+| 8.1 Themes and asset libraries | Shared visual profiles and asset validation | Two profiles can style one scenario. |
+| 8.2 Entity definitions and models | Configurable catalogs | Author a type with existing capabilities without adding a native class. |
+| 8.3 Animation | State-driven animation adapters | Interrupt an animation without changing attack resolution. |
+| 8.4 Worlds and maps | Validated map references and start positions | Load an authored map on both peers. |
+| 8.5 Terrain | Portable terrain data | Agree on routes, placement and sight without rendering. |
+| 8.6 Effects | Visibility-filtered effect events | Hidden enemies reveal no effects. |
+| 8.7 Audio | Local spatial audio and channel settings | Respect player visibility and mute settings. |
+| 8.8 Front end | Game discovery and menu flow | Launch and exit a scenario without the console. |
+| 8.9 HUD | Contextual controls | Finish a match through validated UI actions. |
+| 8.10 Tactical map | Filtered contacts and map orders | Issue accurate orders across display sizes. |
+| 8.11 Settings and accessibility | Persistent input and display preferences | Restore preferences across restarts. |
+| 8.12 Multiplayer interface | Hosting, joining and recovery | Two players complete a match through menus. |
+| 8.13 Authoring | Workspace previews and validation | Preview and test reusable assets. |
+| 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
+| 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
+
+Only 8.0 is in scope for the initial change. Later milestones are proposals.

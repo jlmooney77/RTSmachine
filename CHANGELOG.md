@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.0
+
+### Phase 8.0 — Presentation Architecture
+
+- Add [game presentation profiles](docs/Presentation.md), world-scoped async mesh caching and separate local view events for live and replay presenters.
+- Replicate the game ID using network protocol 5. Preserve simulation archives and history formats.
+- Add a focused presentation regression suite and a generic authoring example.
+
 ## v0.7.15
 
 ### Phase 7.15 — Production Integration

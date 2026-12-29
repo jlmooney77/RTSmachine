@@ -505,8 +505,16 @@ FString ARTSMatch::BeginCampaignTravel(bool Retry)
     const auto Error=ReadMission(UTF8_TO_TCHAR(Candidate.current().c_str()),Target);
     if (!Error.IsEmpty()) return TEXT("Campaign rejected: ")+Error;
     const FString Id=UTF8_TO_TCHAR(Candidate.definition().id.c_str());
-    const FString Options=FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign="))
+    FString Options=FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign="))
         ? FString() : TEXT("RTSCampaign=")+Id;
+    // Re-resolve the validated game entry in the new world, including its local style.
+    const FString GameId=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSGame"));
+    if (!GameId.IsEmpty())
+    {
+        Options=TEXT("RTSGame=")+GameId;
+        const FString EntryId=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSEntry"));
+        if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
+    }
     if (GetNetMode()==NM_Standalone)
     {
         Store->Traveling.Emplace(std::move(Candidate));

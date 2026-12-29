@@ -1,6 +1,6 @@
 # Dedicated server deployment
 
-This bundle runs a Win64 Development server on a trusted local network. It needs Windows x64, Python 3.9 or newer and the Unreal 5.9 Windows runtime prerequisites. It does not require an Unreal installation, source checkout, Git, Bash, graphics window or game client. Use matching protocol 4 clients from the same build.
+This bundle runs a Win64 Development server on a trusted local network. It needs Windows x64, Python 3.9 or newer and the Unreal 5.9 Windows runtime prerequisites. It does not require an Unreal installation, source checkout, Git, Bash, graphics window or game client. Use matching protocol 5 clients from the same build.
 
 ## Prepare a host
 

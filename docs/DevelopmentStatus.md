@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 8.0 — Presentation architecture](Presentation.md) (v0.8.0).** Track A adds optional game profiles, world-local mesh loading and presentation events. Update multiplayer peers together to protocol 5.
+
+Win64 UE 5.9 editor run `20261229-095252-mpv4e1e1` passed all nine stages of `bash regression.sh presentation`. It passed 51 portable groups, 55 framework checks (one POSIX-only skip) and 67 Unreal tests. Validation found 114 definitions, zero errors and three existing sequence warnings. Both Duel peers resolved IronFront and agreed on P2 winning at tick 466. The separate fog-of-war reconnect check restored the reserved seat and matched the snapshot. Rendered inspection, cooked overrides and native dedicated binaries remain separate checks.
+
 **[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
 
 Win64 editor run `20261229-083232-tpa5zls3` passed all nine stages of `bash regression.sh production`. It validated 114 definitions with three expected sequence warnings and passed 66 Unreal tests. Backup recovery restored tick 1 and replay reproduced the tick 21 state. Both IronFront Duel peers agreed on player 2 winning at tick 464. Two independent endurance runs matched across 72,000 ticks with 1,024 moving units. The final audit recorded the results in `Saved/Regression/20261229-083232-tpa5zls3/audit/production.json`.

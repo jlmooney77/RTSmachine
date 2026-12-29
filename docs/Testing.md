@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 8.0 Presentation architecture
+
+- [ ] Run `bash regression.sh presentation` with UE_ROOT configured. Confirm all stages pass, including `RTS.Foundation.Presentation` and `RTS.Foundation.Visuals`.
+- [ ] Follow the [profile example](Presentation.md#try-a-scale-override). Verify native fallback, a scale-only change, custom mesh, team markers, selection and label clearance. Duplicate a key and confirm validation reports the error.
+- [ ] Remove a visible entity while an asset loads and check it stays absent. Seek a replay, close it and check the live view returns. Repeat after loading a save.
+- [ ] Host and join Duel with matching builds. Check both peers resolve the game. Disconnect and rejoin a reserved seat. Confirm hidden entities remain absent and the seat sees its permitted units.
+- [ ] Advance and retry a campaign launched from a game definition. Verify the same profile resolves after travel. Launch a direct scenario and verify the prior game style is gone.
+- [ ] Repeat the override check from a freshly cooked desktop package. On a dedicated server verify that no presentation mesh loads originate from the game profile. Record platform and build separately.
+
 ## Phase 7.15 Production integration
 
 - [ ] Run `bash regression.sh production` with UE_ROOT set. Confirm nine stages passed and inspect [the integration report](ProductionIntegration.md#reading-a-result).

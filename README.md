@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Configure local presentation
+
+[Phase 8](docs/Phase8.md) focuses on reusable engine systems. Set optional per-type mesh and scale overrides on a game definition. Follow the [presentation guide](docs/Presentation.md) and run `bash regression.sh presentation`. Multiplayer requires matching protocol 5 builds.
+
 ## Verify production integration
 
 Run `bash regression.sh production` to exercise content validation, authoring, recovery, replay, a two-player match and endurance in one run. See [production integration](docs/ProductionIntegration.md) for the required evidence.
@@ -40,7 +44,7 @@ Run `bash play.sh lobby` on the host. Use `bash play.sh join HOST` to play or `b
 
 ## Reserve multiplayer seats
 
-Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 4. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
+Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 5. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
 
 ## Save and resume a battle
 

@@ -53,6 +53,20 @@ static void presentationTests() {
     sync();
     assert(changes==2 && visible.size()==1);
     assert(visible.at(1).transform.position.z==33 && visible.at(1).transform.rotation.z==1);
+
+    // Only the first copy feeds a local view. Neither observation nor clearing
+    // that view on reconnect may affect subsequent authoritative ticks.
+    Model headless=m;
+    for (int tick=0;tick<12;++tick) {
+        if (tick==4) visible.clear();
+        const Command move{Action::Teleport,7,0,1,{{double(tick),0,0},{}}};
+        assert(m.submit(move) && headless.submit(move));
+        assert(m.step() && headless.step());
+        sync();
+        headless.drain();
+        assert(visible.at(1).transform.position.x==tick);
+        assert(m.diagnosticHash()==headless.diagnosticHash());
+    }
     m.submit({Action::Destroy,8,0,1});
     assert(m.step());
     sync();
@@ -4081,10 +4095,10 @@ static void sessionTests() {
 
 static void runtimeContractTests() {
     using namespace rts;
-    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==262401 && !runtimeVersion.mismatch({1,4,1}));
-    assert(std::string(runtimeVersion.mismatch({2,4,1}))=="simulation");
-    assert(std::string(runtimeVersion.mismatch({1,3,1}))=="protocol");
-    assert(std::string(runtimeVersion.mismatch({1,4,0}))=="content");
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==327937 && !runtimeVersion.mismatch({1,5,1}));
+    assert(std::string(runtimeVersion.mismatch({2,5,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,4,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,5,0}))=="content");
     Participants roster;
     const int first=roster.allocate(), second=roster.allocate();
     assert(first==1 && second==2 && roster.seatFor(second)=="Observer");

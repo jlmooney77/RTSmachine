@@ -180,6 +180,10 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_RuntimeMatchId) FGuid RuntimeMatchId;
     UFUNCTION()
     void OnRep_RuntimeMatchId();
+    UPROPERTY(ReplicatedUsing=OnRep_PresentationGame)
+    FString PresentationGame;
+    UFUNCTION()
+    void OnRep_PresentationGame();
     const FString& CampaignStatus() const { return CampaignSummary; }
     const FRTSNetSnapshot& View() const;
     void SeedAuthority(const rts::Model& Model,bool PrivateSight);

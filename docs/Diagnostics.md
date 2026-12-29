@@ -27,7 +27,7 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSVersion` | Local | Show the simulation, protocol and content versions. |
-| `RTSCompatibility 1 4 1` | Local | Compare a candidate version tuple. |
+| `RTSCompatibility 1 5 1` | Local | Compare a candidate version tuple. |
 | `RTSLobby Status` | Lobby | Inspect seats, settings and the current revision. See [lobby controls](Lobby.md#controls) for settings, readiness and launch commands. |
 | `RTSSessionInfo` | Local | Show guest or verified status, owner, seat and [session ID](PlayerSessions.md). A [recovered seat](Reconnection.md) shows `rejoined=1`. |
 | `RTSMatchInfo` | Local | Show the match GUID and player key. The authority also shows its seat. |

@@ -331,6 +331,9 @@ void ARTSMatch::InitGameState()
     if (auto* State=GetGameState<ARTSSnapshotState>())
     {
         State->RuntimeMatchId=RuntimeMatchId;
+        State->PresentationGame=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSGame"));
+        if (!State->PresentationGame.IsEmpty() && GetNetMode()!=NM_DedicatedServer)
+            State->OnRep_PresentationGame();
         State->SeedAuthority(Simulation,SightRules.mobile!=0);
     }
 }
@@ -1209,6 +1212,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSRuntimeContractTest,"RTS.Foundation.Runtime
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSRuntimeContractTest::RunTest(const FString&)
 {
+    TestEqual(TEXT("Replicated presentation game requires protocol 5"),rts::runtimeVersion.protocol,5);
     TestEqual(TEXT("Registered network contract"),FNetworkVersion::GetNetworkProtocolVersion(RTSProtocolGuid),
         static_cast<uint32>(rts::runtimeVersion.wire()));
     rts::Model Game;

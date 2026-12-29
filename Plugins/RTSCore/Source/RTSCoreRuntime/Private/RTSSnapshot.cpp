@@ -1,6 +1,7 @@
 #include "RTSSnapshot.h"
 #include "RTSMatch.h"
 #include "RTSPresentation.h"
+#include "RTSPresentationSubsystem.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -10,8 +11,15 @@ void ARTSSnapshotState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARTSSnapshotState,RuntimeMatchId);
+    DOREPLIFETIME(ARTSSnapshotState,PresentationGame);
     DOREPLIFETIME(ARTSSnapshotState,Snapshot);
     DOREPLIFETIME(ARTSSnapshotState,CampaignSummary);
+}
+
+void ARTSSnapshotState::OnRep_PresentationGame()
+{
+    if (auto* Presentation=GetWorld()->GetSubsystem<URTSPresentationSubsystem>())
+        Presentation->ApplyGame(PresentationGame);
 }
 
 void ARTSSnapshotState::OnRep_RuntimeMatchId()
