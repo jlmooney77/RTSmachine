@@ -2,6 +2,10 @@
 
 [Packaging](Packaging.md) · [Multiplayer](Multiplayer.md) · [Regression suite](Regression.md)
 
+## Phase 7.8 deployment
+
+For a long-running server use the [deployment guide](../Deployment/Deployment.md) and [native recovery test](Regression.md#dedicated-deployment). The timed sandbox and mission checks below remain separate. The supervisor starts the inner executable directly so it can track the correct process.
+
 ## Phase 2.9.1 source workflow
 
 The Win64 Development server and client were verified on one machine with UE 5.9.0. See the [verification record](DevelopmentStatus.md#verification-record). Use a trusted UE 5.9 source tree outside this repository on Windows with Visual Studio C++ build tools, a Windows SDK, Python 3.9+ and MSYS Bash. For private repository access follow [Epic's account linking instructions](https://www.unrealengine.com/ue-on-github) and accept the GitHub organization invitation. Check the refs visible to the Git account on this PC before choosing a release.

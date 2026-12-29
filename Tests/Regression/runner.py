@@ -184,14 +184,14 @@ FIXTURES = {
 def plan(args):
     if args.suite == "selftest":
         return {"framework": None}
-    if args.suite in ("dedicated", "dedicated-editor"):
+    if args.suite in ("dedicated", "dedicated-editor", "deployment"):
         stages = {"framework": None}
         if not args.skip_build:
-            if args.suite == "dedicated":
+            if args.suite in ("dedicated", "deployment"):
                 stages["dedicated-build"] = Path("dedicated.cmd")
             else:
                 stages["build"] = None
-        stages[args.suite] = BASE / "dedicated.py"
+        stages[args.suite] = BASE / ("deployment.py" if args.suite == "deployment" else "dedicated.py")
         return stages
     if args.suite in ("lan-host", "lan-client"):
         return {args.suite: BASE / "packaged.py"}
@@ -222,7 +222,7 @@ def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
                         choices=["portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
-                                 "dedicated", "dedicated-editor"])
+                                 "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
     group.add_argument("--rebuild", action="store_true", help="Use UE Rebuild.bat")
@@ -243,7 +243,7 @@ def options(argv):
         else:
             default = int(seconds)
     defaults = {"build": 1800, "package-build": 3600, "dedicated-build": 86400,
-                "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
+                "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
 
@@ -253,7 +253,7 @@ def prepare(name, path, args, env):
     env["RTS_RENDER_API"] = "-dx11" if desktop.HOST == "Windows" else ""
     files = list(FIXTURES.get(name, []))
     tools = []
-    if name == "dedicated" and desktop.HOST != "Windows":
+    if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
     if name == "portable":
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
@@ -272,6 +272,9 @@ def prepare(name, path, args, env):
         tools = ["cmd.exe"]
         env["MSYS2_ARG_CONV_EXCL"] = "*"
         command = ["cmd.exe", "/d", "/c", str(path)]
+    elif name == "deployment":
+        files += [path, BASE / "dedicated.py", "Deployment/server.py", "Deployment/Deployment.md"]
+        command = [sys.executable, "-B", str(path)]
     elif name in ("dedicated", "dedicated-editor"):
         files += [path, BASE / "packaged.py"]
         if name == "dedicated-editor" and not env.get("UE_ROOT"):

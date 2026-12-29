@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (unreleased).** Configure a two-player skirmish and validate both commanders’ approval before launching. Next is [Phase 7.8 — Dedicated deployment](Phase7.md).
+**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart. Next is [Phase 7.9 — Profiling and optimization](Phase7.md).
 
 **[Phase 7.6 — Reconnection and late join](Reconnection.md) (v0.7.6).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view.
 

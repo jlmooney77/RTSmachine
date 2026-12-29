@@ -15,6 +15,8 @@
 #include "Misc/AutomationTest.h"
 
 #include "Misc/NetworkVersion.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
 
 namespace
 {
@@ -163,6 +165,8 @@ rts::Definition URTSEntityDefinition::ToDefinition() const
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
+    if (GetNetMode()==NM_DedicatedServer)
+        FParse::Value(FCommandLine::Get(),TEXT("RTSStopFile="),DeploymentStopFile);
     RuntimeMatchId=FGuid::NewGuid();
     UE_LOG(LogRTS,Display,TEXT("RTS runtime authority match=%s phase=%s"),*RuntimeMatchId.ToString(),
         UTF8_TO_TCHAR(rts::phaseName(rts::Phase::Initializing)));
@@ -306,7 +310,7 @@ void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
     if (bCampaignWorld) PublishCampaign();
-    if (GetNetMode()==NM_DedicatedServer)
+    if (bSimulationReady && GetNetMode()==NM_DedicatedServer)
     {
         UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
     }
@@ -476,6 +480,21 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 void ARTSMatch::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (!DeploymentStopFile.IsEmpty() && FPlatformTime::Seconds()>=NextDeploymentCheck)
+    {
+        NextDeploymentCheck=FPlatformTime::Seconds()+1.0;
+        if (IFileManager::Get().FileExists(*DeploymentStopFile))
+        {
+            UE_LOG(LogRTS,Display,TEXT("RTS deployment stopping"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (bSimulationReady && GetWorld()->GetNetDriver())
+        {
+            UE_LOG(LogRTS,Display,TEXT("RTS deployment pulse match=%s port=%d mode=%s players=%d"),
+                *RuntimeMatchId.ToString(),GetWorld()->URL.Port,InLobby()?TEXT("lobby"):TEXT("game"),GetNumPlayers());
+        }
+    }
     if (!bSimulationReady) return;
     if (InLobby()) return;
     if (auto* PC=ReplayOwner.Get()) return PC->TickViewer(DeltaSeconds);

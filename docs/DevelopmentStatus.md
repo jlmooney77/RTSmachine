@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (unreleased).** Configure a two-player skirmish and validate both commanders’ approval before launching. Next is [Phase 7.8 — Dedicated deployment](Phase7.md).
+**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart. Next is [Phase 7.9 — Profiling and optimization](Phase7.md).
+
+Windows UE 5.9.0 built and packaged the Development Server and Client. All 38 framework tests and the native deployment stage passed in local run `20261228-220915-cn1xvxdx`. Two native clients started a match on UDP 17878. A duplicate supervisor was blocked. After the clients exited, a direct engine stop triggered a new empty lobby with a different match ID on the same port. Operator shutdown then exited without restarting. The payload still matched the manifest. A separate reserved sandbox booted and stopped on UDP 17879. The Epic Launcher editor modules were rebuilt after native packaging and all 62 Unreal automation tests passed.
+
+This test used a copied server directory on the development PC. Clean Windows host acceptance, separate LAN clients, reserved client authentication on the managed server and physical network interruptions remain pending. Recovery starts a fresh world.
+
+**[Phase 7.7 — Multiplayer lobby and match configuration](Lobby.md) (v0.7.7).** Configure a two-player skirmish and validate both commanders’ approval before launching.
 
 Windows UE 5.9 passed 49 portable groups, 31 framework tests and 62 Unreal automation tests. A three-process guest lobby rejected an early launch and a nonleader map change. It launched Divide once with neutral teams and fog. The observer received an empty private view that matched the authority. An authenticated two-player run kept the reserved sides fixed and launched Open field without fog. Protocol 4 and guest runtime checks passed. These tests used local editor game processes. Packaged builds, dedicated servers, physical controllers, macOS and Linux remain unverified for this milestone.
 

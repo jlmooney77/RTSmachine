@@ -50,7 +50,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             RTSLobby(TEXT("Map"));
             RTSLobby(TEXT("Ready"));
         }
-        if (HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyLeader")) &&
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyLeader")) &&
             LobbyView.East.Contains(TEXT("/   READY")))
         {
             SmokeStage=1;

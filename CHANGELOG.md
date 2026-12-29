@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 7.8 — Dedicated Server Deployment
+
+- Package a [Win64 server bundle](Deployment/Deployment.md) with payload verification, guest or reserved configuration and a local supervisor.
+- Report game-thread health, request orderly shutdown and recover unexpected exits with a bounded number of fresh matches.
+- Add framework checks, native two-client deployment regression and a clean-host checklist.
+
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.

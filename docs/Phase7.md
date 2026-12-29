@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Development status](DevelopmentStatus.md) · [Release process](ReleaseProcess.md)
 
-Phase 7 builds on v0.6.15. The following sequence is proposed after 7.7. Confirm each milestone with automated evidence and record remaining manual tests.
+Phase 7 builds on v0.6.15. The following sequence is proposed after 7.8. Confirm each milestone with automated evidence and record remaining manual tests.
 
 | Phase | Deliverable | Acceptance target |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Phase 7 builds on v0.6.15. The following sequence is proposed after 7.7. Confirm
 | 7.5 | [Player identity and sessions](PlayerSessions.md) | Bind authenticated profiles to reserved seats independently of connections. |
 | 7.6 | [Reconnection and late join](Reconnection.md) | Restore orders and private intelligence to the correct participant. |
 | 7.7 | [Multiplayer lobby and match configuration](Lobby.md) | Configure maps, factions, teams, observers and readiness. |
-| 7.8 | Dedicated deployment | Operate and recover an independent server on a clean machine. |
+| 7.8 | [Dedicated server deployment](../Deployment/Deployment.md) | Operate and recover an independent server. [Clean-machine acceptance](Testing.md#phase-78-dedicated-server-deployment) remains pending. |
 | 7.9 | Profiling and optimization | Compare repeatable CPU, memory, network and frame measurements. |
 | 7.10 | Large-scale simulation | Establish capacity with moving armies and endurance runs. |
 | 7.11 | Advanced editor tools | Create and test related assets in a unified editor. |

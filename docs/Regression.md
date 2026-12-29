@@ -2,6 +2,14 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Dedicated deployment
+
+Run `bash regression.sh selftest` for configuration, bundle integrity, roster, log parsing, startup, watchdog and shutdown tests. On Win64 with UE_ROOT pointing to the source engine, use `bash regression.sh deployment` to build both targets and run [the native deployment scenario](../Tests/Regression/deployment.py). Set RTS_DEDICATED_ARCHIVE to a fresh absolute archive path. Use `--skip-build` to repeat on that same build. Set RTS_TEST_PORT to override UDP 17878.
+
+The scenario copies WindowsServer into the test directory, starts it from outside the bundle, checks readiness and rejects a duplicate supervisor. Two native clients launch a lobby match. A direct engine stop exercises unexpected exit recovery. The replacement must advertise a new empty lobby and stop on request. Inspect deployment.log and the per-attempt logs inside the server copy. [Clean-machine and LAN checks](Testing.md#phase-78-dedicated-server-deployment) are separate.
+
+## Feature coverage
+
 **[Multiplayer lobby](Lobby.md).** Portable tests exercise setup revisions, permissions, reservation order, role changes, leader transfer and failed deployments. `RTS.Foundation.Lobby` checks the launch gate and layout. [Full lobby](../Tests/Regression/full/lobby.sh) connects an observer before the second commander and verifies early launch rejection, forbidden configuration changes, a single deployment and an empty observer intelligence snapshot.
 
 **[Reconnection and late join](Reconnection.md).** Portable tests compare an offline owner’s simulation to uninterrupted play. `RTS.Foundation.Reconnection` checks duplicate admission and stale logout. [Full reconnection](../Tests/Regression/full/reconnection.sh) launches SilentWatch, disconnects West and uses a new client process to check fresh session IDs, unchanged deployment counts, private intelligence, movement and trade numbering. The mission case repeats the disconnect in TwinBases and checks the restored mission view and single deployment. Full intelligence checks the late guest observer’s empty view. Full snapshots verifies pre-existing entities and subsequent changes.
@@ -130,6 +138,7 @@ bash regression.sh full --rebuild
 | `portable` | Compile and run the standalone C++ model checks | Bash, Python and a C++17 compiler |
 | `quick` (default) | Portable, framework, editor build, Unreal automation, [capability checks](Capabilities.md), [economy checks](Economy.md), [harvesting](Harvesting.md), [delivery](Delivery.md), [construction](Construction.md), [production](Production.md), [health](Health.md), [combat](Combat.md), [match outcomes](Outcome.md), [reference practice](Reference.md), [mission loading](Missions.md), [rosters](MissionRosters.md), [mission state](MissionVariables.md), [objectives](MissionObjectives.md), [regions](MissionRegions.md), [triggers](MissionTriggers.md), [actions](MissionActions.md), [authoring](MissionAuthoring.md), [mission integration](MissionIntegration.md), [gamepad input](Gamepad.md) and PreciseMove | UE 5.9 and the native development toolchain |
 | `dedicated-editor` | Framework, editor build, headless authority with two remote players and a separate Northern Pass session | UE 5.9 Editor and loopback port 17861 |
+| `deployment` | [Server bundle and recovery](#dedicated-deployment) with two native clients | Win64 native targets or matching archives with `--skip-build`, loopback port 17878 |
 | `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
 | `lan-host` / `lan-client` | [Paired multiplayer checks](CrossPlatform.md#windowsmac-match) from existing archives | `RTS_HOST_IP`, matching builds and a reachable port |
@@ -147,7 +156,7 @@ The full run discovers the quick and full scripts and checks the required stage 
 
 ## Control timeouts
 
-The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor gets 480 seconds. Native dedicated gets 720 seconds, quick-campaign and quick-persistence each get 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
+The editor build gets 1,800 seconds, package-build gets 3,600 seconds and dedicated-build gets 86,400 seconds. Dedicated editor and deployment each get 480 seconds. Native dedicated gets 720 seconds, quick-campaign and quick-persistence each get 600 seconds and package-smoke gets 1,200 seconds. Other stages get 360 seconds. Supply a whole number from 1 to 86,400. A named override takes priority over a global limit, regardless of argument order. Use stage labels from `--list`.
 
 ```bash
 bash regression.sh portable --timeout 90

@@ -1,5 +1,14 @@
 # Regression and acceptance checklist
 
+## Phase 7.8 Dedicated server deployment
+
+- [ ] Run the [deployment suite](Regression.md#dedicated-deployment). Record the Git revision, engine version, report path and trusted bundle manifest.
+- [ ] Follow the [operator guide](../Deployment/Deployment.md) on a clean Windows x64 machine with Python and UE runtime prerequisites only. Record the OS build and installed prerequisites. Verify the bundle and start from a directory with spaces.
+- [ ] Confirm a second supervisor is rejected. From two separate client machines join the selected LAN address, approve a match, move units and compare the reported player count and match ID before and after launch.
+- [ ] Stop only the test game process by creating an empty stop.request next to its active server.log. Confirm the supervisor starts a fresh lobby on the same port with a new ID. Rejoin both clients. Repeat through the retry limit and confirm failed status.
+- [ ] Start again. Use server.py stop and check the port is released with no automatic restart. Flip one byte in a disposable payload copy and confirm verification blocks launch. Test rollback with the intact previous bundle.
+- [ ] Repeat with two enrolled public keys. Confirm a guest cannot claim a seat and that a returning commander can reconnect while the server stays running. Record evidence without collecting private keys.
+
 ## Phase 7.7 Multiplayer lobby and match configuration
 
 - [ ] Follow [Host a match](Lobby.md#host-a-match). Confirm the host starts in West and the lobby shows an open East seat. No entities or resources should appear during setup.

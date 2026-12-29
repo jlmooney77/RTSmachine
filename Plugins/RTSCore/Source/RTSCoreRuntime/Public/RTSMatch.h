@@ -884,6 +884,8 @@ private:
     void BeginProfile(ARTSCommander* PC);
     bool BindProfile(ARTSCommander* PC,const FString& Key);
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
+    FString DeploymentStopFile;
+    double NextDeploymentCheck=0;
     bool bSimulationReady=false;
     rts::MissionRuntime Mission;
     rts::CampaignRuntime PendingCampaign;

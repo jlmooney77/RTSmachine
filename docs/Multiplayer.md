@@ -1,6 +1,6 @@
 # Phase 2.6 | Playable multiplayer prototype
 
-**Phase 7 compatibility.** Update the host and clients together. Phase 7.7 requires network protocol 4. Start a [multiplayer lobby](Lobby.md) with `bash play.sh lobby` or launch a configured game directly. See [reconnection and late join](Reconnection.md) for returning players and observers. Use [reserved sessions](PlayerSessions.md) to assign seats before players connect. Without reservations, players join as guests. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
+**Phase 7 compatibility.** Update the host and clients together. Phases 7.7 and 7.8 use network protocol 4. For an independent host see [dedicated server deployment](../Deployment/Deployment.md). Start a [multiplayer lobby](Lobby.md) with `bash play.sh lobby` or launch a configured game directly. See [reconnection and late join](Reconnection.md) for returning players and observers. Use [reserved sessions](PlayerSessions.md) to assign seats before players connect. Without reservations, players join as guests. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
 
 Choose **CrownCrossing → Host match** in the [standalone browser](StrategyAuthoring.md) for an Alchemists versus Infernal hill match.
 

@@ -16,7 +16,108 @@ import packaged
 import dedicated
 import source_engine
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Deployment"))
+import server
+sys.path.pop(0)
+
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class DeploymentTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.bundle = root / "test bundle"
+        self.source = root / "WindowsServer"
+        for name in (server.EXE, "RTSmachineServer.exe", "RTSmachine/Content/Paks/content.pak",
+                     "RTSmachine/Saved/Identity/profile.key", "debug.pdb", "roster.txt"):
+            path = self.source / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(b"example")
+        server.pack(self.source, self.bundle)
+
+    def test_delivery(self):
+        self.assertEqual(server.verify(self.bundle), server.DEFAULT)
+        self.assertEqual(len(server.inventory(self.bundle / "WindowsServer")), 3)
+        with self.assertRaises(FileExistsError):
+            server.pack(self.source, self.bundle)
+        with self.assertRaises(ValueError):
+            server.pack(self.source, self.source / "recursive")
+        (self.bundle / "WindowsServer" / server.EXE).write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            server.verify(self.bundle)
+
+    def test_strict_config(self):
+        for invalid in (dict(port=True), dict(port=0), dict(port=65536), dict(mode="lobby -exec"),
+                        dict(bind="0.0.0.0"), dict(bind="localhost"), dict(reserved=1),
+                        dict(restarts=6), dict(args=""), dict(restarts=-1)):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                server.settings(dict(server.DEFAULT, **invalid))
+
+    def test_reserved(self):
+        server.save(self.bundle / "server.json", dict(server.DEFAULT, reserved=True))
+        roster = self.bundle / "roster.txt"
+        for bad in ("", "a"*64, "a"*64 + "\n" + "A"*64, "z"*64 + "\n" + "b"*64):
+            roster.write_text(bad)
+            with self.assertRaises(ValueError):
+                server.verify(self.bundle)
+        roster.write_text("a"*64 + "\n" + "b"*64 + "\n")
+        run = self.bundle / "run"
+        args = server.command(self.bundle, run, server.verify(self.bundle))
+        self.assertIn("-RTSProfiles", args)
+        self.assertIn("-RTSLobby", args)
+        self.assertEqual((run / "Saved/Identity/roster.txt").read_text(), roster.read_text())
+        self.assertNotIn("a"*64, " ".join(args))
+        plain = server.command(self.bundle, run, dict(server.DEFAULT, mode="sandbox"))
+        self.assertFalse({"-RTSLobby", "-RTSProfiles"}.intersection(plain))
+
+    def test_deployment_plan(self):
+        _, stages, limits = runner.options(["deployment"])
+        self.assertEqual(list(stages), ["framework", "dedicated-build", "deployment"])
+        self.assertEqual(limits["deployment"], 480)
+        _, stages, _ = runner.options(["deployment", "--skip-build"])
+        self.assertEqual(list(stages), ["framework", "deployment"])
+
+    @unittest.skipUnless(os.name == "nt", "Win64 deployment lock")
+    def test_occupied_port_exhausts_budget(self):
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            server.save(self.bundle / "server.json", dict(server.DEFAULT, port=sock.getsockname()[1], restarts=1))
+            with patch.object(server.signal, "signal"), patch.object(server.time, "sleep"), patch.object(server.subprocess, "Popen") as spawn:
+                self.assertEqual(server.supervise(self.bundle), 1)
+                spawn.assert_not_called()
+            result = json.loads((self.bundle / "state/status.json").read_text())
+            self.assertEqual((result["attempt"], result["status"]), (1, "failed"))
+
+    def test_health_records(self):
+        log = self.bundle / "server.log"
+        stream = server.pulses(log)
+        self.assertIsNone(next(stream))
+        log.write_bytes(b"Dedicated authority ready\nLogRTS: Display: RTS deployment pulse match=" + b"A"*32)
+        self.assertIsNone(next(stream))
+        with log.open("ab") as output:
+            output.write(b" port=7777 mode=lobby players=2\r\n")
+        self.assertEqual(next(stream), (b"A"*32, b"7777", b"lobby", b"2"))
+        self.assertIsNone(next(stream))
+
+    def test_health_timeouts(self):
+        child = unittest.mock.Mock()
+        child.poll.return_value = None
+        with patch.object(server.time, "monotonic", side_effect=[0, 121]), self.assertRaisesRegex(RuntimeError, "Startup"):
+            server.monitor(child, self.bundle, server.DEFAULT, None, lambda: False)
+        (self.bundle / "server.log").write_bytes(b"LogRTS: Display: RTS deployment pulse match=" +
+                                                b"A"*32 + b" port=7777 mode=lobby players=0\n")
+        with patch.object(server.time, "monotonic", side_effect=[0, 1, 22]), self.assertRaisesRegex(RuntimeError, "heartbeat"):
+            server.monitor(child, self.bundle, server.DEFAULT, unittest.mock.Mock(), lambda: False)
+        with self.assertRaisesRegex(RuntimeError, "port"):
+            server.monitor(child, self.bundle, dict(server.DEFAULT, port=8888), None, lambda: False)
+        child.wait.side_effect = [subprocess.TimeoutExpired("server", 30), 0]
+        with self.assertRaisesRegex(RuntimeError, "Forced"):
+            server.shutdown(child, self.bundle)
+        child.kill.assert_called_once()
+        self.assertTrue((self.bundle / "stop.request").exists())
 
 
 class RunnerTests(unittest.TestCase):
