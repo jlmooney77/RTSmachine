@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 7.15 Production integration
+
+- [ ] Run `bash regression.sh production` with UE_ROOT set. Confirm nine stages passed and inspect [the integration report](ProductionIntegration.md#reading-a-result).
+- [ ] Check the tick-1 backup and tick-21 final hashes against the uninterrupted run. Confirm the corrupt primary was rejected, one input was recorded and the playback session could not advance the live match.
+- [ ] Compare host and client logs for matching winner, final tick, hill control and snapshot. Check the two endurance passes have identical checkpoint digests.
+- [ ] Attach the regression directory and separate platform, release archive and clean-machine results to the candidate review.
+
 ## Phase 7.14 Release engineering
 
 - [ ] Run `bash regression.sh selftest` and review the release tests. POSIX link and mode checks run on a POSIX host.

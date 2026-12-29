@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy. Next is [Phase 7.15 — Production integration](Phase7.md).
+**[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
+
+Win64 editor run `20261229-083232-tpa5zls3` passed all nine stages of `bash regression.sh production`. It validated 114 definitions with three expected sequence warnings and passed 66 Unreal tests. Backup recovery restored tick 1 and replay reproduced the tick 21 state. Both IronFront Duel peers agreed on player 2 winning at tick 464. Two independent endurance runs matched across 72,000 ticks with 1,024 moving units. The final audit recorded the results in `Saved/Regression/20261229-083232-tpa5zls3/audit/production.json`.
+
+**[Phase 7.14 — Release engineering](ReleaseEngineering.md) (v0.7.14).** Build from an annotated tag, reproduce and verify the archive, then smoke-test an extracted desktop copy.
 
 The Win64 Development build from tag `v0.7.13` (commit `41699cb`) validated 114 definitions with three expected sequence warnings. Two archives from the same 100 staged files matched byte for byte. Independent SHA-256 verification and both extracted game launches passed. Framework run `20261229-001023-tzjjjloj` passed 51 checks with one POSIX-only skip. See the [verification record](ReleaseEngineering.md#win64-verification). Native Mac, Linux and dedicated release archives and clean-machine acceptance remain unverified for this workflow.
 

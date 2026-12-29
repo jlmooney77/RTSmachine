@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Production integration
+
+`bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.
+
 ## Release engineering
 
 The framework suite includes [release tests](../Tests/Regression/test_release.py) using temporary Git repositories and synthetic packages. It checks tag isolation, repeatability, preservation of previous outputs, malformed inputs and verification before launch. The POSIX test checks executable modes and symbolic links. See [release engineering](ReleaseEngineering.md) for native packaging and testing the extracted bits.

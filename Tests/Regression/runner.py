@@ -10,6 +10,7 @@ import tempfile
 import time
 
 import desktop
+import production
 from processes import execute
 
 BASE = Path("Tests/Regression")
@@ -186,6 +187,11 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "production":
+        return {"portable": None, "framework": None, "build": None,
+                "content": BASE / "content.sh", "quick-automation": BASE / "quick/automation.sh",
+                "continuity": BASE / "continuity.sh", "full-game-definitions": BASE / "full/game-definitions.sh",
+                "scale": BASE / "movement.sh", "audit": BASE / "production.py"}
     if args.suite == "scale":
         return {"portable": None, "framework": None, "scale": BASE / "movement.sh"}
     if args.suite == "selftest":
@@ -227,7 +233,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -235,6 +241,8 @@ def options(argv):
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--timeout", action="append", default=[], metavar="[STAGE=]SECONDS")
     args = parser.parse_args(argv)
+    if args.suite == "production" and args.skip_build:
+        parser.error("production requires an editor build")
     stages = plan(args)
     if args.rebuild and "build" not in stages:
         parser.error("--rebuild requires an editor build suite")
@@ -261,7 +269,10 @@ def prepare(name, path, args, env):
     tools = []
     if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name == "portable":
+    if name == "audit":
+        files += [path, BASE / "scale.py"]
+        command = [sys.executable, "-B", str(path)]
+    elif name == "portable":
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         files += ["check.sh", "Tests/model.cpp"]
         command = [bash, "check.sh"]
@@ -326,6 +337,10 @@ def prepare(name, path, args, env):
             tools = ["grep", "tee", "awk"]
             if desktop.HOST == "Windows":
                 tools.append("cygpath")
+            if name == "continuity":
+                files += GAME_ASSETS + [BASE / "production.py"]
+                tools.append("cp")
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name.endswith("-campaign-integration"):
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "performance":
@@ -409,6 +424,8 @@ def main(argv=None):
         if shutil.which("git"):
             for cmd in (["rev-parse", "HEAD"], ["status", "--short"]):
                 subprocess.run(["git", *cmd], stdout=stream, stderr=stream)
+    if args.suite == "production":
+        report["inputs"] = production.inputs()
     record(out, report)
     blocked = ""
     try:

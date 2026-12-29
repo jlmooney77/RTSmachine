@@ -12,6 +12,7 @@ from unittest.mock import patch
 import desktop
 import runner
 import scale
+import production
 import performance
 import packaged
 import dedicated
@@ -517,6 +518,57 @@ class RunnerTests(unittest.TestCase):
                     good + "\nLogTemp: Error: failed", good + "\nRTS preview mesh or tint unavailable"):
             with self.assertRaises(ValueError):
                 packaged.validate_log(bad, markers)
+
+    def test_production_plan(self):
+        args, stages, limits = runner.options(["production"])
+        self.assertEqual(list(stages), list(production.STAGES))
+        self.assertFalse(args.skip_build)
+        self.assertEqual(limits["scale"], 900)
+        with self.assertRaises(SystemExit):
+            runner.options(["production", "--skip-build"])
+        rows = [dict(stage=name, result="PASS", exit_code=0) for name in production.STAGES[:-1]]
+        report = dict(suite="production", build="incremental", planned=list(stages), stages=rows)
+        production.check_plan(report)
+        for invalid in (rows[:-1], rows[::-1], rows + rows[:1], [dict(rows[0], result="SKIP")] + rows[1:]):
+            with self.assertRaises(ValueError):
+                production.check_plan(dict(report, stages=invalid))
+
+    def test_production_duel(self):
+        host = ("RTS game selected id=IronFront host=1\nStrategy configured CrownCrossing practice=0\n"
+                "Faction seat=West id=Alchemists\nDefeat")
+        client = "Faction seat=East id=Infernal\nSnapshot match\nVictory"
+        end = " | Match ended winner=P2 tick=475 objective=12 mode=KingOfTheHill holder=2 hold=100/100"
+        self.assertEqual(production.duel(host + end, client + end)["tick"], 475)
+        for bad in (end.replace("475", "476"), end.replace("P2", "P1"), end + "\nSnapshot mismatch",
+                    end.replace("100/100", "99/100")):
+            with self.assertRaises(ValueError):
+                production.duel(host + end, client + bad)
+
+    def test_production_recovery(self):
+        start, finish = "A" * 16, "B" * 16
+        prefix = "RTS game selected id=IronFront host=0\nStrategy configured BastionWatch practice=1\n"
+        first = "RTS state tick=1 hash=" + start + "\n"
+        last = "RTS state tick=21 hash=" + finish + "\n"
+        empty = "RTS state tick=0 hash=" + "C" * 16 + "\n"
+        trade = "Trade 1 type 5: Reserved\n"
+        baseline = (prefix + "RTS saved slot=drill tick=1 hash=" + start + "\n" + first + trade + last +
+                    "RTS saved slot=drill tick=21 hash=" + finish)
+        backup = f"RTS loaded slot=drill tick=1 hash={start} backup=1\n"
+        verified = f"RTS history verified tick=21 inputs=1 hash={finish}\n"
+        recovery = (prefix + empty + "RTS load rejected: corrupt or incompatible match\n" + empty + backup + first +
+                    "RTS history recording tick=1\n" + trade + "RTS history stopped start=1 end=21 inputs=1\n" +
+                    verified + "RTS history saved slot=drill\n" + last + "RTS snapshot verified schema=1 tick=21 bytes=12")
+        replay = (prefix + backup + first + verified + "RTS replay paused tick=11 range=1-21\nRTS replay read-only\n"
+                  "RTS replay paused tick=21 range=1-21\nRTS replay closed\n" + first)
+        self.assertEqual(production.continuity(baseline, recovery, replay)["final_hash"], finish)
+        for bad in (recovery.replace(finish, start), recovery.replace(empty, first, 1),
+                    recovery.replace("backup=1", "backup=0"), recovery.replace(trade, ""),
+                    recovery.replace("inputs=1", "inputs=0")):
+            with self.assertRaises(ValueError):
+                production.continuity(baseline, bad, replay)
+        for bad in (replay.replace(first, last, 1), replay.replace("read-only", "open"), replay.replace(finish, start)):
+            with self.assertRaises(ValueError):
+                production.continuity(baseline, recovery, bad)
 
     def test_scale_plan(self):
         _, stages, limits = runner.options(["scale"])

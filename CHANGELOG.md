@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.15
+
+### Phase 7.15 — Production Integration
+
+- Add a [production regression suite](docs/ProductionIntegration.md) covering the editor build, saved content, authoring, multiplayer and endurance.
+- Compare uninterrupted gameplay with a corrupted save, backup recovery and recorded input replay in three isolated game processes.
+- Check the run plan, project fingerprint, peer outcomes and scale evidence before producing a combined report.
+
 ## v0.7.14
 
 ### Phase 7.14 — Release Engineering
