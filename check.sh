@@ -8,10 +8,10 @@ if command -v cl.exe >/dev/null && [[ -z ${CXX:-} ]]; then
   .build/model.exe
 else
   # The full serialization suite exceeds the default Windows COFF section count.
-  flags=()
+  set --
   case $("${CXX:-c++}" -dumpmachine) in
-    *-cygwin*|*-msys*|*-mingw*) flags+=(-Wa,-mbig-obj) ;;
+    *-cygwin*|*-msys*|*-mingw*) set -- -Wa,-mbig-obj ;;
   esac
-  "${CXX:-c++}" "${flags[@]}" -std=c++17 -Wall -Wextra -Werror -I"$inc" Tests/model.cpp -o .build/model
+  "${CXX:-c++}" "$@" -std=c++17 -Wall -Wextra -Werror -I"$inc" Tests/model.cpp -o .build/model
   .build/model
 fi
