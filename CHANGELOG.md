@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.7.9
+
+### Phase 7.9 — Profiling and Optimization
+
+- Index nearby traffic during large movement orders and preserve deterministic blocker selection and same-tick movement.
+- Add Unreal Insights CPU scopes, advance-time percentiles and [repeated performance comparisons](docs/Performance.md).
+- Test indexed and linear routes side by side and verify the movement workload and comparison reports.
+
 ## v0.7.7
 
 ### Phase 7.7 — Multiplayer Lobby and Match Configuration

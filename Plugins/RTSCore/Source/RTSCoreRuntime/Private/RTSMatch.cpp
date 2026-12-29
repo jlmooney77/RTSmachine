@@ -15,6 +15,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Misc/NetworkVersion.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 
@@ -479,6 +480,7 @@ void ARTSMatch::RequestRemoval(ARTSCommander* Caller, int32 Number)
 
 void ARTSMatch::Tick(float DeltaSeconds)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(RTS_AuthorityFrame);
     Super::Tick(DeltaSeconds);
     if (!DeploymentStopFile.IsEmpty() && FPlatformTime::Seconds()>=NextDeploymentCheck)
     {
@@ -510,14 +512,17 @@ void ARTSMatch::Tick(float DeltaSeconds)
     const uint64 Before=Simulation.time();
     const double Start=Performance ? FPlatformTime::Seconds() : 0.;
 #endif
-    Simulation.advance(DeltaSeconds,[this]{
-        FinishSimulationTick();
-        if (auto* OwnerPC=ScriptOwner.Get())
-        {
-            PublishEvents();
-            OwnerPC->PumpScript(true);
-        }
-    },[this]{ BeforeHistoryTick(); });
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(RTS_SimulationAdvance);
+        Simulation.advance(DeltaSeconds,[this]{
+            FinishSimulationTick();
+            if (auto* OwnerPC=ScriptOwner.Get())
+            {
+                PublishEvents();
+                OwnerPC->PumpScript(true);
+            }
+        },[this]{ BeforeHistoryTick(); });
+    }
 #if WITH_DEV_AUTOMATION_TESTS
     if (Performance)
         Performance->Sample(*GetWorld(),Simulation,Before,Start,FPlatformTime::Seconds());
@@ -533,6 +538,7 @@ void ARTSMatch::Tick(float DeltaSeconds)
 
 void ARTSMatch::PublishEvents()
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(RTS_PublishEvents);
     for (const auto& Notice:Simulation.drainNotices())
     {
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)

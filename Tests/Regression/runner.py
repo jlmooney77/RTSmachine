@@ -316,6 +316,7 @@ def prepare(name, path, args, env):
             if name.endswith("-campaign-integration"):
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "performance":
+                files += [BASE / "performance.py", BASE / "movement.sh", "Tests/movement_profile.cpp"]
                 env["RTS_PYTHON"] = Path(sys.executable).as_posix()
                 tools += ["sleep", "mkdir"]
             if name.startswith("full-"):

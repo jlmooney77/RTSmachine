@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart. Next is [Phase 7.9 — Profiling and optimization](Phase7.md).
+**[Phase 7.9 — Profiling and optimization](Performance.md) (v0.7.9).** Compare repeated runs and narrow traffic checks for large movement orders. Next is [Phase 7.10 — Large-scale simulation](Phase7.md).
+
+Win64 Development Editor passed 62 Unreal automation tests. Run `20261228-223249-40c5vxse` passed 50 portable groups, 40 framework tests and the performance stage. [Three runs per version](Performance.md#phase-79-measurements) showed 88.3% less median step time for 256 moving workers with traffic enabled. The separate stationary host recorded 14.2% higher tick cost at 256 vehicles. Cross-platform, packaged and congested movement profiles remain open.
+
+**[Phase 7.8 — Dedicated server deployment](../Deployment/Deployment.md) (unreleased).** Operate a Win64 server with a verified payload, local health checks and bounded restart.
 
 Windows UE 5.9.0 built and packaged the Development Server and Client. All 38 framework tests and the native deployment stage passed in local run `20261228-220915-cn1xvxdx`. Two native clients started a match on UDP 17878. A duplicate supervisor was blocked. After the clients exited, a direct engine stop triggered a new empty lobby with a different match ID on the same port. Operator shutdown then exited without restarting. The payload still matched the manifest. A separate reserved sandbox booted and stopped on UDP 17879. The Epic Launcher editor modules were rebuilt after native packaging and all 62 Unreal automation tests passed.
 

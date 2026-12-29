@@ -1,6 +1,7 @@
 # Run only through the regression supervisor, which owns both process trees.
 set -euo pipefail
 logs=$RTS_CASE_DIR
+bash Tests/Regression/movement.sh
 port=${RTS_TEST_PORT:-17859}
 export MSYS2_ARG_CONV_EXCL='*'
 common=(-game -Unattended -NoSound -NoSplash -NoP4 -NoAutoConnect -stdout -nopause

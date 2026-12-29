@@ -4133,7 +4133,64 @@ static void runtimeContractTests() {
     std::puts("RTS runtime contract tests passed");
 }
 
+static void trafficIndexTests() {
+    using namespace rts;
+    // Extra remote movers trigger the indexed path without affecting the local encounter.
+    Model small,large;
+    for (Model* m:{&small,&large}) {
+        auto types=referenceTypes();
+        for (auto& type:types) if (type.key==3) type.speed=6000;
+        assert(m->configure(20,types) && m->bindNavigation({5,600,90,2}));
+        m->setPaused(true);
+        auto spawn=[&](int owner,int key,double x,double y) {
+            assert(m->submit({Action::SpawnAt,owner,key,0,{{x,y,0},{}}}));
+        };
+        spawn(1,3,0,-300);
+        spawn(1,3,-300,0);
+        spawn(1,3,400,60);
+        spawn(1,3,400,-60); // higher ID, earlier row
+        spawn(1,3,100,-90);
+        spawn(2,3,-200,0);
+        spawn(1,5,-100,0);
+        if (m==&large)
+            for (int i=0;i<20;++i) spawn(1,3,10000+i*300.,-15000);
+        assert(m->step());
+        m->drain();
+        auto move=[&](Id id,double x,double y) {
+            assert(m->submit({Action::Move,1,0,id,{{x,y,0},{}}}));
+        };
+        move(1,0,1500);
+        move(2,1700,0);
+        move(5,950,-90);
+        if (m==&large) for (Id i=0;i<20;++i) move(i+8,10000+i*300.,35000);
+    }
+    for (int step=0;step<70;++step) {
+        assert(small.step() && large.step());
+        if (!step) assert(large.state().at(2).transform.position.x==-300); // 1 entered its path
+        auto a=small.drain(),b=large.drain();
+        b.erase(std::remove_if(b.begin(),b.end(),[](const auto& event){return event.id>7;}),b.end());
+        assert(a.size()==b.size());
+        for (size_t i=0;i<a.size();++i)
+            assert(a[i].id==b[i].id && a[i].result==b[i].result && a[i].tick==b[i].tick);
+        for (Id id=1;id<=7;++id) {
+            const auto p=small.state().at(id).transform.position,q=large.state().at(id).transform.position;
+            assert(p.x==q.x && p.y==q.y && p.z==q.z);
+            const auto *left=small.route(id),*right=large.route(id);
+            assert(bool(left)==bool(right));
+            if (!left) continue;
+            assert(left->size()==right->size());
+            for (size_t j=0;j<left->size();++j) {
+                const auto& l=left->at(j);
+                const auto& r=right->at(j);
+                assert(l.destination==r.destination && pathLength(l.position,r.position)==0);
+            }
+        }
+    }
+    std::puts("RTS indexed traffic tests passed");
+}
+
 int main() {
+    trafficIndexTests();
     serializationTests();
     matchSaveTests();
     historyTests();

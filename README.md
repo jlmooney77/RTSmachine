@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Profile simulation and rendering
+
+Run `bash regression.sh performance` to sample a rendered host with a remote client and measure a separate movement workload. See [profiling and optimization](docs/Performance.md) for repeated comparisons and Unreal Insights scopes.
+
 ## Deploy an independent server
 
 Follow the [Win64 deployment guide](Deployment/Deployment.md) to build, copy and operate a server without an editor on the host. Run `python server.py run` from the copied bundle and check `python server.py status` in another terminal. An automatic restart creates a fresh match.

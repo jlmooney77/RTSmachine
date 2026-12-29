@@ -756,26 +756,48 @@ class Model {
 
     // Explicit movement and rallies yield to same-owner traffic. Gathering,
     // pursuit and building already have their own approach and arrival semantics.
-    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path) {
+    // This index lives only during advanceRoutes. Keep the linear path for small orders.
+    using TrafficRows=std::map<std::pair<double,Id>,const Entity*>;
+    bool yieldToTraffic(Id id,const Entity& unit,Vector3 end,Route& path,const TrafficRows& rows) {
         if (!lanes.enabled() || jobs.count(id) || attackers.count(id) || gathering.count(id)) return false;
         const auto start=unit.transform.position;
-        for (const auto& pair:entities) {
-            const auto& other=pair.second;
-            if (pair.first==id || other.owner!=unit.owner || types.at(other.key).spatial.stationary) continue;
-            const auto center=other.transform.position;
-            if (center.z!=start.z) continue;
-            const auto box=footprint(center,lanes.spacing);
-            if (!box.intersects(start,end)) continue;
+        Id blocker=0;
+        Vector3 center{};
+        auto consider=[&](Id candidate,const Entity& other) {
+            if ((blocker && candidate>=blocker) || candidate==id || other.owner!=unit.owner) return;
+            const auto point=other.transform.position;
+            if (point.z!=start.z) return;
+            const auto area=footprint(point,lanes.spacing);
+            if (!area.intersects(start,end) || types.at(other.key).spatial.stationary) return;
             // Allow already overlapping spawns to separate.
-            if (box.intersects(start,start) && pathLength(end,center)>pathLength(start,center)) continue;
+            if (area.intersects(start,start) && pathLength(end,point)>pathLength(start,point)) return;
+            blocker=candidate;
+            center=point;
+        };
+        if (rows.empty()) {
+            for (const auto& pair:entities) {
+                consider(pair.first,pair.second);
+                if (blocker) break;
+            }
+        } else {
+            // Include the full swept segment with a margin for rounded boundary contacts.
+            // The lowest matching ID wins regardless of row traversal order.
+            const double pad=lanes.spacing*2.;
+            const double high=std::max(start.y,end.y)+pad;
+            for (auto it=rows.lower_bound({std::min(start.y,end.y)-pad,0});
+                 it!=rows.end() && it->first.first<=high;++it)
+                consider(it->first.second,*it->second);
+        }
+        if (blocker) {
+            const auto box=footprint(center,lanes.spacing);
             auto& state=traffic[id];
             // A file of units already moving toward the same exit should drain
             // through the opening. Replan only after the blocker stalls.
-            if (formation.enabled() && routes.count(pair.first)) {
-                const auto a=path.back().position,b=routes.at(pair.first).back().position;
+            if (formation.enabled() && routes.count(blocker)) {
+                const auto a=path.back().position,b=routes.at(blocker).back().position;
                 const double alignment=(a.x-start.x)*(b.x-center.x)+(a.y-start.y)*(b.y-center.y);
-                if (alignment>0 && (state.blocker!=pair.first || pathLength(state.last,center)>0)) {
-                    state.blocker=pair.first;
+                if (alignment>0 && (state.blocker!=blocker || pathLength(state.last,center)>0)) {
+                    state.blocker=blocker;
                     state.last=center;
                     state.wait=0;
                     return true;
@@ -796,10 +818,17 @@ class Model {
         return false;
     }
     void advanceRoutes() {
+        TrafficRows rows;
+        if (lanes.enabled() && routes.size()>=16) {
+            for (const auto& pair:entities)
+                if (!types.at(pair.second.key).spatial.stationary)
+                    rows.emplace(std::make_pair(pair.second.transform.position.y,pair.first),&pair.second);
+        }
         for (auto it=routes.begin();it!=routes.end();) {
             const Id id=it->first;
             auto& e=entities.at(id);
             auto& p=e.transform.position;
+            const double initialY=p.y;
             auto& path=it->second;
             double remaining=statusSpeed(e.statuses,stats(e).speed)/hz;
             bool moved=false;
@@ -810,7 +839,7 @@ class Model {
                 if (length>0) {
                     const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
                     const double fraction=std::min(1.,remaining/length);
-                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path)) break;
+                    if (yieldToTraffic(id,e,{p.x+fraction*delta.x,p.y+fraction*delta.y,p.z+fraction*delta.z},path,rows)) break;
                     faceTravel(e.transform.rotation,delta);
                     moved=true;
                     if (length>remaining) {
@@ -828,6 +857,9 @@ class Model {
                 if (goal.destination) traffic.erase(id);
                 if (goal.destination) events.push_back({tick,Result::Arrived,id,e.owner});
             }
+            // Later movers must see the position reached earlier in this same tick.
+            if (!rows.empty() && initialY!=p.y && rows.erase({initialY,id}))
+                rows.emplace(std::make_pair(p.y,id),&e);
             if (moved) events.push_back({tick,Result::Moved,id,e.owner});
             if (path.empty()) { traffic.erase(id); it=routes.erase(it); }
             else ++it;

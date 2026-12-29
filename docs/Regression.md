@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Performance comparison
+
+The opt-in [performance suite](Performance.md) includes a [movement benchmark](../Tests/movement_profile.cpp) and a rendered host with one remote client. Portable tests compare blocker selection, detours, arrivals and event order against a small encounter using the linear scan. Framework tests reject missing or inconsistent measurements, duplicate input paths and mismatched host metadata. Timing differences are reported for review.
+
 ## Dedicated deployment
 
 Run `bash regression.sh selftest` for configuration, bundle integrity, roster, log parsing, startup, watchdog and shutdown tests. On Win64 with UE_ROOT pointing to the source engine, use `bash regression.sh deployment` to build both targets and run [the native deployment scenario](../Tests/Regression/deployment.py). Set RTS_DEDICATED_ARCHIVE to a fresh absolute archive path. Use `--skip-build` to repeat on that same build. Set RTS_TEST_PORT to override UDP 17878.
@@ -142,7 +146,7 @@ bash regression.sh full --rebuild
 | `dedicated` | Framework, [native role archives](Dedicated.md) and sandbox and Northern Pass sessions | Windows Server and Client capable UE 5.9 or existing archives with `--skip-build` |
 | `package` | Framework checks, Native Development archive and [packaged-game checks](Packaging.md) | Native UE 5.9 build tools, graphics and loopback port 17860 |
 | `lan-host` / `lan-client` | [Paired multiplayer checks](CrossPlatform.md#windowsmac-match) from existing archives | `RTS_HOST_IP`, matching builds and a reachable port |
-| `performance` | Portable checks, framework tests, editor build and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
+| `performance` | Portable checks, framework tests, editor build, movement checks and [performance baseline](Performance.md) | Quick prerequisites, graphics and loopback port 17859 |
 | `full` | Quick plus movement and selection viewports, headless and rendered multiplayer, late joining and a rendered reference match | Quick prerequisites, graphical desktop and local networking |
 
 For MSVC, start Bash from an x64 Visual Studio developer prompt. Alternatively the portable checks use CXX or c++ on PATH. To run only the C++ checks without Python, use [bash check.sh](../check.sh).

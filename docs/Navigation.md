@@ -54,6 +54,8 @@ Keep the padded obstacles clear of starting units, ground depots and resource no
 
 ## Movement and traffic rules
 
+With at least 16 active routes, lane-enabled games build a temporary index of mobile units by Y coordinate. Each moving unit checks the rows along its full travel segment, including a margin for boundary contacts. Exact collision checks still choose the lowest blocking entity ID. Rows update after each unit moves so later units see the new position in the same tick. The index is discarded after route processing and never enters saves, replays or network snapshots. Dense groups in one row can still require a full scan. See [performance measurements](Performance.md).
+
 - Spawns, movement orders, queued moves and factory rallies use the configured plane. The console still requires a valid world-space XYZ target. Teleports require the exact plane height and an unobstructed point. Combat still measures 3D range.
 - The server tests each travel segment against friendly mobile units belonging to the same player on the same plane. Auto-approach for combat, gathering and construction uses its existing arrival rules. An enemy hidden by fog cannot cause a traffic notification.
 - Units wait for a moving obstruction to clear. If it persists, the planner tries to go around the blocker and rejoins the current destination. Later queued legs remain intact. Each destination permits eight attempts. On the ninth failed yield interval the route stops with `Blocked`. Move the obstruction or issue a new order.

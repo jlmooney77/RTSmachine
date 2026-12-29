@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 7.9 Profiling and optimization
+
+- [ ] Run `bash regression.sh performance` and check the portable indexed traffic test, framework checks and all three client population counts.
+- [ ] Repeat on the same build twice with `--skip-build`. Follow [Compare repeated runs](Performance.md#compare-repeated-runs) to compare with three independent reference runs. Check traffic-on and traffic-off results separately.
+- [ ] Inspect an Unreal Insights CPU trace for the authority frame, simulation and publication scopes. Capture traces separately from baseline measurements.
+- [ ] Record host and build details. Include increases in tick cost, frame time, memory or network traffic alongside improvements. Recheck dense traffic and large armies in Phase 7.10.
+
 ## Phase 7.8 Dedicated server deployment
 
 - [ ] Run the [deployment suite](Regression.md#dedicated-deployment). Record the Git revision, engine version, report path and trusted bundle manifest.

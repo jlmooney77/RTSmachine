@@ -476,6 +476,45 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packaged.validate_log(bad, markers)
 
+    def test_movement_profile(self):
+        text = "".join(f"{n} {traffic} 12 20\n" for n in (2, 64, 256) for traffic in (0, 1))
+        self.assertEqual(performance.movement(text)[64]["traffic_p95_us"], 20)
+        for invalid in ("", text+text, text.replace("12", "nan"), text.replace("20", "11"),
+                        text.replace("64", "65"), text.replace("20", "inf")):
+            with self.assertRaises(ValueError):
+                performance.movement(invalid)
+
+    def test_repeat_comparison(self):
+        sizes = (2, 64, 256)
+        client = "".join(f"Received Snapshot tick=8 entities={n}\n" for n in sizes)
+        host = 'Metadata set : platform="Windows"\\ntaken with size: 1600 x 900\\n' + "".join(
+            f"RTS_PERF count={n} seconds=5 ticks=100 tick_us=5 frames=300 p95_ms=10 "
+            f"resident_bytes=2097152 out_bytes=300 ramp_bytes={0 if n==2 else n} advances=98 advance_p95_us=12\n"
+            for n in sizes)
+        for invalid in ("advances=101", "advances=1", "advances=0"):
+            with self.assertRaises(ValueError):
+                performance.summarize(host.replace("advances=98", invalid), client)
+        with self.assertRaises(ValueError):
+            performance.summarize(host, client + "Snapshot mismatch")
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / str(i) for i in range(6)]
+            for path, timing in zip(paths, (10, 12, 200, 5, 6, 7)):
+                path.mkdir()
+                (path / "host.txt").write_text(host)
+                (path / "client.txt").write_text(client)
+                (path / "movement.txt").write_text("".join(
+                    f"{n} {flag} {timing} 250\n" for n in sizes for flag in (0, 1)))
+            report = performance.compare(paths[:3], paths[3:])
+            self.assertEqual(report["medians"][2]["traffic_median_us"]["change_pct"], -50)
+            self.assertIsNone(report["medians"][0]["ramp_bytes"]["change_pct"])
+            for other in (paths[:3], paths[3:5]):
+                with self.assertRaises(ValueError):
+                    performance.compare(paths[:3], other)
+
+            (paths[-1] / "host.txt").write_text(host.replace("Windows", "Mac"))
+            with self.assertRaisesRegex(ValueError, "metadata"):
+                performance.compare(paths[:3], paths[3:])
+
     def test_performance_plan(self):
         _, stages, _ = runner.options(["performance"])
         self.assertEqual(list(stages), ["portable", "framework", "build", "performance"])
@@ -494,6 +533,7 @@ class RunnerTests(unittest.TestCase):
                          (60, 1, 100))
         for broken in ("", host + host, host.replace("1600", "800"),
                        host.replace("tick_us=3.5", "tick_us=nan"),
+                       host.replace("ticks=100", "ticks=50 ticks=100"),
                        host.replace("seconds=5", "seconds=4"),
                        host.replace("ramp_bytes=25", "ramp_bytes=0")):
             with self.assertRaises(ValueError):
