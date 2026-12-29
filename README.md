@@ -4,7 +4,7 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 ## Reserve multiplayer seats
 
-Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 2.
+Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 3. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
 
 ## Save and resume a battle
 

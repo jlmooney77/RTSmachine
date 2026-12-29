@@ -1,4 +1,6 @@
 #pragma once
+#include "RTSRuntime.h"
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -13,6 +15,7 @@ public:
         std::string seat;
         std::string session;
         bool connected=false;
+        std::uint64_t lastRequest=0;
     };
 private:
     std::map<std::string,Entry> roster;
@@ -46,9 +49,24 @@ public:
         entry.connected=true;
         return &entry;
     }
-    bool disconnect(const std::string& key,const std::string& session) {
+    // Rebinding never allocates a new participant. A stale logout cannot
+    // release the replacement connection or change its request watermark.
+    const Entry* reconnectVerified(const std::string& key,const std::string& session,
+                                   const Participants& participants) {
+        auto it=roster.find(key);
+        if (it==roster.end() || session.empty()) return nullptr;
+        auto& entry=it->second;
+        if (entry.connected || entry.session.empty() || participants.seatFor(entry.owner)!=entry.seat)
+            return nullptr;
+        for (const auto& pair:roster) if (pair.second.session==session) return nullptr;
+        entry.session=session;
+        entry.connected=true;
+        return &entry;
+    }
+    bool disconnect(const std::string& key,const std::string& session,std::uint64_t lastRequest=0) {
         auto it=roster.find(key);
         if (it==roster.end() || !it->second.connected || it->second.session!=session) return false;
+        if (lastRequest>it->second.lastRequest) it->second.lastRequest=lastRequest;
         it->second.connected=false;
         return true;
     }

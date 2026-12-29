@@ -1,5 +1,6 @@
 #include "RTSPlayerSessions.h"
 #include "RTSMatch.h"
+#include "RTSReference.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerState.h"
@@ -144,9 +145,9 @@ void ARTSCommander::ClientProfileChallenge_Implementation(const FString& Challen
 void ARTSCommander::ProcessEvent(UFunction* Function,void* Parms)
 {
     // While admission is pending, allow only the proof among our server RPCs.
-    if (!ProfileChallenge.IsEmpty() && Function->HasAnyFunctionFlags(FUNC_NetServer) &&
+    if ((bRetiredSession || !ProfileChallenge.IsEmpty()) && Function->HasAnyFunctionFlags(FUNC_NetServer) &&
         Function->GetOuterUClass()==StaticClass() &&
-        Function->GetFName()!=GET_FUNCTION_NAME_CHECKED(ARTSCommander,ServerProfileProof)) return;
+        (bRetiredSession || Function->GetFName()!=GET_FUNCTION_NAME_CHECKED(ARTSCommander,ServerProfileProof))) return;
     Super::ProcessEvent(Function,Parms);
 }
 
@@ -167,8 +168,17 @@ bool ARTSMatch::BindProfile(ARTSCommander* PC,const FString& Key)
     auto* PS=PC->GetPlayerState<APlayerState>();
     if (!PS || !bProfilesRequired || !bSimulationReady) return false;
     const FString Binding=FGuid::NewGuid().ToString();
-    const auto* Entry=PlayerSessions.bindVerified(TCHAR_TO_UTF8(*Key),TCHAR_TO_UTF8(*Binding));
+    const std::string Profile=TCHAR_TO_UTF8(*Key);
+    const auto* Previous=PlayerSessions.lookup(Profile);
+    if (!Previous || Previous->connected) return false;
+    const bool Returning=!Previous->session.empty();
+    if (!Returning && (Simulation.outcome().started || Simulation.outcome().ended)) return false;
+    const auto* Entry=Returning ?
+        PlayerSessions.reconnectVerified(Profile,TCHAR_TO_UTF8(*Binding),RuntimePlayers) :
+        PlayerSessions.bindVerified(Profile,TCHAR_TO_UTF8(*Binding));
     if (!Entry) return false;
+    PC->bReconnected=Returning;
+    PC->LastRequest=Entry->lastRequest;
     PC->ProfileKey=Key;
     PC->SessionId=Binding;
     PS->SetPlayerId(Entry->owner);
@@ -190,11 +200,52 @@ void ARTSMatch::RejectProfile(ARTSCommander* PC)
         PC->Destroy();
 }
 
+void ARTSMatch::RestoreParticipant(ARTSCommander* PC,int32 Id)
+{
+    // Restore presentation only. The authority continues executing orders,
+    // tracking visibility and maintaining balances while the player is away.
+    const auto& B=Simulation.bounds();
+    FVector Home=CameraHome;
+    if (Mission.active())
+    {
+        const auto& Slots=Mission.definition().slots;
+        for (size_t I=0;I<Slots.size();++I)
+            if (Mission.owner(I)==Id)
+            {
+                const auto& Camera=Slots[I].camera;
+                Home=FVector(Camera.x,Camera.y,Camera.z);
+                break;
+            }
+    }
+    PC->ClientCameraSetup(FVector(B.lower.x,B.lower.y,B.lower.z),
+        FVector(B.upper.x,B.upper.y,B.upper.z),Home,Rules);
+    if (bReference)
+    {
+        const int32 Side=Id-1;
+        SetupCommandPanel(PC,FVector(20,Side==0 ? -rts::baseY : rts::baseY,0));
+        if (FactionSeats.IsValidIndex(Side))
+        {
+            const auto& Seat=FactionSeats[Side];
+            PC->ClientFaction(Side==0 ? TEXT("West") : TEXT("East"),
+                UTF8_TO_TCHAR(Seat.Data.id.c_str()),Seat.Accent);
+        }
+    }
+    else if (Mission.active() && Mission.definition().headquartersMatch)
+        SetupCommandPanel(PC,Home);
+    if (Simulation.economy().find(Id)) PC->ClientFunds(BalanceFor(Id),TEXT("Account restored"));
+    if (SightRules.mobile) PC->PrivateView.ProjectFor(Simulation,Id,IntelRules,{},true);
+    PC->ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("RTS session restored owner=%d tick=%llu lastOrder=%llu"),Id,Simulation.time(),PC->LastRequest);
+}
+
 void ARTSMatch::FinishAdmission(APlayerController* Controller)
 {
-    AdmitPlayer(Controller);
     auto* PC=Cast<ARTSCommander>(Controller);
     const auto* PS=Controller->GetPlayerState<APlayerState>();
+    if (bProfilesRequired && PC && PS && PC->bReconnected)
+        RestoreParticipant(PC,PS->GetPlayerId());
+    else AdmitPlayer(Controller);
+    if (Mission.active() && Mission.definition().schema==2) RefreshMissionViews();
     if (!PC || !PS) return;
     const int32 Id=PS->GetPlayerId();
     const auto& Seat=RuntimePlayers.seatFor(Id);
@@ -204,11 +255,20 @@ void ARTSMatch::FinishAdmission(APlayerController* Controller)
         if (!Entry || Entry->seat!=Seat) return RejectProfile(PC);
     }
     UE_LOG(LogTemp,Display,TEXT("RTS session admitted owner=%d seat=%s verified=%d"),Id,UTF8_TO_TCHAR(Seat.c_str()),bProfilesRequired?1:0);
-    PC->ClientSessionReady(PC->SessionId,UTF8_TO_TCHAR(Seat.c_str()),Id,bProfilesRequired);
+    const auto* Account=Simulation.economy().find(Id);
+    PC->ClientSessionReady(PC->SessionId,UTF8_TO_TCHAR(Seat.c_str()),Id,bProfilesRequired,
+        PC->bReconnected,PC->LastRequest,Account ? Account->lastRequest : 0);
 }
 
-void ARTSCommander::ClientSessionReady_Implementation(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified)
+void ARTSCommander::ClientSessionReady_Implementation(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified,
+    bool bReturning,uint64 OrderCursor,uint64 TradeCursor)
 {
+    bReconnected=bReturning;
+    if (bReturning)
+    {
+        NextRequest=OrderCursor;
+        NextTrade=TradeCursor;
+    }
     SessionId=Binding;
     SessionSeat=SeatName;
     SessionOwner=OwnerKey;
@@ -219,8 +279,8 @@ void ARTSCommander::ClientSessionReady_Implementation(const FString& Binding,con
 void ARTSCommander::RTSSessionInfo()
 {
     if (SessionId.IsEmpty()) return SpatialMessage(TEXT("RTS session pending"));
-    SpatialMessage(FString::Printf(TEXT("RTS session %s owner=%d seat=%s id=%s"),
-        bSessionVerified?TEXT("verified"):TEXT("guest"),SessionOwner,*SessionSeat,*SessionId));
+    SpatialMessage(FString::Printf(TEXT("RTS session %s owner=%d seat=%s id=%s rejoined=%d"),
+        bSessionVerified?TEXT("verified"):TEXT("guest"),SessionOwner,*SessionSeat,*SessionId,bReconnected?1:0));
 }
 
 void ARTSMatch::Logout(AController* Exiting)
@@ -228,13 +288,31 @@ void ARTSMatch::Logout(AController* Exiting)
     if (auto* PC=Cast<ARTSCommander>(Exiting))
     {
         GetWorldTimerManager().ClearTimer(PC->ProofDeadline);
-        if (PlayerSessions.disconnect(TCHAR_TO_UTF8(*PC->ProfileKey),TCHAR_TO_UTF8(*PC->SessionId)))
+        PC->bRetiredSession=true;
+        if (PlayerSessions.disconnect(TCHAR_TO_UTF8(*PC->ProfileKey),TCHAR_TO_UTF8(*PC->SessionId),PC->LastRequest))
             UE_LOG(LogTemp,Display,TEXT("RTS session disconnected reservation retained"));
     }
     Super::Logout(Exiting);
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSReconnectionTest,"RTS.Foundation.Reconnection",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRTSReconnectionTest::RunTest(const FString&)
+{
+    rts::PlayerSessions Sessions;
+    rts::Participants Owners;
+    const std::string Key(64,'1');
+    if (!Sessions.configure({Key},{"West"}) || !Sessions.bindVerified(Key,"first") ||
+        !Owners.assign(1,"West")) return false;
+    TestNull(TEXT("Reject concurrent login"),Sessions.reconnectVerified(Key,"second",Owners));
+    TestTrue(TEXT("Detach"),Sessions.disconnect(Key,"first",12));
+    const auto* Seat=Sessions.reconnectVerified(Key,"second",Owners);
+    TestTrue(TEXT("Keep owner and order cursor"),Seat && Seat->owner==1 && Seat->lastRequest==12);
+    TestFalse(TEXT("Stale disconnect"),Sessions.disconnect(Key,"first",99));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSPlayerSessionTest,"RTS.Foundation.PlayerSessions",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSPlayerSessionTest::RunTest(const FString&)

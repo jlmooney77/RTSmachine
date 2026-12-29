@@ -47,6 +47,30 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     if (HasAuthority() || !IsLocalController()) return;
     RefreshView(DeltaTime);
 #if WITH_DEV_AUTOMATION_TESTS
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSReconnectSmoke")) &&
+        bSessionVerified && ViewPlayer==1 && Remote.visible.count(4) && !Remote.visible.count(12) &&
+        PrivateView.SightFor(ViewPlayer) && !LocalFaction.IsEmpty() && !Funds.IsEmpty())
+    {
+        const auto& Unit=Remote.visible.at(4);
+        if (Unit.owner!=ViewPlayer) return;
+        if (!bReconnected)
+        {
+            RTSBuy(5);
+            RTSSelect(4);
+            RTSMove(-600,-2050,0);
+            SmokeStage=1;
+        }
+        else if (NextRequest==1 && NextTrade==1 && Unit.transform.position.x==-600)
+        {
+            RTSIntelligence();
+            RTSNetCompare();
+            SpatialMessage(TEXT("RTS recovered West position, faction, funds and request counters"));
+            RTSRefund(5);
+            RTSSelect(4);
+            RTSMove(0,-2050,0);
+            SmokeStage=2;
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSFormationSmoke")) &&
         Remote.visible.count(10) && Remote.visible.count(11) && Remote.visible.count(12))
     {

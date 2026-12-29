@@ -1,6 +1,6 @@
 # Phase 2.6 | Playable multiplayer prototype
 
-**Phase 7 compatibility.** Update the host and clients together. Phase 7.5 requires network protocol 2. Use [reserved sessions](PlayerSessions.md) to assign seats before players connect. Without reservations, players join as guests. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
+**Phase 7 compatibility.** Update the host and clients together. Phase 7.6 requires network protocol 3. See [reconnection and late join](Reconnection.md) for returning players and observers. Use [reserved sessions](PlayerSessions.md) to assign seats before players connect. Without reservations, players join as guests. Check `RTSVersion` and [match identity](Runtime.md) on both sides when troubleshooting.
 
 Choose **CrownCrossing → Host match** in the [standalone browser](StrategyAuthoring.md) for an Alchemists versus Infernal hill match.
 
@@ -111,4 +111,4 @@ Initial poses appear immediately. A new movement sample starts a 100 ms blend fr
 
 Each received batch reconciles the complete ID set. Missing entities disappear from the scene, selection and groups. Hit testing follows the displayed mesh. A movement order is resolved from the server position even while the displayed vehicle is still catching up.
 
-This is a prototype for one local player per world. There is no prediction, fog of war, reconnect identity recovery or large-match bandwidth guarantee.
+This is a prototype for one local player per world. Fog depends on the scenario. Seat recovery requires reserved play. Prediction and large-match bandwidth guarantees remain outside this prototype.

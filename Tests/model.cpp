@@ -3966,6 +3966,44 @@ static void checkpointTests() {
     std::puts("RTS checkpoint tests passed");
 }
 
+static void reconnectionTests() {
+    using namespace rts;
+    const std::string a(64,'A'),b(64,'B');
+    PlayerSessions sessions;
+    Participants owners;
+    assert(sessions.configure({a,b},{"West","East"}));
+    assert(!sessions.reconnectVerified(a,"unknown",owners));
+    assert(sessions.bindVerified(a,"first") && sessions.bindVerified(b,"other"));
+    assert(owners.assign(1,"West") && owners.assign(2,"East"));
+    assert(!sessions.reconnectVerified(a,"concurrent",owners));
+    Model game;
+    assert(game.configure(20,prototypeTypes()) && configureNativeEconomy(game.economy()));
+    assert(game.economy().open(1) && game.setPaused(true));
+    assert(game.submit({Action::Spawn,1,1,0}) && game.step());
+    assert(game.submit({Action::Move,1,0,1,{{2000,0,0},{}}}) && game.step() && game.route(1));
+    assert(game.submitTrade(1,5,3,false));
+    const auto paused=game.diagnosticHash();
+    assert(sessions.disconnect(a,"first",17));
+    Participants wrong;
+    assert(wrong.assign(1,"East"));
+    assert(!sessions.reconnectVerified(a,"replacement",wrong));
+    assert(!sessions.reconnectVerified(b,"replacement",owners));
+    assert(!sessions.reconnectVerified(a,"other",owners));
+    assert(!sessions.reconnectVerified(a,"first",owners));
+    assert(!sessions.reconnectVerified(a,"",owners));
+    assert(game.diagnosticHash()==paused);
+    auto uninterrupted=game;
+    for (int i=0;i<4;++i) assert(game.step() && uninterrupted.step());
+    const auto* restored=sessions.reconnectVerified(a,"second",owners);
+    assert(restored && restored->owner==1 && restored->seat=="West" && restored->lastRequest==17);
+    assert(!sessions.disconnect(a,"first",200) && restored->connected && restored->lastRequest==17);
+    assert(game.route(1) && game.state().size()==1 && game.diagnosticHash()==uninterrupted.diagnosticHash());
+    assert(!game.submitTrade(1,5,3,false) && game.submitTrade(1,5,4,true));
+    assert(sessions.disconnect(a,"second",19));
+    assert(sessions.reconnectVerified(a,"third",owners)->lastRequest==19);
+    std::puts("RTS reconnection tests passed");
+}
+
 static void sessionTests() {
     using namespace rts;
     const std::string a(64,'A'),b(64,'B'),c(64,'C');
@@ -3995,10 +4033,10 @@ static void sessionTests() {
 
 static void runtimeContractTests() {
     using namespace rts;
-    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==131329 && !runtimeVersion.mismatch({1,2,1}));
-    assert(std::string(runtimeVersion.mismatch({2,2,1}))=="simulation");
-    assert(std::string(runtimeVersion.mismatch({1,1,1}))=="protocol");
-    assert(std::string(runtimeVersion.mismatch({1,2,0}))=="content");
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==196865 && !runtimeVersion.mismatch({1,3,1}));
+    assert(std::string(runtimeVersion.mismatch({2,3,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,2,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,3,0}))=="content");
     Participants roster;
     const int first=roster.allocate(), second=roster.allocate();
     assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
@@ -4052,6 +4090,7 @@ int main() {
     matchSaveTests();
     historyTests();
     replayViewerTests();
+    reconnectionTests();
     sessionTests();
     runtimeContractTests();
     checkpointTests();

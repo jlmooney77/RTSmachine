@@ -6,7 +6,7 @@
 
 Regular play uses **guest** sessions. The server gives each new participant an owner number in join order. A guest has no proof of an earlier identity.
 
-A **reserved** game uses public keys chosen by the host. A player proves possession of the matching private key. Neither a player name, a session ID nor a URL option can claim a seat. Use a matching Phase 7.5 build on all machines.
+A **reserved** game uses public keys chosen by the host. A player proves possession of the matching private key. Neither a player name, a session ID nor a URL option can claim a seat. Use a matching Phase 7.6 build on all machines.
 
 ## Host a two-player reference match
 
@@ -40,7 +40,7 @@ For direct launches use `-RTSCreateProfile` once, `-RTSProfiles` on the authorit
 
 The server reserves owner numbers before connections arrive. It sends each joining controller a fresh random challenge and waits up to 20 game seconds. The client signs a domain-specific message with Unreal’s bundled OpenSSL. The server checks roster membership and the Ed25519 signature before assigning the owner, opening an account or deploying units. The session ID identifies this binding for diagnostics. It cannot authorize orders. The client receives only its own session details.
 
-A disconnect marks the binding offline. The seat and existing simulation stay in the match. Duplicate or returning connections are denied for the rest of that match. Phase 7.6 covers restoring a disconnected player’s orders and private view. Starting a new match creates new bindings. The keys, proofs, challenges and session IDs stay outside match saves, command histories and state hashes.
+A disconnect marks the binding offline. The seat and existing simulation stay in the match. A [returning player](Reconnection.md) must prove possession of the same key again. The server refuses a second connection while the first is active. Starting a new match creates new bindings. The keys, proofs, challenges and session IDs stay outside match saves, command histories and state hashes.
 
 This authenticates a player to a host after Unreal establishes the connection. It does not authenticate the server, encrypt traffic or prevent public replication during the handshake. Use trusted hosts and a protected network. A profile flag on a client alone cannot turn a guest host into a reserved game. Check for **verified** before playing.
 
@@ -48,5 +48,5 @@ This authenticates a player to a host after Unreal establishes the connection. I
 
 - **Guest** means the host did not enable reservations. Restart it in reserved mode.
 - **Pending** means no binding has been confirmed. Check matching builds, the chosen user directory and the host log.
-- **Admission denied** can indicate a missing key, mismatched public key, invalid signature, timeout or a reservation already used in this match. The host does not log private material.
+- **Admission denied** can indicate a missing key, mismatched public key, invalid signature, timeout or a reservation still connected to this match. The host does not log private material.
 - **Configuration rejected** indicates an unsupported game mode, invalid key file or invalid roster. Verify the number and ordering of human slots and restart the host.

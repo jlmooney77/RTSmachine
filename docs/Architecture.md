@@ -277,4 +277,6 @@ RTSPause leaves local camera input active. Dedicated servers require no viewport
 
 The [RTSCoreEditor module](../Plugins/RTSCore/Source/RTSCoreEditor/Private/RTSCoreEditor.cpp) owns the [authoring tab](MissionAuthoring.md), editor selection, transaction and launch code. It depends on RTSCoreRuntime for conversion and validation. Game targets consume the saved data assets. Before choosing Mass, compare identical traces at 1k, 10k and 50k entities. Record hardware, p95 tick duration, memory and backlog. At 20 Hz each tick has a 50 ms interval. These are proposed benchmarks.
 
-Before public multiplayer, define per-player movement throttling, reconnect identity, disconnect cleanup and bandwidth limits for filtered snapshots. Ordered iteration alone gives no replay guarantee.
+[Reconnection](Reconnection.md) replaces only a disconnected binding after checking the profile and original seat. Logout records the order counter only for the current binding. The wallet holds the trade counter. The new controller receives both privately. It initializes presentation from the existing simulation and projects the current sight set even if the world is paused. First-time admissions retain their deployment path.
+
+Before public multiplayer, define per-player movement throttling and bandwidth limits for filtered snapshots. Ordered iteration alone gives no replay guarantee.

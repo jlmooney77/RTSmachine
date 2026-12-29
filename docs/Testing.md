@@ -1,11 +1,19 @@
 # Regression and acceptance checklist
 
+## Phase 7.6 Reconnection and late join
+
+- [ ] Follow [Return to a running match](Reconnection.md#return-to-a-running-match). Record the initial match, owner, seat and session IDs. Start a long move and queue production. Disconnect the client while the host stays running.
+- [ ] Rejoin with the enrolled profile. Expect the same match, owner and seat, a different session ID and `rejoined=1`. Verify the original entities and production progress. Check the balance and submit a new order and a trade.
+- [ ] Repeat with the host paused. Verify the view appears without a tick. Check `RTSIntelligence` and `RTSNetCompare` in SilentWatch. A late guest observer in a separate, unreserved fog game must receive no private rows.
+- [ ] Rejoin TwinBases after deployment. Check mission objectives, camera and account. Verify that the host logs deployment only once.
+- [ ] Try a different key and a still-connected profile. Both must be denied. Repeat with the correct key after logout and check that a second reconnect succeeds.
+
 ## Phase 7.5 Player identity and sessions
 
 - [ ] Follow the [reserved reference match](PlayerSessions.md#host-a-two-player-reference-match) instructions. Generate each profile twice and verify that its public key is stable.
 - [ ] Reserve East for the host and West for the client. Confirm the two `RTSSessionInfo` outputs have different session IDs, correct owners and the same `RTSMatchInfo` match GUID. Verify each can command only its own units.
 - [ ] Attempt an unsigned join and then a valid join. Confirm no extra base or account. Try a second connection using the same enrolled profile and confirm rejection while the original remains active.
-- [ ] Disconnect and retry during the same match. Expect denial. Restart the match and confirm fresh session IDs and the same seat assignments.
+- [ ] Disconnect and retry after the host records logout. Expect the same owner with a fresh binding. Restart the match and confirm fresh session IDs and the same seat assignments.
 - [ ] Try a duplicate roster key and a missing roster. Both must fail closed. Run a guest game without flags and confirm normal admission. Check a schema 2 mission in reverse human slot order.
 - [ ] Run [automated session coverage](Regression.md). Keep all private key files out of shared test artifacts.
 

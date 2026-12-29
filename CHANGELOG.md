@@ -2,17 +2,25 @@
 
 ## Unreleased
 
-### Phase 7.5 — Player Identity and Sessions
+### Phase 7.6 — Reconnection and Late Join
 
-- Add opt-in [profile enrollment and reserved sessions](docs/PlayerSessions.md), signed admission challenges and owner-specific session diagnostics.
-- Bind roster positions independently of arrival order. Keep disconnected seats reserved until the match ends.
-- Move network traffic to protocol 2 while preserving existing save and history framing. Add portable, automation, launcher and network coverage.
+- Allow a disconnected player to [rejoin a reserved match](docs/Reconnection.md) with a fresh challenge and session ID.
+- Restore the existing seat, order and trade numbering, economy, faction, mission state and private intelligence without deploying new units.
+- Update the session confirmation for protocol 3. Cover recovery, duplicate connections and filtered late join in automated tests.
 
 ### Phase 4.12 — Gamepad Support
 
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.7.5
+
+### Phase 7.5 — Player Identity and Sessions
+
+- Add opt-in [profile enrollment and reserved sessions](docs/PlayerSessions.md), signed admission challenges and owner-specific session diagnostics.
+- Bind roster positions independently of arrival order. Keep disconnected seats reserved until the match ends.
+- Move network traffic to protocol 2 while preserving existing save and history framing. Add portable, automation, launcher and network coverage.
 
 ## v0.7.4
 

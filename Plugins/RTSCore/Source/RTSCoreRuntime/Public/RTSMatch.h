@@ -382,7 +382,7 @@ public:
     UFUNCTION(Server,Reliable)
     void ServerProfileProof(const FString& Key,const FString& Signature);
     UFUNCTION(Client,Reliable)
-    void ClientSessionReady(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified);
+    void ClientSessionReady(const FString& Binding,const FString& SeatName,int32 OwnerKey,bool bVerified,bool bReturning,uint64 OrderCursor,uint64 TradeCursor);
     virtual void ProcessEvent(UFunction* Function,void* Parms) override;
     UFUNCTION(Exec)
     void RTSSimulationInfo();
@@ -626,7 +626,7 @@ private:
     FString CampaignSeat;
     FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
     int32 SessionOwner=-1;
-    bool bSessionVerified=false;
+    bool bSessionVerified=false,bReconnected=false,bRetiredSession=false;
     FTimerHandle ProofDeadline;
     FRTSCampaignReport MissionReport;
     int32 ChoiceIndex=0;
@@ -855,6 +855,7 @@ private:
     void AdmitPlayer(APlayerController* Controller);
     void FinishAdmission(APlayerController* Controller);
     void RejectProfile(ARTSCommander* PC);
+    void RestoreParticipant(ARTSCommander* PC,int32 Id);
     void BeginProfile(ARTSCommander* PC);
     bool BindProfile(ARTSCommander* PC,const FString& Key);
     // Unreal can still call PostLogin and Tick after InitGame reports an error.

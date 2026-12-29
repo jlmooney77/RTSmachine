@@ -2,7 +2,11 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (unreleased).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available. Next is [Phase 7.6 — Reconnection and late join](Phase7.md).
+**[Phase 7.6 — Reconnection and late join](Reconnection.md) (unreleased).** Reauthenticate a disconnected profile and restore its existing owner, request numbers and permitted view. Next is [Phase 7.7 — Multiplayer lobby](Phase7.md).
+
+Windows UE 5.9 passed 48 portable groups, 31 framework tests and 61 Unreal automation tests. A fresh SilentWatch client recovered West’s position, private view and account, then received acceptance for order 2 and a refund for trade 2. A late guest observer received no entity or sight rows. TwinBases restored the same owner and live mission view after deployment. Runtime compatibility, late snapshot and command history checks passed. This run used local editor game processes. Packaged, dedicated, macOS, Linux and physical network outage tests remain open for this milestone.
+
+**[Phase 7.5 — Player identity and sessions](PlayerSessions.md) (v0.7.5).** Reserve human seats using enrolled public keys and verify a new challenge for each connection. Guest matches remain available.
 
 Windows UE 5.9 passed 47 portable groups, 31 framework tests and 60 Unreal automation cases. A listen host reserved for East rejected an unsigned guest, admitted the West player against a conflicting URL and retained the reservation after disconnect. Both reference play and TwinBases deployed eight entities per player. Guest runtime and multiplayer checks passed. Fresh processes verified and displayed the Phase 7.4 recording at tick 3 (4C3A9F8C45A7EAD8) and restored the packaged SummitRush save at tick 1 (495D5013C6B40117). Both hashes matched the original build. This run used editor game processes on Windows. Packaged builds, dedicated servers, native macOS and Linux remain unverified for this milestone.
 

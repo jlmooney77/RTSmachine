@@ -8,7 +8,7 @@ Start a fresh standalone Development sandbox. Open the console with **~**. Run o
 
 ```text
 RTSVersion
-RTSCompatibility 1 2 1
+RTSCompatibility 1 3 1
 RTSCompatibility 1 1 1
 RTSMatchInfo
 RTSPause
@@ -33,11 +33,11 @@ The first compatibility check succeeds. The second reports a protocol mismatch w
 | Entity | The portable model allocates increasing unsigned 64-bit IDs from 1. | Combine with the match GUID for external references. Removing a unit never releases its ID. Zero is reserved. |
 | Command | Server admission assigns a 64-bit sequence beginning at 1. | Local to one model. Client request numbers remain separate. |
 
-The connection supplies no owner key. The match allocates it and uses PlayerState as transport for existing gameplay checks. The local authority can see its seat with RTSMatchInfo. Remote callers receive their own owner key and the public GUID. A key is neither an account nor proof of identity. In [reserved sessions](PlayerSessions.md) roster position determines the key. The server retains disconnected bindings. Phase 7.6 covers rejoining. Some command adapters still restrict input IDs to the positive signed 32-bit range.
+The connection supplies no owner key. The match allocates it and uses PlayerState as transport for existing gameplay checks. The local authority can see its seat with RTSMatchInfo. Remote callers receive their own owner key and the public GUID. A key is neither an account nor proof of identity. In [reserved sessions](PlayerSessions.md) roster position determines the key. The server retains disconnected bindings. On [reconnection](Reconnection.md) a fresh session resumes the owner’s previous request numbers. Some command adapters still restrict input IDs to the positive signed 32-bit range.
 
 ## Version contract
 
-[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Simulation 1, protocol 2 and content 1 produce 0x020101 (131329). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. Protocol 1 clients cannot join protocol 2 hosts. Archive and history headers retain 0x010101 because the new session messages do not change serialized simulation data. Upgrade both sides together.
+[RTSRuntime.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSRuntime.h) defines the simulation schema, network protocol and content contract. Simulation 1, protocol 3 and content 1 produce 0x030101 (196865). The console takes simulation, protocol, content in that order. Each must match. The packed Unreal custom network version uses protocol in the high byte, simulation in the middle and content in the low byte. Startup registers the same current and compatible version alongside Unreal's own versions. Use matching server and client builds. Protocol 1 and 2 clients cannot join protocol 3 hosts. Archive and history headers retain 0x010101 because the new session messages do not change serialized simulation data. Upgrade both sides together.
 
 Increment simulation for incompatible state schema changes, protocol for incompatible wire changes and content for incompatible catalog interpretation. Content version describes the shared contract. Individual assets retain their schema validators. A matching version alone cannot verify identical asset files. Save migration and content manifests are future work.
 

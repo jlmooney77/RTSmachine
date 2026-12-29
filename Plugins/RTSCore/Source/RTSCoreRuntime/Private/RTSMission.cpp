@@ -215,7 +215,7 @@ APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,con
         return nullptr;
     }
     if (Mission.active() && !Mission.definition().allowObservers &&
-        (!Mission.waiting() || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
+        ((!bProfilesRequired && !Mission.waiting()) || UGameplayStatics::ParseOption(Options,TEXT("SpectatorOnly"))==TEXT("1")))
     {
         ErrorMessage=TEXT("Mission observers disabled");
         return nullptr;

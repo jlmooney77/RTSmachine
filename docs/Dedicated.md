@@ -61,7 +61,7 @@ With both archives available, start the server in one Bash terminal. Run the cli
 ./.out/Dedicated/WindowsClient/RTSmachineClient.exe 127.0.0.1:7777 -windowed -ResX=1280 -ResY=720
 ```
 
-Expect a server without a playable window. Check that each client can move only its own vehicle and observes the other player's movement. The default native map assigns starters in login order, beginning at (0, 0, 0) and (-480, 0, 0) cm. The 8 × 8 layout cycles after 64 logins. Authored rule sets retain their configured spawn positions. Reconnect identity, slot reclamation and collision-aware spawning remain open.
+Expect a server without a playable window. Check that each client can move only its own vehicle and observes the other player's movement. The default native map assigns starters in login order, beginning at (0, 0, 0) and (-480, 0, 0) cm. The 8 × 8 layout cycles after 64 logins. Authored rule sets retain their configured spawn positions. Use [reserved profiles](Reconnection.md) to bind returning clients to their original slots. Guest slots cannot be reclaimed. Collision-aware spawning remains open.
 
 The native server runs for 150 seconds, including client startup time. Each client runs for 35 seconds. Wait for orderly shutdown before interpreting the report. The editor server retains its 75-second lifetime.
 
