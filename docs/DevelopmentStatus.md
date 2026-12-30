@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports. Phase 8.7 covers audio.
+**[Phase 8.7 — Audio](Audio.md) (v0.8.7).** AudioLab demonstrates positional combat, recovery and construction sounds with persistent local mix controls. Phase 8.8 covers the front end.
+
+Win64 UE 5.9 passed all 20 presentation stages, including 74 Unreal tests. Validation covered 147 definitions with zero errors and three existing warnings. The offline mixer isolated left and right impacts and measured silence when muted. The remote client started one impact on Ridge and two on Pass. In a separate dedicated editor server run on Pass both clients started two impacts and the server created no presenter.
+
+Local report `Saved/Regression/20261229-201709-ffu5yc5w/results.json`. Physical listening, packaged audio and native macOS and Linux playback remain unverified.
+
+**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports.
 
 Win64 UE 5.9 editor run `20261229-194909-iqp7xq4o` passed all 18 presentation stages. The 52 portable groups passed. The framework passed 55 tests and skipped the POSIX bundle permission check. Content validation checked 142 definitions with zero errors and three existing optional sequence warnings. All 73 Unreal tests passed again after rebuilding the replay controls and multiplayer test fixture.
 

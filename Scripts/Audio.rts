@@ -1,0 +1,34 @@
+# Fresh AudioLab Pass, default camera. One second between the left and right impacts.
+RTSPause
+RTSStep
+RTSFocus 0 -900 0
+RTSSpawnAt 102 0 -3100 0
+RTSSpawnAt 102 0 1300 0
+RTSSpawnAt 103 -800 -1400 0
+RTSSpawnAt 102 400 -1200 0
+RTSSpawnEnemy 102 900 -1200 0
+RTSStep
+RTSResume
+RTSWait 20
+RTSEcho Left impact
+RTSDamage 2 15
+RTSWait 20
+RTSEcho Right impact
+RTSDamage 3 15
+RTSWait 20
+RTSEcho Recovery
+RTSHeal 2 15
+RTSWait 20
+RTSEcho Weapon and impact
+RTSSelect 5
+RTSAttack 6
+RTSWait 7
+RTSStop
+RTSClearSelection
+RTSWait 13
+RTSEcho Construction
+RTSSelect 4
+RTSBuild 101 -1700 -1600 0
+RTSWait 60
+RTSSites
+RTSEcho Audio demonstration finished

@@ -85,6 +85,9 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSLabels` | Host or client | Toggle projected ID, owner and type labels. |
 | `RTSAnimation <id>` | Local player | Inspect the visible instance’s [animation](Animation.md), state age and offset. |
 | `RTSAnimations 0` / `RTSAnimations 1` | Local player | Disable or enable motion in the current live or replay view. |
+| `RTSAudio` | Local or replay | Show [mix settings](Audio.md#mix-controls) and routed, started and active sounds. |
+| `RTSVolume Combat 35` | Local or replay | Set Master, Combat, Support or Construction to 0–100. |
+| `RTSMute Combat 1` | Local or replay | Mute a channel. Use 0 to unmute it at its saved level. |
 | `RTSEffectStats` | Local or replay | Count active [visual effects](Effects.md) by cue. |
 | `RTSEffects 0` / `RTSEffects 1` | Local or replay | Clear and disable bursts or enable future bursts on this view. |
 | `RTSVisuals` | Host or client | Print entity and mesh instance counts under LogRTS. |

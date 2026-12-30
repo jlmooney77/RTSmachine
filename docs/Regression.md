@@ -4,7 +4,7 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
 The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
 
@@ -15,6 +15,8 @@ The [worlds stage](../Tests/Regression/quick/worlds.sh) launches both AtlasLab l
 The [terrain stage](../Tests/Regression/quick/terrain.sh) compares Ridge and Pass. Inspect `quick-terrain/Ridge.txt` and `Pass.txt` for first-step positions, initial sight, rejected and valid construction previews, history verification and matching save hashes. The [terrain multiplayer stage](../Tests/Regression/full/terrain.sh) checks that the remote client receives HighRidge and only its own factory. The full suite also [compares tick 3 hashes](../Tests/Regression/full/terrain-render.sh) with rendering on and off in both layouts. It then commits both build requests in a fresh game and checks the completed factory and the Surveyor's 150 cm climb. The packaged game checks also sample HighRidge and the walkable hill.
 
 The [effects stage](../Tests/Regression/quick/effects.sh) checks burst counts, expiry, replay access and matching combat hashes with effects on and off. The [network stage](../Tests/Regression/full/effects.sh) compares the remote client's impacts after both starters take damage on Ridge and Pass. The full suite adds [offscreen captures](../Tests/Regression/full/effects-render.sh) for both demonstration scripts.
+
+The [audio stage](../Tests/Regression/quick/audio.sh) checks saved settings, matching hashes, replay cleanup and [offline stereo output](../Tests/Regression/audio-spatial.sh). The [multiplayer audio stage](../Tests/Regression/full/audio.sh) expects one impact on Ridge and two on Pass for the remote player. See [AudioLab](Audio.md) for manual playback.
 
 ## Production integration
 

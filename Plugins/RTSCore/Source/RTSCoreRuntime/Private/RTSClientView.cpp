@@ -173,6 +173,7 @@ void ARTSCommander::PlayerTick(float DeltaTime)
     {
         RTSVisibility(1);
         RTSEffectStats();
+        RTSAudio();
         SmokeStage=1;
     }
     if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSTerrainSmoke")) &&

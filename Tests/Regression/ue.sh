@@ -15,11 +15,12 @@ resolve_editor() {
 
 # Common launch settings for one isolated Unreal process per stage.
 run_editor() {
-  local user
+  local user audio=-NoSound
+  if [[ ${RTS_OFFLINE_AUDIO:-0} == 1 ]]; then audio=-DeterministicAudio; fi
   user=$RTS_CASE_DIR
   if command -v cygpath >/dev/null; then user=$(cygpath -am "$user"); fi
   MSYS2_ARG_CONV_EXCL='*' "$RTS_EDITOR" "$RTS_PROJECT" \
-    -NoSplash -Unattended -NoAutoConnect -NoP4 -nopause -stdout -NoSound \
+    -NoSplash -Unattended -NoAutoConnect -NoP4 -nopause -stdout "$audio" \
     "-UserDir=$user" "-abslog=$user/engine.log" \
     "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" \
     "$@" | tee "$RTS_CASE_DIR/output.txt"

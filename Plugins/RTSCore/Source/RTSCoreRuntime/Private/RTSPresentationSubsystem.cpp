@@ -19,6 +19,18 @@ FString FRTSPresentationProfile::Validate() const
         Bound.Add(Asset->Cue);
         Names.Add(Asset->EffectId.ToLower());
     }
+    Bound.Reset();
+    Names.Reset();
+    for (const auto& Asset:Audio)
+    {
+        if (!Asset) return TEXT("Missing audio definition");
+        const FString Problem=Asset->ValidateAudio();
+        if (!Problem.IsEmpty()) return Problem;
+        if (Bound.Contains(Asset->Cue) || Names.Contains(Asset->AudioId.ToLower()))
+            return TEXT("Duplicate audio trigger or ID");
+        Bound.Add(Asset->Cue);
+        Names.Add(Asset->AudioId.ToLower());
+    }
     TSet<int32> Seen;
     for (const auto& Row:Overrides)
     {
@@ -53,6 +65,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
     Styles.Reset();
     Cues.Reset();
+    Sounds.Reset();
     Assets.Reset();
     Palette.Reset();
     if (Theme && Library && Theme->ValidateTheme(Library).IsEmpty())
@@ -78,6 +91,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
     }
     if (Profile.Validate().IsEmpty())
     {
+        for (const auto& Asset:Profile.Audio) Sounds.Add(Asset->Cue,Asset);
         for (const auto& Asset:Profile.Effects) Cues.Add(Asset->Cue,Asset);
         for (const auto& Row:Profile.Overrides)
         {
@@ -132,6 +146,8 @@ void URTSPresentationSubsystem::Loaded(FSoftObjectPath Path)
 
 void URTSPresentationSubsystem::Deinitialize()
 {
+    Sounds.Reset();
+    MixChanged.Clear();
     Cues.Reset();
     Changed.Clear();
     AssetReady.Clear();

@@ -441,6 +441,9 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                       "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSEffectStats,RTSEffects 0")
         check("EffectsLab", game, [ASSETS, "Effects enabled=1 active=1 fire=0 impact=1",
                                   "Effects enabled=0 active=0"])
+        game = launch("AudioLab", "/Engine/Maps/Entry?RTSGame=AudioLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSAudio")
+        check("AudioLab", game, [ASSETS, "Audio routed fire=0 impact=1 heal=0 complete=0"])
         for theme in ("Glacier", "Ember"):
             name = theme + "Demo"
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")

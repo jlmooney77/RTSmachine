@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.7
+
+### Phase 8.7 — Audio
+
+- Add [AudioLab](docs/Audio.md), four original mono sound effects and a timed listening demo.
+- Route positional cues from visible changes and save local master and channel levels and mute choices.
+- Validate game bindings and test stereo output, replay cleanup, simulation hashes and multiplayer visibility.
+
 ## v0.8.6
 
 ### Phase 8.6 — Effects

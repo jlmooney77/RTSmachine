@@ -926,6 +926,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
+    ClientMessage(TEXT("RTSAudio | RTSVolume channel 0-100 | RTSMute channel 0 or 1"));
     ClientMessage(TEXT("RTSAnimation id | RTSAnimations 0 or 1 | RTSEffects 0 or 1 | RTSEffectStats"));
     ClientMessage(TEXT("Factory: P / RTSProduce | RMB / RTSRally X Y Z | RTSClearRally | RTSProduction | RTSCancelProduction order"));
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));

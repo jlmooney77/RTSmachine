@@ -8,6 +8,7 @@
 #include "RTSTerrainDefinition.h"
 #include "RTSAnimation.h"
 #include "RTSEffectDefinition.h"
+#include "RTSAudioDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -52,6 +53,8 @@ TArray<FString> References(UObject* Object)
     if (auto* Game=Cast<URTSGameDefinition>(Object))
     {
         Add(TEXT("Theme"),Game->ThemeId);
+        for (const auto& Sound:Game->Presentation.Audio)
+            if (Sound) Add(TEXT("Audio"),Sound->AudioId);
         for (const auto& Effect:Game->Presentation.Effects)
             if (Effect) Add(TEXT("Effect"),Effect->EffectId);
         for (const auto& Entry:Game->Entries)
@@ -161,6 +164,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("Terrains"),TEXT("Terrain"),&URTSTerrainDefinition::TerrainId);
     Read(TEXT("Worlds"),TEXT("World"),&URTSWorldDefinition::WorldId);
     Read(TEXT("MapDefinitions"),TEXT("Map"),&URTSMapDefinition::MapId);
+    Read(TEXT("AudioDefinitions"),TEXT("Audio"),&URTSAudioDefinition::AudioId);
     Read(TEXT("Effects"),TEXT("Effect"),&URTSEffectDefinition::EffectId);
     Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);
     Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);

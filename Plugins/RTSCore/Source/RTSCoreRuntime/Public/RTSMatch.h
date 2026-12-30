@@ -390,6 +390,13 @@ public:
     UFUNCTION(Exec)
     void RTSEffectStats();
     UFUNCTION(Exec)
+    void RTSAudio();
+    UFUNCTION(Exec)
+    void RTSVolume(const FString& Channel,int32 Percent);
+    UFUNCTION(Exec)
+    void RTSMute(const FString& Channel,int32 Muted);
+    void ChangeMix(const FString& Channel,int32 Value,bool Mute);
+    UFUNCTION(Exec)
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();

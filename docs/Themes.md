@@ -4,6 +4,8 @@
 
 A game can select one reusable theme across its entries. The theme defines the colors of the existing prototype renderer and assigns named meshes to entity types. A library holds typed soft asset references. No faction, scenario or simulation changes are needed.
 
+A library Sound slot can name a general sound asset. [Positional cues](Audio.md) use a mono Sound Wave directly on an audio definition. Bind that definition on the game to enable playback.
+
 ## Compare the demos
 
 Set `UE_ROOT` to your Unreal Engine 5.9 installation and build with `bash build.sh`. Run one example at a time from the repository root.

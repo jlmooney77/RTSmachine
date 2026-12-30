@@ -25,6 +25,7 @@ void ARTSVisuals::DropBurst(int32 Index)
 
 void ARTSVisuals::ClearEffects(uint64 Subject)
 {
+    StopAudio(Subject);
     if (Subject) Observations.Remove(Subject);
     else Observations.Reset();
     for (int32 I=Bursts.Num()-1;I>=0;--I)
@@ -54,6 +55,7 @@ void ARTSVisuals::Observe(uint64 Id,const rts::Entity& Unit,const FTransform& Po
 
 void ARTSVisuals::Emit(uint64 Id,ERTSVisualCue Cue,const FVector& Origin)
 {
+    PlayCue(Id,Cue,Origin);
     const auto* Style=Presentation->Effect(Cue);
     if (!EffectsEnabled || !Style || !Cube || !Tint || Bursts.Num()>=128) return;
     // Negative palette slots below -1 isolate the effect material from model batches.

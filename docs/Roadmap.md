@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports. Phase 8.7 covers audio.
+**[Phase 8.7 — Audio](Audio.md) (v0.8.7).** AudioLab demonstrates positional combat, recovery and construction sounds with persistent local mix controls. Phase 8.8 covers the front end.
+
+**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports.
 
 **[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders.
 

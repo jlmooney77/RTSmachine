@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try positional audio
+
+Run `bash play.sh game AudioLab Pass` and enter `RTSRun Audio` in the game console. Listen for impacts on the left and right, a recovery sound, combat and a factory completing. Use `RTSAudio` to inspect levels and counts. The [audio guide](docs/Audio.md) covers channel settings and authoring.
+
 ## Try visual effects
 
 Run `bash play.sh game EffectsLab`. Open the console with **~** and enter `RTSRun Effects` to pause during combat and healing. Use `RTSRun Assembly` in a fresh game to see the construction ring. The [effects guide](docs/Effects.md) includes screenshots and authoring instructions.

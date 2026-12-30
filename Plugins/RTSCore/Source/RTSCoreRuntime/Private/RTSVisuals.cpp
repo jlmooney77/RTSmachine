@@ -67,12 +67,20 @@ void ARTSVisuals::PostActorCreated()
 {
     Super::PostActorCreated();
     Presentation=GetWorld()->GetSubsystem<URTSPresentationSubsystem>();
-    if (Presentation.IsValid()) Presentation->Changed.AddUObject(this,&ARTSVisuals::Refresh);
+    if (Presentation.IsValid())
+    {
+        Presentation->Changed.AddUObject(this,&ARTSVisuals::Refresh);
+        Presentation->MixChanged.AddUObject(this,&ARTSVisuals::UpdateMix);
+    }
 }
 
 void ARTSVisuals::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (Presentation.IsValid()) Presentation->Changed.RemoveAll(this);
+    if (Presentation.IsValid())
+    {
+        Presentation->Changed.RemoveAll(this);
+        Presentation->MixChanged.RemoveAll(this);
+    }
     ClearEffects();
     Changed.Clear();
     Super::EndPlay(Reason);
@@ -250,7 +258,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     else Tracks.Remove(Id);
     Poses.Add(Id,Frame);
     Render(Id,Frame);
-    if (Presentation.IsValid() && Presentation->HasEffects()) Observe(Id,*Entity,Frame.Transform);
+    if (Presentation.IsValid() && Presentation->HasCues()) Observe(Id,*Entity,Frame.Transform);
     Changed.Broadcast(Id,Added ? EChange::Added : EChange::Updated);
 }
 

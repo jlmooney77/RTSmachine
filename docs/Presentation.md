@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+[Spatial audio](Audio.md) consumes visible changes independently of the visual switch. Each player can adjust the mix during live play or replay.
+
 [Visual effects](Effects.md) use the current and previous permitted reports for a subject. Removing an entity clears its effects even while the view is paused. Animation and effects have separate local switches.
 
 [Animation profiles](Animation.md) apply a local offset to the resolved model. The presenter keeps the base pose for selection and facing markers and drops the track when visibility ends.

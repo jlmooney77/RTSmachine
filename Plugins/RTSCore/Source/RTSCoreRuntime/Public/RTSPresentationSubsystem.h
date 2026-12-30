@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RTSThemeDefinition.h"
-#include "RTSEffectDefinition.h"
+#include "RTSAudioDefinition.h"
 #include "RTSPresentationSubsystem.generated.h"
 
 class UStaticMesh;
@@ -36,6 +36,9 @@ struct RTSCORERUNTIME_API FRTSPresentationProfile
     UPROPERTY(EditAnywhere,Category="Presentation")
     TArray<TObjectPtr<URTSEffectDefinition>> Effects;
 
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    TArray<TObjectPtr<URTSAudioDefinition>> Audio;
+
     FString Validate() const;
 };
 
@@ -51,7 +54,12 @@ public:
     void ApplyProfile(const FRTSPresentationProfile& Profile,const URTSThemeDefinition* Theme=nullptr,
         const URTSAssetLibrary* Library=nullptr);
     const URTSEffectDefinition* Effect(ERTSVisualCue Cue) const { return Cues.FindRef(Cue); }
-    bool HasEffects() const { return !Cues.IsEmpty(); }
+    bool HasCues() const { return !Cues.IsEmpty() || !Sounds.IsEmpty(); }
+    const URTSAudioDefinition* Sound(ERTSVisualCue Cue) const { return Sounds.FindRef(Cue); }
+    FRTSAudioMix Mix;
+    DECLARE_MULTICAST_DELEGATE(FMixChanged);
+    FMixChanged MixChanged;
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     FLinearColor Ink(int32 Index) const;
     UObject* RequestAsset(const FString& Id,ERTSAssetKind Kind);
     DECLARE_MULTICAST_DELEGATE_OneParam(FAssetReady,const FSoftObjectPath&);
@@ -63,6 +71,8 @@ public:
 private:
     UPROPERTY(Transient)
     TMap<ERTSVisualCue,TObjectPtr<URTSEffectDefinition>> Cues;
+    UPROPERTY(Transient)
+    TMap<ERTSVisualCue,TObjectPtr<URTSAudioDefinition>> Sounds;
     TArray<FLinearColor> Palette;
     TMap<FString,FRTSLibraryAsset> Assets;
     void RequestPath(const FSoftObjectPath& Path);

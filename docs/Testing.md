@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 8.7 Audio
+
+- [ ] Run `bash regression.sh presentation`. Check `quick-audio` for the offline stereo measurements and `full-audio` for client visibility on both layouts.
+- [ ] Use stereo headphones or speakers at a comfortable level. Launch `bash play.sh game AudioLab Pass`. Note the original `RTSAudio` levels and mute flags. Use low, nonzero unmuted levels for the [listening demo](Audio.md#listen-to-the-demonstration).
+- [ ] Enter `RTSRun Audio` once and close the console. With the initial camera, confirm the left then right impacts, recovery, discharge and final latch. After eight seconds expect `fire=1 impact=3 heal=1 complete=1`. Wait for `active=0`.
+- [ ] Enter `RTSMute Combat 1` and relaunch. Confirm the setting persists. Repeat the script and listen for only recovery and completion. Check that visual effects still appear.
+- [ ] Unmute Combat and relaunch. Try `RTSEffects 0` before the script. Confirm audio still plays. Repeat in a fresh session with the camera farther away and listen for attenuation.
+- [ ] Restore the original mix, visual settings and any device levels you adjusted. Record platform, output device and any missing or reversed cues.
+- [ ] On a disposable copy of AudioLab, bind the same cue twice. Confirm validation fails. Also try a missing clip and an outer radius equal to the inner radius.
+
 ## Phase 8.6 Effects
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Effects`, `quick-effects` and `full-effects`. Inspect the Ridge and Pass client logs for one and two impacts respectively.

@@ -29,12 +29,26 @@ public:
     void EnableAnimations(bool Enabled);
     void EnableEffects(bool Enabled);
     FString EffectStatus() const;
+    FString AudioStatus() const;
+    void StopAudio(uint64 Subject=0);
     FString AnimationStatus(uint64 Id) const;
     bool HitParts(rts::Id Id,const FVector& Origin,const FVector& Direction,double& Closest) const;
     int32 Count() const { return Entries.Num(); }
     int32 InstanceCount() const;
     double LabelRadius(int32 Key) const;
 private:
+    struct FVoice
+    {
+        uint64 Subject;
+        ERTSAudioChannel Channel;
+        float Gain;
+        TWeakObjectPtr<class UAudioComponent> Component;
+    };
+    TArray<FVoice> Voices;
+    uint64 Routed[4]={};
+    uint64 StartedVoices=0;
+    void UpdateMix();
+    void PlayCue(uint64 Id,ERTSVisualCue Cue,const FVector& Origin);
     // Store only the last permitted report. No references to combat targets.
     struct FObservation
     {

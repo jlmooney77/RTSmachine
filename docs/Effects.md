@@ -1,6 +1,6 @@
 # Phase 8.6 — Visual effects
 
-[Presentation](Presentation.md) · [Terrain](Terrain.md) · [Test checklist](Testing.md#phase-86-effects)
+[Presentation](Presentation.md) · [Terrain](Terrain.md) · [Audio](Audio.md) · [Test checklist](Testing.md#phase-86-effects)
 
 [EffectsLab](../Content/Games/EffectsLab.uasset) uses the existing Workshop catalog and Ridge and Pass layouts. Its four local effects show firing, damage, healing and completed construction. They have no gameplay modifiers. For persistent gameplay conditions, see [status effects](StatusEffects.md).
 

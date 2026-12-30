@@ -49,6 +49,7 @@ bool ARTSCommander::ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObjec
         const TCHAR* Cursor=Cmd;
         const FString Name=FParse::Token(Cursor,false).ToLower();
         if (Name.StartsWith(TEXT("rts")) && !Name.StartsWith(TEXT("rtsreplay")) &&
+            Name!=TEXT("rtsaudio") && Name!=TEXT("rtsvolume") && Name!=TEXT("rtsmute") &&
             Name!=TEXT("rtseffects") && Name!=TEXT("rtseffectstats") &&
             Name!=TEXT("rtsanimation") && Name!=TEXT("rtsanimations") &&
             Name!=TEXT("rtsstatehash") && Name!=TEXT("rtscamera") &&
@@ -96,7 +97,11 @@ void ARTSCommander::OpenViewer(const FString* Slot)
     ViewerSession=Candidate;
     LiveRig=Rig;
     Match->ReplayOwner=this;
-    if (Match->Presenter) Match->Presenter->SetActorHiddenInGame(true);
+    if (Match->Presenter)
+    {
+        Match->Presenter->StopAudio();
+        Match->Presenter->SetActorHiddenInGame(true);
+    }
     bDraggingView=bPicking=bScrubbingReplay=false;
     ResetPad();
     SyncViewer();

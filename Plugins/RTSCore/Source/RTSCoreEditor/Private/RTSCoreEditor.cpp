@@ -7,6 +7,7 @@
 #include "RTSTerrainDefinition.h"
 #include "RTSAnimation.h"
 #include "RTSEffectDefinition.h"
+#include "RTSAudioDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
@@ -959,6 +960,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
     if (auto* Terrain=Cast<URTSTerrainDefinition>(Asset)) return Terrain->ValidateTerrain();
     if (auto* Environment=Cast<URTSWorldDefinition>(Asset)) return Environment->ValidateWorld();
     if (auto* Layout=Cast<URTSMapDefinition>(Asset)) return Layout->ValidateMap();
+    if (auto* Sound=Cast<URTSAudioDefinition>(Asset)) return Sound->ValidateAudio();
     if (auto* Effect=Cast<URTSEffectDefinition>(Asset)) return Effect->ValidateEffect();
     if (auto* Motion=Cast<URTSAnimationProfile>(Asset)) return Motion->ValidateAnimation();
     if (auto* Catalog=Cast<URTSEntityCatalog>(Asset)) return Catalog->ValidateCatalog();
