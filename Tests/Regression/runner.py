@@ -15,7 +15,7 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "front-end", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
     "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "terrain", "effects", "audio", "effects-render", "terrain-render", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
@@ -65,7 +65,10 @@ EFFECT_ASSETS = TERRAIN_ASSETS + ["Content/Games/EffectsLab.uasset"] + [
 AUDIO_ASSETS = EFFECT_ASSETS + ["Content/Games/AudioLab.uasset"] + [
     path for name in ("Discharge", "Ricochet", "Restore", "Latch")
     for path in (f"Content/Audio/Clips/{name}.uasset", f"Content/AudioDefinitions/{name}Audio.uasset")]
+FRONT_END_ASSETS = AUDIO_ASSETS + GAME_ASSETS + [
+    "Content/FrontEnds/Library.uasset", "Content/FrontEnds/Showcase.uasset"]
 FIXTURES = {
+    "quick-front-end": FRONT_END_ASSETS,
     "quick-audio": AUDIO_ASSETS + ["Scripts/Effects.rts", "Scripts/Assembly.rts", "Scripts/Audio.rts",
                                    "Tests/Regression/audio-spatial.sh"],
     "full-audio": AUDIO_ASSETS + ["Tests/Regression/full/effects.sh"],
@@ -184,7 +187,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": AUDIO_ASSETS + GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -224,7 +227,7 @@ def plan(args):
         if not args.skip_build:
             stages["build"] = None
         stages["content"] = BASE / "content.sh"
-        for name in ("automation", "runtime", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "themes", "replay"):
+        for name in ("automation", "runtime", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "front-end", "themes", "replay"):
             stages["quick-" + name] = BASE / "quick" / (name + ".sh")
         stages["full-game-definitions"] = BASE / "full/game-definitions.sh"
         stages["full-worlds"] = BASE / "full/worlds.sh"

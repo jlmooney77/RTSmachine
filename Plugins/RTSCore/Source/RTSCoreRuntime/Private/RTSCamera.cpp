@@ -25,6 +25,7 @@ void ARTSCommander::BeginPlay()
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
     InitPad();
+    InitLibraryExit();
     ScheduleSelectionCheck();
     ScheduleMovementCheck();
 }
@@ -83,6 +84,12 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         ResetPad();
         bDraggingView=false;
         bPicking=false;
+        return;
+    }
+    if (LibraryUI && (WasInputKeyJustPressed(EKeys::F10) ||
+        (IsInputKeyDown(EKeys::Gamepad_Special_Left) && WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))))
+    {
+        ConfirmLibraryExit();
         return;
     }
     if (LobbyView.Revision) return LobbyInput();

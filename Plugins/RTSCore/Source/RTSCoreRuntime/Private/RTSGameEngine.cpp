@@ -4,6 +4,10 @@
 
 EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FString& Error)
 {
+    if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") &&
+        URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr) &&
+        !IsRunningDedicatedServer() && !URL.HasOption(TEXT("listen")))
+        URL.AddOption(TEXT("game=/Script/RTSCoreRuntime.RTSFrontEndMode"));
     if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && URL.GetOption(TEXT("RTSGame="),nullptr))
     {
         const URTSMapDefinition* Layout=nullptr;

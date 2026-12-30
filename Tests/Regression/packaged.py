@@ -441,6 +441,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                       "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSEffectStats,RTSEffects 0")
         check("EffectsLab", game, [ASSETS, "Effects enabled=1 active=1 fire=0 impact=1",
                                   "Effects enabled=0 active=0"])
+        game = launch("FrontEnd", "/Engine/Maps/Entry?RTSMenu=Showcase", *video, "-seconds=18", "-RTSMenuSmoke")
+        check("FrontEnd", game, ["RTS library ready menu=Showcase games=3 game=AudioLab entry=Ridge",
+                                 "RTS game selected id=AudioLab host=0", "RTS library resumed",
+                                 "RTS library ready menu=Showcase games=3 game=AudioLab entry=Pass"])
         game = launch("AudioLab", "/Engine/Maps/Entry?RTSGame=AudioLab", *video, "-seconds=14",
                       "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSAudio")
         check("AudioLab", game, [ASSETS, "Audio routed fire=0 impact=1 heal=0 complete=0"])

@@ -9,6 +9,7 @@
 #include "RTSAnimation.h"
 #include "RTSEffectDefinition.h"
 #include "RTSAudioDefinition.h"
+#include "RTSFrontEndDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -50,6 +51,12 @@ TArray<FString> References(UObject* Object)
     {
         if (!Id.IsEmpty()) Links.AddUnique(FString(Kind)+TEXT(" / ")+Id);
     };
+    if (auto* Menu=Cast<URTSFrontEndDefinition>(Object))
+    {
+        TArray<FRTSMenuGame> Games;
+        Menu->Collect(Games);
+        for (const auto& Item:Games) Add(TEXT("Game"),Item.Id);
+    }
     if (auto* Game=Cast<URTSGameDefinition>(Object))
     {
         Add(TEXT("Theme"),Game->ThemeId);
@@ -171,6 +178,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
     Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
+    Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
     Read(TEXT("Campaigns"),TEXT("Campaign"),&URTSCampaignDefinition::CampaignId);
@@ -529,6 +537,9 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     const auto* Strategy=Resolve(Rows,TEXT("Strategy / BastionWatch"),Error);
     const auto* Game=Resolve(Rows,TEXT("Game / NorthernExpedition"),Error);
     if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
+    const auto* Menu=Resolve(Rows,TEXT("Front end / Showcase"),Error);
+    TestTrue(TEXT("Front end links to three games"),Menu && Menu->Links.Num()==3 &&
+        Menu->Links.Contains(TEXT("Game / NorthernExpedition")) && CheckLinks(Rows,Menu->Links).IsEmpty());
     TestTrue(TEXT("Game links to campaign and mission"),Game->Links.Contains(TEXT("Campaign / NorthernFront")) &&
         Game->Links.Contains(TEXT("Mission / IndustrialExpansion")));
     const auto* Demo=Resolve(Rows,TEXT("Game / EmberDemo"),Error);

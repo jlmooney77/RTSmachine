@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Game library](FrontEnd.md).** Start `bash play.sh menu`. Use Up and Down to pick a game, Left and Right for a scenario and Enter to play. Click Library or press F10 to return. Esc cancels a prompt.
+
 **[Strategy browser](StrategyAuthoring.md).** Click Strategies, press F6 or use Xbox View in the standalone sandbox. `RTSStrategies` toggles the menu. `RTSStrategyValidate BastionWatch` checks a definition.
 
 **[Game modes](GameModes.md).** Use `RTSOutcome` to check the mode and result. In KingOfTheHill compare `RTSTerritory` capture progress with the separate continuous hold count.

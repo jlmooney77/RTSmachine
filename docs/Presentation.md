@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+[Front-end definitions](FrontEnd.md) group standalone game choices. A separate local mode hosts the library before the selected game creates a match.
+
 [Spatial audio](Audio.md) consumes visible changes independently of the visual switch. Each player can adjust the mix during live play or replay.
 
 [Visual effects](Effects.md) use the current and previous permitted reports for a subject. Removing an entity clears its effects even while the view is paused. Animation and effects have separate local switches.

@@ -10,6 +10,7 @@ Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [deskt
 
 | Command | Result |
 | --- | --- |
+| `bash play.sh menu` | [Browse standalone games](FrontEnd.md) and launch a scenario without console commands. |
 | `bash play.sh game IronFront` | Defense starts BastionWatch in practice. Sentinel controls East. |
 | `bash play.sh host-game IronFront Duel` | CrownCrossing opens as a listen server. Use `bash play.sh join` from a second shell on the same machine or append the host address. |
 | `bash play.sh game AudioLab Pass` | Enter `RTSRun Audio` to hear [positional sound effects](Audio.md). |

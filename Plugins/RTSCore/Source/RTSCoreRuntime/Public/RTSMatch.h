@@ -210,6 +210,14 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
     GENERATED_BODY()
 public:
     ARTSCommander();
+    void InitLibraryExit();
+    void CloseLibraryUI();
+    void ConfirmLibraryExit();
+    TSharedPtr<class SWidget> LibraryUI;
+    bool bLibraryConfirm=false;
+    bool bLibraryCursor=false;
+    bool bLibraryPaused=false;
+    bool bLibrarySmoke=false;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION(Exec)
     void RTSMissionView();

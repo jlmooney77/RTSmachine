@@ -3,7 +3,7 @@ public class RTSCoreRuntime : ModuleRules
 {
     public RTSCoreRuntime(ReadOnlyTargetRules target) : base(target)
     {
-        PrivateDependencyModuleNames.AddRange(new string[] {"OpenSSL", "ProceduralMeshComponent"});
+        PrivateDependencyModuleNames.AddRange(new string[] {"Slate", "SlateCore", "OpenSSL", "ProceduralMeshComponent"});
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] {
             "LevelSequence", "MovieScene", "MovieSceneTracks",

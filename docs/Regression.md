@@ -4,7 +4,7 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio`, `RTS.Foundation.FrontEnd` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
 The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
 
@@ -17,6 +17,8 @@ The [terrain stage](../Tests/Regression/quick/terrain.sh) compares Ridge and Pas
 The [effects stage](../Tests/Regression/quick/effects.sh) checks burst counts, expiry, replay access and matching combat hashes with effects on and off. The [network stage](../Tests/Regression/full/effects.sh) compares the remote client's impacts after both starters take damage on Ridge and Pass. The full suite adds [offscreen captures](../Tests/Regression/full/effects-render.sh) for both demonstration scripts.
 
 The [audio stage](../Tests/Regression/quick/audio.sh) checks saved settings, matching hashes, replay cleanup and [offline stereo output](../Tests/Regression/audio-spatial.sh). The [multiplayer audio stage](../Tests/Regression/full/audio.sh) expects one impact on Ridge and two on Pass for the remote player. See [AudioLab](Audio.md) for manual playback.
+
+The [front-end stage](../Tests/Regression/quick/front-end.sh) checks a practice strategy, an authored map, a campaign, a mission restart and an invalid menu. It drives Slate navigation, cancels the leave prompt, confirms return and checks the selected entry. See [Front End](FrontEnd.md) for the physical controller checklist.
 
 ## Production integration
 

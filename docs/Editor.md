@@ -14,6 +14,7 @@ Click **Related** again after editing references, changing a picker or creating 
 
 | Selected asset | Links followed |
 | --- | --- |
+| [Front end](FrontEnd.md) | Games discovered for standalone play or selected by an ordered list of IDs |
 | [Game](GameDefinitions.md) | Optional theme, [audio](Audio.md), [visual effects](Effects.md), map layouts and every mission, campaign, strategy and catalog entry |
 | [Map](Worlds.md) | World definition and optional [terrain](Terrain.md) |
 | World | Inspect the saved Unreal level in the Level picker. |

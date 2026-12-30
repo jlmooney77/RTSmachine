@@ -1,4 +1,5 @@
 #include "RTSGameDefinition.h"
+#include "RTSFrontEndDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
 #include "RTSCampaignDefinition.h"
@@ -257,6 +258,61 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
     Error=Game->ValidateGame();
     if (!Error.IsEmpty()) return Error;
     return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap);
+}
+
+FString URTSFrontEndDefinition::Resolve(const FString& Id,const URTSFrontEndDefinition*& Menu)
+{
+    return RTSGameCatalog::Find(TEXT("/Game/FrontEnds"),&URTSFrontEndDefinition::MenuId,Id,Menu);
+}
+
+FString URTSFrontEndDefinition::Collect(TArray<FRTSMenuGame>& Games) const
+{
+    Games.Reset();
+    if (!RTSGameCatalog::ValidId(MenuId) || Title.IsEmptyOrWhitespace() || Title.ToString().Len()>48)
+        return TEXT("Expected a front end ID and a title of 1 to 48 characters");
+    if (!FMath::IsFinite(Accent.GetLuminance()) || Accent.A!=1.f || Accent.GetMin()<0 || Accent.GetMax()>1 || Accent.GetLuminance()<.25f)
+        return TEXT("Use an opaque light accent in the 0 to 1 range");
+    TArray<FString> Ids=GameIds;
+    const bool Discover=Ids.IsEmpty();
+    if (Discover)
+    {
+        for (const auto& Row:RTSGameCatalog::Assets<URTSGameDefinition>(TEXT("/Game/Games")))
+        {
+            const auto* Game=Cast<URTSGameDefinition>(Row.GetAsset());
+            if (!Game) return TEXT("Unreadable game ")+Row.PackageName.ToString();
+            Ids.Add(Game->GameId);
+        }
+        Ids.Sort([](const FString& A,const FString& B){return A.Compare(B,ESearchCase::IgnoreCase)<0;});
+    }
+    TSet<FString> Seen;
+    TArray<FRTSMenuGame> Ready;
+    for (const auto& Id:Ids)
+    {
+        if (!RTSGameCatalog::ValidId(Id) || Seen.Contains(Id.ToLower()))
+            return TEXT("Invalid or duplicate game ID ")+Id;
+        Seen.Add(Id.ToLower());
+        const URTSGameDefinition* Game=nullptr;
+        FString Error=RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,Id,Game);
+        if (Error.IsEmpty()) Error=Game->ValidateGame();
+        if (!Error.IsEmpty()) return Id+TEXT(" / ")+Error;
+        FRTSMenuGame Item;
+        Item.Id=Game->GameId;
+        Item.Title=Game->DisplayName.ToString();
+        for (const auto& Entry:Game->Entries)
+        {
+            if (Entry.Access==ERTSGameAccess::Host) continue;
+            if (Entry.EntryId.Equals(Game->DefaultEntry,ESearchCase::IgnoreCase)) Item.Default=Item.Entries.Num();
+            Item.Entries.Add(Entry);
+        }
+        if (!Item.Entries.IsEmpty()) Ready.Add(MoveTemp(Item));
+        else if (!Discover) return Id+TEXT(" has no standalone entries");
+    }
+    if (Ready.IsEmpty()) return TEXT("No standalone games installed");
+    if (!DefaultGame.IsEmpty() && !Ready.ContainsByPredicate([&](const auto& Game){
+        return Game.Id.Equals(DefaultGame,ESearchCase::IgnoreCase); }))
+        return TEXT("Default game is unavailable: ")+DefaultGame;
+    Games=MoveTemp(Ready);
+    return {};
 }
 
 void ARTSCommander::RTSGames()

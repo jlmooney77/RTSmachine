@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.8
+
+### Phase 8.8 — Front End
+
+- Browse standalone games and scenarios through the [Library and Showcase menus](docs/FrontEnd.md) using mouse, keyboard or controller.
+- Launch through the existing game resolver. Pause to confirm leaving, resume or return to the selected scenario.
+- Add front-end definitions, workspace links, cook settings and tests covering discovery, validation, navigation, restart and return.
+
 ## v0.8.7
 
 ### Phase 8.7 — Audio

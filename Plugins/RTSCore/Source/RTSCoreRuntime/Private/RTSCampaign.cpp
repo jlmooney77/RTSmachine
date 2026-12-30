@@ -514,6 +514,8 @@ FString ARTSMatch::BeginCampaignTravel(bool Retry)
         Options=TEXT("RTSGame=")+GameId;
         const FString EntryId=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSEntry"));
         if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
+        const FString Menu=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSReturnMenu"));
+        if (rts::missionName(TCHAR_TO_UTF8(*Menu))) Options+=TEXT("?RTSReturnMenu=")+Menu;
     }
     if (GetNetMode()==NM_Standalone)
     {

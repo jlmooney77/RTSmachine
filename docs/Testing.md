@@ -1,5 +1,16 @@
 # Regression and acceptance checklist
 
+## Phase 8.8 Front End
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.FrontEnd` and `quick-front-end`. Review the [front-end guide](FrontEnd.md) for expected screenshots.
+- [ ] Start `bash play.sh menu`. Use the mouse to reach both ends of the list. Confirm **Iron Front** offers only **Defense**. Select **Play scenario**, click **Library**, choose **Resume** and check that gameplay continues. Repeat and choose **Leave**.
+- [ ] Start `bash play.sh menu Showcase`. Use Left and Right to choose **Pass** in Audio Lab. Press Enter, then F10 and Esc. Reopen with F10 and press Enter. Confirm **Pass** remains selected.
+- [ ] Choose **Northern Expedition**. Check **Story** starts the campaign and **Training** runs the mission independently. Restart Training in Mission Control and return to the same selection.
+- [ ] With the Xbox Series S controller, navigate using the D-pad. Press A to play. Select **Game library** in Mission Control, cancel with B and repeat with A to leave. Try the View + Menu shortcut. Record the controller, connection, platform and any double inputs or lost focus.
+- [ ] Check both 1280×720 and 1024×768. Confirm readable selections, button hit areas and focus after clicking empty space. Cancel **Quit** once, then confirm it closes the application.
+- [ ] Validate a disposable menu with a repeated game ID or unavailable default. Confirm an unknown menu shows a diagnostic without starting a match.
+- [ ] Repeat using a fresh Development archive. Launch the normal sandbox and confirm **Strategies** remains available. Check host and join launches skip the standalone library.
+
 ## Phase 8.7 Audio
 
 - [ ] Run `bash regression.sh presentation`. Check `quick-audio` for the offline stereo measurements and `full-audio` for client visibility on both layouts.

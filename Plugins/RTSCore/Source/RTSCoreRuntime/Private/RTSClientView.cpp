@@ -33,6 +33,7 @@ void ARTSCommander::ClearView()
 
 void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 {
+    CloseLibraryUI();
     if (ViewerSession) RTSReplayClose();
     StopCinematic(rts::CameraState::Interrupted);
     ReleasePad();
