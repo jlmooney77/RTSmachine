@@ -13,6 +13,7 @@
 #include "RTSHUDDefinition.h"
 #include "RTSTacticalMapDefinition.h"
 #include "RTSSettingsDefinition.h"
+#include "RTSMultiplayerDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -184,6 +185,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
     Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
     Read(TEXT("HUDs"),TEXT("HUD"),&URTSHUDDefinition::HudId);
+    Read(TEXT("Multiplayer"),TEXT("Multiplayer"),&URTSMultiplayerDefinition::RoomId);
     Read(TEXT("Settings"),TEXT("Settings"),&URTSSettingsDefinition::SettingsId);
     Read(TEXT("TacticalMaps"),TEXT("TacticalMap"),&URTSTacticalMapDefinition::TacticalId);
     Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);

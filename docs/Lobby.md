@@ -2,6 +2,8 @@
 
 [Player profiles](PlayerSessions.md) · [Reconnection](Reconnection.md) · [Testing](Testing.md#phase-77-multiplayer-lobby-and-match-configuration)
 
+For a graphical start, choose **Multiplayer** in the [game library](MultiplayerUI.md). Open arena and Hidden crossing initialize both seats with Reference. The terminal launch below uses the original lobby defaults.
+
 ## Host a match
 
 Use matching protocol 5 builds on all machines. From the project root on the host run

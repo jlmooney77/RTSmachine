@@ -1,6 +1,7 @@
 #include "RTSModel.h"
 #include "RTSTacticalMap.h"
 #include "RTSPreferences.h"
+#include "RTSEndpoint.h"
 #include "RTSLobby.h"
 #include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
@@ -4456,7 +4457,19 @@ static void settingsTests() {
     std::puts("RTS settings tests passed");
 }
 
+static void endpointTests() {
+    using namespace rts::network;
+    for (auto value:{"localhost","127.0.0.1","192.168.1.20","10.0.0.2"}) assert(address(value));
+    for (auto value:{"","0.0.0.0","255.255.255.255","224.0.0.1","192.168.1","1.2.3.4.",
+                     "1.2.3.04","1.2.3.256","1.2.3.4?listen","1.2.3.4:7777","localhost/path",
+                     "1.2.3.4#test","1.2..4","-1.2.3.4"}) assert(!address(value));
+    assert(port("1")==1 && port("7777")==7777 && port("65535")==65535);
+    for (auto value:{"","-1","0"," 7777","65536","1?RTSObserve","007","12345678"}) assert(!port(value));
+    std::puts("RTS multiplayer endpoint tests passed");
+}
+
 int main() {
+    endpointTests();
     settingsTests();
     tacticalMapTests();
     commandPanelTests();

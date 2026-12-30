@@ -2,7 +2,7 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Acceptance checks](Testing.md#phase-88-front-end)
 
-The library is a standalone game browser. Pick a game on the left, then a scenario on the right. One game can expose strategies, campaigns, missions and catalog maps. No console commands are needed to start or leave a scenario.
+The library offers standalone scenarios and [Network play](MultiplayerUI.md). Pick a game on the left, then a scenario on the right. One game can expose strategies, campaigns, missions and catalog maps. No console commands are needed to start or leave a scenario.
 
 ## Play a scenario
 
@@ -44,7 +44,7 @@ bash play.sh menu Showcase
 | Quit prompt or cancel a prompt | Quit, Back, Cancel or Resume | Esc | B / Circle |
 | Ask to leave gameplay | Library | F10 | Menu / Options → Game library, or hold View / Touchpad and press Menu / Options |
 
-The library uses fixed UI buttons. Gameplay bindings still apply in Mission Control. During an opening cinematic the cursor may be hidden. Use F10 or the two-button shortcut. The library only offers standalone play. Existing [host and join commands](GameDefinitions.md#play-the-examples) remain available separately.
+The library uses fixed UI buttons. Gameplay bindings still apply in Mission Control. During an opening cinematic the cursor may be hidden. Use F10 or the two-button shortcut. The scenario list offers standalone play. Choose **Multiplayer** for direct hosting and joining. Existing [host and join commands](GameDefinitions.md#play-the-examples) remain available separately.
 
 ## Author a front end
 

@@ -1,4 +1,5 @@
 #include "RTSGameDefinition.h"
+#include "RTSMultiplayerDefinition.h"
 #include "RTSFrontEndDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
@@ -436,3 +437,27 @@ bool FRTSGameDefinitionTest::RunTest(const FString&)
     return !HasAnyErrors();
 }
 #endif
+
+FString URTSMultiplayerDefinition::ValidateRoom() const
+{
+    if (!RTSGameCatalog::ValidId(RoomId) || Title.IsEmptyOrWhitespace() || Title.ToString().Len()>36)
+        return TEXT("Use a valid multiplayer ID and a title of 1-36 characters");
+    return {};
+}
+
+const URTSMultiplayerDefinition* URTSMultiplayerDefinition::Resolve(const FString& Id)
+{
+    const URTSMultiplayerDefinition* Room=nullptr;
+    const auto Error=RTSGameCatalog::Find(TEXT("/Game/Multiplayer"),&URTSMultiplayerDefinition::RoomId,Id,Room);
+    return Error.IsEmpty() && Room->ValidateRoom().IsEmpty()?Room:nullptr;
+}
+
+TArray<FString> URTSMultiplayerDefinition::Rooms()
+{
+    TArray<FString> Result;
+    for (const auto& Row:RTSGameCatalog::Assets<URTSMultiplayerDefinition>(TEXT("/Game/Multiplayer")))
+        if (const auto* Room=Cast<URTSMultiplayerDefinition>(Row.GetAsset()))
+            if (Room->ValidateRoom().IsEmpty()) Result.Add(Room->RoomId);
+    Result.Sort();
+    return Result;
+}

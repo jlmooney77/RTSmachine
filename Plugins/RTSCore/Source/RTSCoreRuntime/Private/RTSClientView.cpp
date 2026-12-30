@@ -44,8 +44,27 @@ void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 void ARTSCommander::PlayerTick(float DeltaTime)
 {
 #if WITH_DEV_AUTOMATION_TESTS
+    if (IsLocalController() && HasAuthority() && !bLibrarySmoke && LibraryUI &&
+        FParse::Param(FCommandLine::Get(),TEXT("RTSRoomHost")))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State?State->View().Header():nullptr;
+        if (Row && Row->EndedAt) RoomExitSmoke();
+    }
     if (IsLocalController() && LobbyView.Revision && !SmokeStage)
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSRoomSmoke")))
+        {
+            if (LobbyView.Labels[0].Contains(TEXT("Open field")))
+            {
+                if (LobbyView.Permissions&(1<<rts::Lobby::Start)) ActivateLobby(rts::Lobby::Start);
+                else if (!LobbyView.bReady && !LobbyView.East.Contains(TEXT("OPEN")))
+                {
+                    if (!HasAuthority()) SmokeStage=-2;
+                    ActivateLobby(rts::Lobby::Ready);
+                }
+            }
+        }
         if (!HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyPeer")))
         {
             SmokeStage=1;
@@ -321,7 +340,11 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             SmokeStage=2;
         }
     }
-    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
+    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke")))
+    {
+        if (SmokeStage==-2 && !LobbyView.Revision) SmokeStage=0;
+        CheckReference();
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&

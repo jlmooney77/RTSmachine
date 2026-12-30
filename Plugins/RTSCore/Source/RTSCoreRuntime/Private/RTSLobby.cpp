@@ -169,8 +169,13 @@ void ARTSCommander::LobbyInput()
     else if (Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up)) LobbyFocus=(LobbyFocus+8)%10;
     const bool Space=Press(EKeys::SpaceBar);
     const int Action=Space ? LobbyRules::Ready : LobbyFocus;
-    if ((Space || (Click && Hit>=0) || Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom)) &&
-        (LobbyView.Permissions&(1<<Action)))
+    if (Space || (Click && Hit>=0) || Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom))
+        ActivateLobby(Action);
+}
+
+void ARTSCommander::ActivateLobby(int32 Action)
+{
+    if (Action>=0 && Action<10 && (LobbyView.Permissions&(1<<Action)))
         ServerLobby(LobbyView.Revision,Action==LobbyRules::Ready && LobbyView.bReady ? LobbyRules::Wait : Action);
 }
 

@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 8.12 Multiplayer Interface
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.MultiplayerUI` and `full-multiplayer-ui`. Compare the tick, winner and objective on both HUDs in the stage logs.
+- [ ] Follow [Start a two-player match](MultiplayerUI.md#start-a-two-player-match). Test both loopback and a separate LAN computer. Record platform, build, port and input device. Confirm Arena opens with fog off and observation enabled.
+- [ ] Try an empty address, `192.168.1.999`, `127.0.0.1?listen` and port `65536`. Check that the menu stays open and the player can correct the entry.
+- [ ] Join as an observer from a third window. Verify that observing takes no player seat and grants no unit control. Start a new Hidden crossing lobby and confirm that it initially denies observers.
+- [ ] Confirm that changing a lobby rule clears readiness. Ready both players, start, gather, build, train and destroy the opposing headquarters. Check the outcome on both machines.
+- [ ] Press F10 during play and resume. Verify that the clock continues while the prompt is open. Have the host leave, reopen a lobby and use **Retry** on the disconnected client. Verify a new lobby and fresh match identity.
+- [ ] Repeat with a fresh Development package, physical mouse, keyboard and controller. Use a keyboard for entering the LAN address. Check focus, clipping and recovery after a mistyped address.
+
 ## Phase 8.11 Settings and Accessibility
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Settings` and `full-settings`. Inspect the two screenshots under `full-settings/Saved/Screenshots` in the report directory.

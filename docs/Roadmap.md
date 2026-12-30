@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets. Phase 8.12 covers the multiplayer interface.
+**[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery. Phase 8.13 covers authoring.
+
+**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets.
 
 **[Phase 8.10 — Tactical Map](TacticalMap.md) (v0.8.10).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers.
 

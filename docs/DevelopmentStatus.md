@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets. Phase 8.12 covers the multiplayer interface.
+**[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery. Phase 8.13 covers authoring.
+
+Win64 UE 5.9 passed all 26 presentation stages in `Saved/Regression/20261230-143355-xzm8dy3t/results.json`, including 56 portable test groups, 57 framework tests and 79 Unreal tests. Validation covered 161 definitions with zero errors and three existing optional sequence warnings. Two rendered loopback processes agreed on player 2 winning at tick 810. After host exit the client retried into a new Divide lobby. Separate tests covered an unreachable host and three-process lobby authority and observer privacy.
+
+Separate LAN machines, physical controller acceptance, fresh packaged verification and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets.
 
 Win64 UE 5.9 passed all 25 presentation stages in `Saved/Regression/20261230-134033-t6cnfrcq/results.json`, including 55 portable test groups, 57 framework tests and 78 Unreal tests. Validation covered 159 definitions with zero errors and three existing optional sequence warnings. Four launches verified discard, save, restoration, Patrol victory and reset. A separate simulated gamepad run verified remapping and won all three missions.
 

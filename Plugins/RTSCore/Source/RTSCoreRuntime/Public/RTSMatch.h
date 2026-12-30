@@ -220,6 +220,9 @@ public:
     bool bLibraryCursor=false;
     bool bLibraryPaused=false;
     bool bLibrarySmoke=false;
+#if WITH_DEV_AUTOMATION_TESTS
+    void RoomExitSmoke();
+#endif
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION(Exec)
     void RTSMissionView();
@@ -685,6 +688,7 @@ private:
     int32 LobbyFocus=8;
     bool bObserveLobby=false;
     void LobbyInput();
+    void ActivateLobby(int32 Action);
     FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
     int32 SessionOwner=-1;
     bool bSessionVerified=false,bReconnected=false,bRetiredSession=false;

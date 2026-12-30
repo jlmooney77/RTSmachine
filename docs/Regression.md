@@ -26,6 +26,8 @@ The [tactical map stage](../Tests/Regression/full/tactical-map.sh) checks Patrol
 
 The [settings stage](../Tests/Regression/full/settings.sh) shares an isolated configuration across four launches. It checks cancel and save in the rendered panel, verifies the restored HUD with three accepted Patrol orders, then tests console toggles and resets Standard.
 
+The [multiplayer interface stage](../Tests/Regression/full/multiplayer-ui.sh) starts two rendered game libraries. It checks host and join, lobby readiness, headquarters victory, snapshot agreement and a retry into Divide. The client log permits the expected Unreal host disconnect errors only between the first victory and the recovery screen.
+
 ## Production integration
 
 `bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.

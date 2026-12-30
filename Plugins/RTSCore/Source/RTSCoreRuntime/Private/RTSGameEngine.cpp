@@ -2,8 +2,30 @@
 #include "RTSGameDefinition.h"
 #include "RTSWorldDefinition.h"
 
+void URTSGameEngine::HandleNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error)
+{
+    const bool Return=!SessionMenu.IsEmpty() && (!bHosting || Type==ENetworkFailure::NetDriverListenFailure);
+    Super::HandleNetworkFailure(World,Driver,Type,Error);
+    if (Return)
+        for (auto& Context:GetWorldContexts())
+            if (Context.WorldType==EWorldType::Game && Context.World())
+                SetClientTravel(Context.World(),TEXT("?closed"),TRAVEL_Absolute);
+}
+
 EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FString& Error)
 {
+    if (!SessionMenu.IsEmpty() && (URL.HasOption(TEXT("closed")) || URL.HasOption(TEXT("failed")) ||
+        (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && !URL.HasOption(TEXT("listen")) &&
+        !URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr))))
+    {
+        CancelPending(Context);
+        URL=FURL(nullptr,*(TEXT("/Engine/Maps/Entry?RTSMenu=")+SessionMenu),TRAVEL_Absolute);
+        SessionMenu.Reset();
+        bRetry=true;
+        UE_LOG(LogTemp,Display,TEXT("RTS multiplayer recovery"));
+    }
+    if (bHosting && !SessionMenu.IsEmpty() && URL.HasOption(TEXT("listen")) && URL.GetOption(TEXT("RTSRoom="),nullptr))
+        URL.Port=LastPort;
     if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") &&
         URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr) &&
         !IsRunningDedicatedServer() && !URL.HasOption(TEXT("listen")))

@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Host or join a match
+
+Run `bash play.sh menu` on both computers and select **Multiplayer**. Choose **Host lobby** on one. Enter that computer's LAN IPv4 address and the matching port on the other, then choose **Join**. Both players select **Ready** before the leader chooses **Start match**. See [Network play](docs/MultiplayerUI.md) for local testing, observation and recovery.
+
 ## Adjust controls and readability
 
 Press **F7** during gameplay. Choose **Comfort → Apply & save** for a slower camera, full-size command HUD, higher contrast, larger subtitles and a hidden grid. See [Settings and accessibility](docs/Settings.md) for controls, screenshots and authoring.

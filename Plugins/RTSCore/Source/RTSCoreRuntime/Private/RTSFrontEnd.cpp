@@ -1,5 +1,9 @@
 #include "RTSFrontEndDefinition.h"
 #include "RTSMatch.h"
+#include "RTSGameEngine.h"
+#include "RTSMultiplayerDefinition.h"
+#include "RTSEndpoint.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "RTSWorldDefinition.h"
 #include "Engine/GameViewportClient.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -59,7 +63,7 @@ void Focus(APlayerController& PC,TSharedRef<SWidget> Widget)
     FSlateApplication::Get().SetAllUserFocus(Widget);
 }
 
-enum class Action { Previous,Next,Left,Right,Play,Back,Confirm,Pick };
+enum class Action { Previous,Next,Left,Right,Play,Back,Confirm,Pick,Network,Host,Join,Watch,Retry };
 class SLibrary final : public SCompoundWidget
 {
     TWeakObjectPtr<APlayerController> Player;
@@ -80,8 +84,109 @@ class SLibrary final : public SCompoundWidget
             [Label(Text,14,Selected ? Navy : FLinearColor::White,true)];
     }
 
+    bool bNetwork=false;
+    TArray<FString> Rooms;
+    int32 RoomIndex=0;
+    FString Address,Port;
+
+    TSharedRef<SWidget> NetworkContent()
+    {
+        const auto* Room=Rooms.IsValidIndex(RoomIndex)?URTSMultiplayerDefinition::Resolve(Rooms[RoomIndex]):nullptr;
+        const auto* Engine=Cast<URTSGameEngine>(GEngine);
+        auto Field=[this](bool HostAddress)
+        {
+            return SNew(SEditableTextBox)
+                .Font(FCoreStyle::GetDefaultFontStyle("Regular",17))
+                .Text(FText::FromString(HostAddress?Address:Port))
+                .IsReadOnly(bTravel)
+                .SelectAllTextWhenFocused(true)
+                .OnTextChanged_Lambda([this,HostAddress](const FText& Value)
+                {
+                    (HostAddress?Address:Port)=Value.ToString();
+                });
+        };
+        auto HostBox=SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[Label(TEXT("HOST   /   1 vs 1"),14,Accent,true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,24,0,12)[Label(Room?Room->Title.ToString():TEXT("Preset unavailable"),22,FLinearColor::White,true)]
+            +SVerticalBox::Slot().AutoHeight()[Label(Room?FString::Printf(TEXT("%s    /    Fog %s    /    Observers %s"),
+                Room->bDivide?TEXT("Divide"):TEXT("Open field"),Room->bFog?TEXT("on"):TEXT("off"),Room->bObservers?TEXT("on"):TEXT("off")):TEXT("Check installed content"),13,Soft)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,20)[Button(TEXT("Change setup    >"),Action::Next)]
+            +SVerticalBox::Slot().FillHeight(1)[Label(TEXT("Share your LAN IPv4 address and game port."),12,Soft)]
+            +SVerticalBox::Slot().AutoHeight()[Button(TEXT("Host lobby    H"),Action::Host,true)];
+        auto JoinBox=SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[Label(TEXT("CONNECT   /   DIRECT IP"),14,Accent,true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,24,0,10)[Label(TEXT("Host IPv4 address"),14,Soft)]
+            +SVerticalBox::Slot().AutoHeight()[Field(true)]
+            +SVerticalBox::Slot().FillHeight(1).Padding(0,16)[Label(TEXT("Returning guests may receive an observer seat."),12,Soft)]
+            +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().Padding(0,0,6,0)[Button(TEXT("Join    J"),Action::Join,true)]
+                +SHorizontalBox::Slot().Padding(6,0,0,0)[Button(TEXT("Observe    O"),Action::Watch)]];
+        return SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,16)
+            [SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(TEXT("Game port   "),14,Soft,true)]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(110)[Field(false)]]
+                +SHorizontalBox::Slot().Padding(20,0).VAlign(VAlign_Center)
+                    [Label(Problem.IsEmpty()?TEXT("Use matching builds on the same network."):Problem,13,Problem.IsEmpty()?Soft:FLinearColor(1,.6f,.25f),true)]
+                +SHorizontalBox::Slot().AutoWidth()[Engine && Engine->bRetry?Button(TEXT("Retry    R"),Action::Retry):SNullWidget::NullWidget]]
+            +SVerticalBox::Slot().FillHeight(1)[SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().Padding(0,0,10,0)[Surface(Panel,24,HostBox)]
+                +SHorizontalBox::Slot().Padding(10,0,0,0)[Surface(Panel,24,JoinBox)]];
+    }
+
+    void NetworkAction(APlayerController& PC,Action Command)
+    {
+        auto* Engine=Cast<URTSGameEngine>(GEngine);
+        if (!Engine) { Problem=TEXT("Launch a standalone game."); return; }
+        if (Command==Action::Back) { bNetwork=false; Problem.Reset(); return; }
+        if (Command==Action::Next || Command==Action::Previous)
+        {
+            if (!Rooms.IsEmpty()) RoomIndex=(RoomIndex+Rooms.Num()+(Command==Action::Next?1:-1))%Rooms.Num();
+            return;
+        }
+        if (Command==Action::Retry && Engine->bRetry)
+            Command=Engine->bHosting?Action::Host:Engine->bWatching?Action::Watch:Action::Join;
+        if (Command!=Action::Host && Command!=Action::Join && Command!=Action::Watch) return;
+        Address.TrimStartAndEndInline();
+        Port.TrimStartAndEndInline();
+        const int Number=rts::network::port(TCHAR_TO_UTF8(*Port));
+        if (!Number) { Problem=TEXT("Enter a port from 1 to 65535."); return; }
+        if (Command!=Action::Host && !rts::network::address(TCHAR_TO_UTF8(*Address)))
+        {
+            Problem=TEXT("Enter an IPv4 address without a port or options.");
+            return;
+        }
+        if (Command==Action::Host && (!Rooms.IsValidIndex(RoomIndex) || !URTSMultiplayerDefinition::Resolve(Rooms[RoomIndex])))
+        {
+            Problem=TEXT("Select an installed lobby preset.");
+            return;
+        }
+        Engine->SessionMenu=MenuId;
+        Engine->bHosting=Command==Action::Host;
+        Engine->bWatching=Command==Action::Watch;
+        Engine->bRetry=false;
+        Engine->LastPort=Number;
+        if (Rooms.IsValidIndex(RoomIndex)) Engine->LastRoom=Rooms[RoomIndex];
+        bTravel=true;
+        if (Engine->bHosting)
+        {
+            Problem=TEXT("Starting lobby...");
+            UE_LOG(LogTemp,Display,TEXT("RTS multiplayer host %s port=%d"),*Engine->LastRoom,Number);
+            UGameplayStatics::OpenLevel(&PC,TEXT("/Engine/Maps/Entry"),true,TEXT("listen?RTSRoom=")+Engine->LastRoom);
+        }
+        else
+        {
+            Engine->LastAddress=Address;
+            Problem=TEXT("Connecting to host...");
+            const FString Target=(Address==TEXT("localhost")?FString(TEXT("127.0.0.1")):Address)+TEXT(":")+Port;
+            UE_LOG(LogTemp,Display,TEXT("RTS multiplayer connect port=%d observe=%d"),Number,Engine->bWatching);
+            PC.ClientTravel(Target+(Engine->bWatching?TEXT("?RTSObserve"):TEXT("")),TRAVEL_Absolute);
+        }
+    }
+
     TSharedRef<SWidget> Content()
     {
+        if (bNetwork) return NetworkContent();
         if (bQuit || Games.IsEmpty())
         {
             return SNew(SVerticalBox)
@@ -133,14 +238,15 @@ class SLibrary final : public SCompoundWidget
     void Refresh()
     {
         auto Layout=SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[Label(TEXT("RTS MACHINE     /     SINGLE PLAYER"),12,Accent,true)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,20)[Label(Heading,28,FLinearColor::White,true)]
+            +SVerticalBox::Slot().AutoHeight()[Label(bNetwork?TEXT("RTS MACHINE     /     MULTIPLAYER"):TEXT("RTS MACHINE     /     SINGLE PLAYER"),12,Accent,true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,20)[Label(bNetwork?TEXT("Network play"):Heading,28,FLinearColor::White,true)]
             +SVerticalBox::Slot().FillHeight(1)[Content()]
             +SVerticalBox::Slot().AutoHeight().Padding(0,20,0,0)
             [SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-                [Label(TEXT("Up / Down    Game        Left / Right    Scenario        Enter    Play        Esc    Back"),12,Soft)]
-                +SHorizontalBox::Slot().AutoWidth()[Button(bQuit ? TEXT("Back") : TEXT("Quit"),Action::Back)]];
+                [Label(bNetwork?TEXT("Left / Right   Setup      H   Host      J   Join      O   Observe      Esc   Back"):TEXT("Up / Down    Game        Left / Right    Scenario        Enter    Play        Esc    Back"),12,Soft)]
+                +SHorizontalBox::Slot().AutoWidth().Padding(0,0,12,0)[!bNetwork && !bQuit && !Games.IsEmpty()?Button(TEXT("Multiplayer    M"),Action::Network):SNullWidget::NullWidget]
+                +SHorizontalBox::Slot().AutoWidth()[Button(bQuit || bNetwork ? TEXT("Back") : TEXT("Quit"),Action::Back)]];
         ChildSlot[Surface(Navy,0,Scaled(Surface(Navy,36,Layout)))];
     }
 
@@ -148,7 +254,13 @@ class SLibrary final : public SCompoundWidget
     {
         auto* PC=Player.Get();
         if (!PC || bTravel) return FReply::Handled();
-        if (Command==Action::Back) bQuit=!bQuit;
+        if (bNetwork) NetworkAction(*PC,Command);
+        else if (Command==Action::Network && !bQuit && !Games.IsEmpty())
+        {
+            bNetwork=true;
+            Problem.Reset();
+        }
+        else if (Command==Action::Back) bQuit=!bQuit;
         else if (bQuit || Games.IsEmpty())
         {
             if (Command==Action::Confirm || Command==Action::Play)
@@ -201,6 +313,23 @@ public:
         if (Problem.IsEmpty())
         {
             MenuId=Menu->MenuId;
+            Rooms=URTSMultiplayerDefinition::Rooms();
+            if (const auto* Engine=Cast<URTSGameEngine>(GEngine))
+            {
+                Address=Engine->LastAddress;
+                Port=FString::FromInt(Engine->LastPort);
+                RoomIndex=FMath::Max(0,Rooms.IndexOfByKey(Engine->LastRoom));
+                bNetwork=Engine->bRetry || URL.HasOption(TEXT("RTSNetwork"));
+                if (Engine->bRetry)
+                {
+                    Problem=TEXT("Connection ended. Check the host and retry.");
+                    UE_LOG(LogTemp,Display,TEXT("RTS multiplayer retry available port=%d"),Engine->LastPort);
+                }
+#if WITH_DEV_AUTOMATION_TESTS
+                int32 TestPort=0;
+                if (FParse::Value(FCommandLine::Get(),TEXT("RTSRoomPort="),TestPort)) Port=FString::FromInt(TestPort);
+#endif
+            }
             Heading=Menu->Title.ToString();
             Accent=Menu->Accent;
             const FString Selected=URL.GetOption(TEXT("RTSFocusGame="),*Menu->DefaultGame);
@@ -224,6 +353,19 @@ public:
     virtual FReply OnKeyDown(const FGeometry&,const FKeyEvent& Event) override
     {
         const FKey Key=Event.GetKey();
+        if (!bNetwork && (Key==EKeys::M || Key==EKeys::Gamepad_FaceButton_Left)) return Invoke(Action::Network);
+        if (bNetwork)
+        {
+            if (Event.IsRepeat()) return FReply::Handled();
+            if (Key==EKeys::Left || Key==EKeys::Gamepad_DPad_Left) return Invoke(Action::Previous);
+            if (Key==EKeys::Right || Key==EKeys::Gamepad_DPad_Right) return Invoke(Action::Next);
+            if (Key==EKeys::H || Key==EKeys::Gamepad_FaceButton_Top) return Invoke(Action::Host);
+            if (Key==EKeys::J || Key==EKeys::Gamepad_FaceButton_Bottom) return Invoke(Action::Join);
+            if (Key==EKeys::O || Key==EKeys::Gamepad_FaceButton_Left) return Invoke(Action::Watch);
+            if (Key==EKeys::R) return Invoke(Action::Retry);
+            if (Key==EKeys::Escape || Key==EKeys::Gamepad_FaceButton_Right) return Invoke(Action::Back);
+            return FReply::Handled();
+        }
         if (Key==EKeys::Up || Key==EKeys::Gamepad_DPad_Up) return Invoke(Action::Previous);
         if (Key==EKeys::Down || Key==EKeys::Gamepad_DPad_Down) return Invoke(Action::Next);
         if (Key==EKeys::Left || Key==EKeys::Gamepad_DPad_Left) return Invoke(Action::Left);
@@ -247,6 +389,14 @@ class SLeave final : public SCompoundWidget
             if (!Leave) PC->InitLibraryExit();
             else
             {
+                if (auto* Network=Cast<URTSGameEngine>(GEngine); Network && !Network->SessionMenu.IsEmpty())
+                {
+                    const FString ReturnMenu=Network->SessionMenu;
+                    Network->SessionMenu.Reset();
+                    UE_LOG(LogTemp,Display,TEXT("RTS multiplayer leave"));
+                    UGameplayStatics::OpenLevel(PC,TEXT("/Engine/Maps/Entry"),true,TEXT("RTSMenu=")+ReturnMenu+TEXT("?RTSNetwork"));
+                    return FReply::Handled();
+                }
                 const auto& URL=PC->GetWorld()->URL;
                 FString Options=TEXT("RTSMenu=")+FString(URL.GetOption(TEXT("RTSReturnMenu="),TEXT("Library")));
                 for (const auto& Pair:{TPair<FString,FString>(TEXT("RTSGame="),TEXT("?RTSFocusGame=")),
@@ -269,7 +419,7 @@ public:
         Owner=PC;
         auto Prompt=SNew(SVerticalBox)
             +SVerticalBox::Slot().AutoHeight()[Label(TEXT("Return to the library?"),26,FLinearColor::White,true)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,14,0,32)[Label(TEXT("Unsaved progress in this scenario will be lost."),15,Soft)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,14,0,32)[Label(PC->GetNetMode()==NM_ListenServer?TEXT("Leaving ends this session for every player."):PC->GetNetMode()==NM_Client?TEXT("Disconnect from this host? Guest seats are not reserved."):TEXT("Unsaved progress in this scenario will be lost."),15,Soft)]
             +SVerticalBox::Slot().AutoHeight()
             [SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().Padding(0,0,8,0)[SNew(SButton).ButtonStyle(RTSFrontEnd::ButtonStyle()).IsFocusable(false).ContentPadding(14)
@@ -328,6 +478,33 @@ void ARTSFrontEndMode::StartPlay()
     Viewport->AddViewportWidgetContent(Library.ToSharedRef(),50);
     RTSFrontEnd::Focus(*PC,Library.ToSharedRef());
 #if WITH_DEV_AUTOMATION_TESTS
+    auto* Network=Cast<URTSGameEngine>(GEngine);
+    if (Network && FParse::Param(FCommandLine::Get(),TEXT("RTSRoomSmoke")) &&
+        (GetWorld()->URL.HasOption(TEXT("RTSNetwork")) || Network->bRetry) && !Network->bRoomRetryTested)
+    {
+        Network->bRoomRetryTested=true;
+        const bool Retry=Network->bRetry;
+        FTimerHandle Again;
+        GetWorldTimerManager().SetTimer(Again,FTimerDelegate::CreateWeakLambda(this,[Retry]()
+        {
+            if (!Retry) RTSFrontEnd::Press(EKeys::Right);
+            RTSFrontEnd::Press(Retry?EKeys::R:EKeys::H);
+        }),Retry?7.f:2.f,false);
+    }
+    else if (Network && FParse::Param(FCommandLine::Get(),TEXT("RTSRoomSmoke")) &&
+        !GetWorld()->URL.HasOption(TEXT("RTSNetwork")) && !Network->bRetry)
+    {
+        FTimerHandle Open,Launch;
+        GetWorldTimerManager().SetTimer(Open,FTimerDelegate::CreateWeakLambda(this,[]()
+        {
+            RTSFrontEnd::Press(EKeys::M);
+            FScreenshotRequest::RequestScreenshot(true);
+        }),1.f,false);
+        GetWorldTimerManager().SetTimer(Launch,FTimerDelegate::CreateWeakLambda(this,[]()
+        {
+            RTSFrontEnd::Press(FParse::Param(FCommandLine::Get(),TEXT("RTSRoomHost"))?EKeys::H:EKeys::J);
+        }),3.f,false);
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMenuSmoke")) &&
         !GetWorld()->URL.GetOption(TEXT("RTSFocusEntry="),nullptr))
     {
@@ -361,8 +538,10 @@ void ARTSCommander::InitLibraryExit()
 {
     auto* Viewport=GetWorld()->GetGameViewport();
     const FString Id=GetWorld()->URL.GetOption(TEXT("RTSReturnMenu="),TEXT(""));
-    if (!Viewport || GetNetMode()!=NM_Standalone) return;
-    if (Id.IsEmpty() && !bLibraryConfirm)
+    const auto* Network=Cast<URTSGameEngine>(GEngine);
+    const bool Online=Network && !Network->SessionMenu.IsEmpty() && IsLocalController();
+    if (!Viewport || (!Online && GetNetMode()!=NM_Standalone)) return;
+    if (!Online && Id.IsEmpty() && !bLibraryConfirm)
     {
         if (GetWorld()->URL.GetOption(TEXT("RTSGame="),nullptr) || !CanBrowseStrategies()) return;
     }
@@ -408,12 +587,27 @@ void ARTSCommander::InitLibraryExit()
 #endif
 }
 
+#if WITH_DEV_AUTOMATION_TESTS
+void ARTSCommander::RoomExitSmoke()
+{
+    bLibrarySmoke=true;
+    FTimerHandle Leave;
+    GetWorldTimerManager().SetTimer(Leave,FTimerDelegate::CreateWeakLambda(this,[this]()
+    {
+        ConfirmLibraryExit();
+        RTSFrontEnd::Press(EKeys::Escape);
+        ConfirmLibraryExit();
+        RTSFrontEnd::Press(EKeys::Enter);
+    }),3.f,false);
+}
+#endif
+
 void ARTSCommander::ConfirmLibraryExit()
 {
-    if (!LibraryUI || bLibraryConfirm || GetNetMode()!=NM_Standalone) return;
+    if (!LibraryUI || bLibraryConfirm) return;
     bLibraryConfirm=true;
     bLibraryCursor=bShowMouseCursor;
-    bLibraryPaused=!GetWorld()->IsPaused() && SetPause(true);
+    bLibraryPaused=GetNetMode()==NM_Standalone && !GetWorld()->IsPaused() && SetPause(true);
     ResetPad();
     bDraggingView=bPicking=false;
     CloseLibraryUI();

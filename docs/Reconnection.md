@@ -2,6 +2,8 @@
 
 [Set up profiles](PlayerSessions.md) · [Intelligence](Intelligence.md) · [Acceptance checklist](Testing.md#phase-76-reconnection-and-late-join)
 
+[Network play](MultiplayerUI.md) offers Retry after a menu connection ends. Retry repeats the connection attempt with the displayed endpoint. A guest seat has no ownership guarantee. Use the reserved profile procedure below to recover a running army.
+
 ## Return to a running match
 
 Use the same Phase 7.7 build on both machines. Start with the [two-player setup](PlayerSessions.md#host-a-two-player-reference-match). For a match with fog of war, the host can run `bash play.sh reserved host-strategy SilentWatch`.

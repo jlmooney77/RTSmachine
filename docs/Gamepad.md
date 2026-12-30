@@ -1,5 +1,7 @@
 # Phase 4.12 — Gamepad Support
 
+In the library press X / Square for [Network play](MultiplayerUI.md). Use Left or Right for setup, Y / Triangle to host, A / Cross to join or X / Square to observe. Use a keyboard for a new IP address.
+
 In the [game library](FrontEnd.md), use D-pad Up / Down for games and Left / Right for scenarios. Press A / Cross to play or confirm and B / Circle to go back. To leave a library scenario, choose **Game library** in Mission Control or hold View / Touchpad and press Menu / Options.
 
 In the standalone sandbox use **View / Touchpad** to [browse strategies](StrategyAuthoring.md). Use the D-pad to choose, A / Cross to practice, X / Square to host and B / Circle to close.

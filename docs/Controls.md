@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Network play](MultiplayerUI.md).** In the library press M, then H to host, J to join or O to observe. R retries after a lost connection. Press F10 to resume or leave without pausing online play.
+
 **[Settings and accessibility](Settings.md).** Press F7 during play. Use the arrows to navigate, Enter to select and Apply & save to persist the draft. F7 closes without applying.
 
 **[Tactical map](TacticalMap.md).** Left-click the grid to look, right-click to move or set a rally point. Shift queues moves. Left-click confirms an armed Move or Set rally and right-click cancels it.

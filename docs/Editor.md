@@ -4,6 +4,8 @@ Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window
 
 Use **Validate all** to check the whole project. See [content validation](ContentValidation.md) for errors, warnings and the saved-content command.
 
+[Multiplayer presets](MultiplayerUI.md) appear under **Multiplayer**. Open **Arena** or **Crossing** to edit lobby defaults.
+
 [Settings presets](Settings.md) appear under **Settings**. Search for **Comfort** or **Standard** to open the example assets.
 
 ## Find and follow an asset

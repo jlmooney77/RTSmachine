@@ -2,6 +2,8 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
+[Network play](MultiplayerUI.md) presets cook under `/Game/Multiplayer`. The Development package check opens the library and hosts Arena on loopback. Verify separate machines with matching packages before distribution.
+
 Cook [settings definitions](Settings.md) under `/Game/Settings` using the existing always-cook rule. The packaged game check opens Survey Lab, discards a draft and saves Comfort.
 
 The [tactical map](TacticalMap.md) definitions cook under `/Game/TacticalMaps`. Packaged game checks run Tactical Lab through Patrol and require `PassSecured`. Rebuild the archive after adding or changing definitions.

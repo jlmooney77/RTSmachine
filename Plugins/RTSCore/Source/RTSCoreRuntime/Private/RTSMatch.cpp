@@ -1,5 +1,6 @@
 #include "RTSMatch.h"
 #include "RTSGameDefinition.h"
+#include "RTSMultiplayerDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
 #include "RTSTerrainDefinition.h"
@@ -230,7 +231,8 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     bPractice=FParse::Param(FCommandLine::Get(),TEXT("RTSPractice")) || UGameplayStatics::HasOption(Effective,TEXT("RTSPractice"));
     bReference=bPractice || FParse::Param(FCommandLine::Get(),TEXT("RTSReference")) ||
         UGameplayStatics::HasOption(Effective,TEXT("RTSReference"));
-    bLobby=FParse::Param(FCommandLine::Get(),TEXT("RTSLobby"));
+    const FString RoomId=UGameplayStatics::ParseOption(Options,TEXT("RTSRoom"));
+    bLobby=FParse::Param(FCommandLine::Get(),TEXT("RTSLobby")) || (Host && !RoomId.IsEmpty());
     if (bLobby)
     {
         if (bPractice || Rules)
@@ -371,6 +373,16 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     }
     Lobby.reserved=bProfilesRequired;
     Lobby.open=!bProfilesRequired;
+    if (bLobby && !RoomId.IsEmpty())
+    {
+        const auto* Room=URTSMultiplayerDefinition::Resolve(RoomId);
+        const int DefaultSide=LobbyFactions.IndexOfByPredicate([](const FactionSeat& Seat){return Seat.Data.id=="Reference";});
+        if (!Room || DefaultSide==INDEX_NONE) { ErrorMessage=TEXT("Invalid multiplayer preset or missing Reference faction"); return; }
+        Lobby.seats[0].faction=Lobby.seats[1].faction=DefaultSide;
+        Lobby.divide=Room->bDivide;
+        Lobby.fog=Room->bFog;
+        Lobby.open=Room->bObservers && !bProfilesRequired;
+    }
     bSimulationReady=ErrorMessage.IsEmpty();
 }
 

@@ -14,6 +14,15 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.12
+
+### Phase 8.12 — Multiplayer Interface
+
+- Add [Network play](docs/MultiplayerUI.md) to the library with direct IPv4 hosting, joining, observing and retry.
+- Provide Open arena and Hidden crossing presets for the existing two-player headquarters lobby.
+- Confirm online exits without pausing play and return disconnected clients to the connection screen.
+- Test endpoint validation, preset discovery, a two-process match, matching outcomes and retry into another lobby.
+
 ## v0.8.11
 
 ### Phase 8.11 — Settings and Accessibility
