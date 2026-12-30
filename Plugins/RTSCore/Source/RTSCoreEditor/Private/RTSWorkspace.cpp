@@ -10,6 +10,7 @@
 #include "RTSEffectDefinition.h"
 #include "RTSAudioDefinition.h"
 #include "RTSFrontEndDefinition.h"
+#include "RTSHUDDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -60,6 +61,7 @@ TArray<FString> References(UObject* Object)
     if (auto* Game=Cast<URTSGameDefinition>(Object))
     {
         Add(TEXT("Theme"),Game->ThemeId);
+        if (Game->Presentation.CommandHUD) Add(TEXT("HUD"),Game->Presentation.CommandHUD->HudId);
         for (const auto& Sound:Game->Presentation.Audio)
             if (Sound) Add(TEXT("Audio"),Sound->AudioId);
         for (const auto& Effect:Game->Presentation.Effects)
@@ -178,6 +180,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
     Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
+    Read(TEXT("HUDs"),TEXT("HUD"),&URTSHUDDefinition::HudId);
     Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
@@ -537,6 +540,9 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     const auto* Strategy=Resolve(Rows,TEXT("Strategy / BastionWatch"),Error);
     const auto* Game=Resolve(Rows,TEXT("Game / NorthernExpedition"),Error);
     if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
+    const auto* CommandLab=Resolve(Rows,TEXT("Game / CommandLab"),Error);
+    TestTrue(TEXT("Game links to HUD"),CommandLab && CommandLab->Links.Contains(TEXT("HUD / FieldOrders")) &&
+        CheckLinks(Rows,CommandLab->Links).IsEmpty());
     const auto* Menu=Resolve(Rows,TEXT("Front end / Showcase"),Error);
     TestTrue(TEXT("Front end links to three games"),Menu && Menu->Links.Num()==3 &&
         Menu->Links.Contains(TEXT("Game / NorthernExpedition")) && CheckLinks(Rows,Menu->Links).IsEmpty());

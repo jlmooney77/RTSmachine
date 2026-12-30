@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 8.9 HUD
+
+- [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.CommandHUD` and `full-hud` pass. Check the screenshots under `full-hud/<entry>/Saved/Screenshots` in the report directory.
+- [ ] Launch `bash play.sh menu`. Choose **Command Lab** and follow [Defense](HUD.md#win-defense) with the mouse. Check the selected soldier, target ID, health bars and victory banner. Confirm the command buttons disappear at the result. Return to the library with F10.
+- [ ] In **Compact Lab** play [Industry](HUD.md#win-industry). Try building on an occupied site. Confirm a failed preview cannot be committed. Right-click to cancel. Gather, preview an open site, confirm and train. Verify the delivery counter, costs, queue and victory.
+- [ ] In [Patrol](HUD.md#win-patrol) move to all three markers in order. Use O to cycle the objectives panel. Click empty space on the command bar and verify that selection does not change.
+- [ ] Compare 1280×720, 1024×768 and a widescreen window. Check button hit areas after resizing. Switch between pointer and controller. Confirm the controller overlay and pointer controls do not overlap.
+- [ ] In RTS Workspace inspect **Game / CommandLab → Related → HUD / FieldOrders**. Validate an invalid ID, dark accent and zero construction key on a disposable copy. Confirm a game without a HUD profile retains its previous controls.
+- [ ] Repeat with a fresh packaged Development game. Record platform, display size, input device, mission result and any missed or duplicated orders.
+
 ## Phase 8.8 Front End
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.FrontEnd` and `quick-front-end`. Review the [front-end guide](FrontEnd.md) for expected screenshots.

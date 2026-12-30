@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection. Phase 8.9 covers the HUD.
+**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions. Phase 8.10 covers the tactical map.
+
+Win64 UE 5.9 passed all 22 presentation stages in `Saved/Regression/20261229-214151-cft9st6_/results.json`. The run included 53 portable test groups and 76 Unreal tests. Validation covered 153 definitions with zero errors and three existing optional sequence warnings. Automated HUD clicks earned LineHeld at 1280×720, IndustryOnline at 1024×768 and PassSecured at 1600×900. Each outcome locked the command bar.
+
+The [screenshots and walkthroughs](HUD.md) use standalone editor games. Physical input acceptance, packaged HUD verification and native macOS and Linux runs remain pending.
+
+**[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection.
 
 Win64 UE 5.9 passed all 21 presentation stages in `Saved/Regression/20261229-210344-_uo94gun/results.json`, including 75 Unreal automation tests. Validation covered 149 definitions with zero errors and three existing optional sequence warnings. The front-end stage checked the strategy, mapped catalog, campaign and training mission paths, including restart and selection restoration. All three standalone gamepad mission tests also reached victory with simulated input.
 

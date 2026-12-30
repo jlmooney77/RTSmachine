@@ -23,6 +23,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | Area | Checks |
 | --- | --- |
 | Discovery | Empty catalog, unregistered asset files in the eighteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [HUD](HUD.md) | Validate the ID, opaque light accent and positive construction key. Verify the selected catalog supports that building in play. |
 | [Front end](FrontEnd.md) | Check menu ID, title, accent, default game, local entries and game references. Reject duplicate IDs and empty results. |
 | [Audio](Audio.md) | Check the ID, cue, channel, mono non-looping clip, duration, gain and distance range. Reject empty references and duplicate cues in a game. |
 | [Visual effects](Effects.md) | Effect ID, trigger, lifetime, ray count, radius, rise and visible color. Games reject missing bindings and duplicate triggers or IDs. |

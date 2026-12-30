@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.9
+
+### Phase 8.9 — HUD
+
+- Add an optional [command HUD](docs/HUD.md) with selection, visible targets, resource balances, objective progress, placement previews and match results.
+- Route contextual actions through existing orders and check for changed selections, targets and production queues before submitting.
+- Include Field Orders and Compact Orders, two example games, workspace links, portable and Unreal tests and rendered mission playthroughs.
+
 ## v0.8.8
 
 ### Phase 8.8 — Front End

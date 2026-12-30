@@ -10,6 +10,7 @@
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
 #include "RTSStrategyMenu.h"
+#include "RTSCommandPanel.h"
 #include "RTSReference.h"
 #include "RTSFaction.h"
 #include "RTSMission.h"
@@ -4328,7 +4329,77 @@ static void terrainTests() {
     std::puts("RTS terrain tests passed");
 }
 
+static void commandPanelTests() {
+    using namespace rts;
+    using A=hud::Action;
+    for (auto [w,h]:std::array<std::pair<int,int>,4>{{{960,540},{1280,720},{1024,768},{2560,1080}}}) {
+        for (bool compact:{false,true}) {
+            const hud::Layout layout(w,h,compact);
+            assert(layout.hit(w/2.,h/2.)==-1);
+            for (int i=0;i<hud::Layout::count;++i) {
+                const auto rect=hud::Layout::button(i);
+                const double x=layout.left+(rect.x+rect.w/2)*layout.scale;
+                const double y=layout.bottom+(rect.y+rect.h/2)*layout.scale;
+                assert(x>0 && y>0 && x<w && y<h && layout.hit(x,y)==i);
+                assert(!rect.contains(rect.x+rect.w,rect.y));
+            }
+        }
+    }
+    std::map<Id,Entity> units;
+    auto add=[&](Id id,int owner,int key) {
+        auto& unit=units[id];
+        unit.owner=owner;
+        unit.key=key;
+    };
+    add(1,1,5); add(2,1,5); add(3,2,5); add(4,3,5); add(5,2,5);
+    const auto types=prototypeTypes();
+    auto panel=[&](SelectionIds selected,Id target=0,bool live=true,bool preview=false) {
+        const Definition* type=nullptr;
+        if (selected.size()==1 && units.count(*selected.begin()))
+            for (const auto& item:types) if (item.key==units.at(*selected.begin()).key) type=&item;
+        return hud::describe(units,selected,type,target,live,preview,preview,
+            [](const Entity& e){return e.owner==1;},[](int,int b){return b==2;});
+    };
+    const auto idle=panel({});
+    assert(idle.buttons[1].object==1 && idle.buttons[0].object==2 && !idle.allows(3,idle));
+    const auto first=panel({1});
+    assert(first.target==3 && first.buttons[2].object==5 && first.buttons[3].action==A::Attack);
+    assert(first.allows(3,first) && !first.allows(-1,first) && !first.allows(10,first));
+    assert(!panel({2}).allows(3,first) && !panel({1},5).allows(3,first));
+    assert(!panel({3}).allows(3,first) && !panel({1},0,false).allows(3,first));
+    units.erase(3);
+    assert(!panel({1}).allows(3,first) && panel({1}).target==5);
+    units.erase(5);
+    assert(!panel({1}).target && !panel({1,4}).allows(4,panel({1,4})));
+    assert(panel({1,2}).buttons[4].action==A::Move);
+    add(6,1,3); add(7,0,6); add(8,1,8);
+    units[8].harvest.storage=true;
+    units[7].harvest.depositKey=1;
+    units[7].harvest.remaining=10;
+    assert(panel({6}).buttons[3].action==A::Gather && panel({6}).buttons[5].action==A::Preview);
+    units[7].harvest.remaining=0;
+    assert(!panel({6}).target);
+    units[6].harvest.cargo=5;
+    assert(panel({6}).buttons[3].action==A::Deliver);
+    assert(panel({6},0,true,true).buttons[5].action==A::Confirm);
+    add(9,1,4);
+    units[9].site.builder=6;
+    assert(panel({9}).buttons[4].action==A::CancelSite);
+    units[9].site.builder=0;
+    auto& queue=units[9].production;
+    queue.product=5;
+    const auto factory=panel({9});
+    assert(factory.buttons[4].action==A::Train);
+    queue.orders={1,2,3,4,5};
+    const auto full=panel({9});
+    assert(!full.allows(4,factory) && full.buttons[5].action==A::Refund);
+    queue.orders.pop_back();
+    assert(!panel({9}).allows(5,full));
+    std::puts("RTS command HUD tests passed");
+}
+
 int main() {
+    commandPanelTests();
     terrainTests();
     largeScaleTests();
     trafficIndexTests();

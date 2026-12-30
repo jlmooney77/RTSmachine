@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RTSThemeDefinition.h"
 #include "RTSAudioDefinition.h"
+#include "RTSHUDDefinition.h"
 #include "RTSPresentationSubsystem.generated.h"
 
 class UStaticMesh;
@@ -39,6 +40,9 @@ struct RTSCORERUNTIME_API FRTSPresentationProfile
     UPROPERTY(EditAnywhere,Category="Presentation")
     TArray<TObjectPtr<URTSAudioDefinition>> Audio;
 
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    TObjectPtr<URTSHUDDefinition> CommandHUD;
+
     FString Validate() const;
 };
 
@@ -56,6 +60,8 @@ public:
     const URTSEffectDefinition* Effect(ERTSVisualCue Cue) const { return Cues.FindRef(Cue); }
     bool HasCues() const { return !Cues.IsEmpty() || !Sounds.IsEmpty(); }
     const URTSAudioDefinition* Sound(ERTSVisualCue Cue) const { return Sounds.FindRef(Cue); }
+    UPROPERTY(Transient)
+    TObjectPtr<URTSHUDDefinition> CommandHUD;
     FRTSAudioMix Mix;
     DECLARE_MULTICAST_DELEGATE(FMixChanged);
     FMixChanged MixChanged;

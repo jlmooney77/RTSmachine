@@ -127,6 +127,9 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     FVector2D Cursor;
     const bool Inside=GetMousePosition(Cursor.X,Cursor.Y) && Cursor.X>=0 && Cursor.Y>=0 &&
         Cursor.X<Width && Cursor.Y<Height;
+    if (!ViewerSession && Inside && CommandProfile() &&
+        PanelInput(Cursor,WasInputKeyJustPressed(EKeys::LeftMouseButton),WasInputKeyJustPressed(EKeys::RightMouseButton)))
+        return;
     if (!ViewerSession) SelectionInput(Inside,Cursor);
     else
     {
@@ -338,7 +341,8 @@ void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
     const double Span=Step*32;
     const double MinX=FMath::Max(B.lower.x,F.x-Span), MaxX=FMath::Min(B.upper.x,F.x+Span);
     const double MinY=FMath::Max(B.lower.y,F.y-Span), MaxY=FMath::Min(B.upper.y,F.y+Span);
-    const FLinearColor Minor(.11f,.21f,.30f,.52f),Major(.16f,.37f,.47f,.78f);
+    const bool InGame=PC.CommandProfile()!=nullptr;
+    const FLinearColor Minor(.11f,.21f,.30f,InGame?.10f:.52f),Major(.16f,.37f,.47f,InGame?.16f:.78f);
     auto Segment=[&](FVector A,FVector End,double Index,FLinearColor Axis)
     {
         const double DA=(A-Eye)|Forward, DB=(End-Eye)|Forward;
@@ -347,7 +351,7 @@ void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
         if (DA<NearDepth) A+=(End-A)*((NearDepth-DA)/(DB-DA));
         else if (DB<NearDepth) End+=(A-End)*((NearDepth-DB)/(DA-DB));
         const FVector P=Project(A), Q=Project(End);
-        DrawLine(P.X,P.Y,Q.X,Q.Y,Index==0?Axis:(std::fmod(Index,5.0)!=0?Minor:Major),Index==0?2.f:1.f);
+        DrawLine(P.X,P.Y,Q.X,Q.Y,Index==0 && !InGame?Axis:(std::fmod(Index,5.0)!=0?Minor:Major),Index==0?2.f:1.f);
     };
     const double X0=std::floor(F.x/Step), Y0=std::floor(F.y/Step);
     for (int32 I=-32;I<=32;++I)
@@ -358,7 +362,7 @@ void ARTSDebugHUD::DrawCameraGrid(const ARTSCommander& PC)
         if (Y>=MinY && Y<=MaxY)
             Segment({MinX,Y,F.z},{MaxX,Y,F.z},Y0+I,FLinearColor(1.f,.36f,.16f));
     }
-    if (PC.bReference || PC.ViewerSession) return;
+    if (InGame || PC.bReference || PC.ViewerSession) return;
     const float CX=Canvas->ClipX*.5f,CY=Canvas->ClipY*.5f;
     DrawLine(CX-6,CY,CX+6,CY,FLinearColor::White,1.5f);
     DrawLine(CX,CY-6,CX,CY+6,FLinearColor::White,1.5f);

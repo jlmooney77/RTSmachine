@@ -13,6 +13,7 @@
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
+#include "RTSCommandPanel.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
@@ -778,6 +779,17 @@ private:
     void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId=0);
     void ScheduleMovementCheck();
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
+    const class URTSHUDDefinition* CommandProfile() const;
+    rts::hud::Panel CommandPanel() const;
+    rts::hud::Panel PaintedPanel;
+    uint64 PanelTarget=0,PanelWorker=0;
+    rts::hud::Action PanelTool=rts::hud::Action::None;
+    rts::SelectionIds ToolSelection;
+    bool PanelInput(const FVector2D& Cursor,bool Left,bool Right);
+    void PanelPoint(const FVector2D& Cursor,rts::hud::Action Tool);
+    void PanelSmoke();
+    int32 PanelStep=0;
+    FString LastSmokeMarker;
     void SelectionInput(bool Inside,const FVector2D& Cursor);
     void CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType);
     bool CanSelect(const rts::Entity& E) const;
@@ -854,6 +866,7 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawCommandPanel(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawLobby(const ARTSCommander& PC);
     void DrawReplay(const ARTSCommander& PC);
     void DrawMission(const ARTSCommander& PC);

@@ -377,6 +377,7 @@ bool ARTSCommander::ProcessPad(float Delta)
         PreviewRequest=0;
         PreviewWidth=0;
         Pad.active=true;
+        PanelTool=rts::hud::Action::None;
         Pad.filterPool.clear();
     }
     auto Hit=[&](gp::Button B){return Keys.hit(B);};

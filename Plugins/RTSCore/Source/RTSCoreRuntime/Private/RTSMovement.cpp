@@ -34,6 +34,16 @@ bool CursorGround(UWorld* World,const FVector& Origin,const FVector& Direction,d
 }
 }
 
+void ARTSCommander::PanelPoint(const FVector2D& Cursor,rts::hud::Action Tool)
+{
+    FVector Origin,Direction,Point;
+    if (!DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) ||
+        !CursorGround(GetWorld(),Origin,Direction,Rig.focus.z,Point))
+        return NotifyPlayer(TEXT("Choose a point on the ground"));
+    if (Tool==rts::hud::Action::Rally) RTSRally(Point.X,Point.Y,Point.Z);
+    else IssueOrder(rts::Action::Move,Point,true);
+}
+
 void ARTSCommander::PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey)
 {
     FVector Origin,Direction,Point;
@@ -171,7 +181,7 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 #endif
         return;
     }
-    if ((bReference || Pad.active) && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
+    if ((bReference || Pad.active || CommandProfile()) && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
     {
         FString Message=Status;
         if (Status.Contains(TEXT("result=34"))) Message=TEXT("Insufficient available resources");

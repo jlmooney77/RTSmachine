@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection. Phase 8.9 covers the HUD.
+**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions. Phase 8.10 covers the tactical map.
+
+**[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection.
 
 **[Phase 8.7 — Audio](Audio.md) (v0.8.7).** AudioLab demonstrates positional combat, recovery and construction sounds with persistent local mix controls.
 

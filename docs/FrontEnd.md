@@ -24,6 +24,8 @@ bash play.sh menu
 
 Launching the Development game normally still opens the sandbox. **Library** and **F10** open the leave prompt there too. The existing **Strategies** button and **F6** remain available. Direct `bash play.sh game ...` launches bypass the library. Use the menu launch when testing the return flow.
 
+The automatically discovered list includes **Command Lab** and **Compact Lab**. Choose Defense, Industry or Patrol to try the [command HUD](HUD.md).
+
 ## Try a curated menu
 
 ```bash

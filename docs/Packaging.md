@@ -2,6 +2,8 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
+The [command HUD](HUD.md) definitions cook under `/Game/HUDs`. The packaged game definition checks launch CommandLab and require the Defense victory through the rendered controls.
+
 [Front ends](FrontEnd.md) cook under `/Game/FrontEnds`. Use `bash play.sh menu` with `RTS_ARCHIVE` set, or pass `"/Engine/Maps/Entry?RTSMenu=Showcase"` to the Development game executable. The packaged game definition checks include launching AudioLab and returning to Showcase.
 
 [AudioLab](Audio.md) uses cooked clips under `/Game/Audio` and definitions under `/Game/AudioDefinitions`. The packaged smoke test checks impact routing. Verify stereo output separately with the [listening checklist](Testing.md#phase-87-audio).

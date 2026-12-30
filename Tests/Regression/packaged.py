@@ -441,6 +441,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                       "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSEffectStats,RTSEffects 0")
         check("EffectsLab", game, [ASSETS, "Effects enabled=1 active=1 fire=0 impact=1",
                                   "Effects enabled=0 active=0"])
+        game = launch("CommandHUD", "/Engine/Maps/Entry?RTSGame=CommandLab", *video, "-seconds=40", "-RTSHUDSmoke")
+        check("CommandHUD", game, [ASSETS, "RTS HUD ready id=FieldOrders", "RTS HUD action=Attack unit=1 target=4",
+                                    "RTS HUD action=Attack unit=2 target=5", "RTS HUD finished locked=1 Victory",
+                                    "rule=LineHeld"])
         game = launch("FrontEnd", "/Engine/Maps/Entry?RTSMenu=Showcase", *video, "-seconds=18", "-RTSMenuSmoke")
         check("FrontEnd", game, ["RTS library ready menu=Showcase games=3 game=AudioLab entry=Ridge",
                                  "RTS game selected id=AudioLab host=0", "RTS library resumed",

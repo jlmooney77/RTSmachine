@@ -7,6 +7,11 @@
 
 FString FRTSPresentationProfile::Validate() const
 {
+    if (CommandHUD)
+    {
+        const FString Error=CommandHUD->ValidateHUD();
+        if (!Error.IsEmpty()) return Error;
+    }
     TSet<ERTSVisualCue> Bound;
     TSet<FString> Names;
     for (const auto& Asset:Effects)
@@ -63,6 +68,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
     const URTSThemeDefinition* Theme,const URTSAssetLibrary* Library)
 {
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
+    CommandHUD=Profile.CommandHUD;
     Styles.Reset();
     Cues.Reset();
     Sounds.Reset();

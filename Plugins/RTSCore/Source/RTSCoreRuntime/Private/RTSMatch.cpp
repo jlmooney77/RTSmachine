@@ -154,9 +154,7 @@ ARTSMatch::ARTSMatch()
     PrimaryActorTick.bStartWithTickEnabled=true;
     GameStateClass=ARTSSnapshotState::StaticClass();
     PlayerControllerClass=ARTSCommander::StaticClass();
-#if !UE_BUILD_SHIPPING
     HUDClass=ARTSDebugHUD::StaticClass();
-#endif
     DefaultPawnClass=nullptr;
     bStartPlayersAsSpectators=true;
 }
@@ -1131,7 +1129,7 @@ void ARTSDebugHUD::DrawHUD()
         return;
     }
     Super::DrawHUD();
-    const auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
     if (Canvas && Commander && Commander->LobbyView.Revision) return DrawLobby(*Commander);
     if (Canvas && Commander && Commander->ViewerSession) return DrawReplay(*Commander);
     const bool Report=Canvas && Commander && Commander->bReportOpen &&
@@ -1142,6 +1140,13 @@ void ARTSDebugHUD::DrawHUD()
         return;
     }
     if (Canvas && Commander && Commander->bStrategyOpen) return DrawStrategies(*Commander);
+    if (Canvas && Commander)
+        if (const auto* Profile=Commander->CommandProfile())
+        {
+            DrawCommandPanel(*Commander,*Profile);
+            if (Commander->Pad.active) DrawPad(*Commander);
+            return;
+        }
     DrawSimulation();
     if (Canvas && Commander && Commander->CanBrowseStrategies() && Commander->Pad.page==rts::pad::Page::Field)
         DrawStrategies(*Commander);

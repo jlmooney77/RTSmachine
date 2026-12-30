@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Play with the command HUD
+
+In `bash play.sh menu` select **Command Lab** or **Compact Lab**. In **Defense**, click **Next**, **Attack**, **Next**, **Next target**, then **Attack** to assign one guard to each raider. Protect the factory for 30 seconds. See the [HUD guide](docs/HUD.md) for screenshots, Industry and Patrol walkthroughs and profile authoring.
+
 ## Browse games
 
 With `UE_ROOT` set, run `bash build.sh` and `bash play.sh menu`. Choose a game, select a scenario and click **Play scenario**. Use **F10** or **Library** to return. Try `bash play.sh menu Showcase` for a curated example. See the [front-end guide](docs/FrontEnd.md) for controls, screenshots and authoring.

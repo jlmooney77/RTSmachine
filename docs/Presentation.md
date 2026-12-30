@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+The optional [command HUD](HUD.md) uses the active game profile, owner-visible state and existing order requests. Games without a binding keep their original interface.
+
 [Front-end definitions](FrontEnd.md) group standalone game choices. A separate local mode hosts the library before the selected game creates a match.
 
 [Spatial audio](Audio.md) consumes visible changes independently of the visual switch. Each player can adjust the mix during live play or replay.

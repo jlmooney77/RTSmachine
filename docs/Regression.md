@@ -4,7 +4,7 @@
 
 ## Presentation
 
-Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio`, `RTS.Foundation.FrontEnd` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio`, `RTS.Foundation.FrontEnd`, `RTS.Foundation.CommandHUD` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
 
 The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
 
@@ -19,6 +19,8 @@ The [effects stage](../Tests/Regression/quick/effects.sh) checks burst counts, e
 The [audio stage](../Tests/Regression/quick/audio.sh) checks saved settings, matching hashes, replay cleanup and [offline stereo output](../Tests/Regression/audio-spatial.sh). The [multiplayer audio stage](../Tests/Regression/full/audio.sh) expects one impact on Ridge and two on Pass for the remote player. See [AudioLab](Audio.md) for manual playback.
 
 The [front-end stage](../Tests/Regression/quick/front-end.sh) checks a practice strategy, an authored map, a campaign, a mission restart and an invalid menu. It drives Slate navigation, cancels the leave prompt, confirms return and checks the selected entry. See [Front End](FrontEnd.md) for the physical controller checklist.
+
+The [HUD stage](../Tests/Regression/full/hud.sh) requires offscreen rendering. It uses simulated clicks through the HUD hit test, verifies three mission victories and checks that the result locks the controls. Compare screenshots from Defense, Industry and Patrol with the [HUD guide](HUD.md). The portable model suite tests stale selections, visibility, ownership, queue changes and layout scaling.
 
 ## Production integration
 

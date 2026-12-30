@@ -15,7 +15,7 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | [8.6 Effects](Effects.md) | Visibility-filtered bursts for combat, healing and construction | Hidden enemies reveal no effects. |
 | [8.7 Audio](Audio.md) | Local spatial audio and channel settings | Respect player visibility and mute settings. |
 | [8.8 Front end](FrontEnd.md) | Game discovery and menu flow | Launch and exit a scenario without the console. |
-| 8.9 HUD | Contextual controls | Finish a match through validated UI actions. |
+| [8.9 HUD](HUD.md) | Contextual controls | Finish a match through validated UI actions. |
 | 8.10 Tactical map | Filtered contacts and map orders | Issue accurate orders across display sizes. |
 | 8.11 Settings and accessibility | Persistent input and display preferences | Restore preferences across restarts. |
 | 8.12 Multiplayer interface | Hosting, joining and recovery | Two players complete a match through menus. |
@@ -23,4 +23,4 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
 | 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
 
-8.0 through 8.8 cover engine infrastructure and generic examples. Later milestones are proposals.
+8.0 through 8.9 cover engine infrastructure and generic examples. Later milestones are proposals.
