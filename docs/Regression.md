@@ -28,6 +28,10 @@ The [settings stage](../Tests/Regression/full/settings.sh) shares an isolated co
 
 The [multiplayer interface stage](../Tests/Regression/full/multiplayer-ui.sh) starts two rendered game libraries. It checks host and join, lobby readiness, headquarters victory, snapshot agreement and a retry into Divide. The client log permits the expected Unreal host disconnect errors only between the first victory and the recovery screen.
 
+### Reference content
+
+`RTS.Foundation.ReferenceContent` checks the two game definitions and their curated menu. The [full-reference-content stage](../Tests/Regression/full/reference-content.sh) launches five isolated processes. Inspect `menu/output.txt` for selection restoration, `<Game>-Ridge/{22,23}.hash` for paired state samples and `<Game>-Patrol/Saved/Screenshots` for the rendered runs. Each tactical map must produce Ridge, Beacon and Extraction in order, three accepted orders and a PassSecured victory. See [reference content](ReferenceContent.md) to reproduce the comparison.
+
 ### Authoring coverage
 
 `bash regression.sh presentation` runs `RTS.Foundation.Authoring` and `RTS.Foundation.EditorTools`. Quick automation checks invalid definitions, dirty dependencies, map and command probes, workspace visibility and both saved launches. The [rendered stage](../Tests/Regression/full/authoring.sh) requires ten PNGs in `full-authoring/Saved/Authoring` under the run directory. Compare the images with the [guide](Authoring.md) for visual review. The automated check verifies file presence and nonzero size, without a pixel comparison.

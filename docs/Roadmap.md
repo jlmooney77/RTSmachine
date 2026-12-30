@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset. Phase 8.14 covers reference content and validation.
+**[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation. Phase 8.15 covers integration.
+
+**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset.
 
 **[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery.
 

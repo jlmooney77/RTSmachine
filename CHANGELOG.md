@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.14
+
+### Phase 8.14 — Reference Content and Validation
+
+- Add the [ReferenceField menu](docs/ReferenceContent.md) with PolarField and CinderField, two standalone examples sharing Patrol and Ridge.
+- Check for accidental changes to the scenarios, themes and interface bindings in editor automation.
+- Exercise menu travel, compare scripted simulation hashes at two ticks and complete both rendered Patrol missions through the tactical map.
+
 ## v0.8.13
 
 ### Phase 8.13 — Authoring

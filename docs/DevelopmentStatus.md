@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset. Phase 8.14 covers reference content and validation.
+**[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation. Phase 8.15 covers integration.
+
+Win64 UE 5.9 passed all 28 presentation stages in `Saved/Regression/20261230-163638-4aoflepi/results.json`. All 56 portable groups and 81 Unreal tests passed. The framework passed 56 tests and skipped one POSIX permissions test. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.
+
+Both Patrol runs reached PassSecured with three accepted orders. Both Ridge runs produced `2431A0AFA0405475` at tick 22 and `E19DF80A7AAB1FAE` at tick 23. Live listening, fresh packaged acceptance and native macOS and Linux verification remain pending for these examples.
+
+**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset.
 
 Win64 UE 5.9 passed all 27 presentation stages in `Saved/Regression/20261230-152401-2fxtpf4l/results.json`, including 56 portable test groups, 57 framework tests and 80 Unreal tests. Validation covered 163 definitions with zero errors and three existing optional sequence warnings. Both saved previews launched with the expected game and settings. The rendered stage captured ten workspace previews.
 

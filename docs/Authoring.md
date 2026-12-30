@@ -20,6 +20,8 @@ Build with `bash build.sh`, open the project and choose **Window → RTS Workspa
 
 ![RidgeContrast with cyan accents and a sample command strip](images/PreviewRidgeContrast.png)
 
+For a comparison across two games, select **PolarField** and **CinderField** in turn and preview each default layout. **Test saved** opens Patrol. The [reference guide](ReferenceContent.md) also covers the Ridge terrain scenario.
+
 ## Create a repeatable test
 
 Duplicate an example in the Content Browser under `/Game/Editor/Previews`. Give it a unique Preview ID using the mission ID rules. Select a game from `/Game/Games` and use an entry ID from that game that allows standalone play. Choose a settings asset stored at `/Game/Settings/<SettingsId>`. Width accepts 640–3840 pixels and height accepts 480–2160. The default is 1280 × 720.

@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 8.14 Reference content and validation
+
+- [ ] Run `bash play.sh menu ReferenceField`. Verify exactly two games, with Polar Field and Patrol selected. Launch Ridge and return to the menu. Confirm Ridge stays selected.
+- [ ] Use Standard settings and complete Patrol in each game via the [tactical map](TacticalMap.md). Check the vehicle appearance, HUD scale and map extents against the [captures](ReferenceContent.md). Expect victory at Extraction in both.
+- [ ] In a fresh Ridge session for each game, run `RTSRun Effects`. Check the shot, impact and healing cues and listen with audio enabled. Compare the state hashes at ticks 22 and 23 using the guide.
+- [ ] Repeat from a fresh Development package and verify menu return and both scenarios without the editor.
+
 ## Phase 8.13 Authoring
 
 Use the [authoring guide](Authoring.md) in a built Unreal Editor.

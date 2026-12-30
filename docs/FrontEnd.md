@@ -4,6 +4,8 @@
 
 The library offers standalone scenarios and [Network play](MultiplayerUI.md). Pick a game on the left, then a scenario on the right. One game can expose strategies, campaigns, missions and catalog maps. No console commands are needed to start or leave a scenario.
 
+For a curated two-game example, run `bash play.sh menu ReferenceField`. [Polar Field and Cinder Field](ReferenceContent.md) share the same two entries and use different presentation assets.
+
 ## Play a scenario
 
 With `UE_ROOT` set to Unreal Engine 5.9, run these commands from the repository root. Use a fresh [desktop package](Packaging.md) and `RTS_ARCHIVE` instead of the editor if available.

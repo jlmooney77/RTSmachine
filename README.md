@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Try the reference games
+
+With `UE_ROOT` configured and the editor built, run `bash play.sh menu ReferenceField`. Play Patrol or Ridge in Polar Field and Cinder Field to compare the same scenarios with different themes, HUD layouts and tactical maps. See [Reference content](docs/ReferenceContent.md).
+
 ## Preview a game in Unreal Editor
 
 Open **Window → RTS Workspace**, search for **RidgeContrast** and select **Preview** to check the HUD and tactical map. **Test saved** launches the saved game in a separate window. See [Authoring](docs/Authoring.md) for the example definitions and controls.
