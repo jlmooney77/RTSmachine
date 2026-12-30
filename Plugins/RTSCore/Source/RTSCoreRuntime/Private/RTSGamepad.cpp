@@ -216,7 +216,8 @@ TArray<FString> ARTSCommander::PadItems() const
             FString::Printf(TEXT("Pan sensitivity     %d%%"),P.speed),
             FString::Printf(TEXT("Target assist     %d px"),P.assist),
             FString::Printf(TEXT("Group hold     %d ms"),P.hold*10),
-            P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),TEXT("Remap buttons"),TEXT("Restore defaults")};
+            P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),
+            TEXT("Settings & accessibility"),TEXT("Remap buttons"),TEXT("Restore defaults")};
         break;
     case gp::Page::Saves:
         Rows={TEXT("Resume Auto"),TEXT("Resume Quick"),TEXT("Save to Quick")};
@@ -279,8 +280,9 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         case 3: P.assist=FMath::Clamp(P.assist+Change*8,0,96); break;
         case 4: P.hold=FMath::Clamp(P.hold+Change*5,15,80); break;
         case 5: P.invert=!P.invert; break;
-        case 6: if (Accept) Open(gp::Page::Bindings); return;
-        case 7: if (!Accept) return; P={}; break;
+        case 6: if (Accept) RTSSettings(); return;
+        case 7: if (Accept) Open(gp::Page::Bindings); return;
+        case 8: if (!Accept) return; P={}; break;
         }
         return PadSettings(true);
     }

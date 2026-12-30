@@ -6,6 +6,8 @@ The command HUD is an optional presentation asset. It displays a player's missio
 
 [Tactical Lab and Survey Lab](TacticalMap.md) add a map to these HUDs. Select a Tactical Map asset on the game profile to enable camera and order input on the grid.
 
+Use [F7 settings](Settings.md) to override compact sizing and increase contrast. The same layout controls tactical map input and drawing.
+
 ## Start a game
 
 From the project root with `UE_ROOT` set to Unreal Engine 5.9, run

@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 8.11 Settings and Accessibility
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Settings` and `full-settings`. Inspect the two screenshots under `full-settings/Saved/Screenshots` in the report directory.
+- [ ] Follow [Try Comfort](Settings.md#try-comfort). Change a value, cancel, then reopen with F7. Confirm the previous value remains. Repeat with Apply & save and restart the game.
+- [ ] Switch between compact and full HUD sizes in Survey Lab. Rotate the camera and test both wheel directions. Resize the window and finish Patrol using map orders. Confirm settings clicks do not issue gameplay commands.
+- [ ] In a dialogue mission, compare all three subtitle sizes. Check line wrapping at 1024×768 and 1920×1080. Toggle captions and verify the dialogue clock continues.
+- [ ] With a physical controller choose **Menu → Controller settings → Settings & accessibility**. Verify D-pad navigation, confirm and back, including after a button swap. Confirm applying Standard preserves controller bindings and audio volume.
+- [ ] In multiplayer, change one player's settings. Verify the other display stays unchanged, the clock advances, and high contrast uses crosses only for visible other-player contacts.
+- [ ] Repeat in a fresh Development package. Restore Standard when finished. Record platform, resolution, input device and any clipping or unintended orders.
+
 ## Phase 8.10 Tactical Map
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.TacticalMap`, `full-tactical-map` and `full-tactical-sight`. Inspect `full-tactical-map/<width>/Saved/Screenshots` in the report directory.

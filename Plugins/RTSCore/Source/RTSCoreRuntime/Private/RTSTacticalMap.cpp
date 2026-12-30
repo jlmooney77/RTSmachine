@@ -32,7 +32,7 @@ bool ARTSCommander::TacticalInput(const FVector2D& Cursor,bool Left,bool Right)
     if (!View || !View->TacticalMap || Pad.active) return false;
     int32 W,H;
     GetViewportSize(W,H);
-    const auto Map=MakeTactical({double(W),double(H),CommandProfile()->bCompact},Rig,*View->TacticalMap);
+    const auto Map=MakeTactical({double(W),double(H),CompactHUD(CommandProfile()->bCompact)},Rig,*View->TacticalMap);
     if (!Map.frame.contains(Cursor.X,Cursor.Y)) return false;
     bPicking=bDraggingView=false;
     if ((!Left && !Right) || PaintedPanel.locked) return true;
@@ -81,13 +81,13 @@ void ARTSDebugHUD::DrawTacticalMap(ARTSCommander& PC,const URTSHUDDefinition& Pr
     if (!View || !View->TacticalMap) return;
     const auto& Def=*View->TacticalMap;
     const int32 W=Canvas->ClipX,H=Canvas->ClipY;
-    const rts::hud::Layout Layout(W,H,Profile.bCompact);
+    const rts::hud::Layout Layout(W,H,PC.CompactHUD(Profile.bCompact));
     const auto Map=MakeTactical(Layout,PC.Rig,Def);
     if (!Map.scale) return;
     const auto& Frame=Map.frame;
     const auto& Plot=Map.plot;
     const float S=Layout.scale;
-    const auto Accent=Profile.Accent;
+    const auto Accent=PC.HighContrast()?FLinearColor(0,1,1):Profile.Accent;
     const FLinearColor Soft(.56f,.71f,.84f),Gold(1,.78f,.2f),White(1,1,1);
     DrawRect(FLinearColor(.007f,.015f,.034f,.98f),Frame.x,Frame.y,Frame.w,Frame.h);
     DrawRect(Accent,Frame.x,Frame.y,Frame.w,2*S);
@@ -140,6 +140,12 @@ void ARTSDebugHUD::DrawTacticalMap(ARTSCommander& PC,const URTSHUDDefinition& Pr
         ++Live;
         const double X=Map.x(P.x),Y=Map.y(P.y);
         if (PC.PaintedPanel.selection.count(Pair.first)) Ring(X,Y,7,White);
+        if (PC.HighContrast() && Unit.owner!=Viewer && Unit.owner>0)
+        {
+            DrawLine(X-4*S,Y-4*S,X+4*S,Y+4*S,White,2*S);
+            DrawLine(X-4*S,Y+4*S,X+4*S,Y-4*S,White,2*S);
+            continue;
+        }
         DrawRect(Unit.owner==Viewer?Accent:Unit.owner<=0?Soft:FLinearColor(1,.32f,.19f),X-3*S,Y-3*S,6*S,6*S);
     }
     const auto& Focus=PC.Rig.focus;

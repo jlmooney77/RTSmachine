@@ -138,7 +138,7 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
     if (!Profile) return false;
     int32 W,H;
     GetViewportSize(W,H);
-    const rts::hud::Layout Layout(W,H,Profile->bCompact);
+    const rts::hud::Layout Layout(W,H,CompactHUD(Profile->bCompact));
     const int Slot=Layout.hit(Cursor.X,Cursor.Y);
     if (ToolSelection!=Picked.ids()) PanelTool=A::None;
     if (TacticalInput(Cursor,Left,Right)) return true;
@@ -237,10 +237,18 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
     const auto& Units=PC.LocalEntities();
     PC.PaintedPanel=PC.CommandPanel();
     const auto& Commands=PC.PaintedPanel;
-    const rts::hud::Layout Layout(Canvas->ClipX,Canvas->ClipY,Profile.bCompact);
+    const rts::hud::Layout Layout(Canvas->ClipX,Canvas->ClipY,PC.CompactHUD(Profile.bCompact));
     const float S=Layout.scale,L=Layout.left,T=Layout.top,B=Layout.bottom;
-    const FLinearColor Ink(.007f,.015f,.034f,.97f),Tile(.039f,.078f,.13f),
+    FLinearColor Ink(.007f,.015f,.034f,.97f),Tile(.039f,.078f,.13f),
         White(.94f,.97f,1),Soft(.56f,.71f,.84f),Alert(1,.41f,.24f),Accent=Profile.Accent;
+    if (PC.HighContrast())
+    {
+        Ink=FLinearColor::Black;
+        Tile=FLinearColor(.025f,.025f,.025f);
+        Soft=White=FLinearColor::White;
+        Accent=FLinearColor(0,1,1);
+        Alert=FLinearColor::Yellow;
+    }
     auto Box=[&](float X,float Y,float Width,float Height,FLinearColor Color)
     {
         DrawRect(Color,L+X*S,Y,Width*S,Height*S);
@@ -261,7 +269,7 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
         return FString::Printf(TEXT("%s   #%llu"),*RTSPanel::TypeName(It->second.key,Catalog),
             static_cast<unsigned long long>(Id));
     };
-    if (PC.bShowGrid) DrawCameraGrid(PC);
+    if (PC.Preferences.data[rts::prefs::Grid]) DrawCameraGrid(PC);
     DrawSelection(PC);
     if (PC.PreviewWidth>0 && PC.Picked.ids().count(PC.PreviewWorker))
     {
@@ -424,7 +432,7 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
     }
     FString Note;
     if (PC.PanelTool!=A::None && PC.ToolSelection==Commands.selection)
-        Note=RTSPanel::Caption(PC.PanelTool)+TEXT("    /    Click ground     •     Right-click to cancel");
+        Note=RTSPanel::Caption(PC.PanelTool)+TEXT("    /    Click ground     â€¢     Right-click to cancel");
     else if (GetWorld()->GetTimeSeconds()<PC.FeedbackUntil) Note=PC.Feedback;
     else if (GetWorld()->GetTimeSeconds()<PC.MissionNoticeUntil) Note=PC.MissionNotice;
     if (!Note.IsEmpty())
@@ -444,7 +452,7 @@ void ARTSCommander::PanelSmoke()
     if (PaintedPanel.locked || GetWorld()->GetTimeSeconds()<.5f) return;
     int32 W,H;
     GetViewportSize(W,H);
-    const rts::hud::Layout Layout(W,H,CommandProfile()->bCompact);
+    const rts::hud::Layout Layout(W,H,CompactHUD(CommandProfile()->bCompact));
     auto Click=[&](A Action)
     {
         for (int I=0;I<Layout.count;++I)

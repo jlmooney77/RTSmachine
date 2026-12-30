@@ -231,7 +231,7 @@ bool ARTSCommander::ViewerInput()
 
 void ARTSDebugHUD::DrawReplay(const ARTSCommander& PC)
 {
-    if (PC.bShowGrid) DrawCameraGrid(PC);
+    if (PC.Preferences.data[rts::prefs::Grid]) DrawCameraGrid(PC);
     const auto& View=*PC.ViewerSession;
     const FReplayPanel Layout(Canvas->ClipX,Canvas->ClipY);
     const float S=Layout.Scale,L=Layout.Left,T=Layout.Top;

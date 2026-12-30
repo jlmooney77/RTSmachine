@@ -11,6 +11,7 @@
 #include "RTSFrontEndDefinition.h"
 #include "RTSHUDDefinition.h"
 #include "RTSTacticalMapDefinition.h"
+#include "RTSSettingsDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
@@ -964,6 +965,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
     if (auto* Environment=Cast<URTSWorldDefinition>(Asset)) return Environment->ValidateWorld();
     if (auto* Layout=Cast<URTSMapDefinition>(Asset)) return Layout->ValidateMap();
     if (auto* Hud=Cast<URTSHUDDefinition>(Asset)) return Hud->ValidateHUD();
+    if (auto* Preset=Cast<URTSSettingsDefinition>(Asset)) return Preset->ValidateSettings();
     if (auto* Tactical=Cast<URTSTacticalMapDefinition>(Asset)) return Tactical->ValidateMap();
     if (auto* Menu=Cast<URTSFrontEndDefinition>(Asset))
     {

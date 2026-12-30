@@ -16,7 +16,7 @@ For a network test, run `bash play.sh host-campaign SilentRelay` and join from a
 
 | Control | Effect |
 | --- | --- |
-| `RTSSubtitles` | Toggle captions locally. The clock continues while text is hidden. |
+| `RTSSubtitles` | Toggle and save captions locally. Adjust size in [Settings](Settings.md). The clock continues while text is hidden. |
 | `RTSDialogueStatus` | Print the current line and speaker, even when hidden. Reports no active dialogue in gaps or after playback. |
 | `RTSCinematicPlay` | Restart a finished or cancelled campaign opening from the first frame. |
 | `RTSCinematicCancel` | Cancel the opening and clear the caption. |

@@ -1,5 +1,6 @@
 #include "RTSModel.h"
 #include "RTSTacticalMap.h"
+#include "RTSPreferences.h"
 #include "RTSLobby.h"
 #include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
@@ -4424,7 +4425,39 @@ static void tacticalMapTests() {
     std::puts("RTS tactical map tests passed");
 }
 
+static void settingsTests() {
+    using namespace rts::prefs;
+    Values saved;
+    assert(saved.valid() && saved.compact(true) && !saved.compact(false));
+    for (int i=0;i<Count;++i) {
+        Values draft=saved;
+        for (int n=0;n<=(Values::high(i)-Values::low(i))/Values::step(i);++n) {
+            draft.change(i,1);
+            Values restored;
+            assert(restored.decode(draft.encode()) && restored.data==draft.data);
+        }
+        assert(draft.data==saved.data);
+        draft.change(i,-1);
+        assert(draft.valid() && draft.data!=saved.data);
+    }
+    assert(saved.decode("1,75,1,0,0,2,1,1,150") && !saved.compact(true));
+    const auto prior=saved.data;
+    for (auto bad:{"","1,100","2,100,0,0,1,0,0,1,100","1,60,1,0,0,2,1,1,150",
+                  "1,75,1,0,0,3,1,1,150","1,75,1,0,0,2,1,1,150,","1,75,1,0,0,2,1,1,999999999"})
+        assert(!saved.decode(bad) && saved.data==prior);
+    for (int w:{640,1024,1920,3440}) for (int h:{480,720,1080}) {
+        Panel menu(w,h);
+        auto hit=[&](double x,double y){return menu.hit(menu.left+x*menu.scale,menu.top+y*menu.scale);};
+        assert(menu.left>=0 && menu.top>=0);
+        for (int i=0;i<Count;++i) assert(hit(250,100+i*44)==i);
+        assert(hit(300,520)==-1 && hit(150,520)==Panel::cancel && hit(350,520)==Panel::save);
+        assert(hit(150,460)==Panel::standard && hit(350,460)==Panel::comfort);
+    }
+    std::puts("RTS settings tests passed");
+}
+
 int main() {
+    settingsTests();
     tacticalMapTests();
     commandPanelTests();
     terrainTests();

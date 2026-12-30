@@ -27,8 +27,9 @@ void ARTSCommander::ClearDialogue()
 
 void ARTSCommander::RTSSubtitles()
 {
-    bSubtitlesEnabled=!bSubtitlesEnabled;
-    SpatialMessage(bSubtitlesEnabled?TEXT("Subtitles on"):TEXT("Subtitles off"));
+    Preferences.data[rts::prefs::Captions]=!Preferences.data[rts::prefs::Captions];
+    SavePreferences();
+    SpatialMessage(Preferences.data[rts::prefs::Captions]?TEXT("Subtitles on"):TEXT("Subtitles off"));
 }
 
 void ARTSCommander::RTSDialogueStatus()
@@ -41,13 +42,13 @@ void ARTSCommander::RTSDialogueStatus()
 
 void ARTSDebugHUD::DrawSubtitle(const ARTSCommander& PC)
 {
-    if (!PC.bSubtitlesEnabled || PC.DialogueIndex==INDEX_NONE || Canvas->ClipX<160 || Canvas->ClipY<160) return;
+    if (!PC.Preferences.data[rts::prefs::Captions] || PC.DialogueIndex==INDEX_NONE || Canvas->ClipX<160 || Canvas->ClipY<160) return;
     const auto& Cue=PC.OpeningDialogue[PC.DialogueIndex];
     const FString Speaker=UTF8_TO_TCHAR(Cue.speaker.c_str());
     const FString Line=UTF8_TO_TCHAR(Cue.line.c_str());
     const float Width=Canvas->ClipX,Height=Canvas->ClipY;
     const float Limit=FMath::Min(Width*.84f,Height*1.32f);
-    float Scale=FMath::Clamp(Height/520.f,1.f,3.f);
+    float Scale=FMath::Clamp(Height/520.f,1.f,3.f)*PC.Preferences.data[rts::prefs::TextSize]*.01f;
     auto Measure=[this](const FString& S)
     {
         float W=0,H=0;
@@ -81,7 +82,7 @@ void ARTSDebugHUD::DrawSubtitle(const ARTSCommander& PC)
     const float BoxHeight=Step*(Rows.Num()+1)+Pad;
     const float X=(Width-BoxWidth)*.5f,Y=Height-FMath::Max(60.f,Height*.105f)-BoxHeight;
     DrawRect(FLinearColor(.006f,.012f,.024f,.91f),X,Y,BoxWidth,BoxHeight);
-    const FLinearColor Accent(.32f,.88f,.96f);
+    const FLinearColor Accent=PC.HighContrast()?FLinearColor::Yellow:FLinearColor(.32f,.88f,.96f);
     DrawRect(Accent,X,Y,3,BoxHeight);
     DrawText(Speaker,Accent,X+Pad,Y+Pad*.5f,nullptr,Scale*.92f);
     for (int32 I=0;I<Rows.Num();++I)

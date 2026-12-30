@@ -23,6 +23,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | Area | Checks |
 | --- | --- |
 | Discovery | Empty catalog, unregistered asset files in the eighteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [Settings](Settings.md) | Match the identifier to the asset name. Validate camera and subtitle increments and the HUD size. |
 | [Tactical map](TacticalMap.md) | Check ID, size and finite ordered custom bounds. Require a command HUD on games using the map. |
 | [HUD](HUD.md) | Validate the ID, opaque light accent and positive construction key. Verify the selected catalog supports that building in play. |
 | [Front end](FrontEnd.md) | Check menu ID, title, accent, default game, local entries and game references. Reject duplicate IDs and empty results. |

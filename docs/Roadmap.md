@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.10 — Tactical Map](TacticalMap.md).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers. Phase 8.11 covers settings and accessibility.
+**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets. Phase 8.12 covers the multiplayer interface.
+
+**[Phase 8.10 — Tactical Map](TacticalMap.md) (v0.8.10).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers.
 
 **[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions.
 

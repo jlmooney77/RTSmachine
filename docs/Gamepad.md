@@ -14,6 +14,8 @@ In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up 
 
 **Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: ForkedPass** with the D-pad and **A / Cross**. After the result, reopen Menu and select **Continue** to play the named destination. **Retry mission** restarts the current stage and preserves earlier results. Try [both routes](Campaigns.md#play-a-branch). Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
 
+Open **Menu / Options → Controller settings → Settings & accessibility** for [local display and camera preferences](Settings.md). Use the D-pad, Select and Back. Controller sensitivity and button swaps have their own settings.
+
 ## Start a mission
 
 Launch the [Development game](Packaging.md) with no arguments. Alternatively, start the default Entry map in standalone play. Give the viewport focus. Press **Menu** on Xbox or **Options** on PlayStation to open Mission Control. Choose a mission with the D-pad or left stick and confirm with **A / Cross**. Use the same menu to restart, change settings or exit.

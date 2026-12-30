@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-### Phase 8.10 — Tactical Map
-
-- Add an optional [tactical map](docs/TacticalMap.md) with visible units, last-known contacts, fog, active objectives and camera heading.
-- Support camera focus, movement queues and rally points through the command HUD.
-- Add Tactical Lab and Survey Lab, asset validation, coordinate tests, rendered mission and multiplayer coverage.
-
 ### Phase 7.8 — Dedicated Server Deployment
 
 - Package a [Win64 server bundle](Deployment/Deployment.md) with payload verification, guest or reserved configuration and a local supervisor.
@@ -19,6 +13,22 @@
 - Add [gamepad controls](docs/Gamepad.md), Xbox and PlayStation prompts, button swaps and saved camera and selection settings.
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
+
+## v0.8.11
+
+### Phase 8.11 — Settings and Accessibility
+
+- Add a [settings panel](docs/Settings.md) with keyboard, mouse and controller navigation, draft changes and local persistence.
+- Provide Standard and Comfort data assets, high-contrast map symbols, HUD sizing, camera controls and adjustable subtitles.
+- Add asset validation, portable tests, four-process settings regression and a packaged game check.
+
+## v0.8.10
+
+### Phase 8.10 — Tactical Map
+
+- Add an optional [tactical map](docs/TacticalMap.md) with visible units, last-known contacts, fog, active objectives and camera heading.
+- Support camera focus, movement queues and rally points through the command HUD.
+- Add Tactical Lab and Survey Lab, asset validation, coordinate tests, rendered mission and multiplayer coverage.
 
 ## v0.8.9
 

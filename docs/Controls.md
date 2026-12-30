@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Settings and accessibility](Settings.md).** Press F7 during play. Use the arrows to navigate, Enter to select and Apply & save to persist the draft. F7 closes without applying.
+
 **[Tactical map](TacticalMap.md).** Left-click the grid to look, right-click to move or set a rally point. Shift queues moves. Left-click confirms an armed Move or Set rally and right-click cancels it.
 
 **[Command HUD](HUD.md).** Click Next to select an owned unit. Cycle eligible targets with Next target and choose an action. Move and Build require a ground click. Right-click cancels the active tool. Press O to page through objectives.
@@ -189,6 +191,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSCampaignChoices` | Local | Show available [decision IDs and destinations](CampaignDecisions.md). |
 | `RTSCampaignChoose id` | Host | Confirm one route. Use Up / Down and Enter, or D-pad and A / Cross. |
 | `RTSBeginMission` | Standalone | Start after reading orders. Enter or A / Cross also starts and can continue a resolved branch as host. |
+| `RTSSettings` | Local | Toggle the settings panel. |
+| `RTSSettingsPreset ID` | Local | Apply and save a preset immediately, for example `RTSSettingsPreset Comfort`. |
 | `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
 | `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
 | `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |

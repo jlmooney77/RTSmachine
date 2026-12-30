@@ -14,6 +14,7 @@
 #include "RTSScript.h"
 #include "RTSSelection.h"
 #include "RTSCommandPanel.h"
+#include "RTSPreferences.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
@@ -291,6 +292,10 @@ public:
     void RTSFocus(double X,double Y,double Z);
     UFUNCTION(Exec)
     void RTSResetCamera();
+    UFUNCTION(Exec)
+    void RTSSettings();
+    UFUNCTION(Exec)
+    void RTSSettingsPreset(const FString& Id);
     UFUNCTION(Exec)
     void RTSEdgeScroll();
     UFUNCTION(Exec)
@@ -813,7 +818,16 @@ private:
     double DialogueTime=0;
     int32 DialogueIndex=INDEX_NONE;
     bool bDialoguePlaying=false;
-    bool bSubtitlesEnabled=true;
+    rts::prefs::Values Preferences,SettingsDraft;
+    int32 SettingsRow=0;
+    bool bSettingsOpen=false;
+    void LoadPreferences();
+    void SavePreferences();
+    bool SettingsInput();
+    void SettingsAction(int32 Row,int32 Direction);
+    bool ReadPreset(const FString& Id,rts::prefs::Values& Result);
+    bool CompactHUD(bool Authored) const { return Preferences.compact(Authored); }
+    bool HighContrast() const { return Preferences.data[rts::prefs::Contrast]!=0; }
     void UpdateDialogue(double Seconds);
     void ClearDialogue();
     UPROPERTY(Transient)
@@ -833,8 +847,6 @@ private:
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
     bool bDraggingView=false;
-    bool bEdgeScroll=false;
-    bool bShowGrid=true;
     bool bShowLabels=true;
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
@@ -869,6 +881,7 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawSettings(ARTSCommander& PC);
     void DrawTacticalMap(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawCommandPanel(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawLobby(const ARTSCommander& PC);

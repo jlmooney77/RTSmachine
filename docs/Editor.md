@@ -4,6 +4,8 @@ Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window
 
 Use **Validate all** to check the whole project. See [content validation](ContentValidation.md) for errors, warnings and the saved-content command.
 
+[Settings presets](Settings.md) appear under **Settings**. Search for **Comfort** or **Standard** to open the example assets.
+
 ## Find and follow an asset
 
 Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.

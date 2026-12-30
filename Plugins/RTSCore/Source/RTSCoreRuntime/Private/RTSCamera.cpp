@@ -24,6 +24,7 @@ void ARTSCommander::BeginPlay()
     Mode.SetHideCursorDuringCapture(false);
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
+    LoadPreferences();
     InitPad();
     InitLibraryExit();
     ScheduleSelectionCheck();
@@ -86,6 +87,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         bPicking=false;
         return;
     }
+    if (SettingsInput()) return;
     if (LibraryUI && (WasInputKeyJustPressed(EKeys::F10) ||
         (IsInputKeyDown(EKeys::Gamepad_Special_Left) && WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))))
     {
@@ -130,6 +132,7 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     if (!ViewerSession && Inside && CommandProfile() &&
         PanelInput(Cursor,WasInputKeyJustPressed(EKeys::LeftMouseButton),WasInputKeyJustPressed(EKeys::RightMouseButton)))
         return;
+    if (Preferences.data[rts::prefs::Invert]) Input.wheel=-Input.wheel;
     if (!ViewerSession) SelectionInput(Inside,Cursor);
     else
     {
@@ -151,13 +154,13 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
     else
     {
         bDraggingView=false;
-        if (Inside && bEdgeScroll && !bPicking)
+        if (Inside && Preferences.data[rts::prefs::Edge] && !bPicking)
         {
             if (!Input.right) Input.right=rts::CameraRig::edge(Cursor.X,Width);
             if (!Input.forward) Input.forward=-rts::CameraRig::edge(Cursor.Y,Height);
         }
     }
-    Rig.update(Input,DeltaTime);
+    Rig.update(Input,DeltaTime*Preferences.data[rts::prefs::Speed]*.01);
 }
 
 void ARTSCommander::ClientOpeningCamera_Implementation(const TArray<FRTSCinematicShot>& Shots,const FString& SequenceId,
@@ -288,7 +291,7 @@ void ARTSCommander::RTSCamera()
     const auto Eye=Rig.eye();
     const FString Line=FString::Printf(TEXT("Focus %.1f %.1f %.1f | Eye %.1f %.1f %.1f | Yaw %.1f Pitch %.1f Range %.1f | Edge %s Grid %s"),
         F.x,F.y,F.z,Eye.x,Eye.y,Eye.z,Rig.yaw,Rig.pitch,Rig.distance,
-        bEdgeScroll?TEXT("on"):TEXT("off"),bShowGrid?TEXT("on"):TEXT("off"));
+        Preferences.data[rts::prefs::Edge]?TEXT("on"):TEXT("off"),Preferences.data[rts::prefs::Grid]?TEXT("on"):TEXT("off"));
     ClientMessage(Line);
     UE_LOG(LogRTSCamera,Display,TEXT("%s"),*Line);
 }
@@ -317,14 +320,16 @@ void ARTSCommander::RTSResetCamera()
 void ARTSCommander::RTSEdgeScroll()
 {
     if (Cinematic.active()) return;
-    bEdgeScroll=!bEdgeScroll;
+    Preferences.data[rts::prefs::Edge]=!Preferences.data[rts::prefs::Edge];
+    SavePreferences();
     RTSCamera();
 }
 
 void ARTSCommander::RTSGrid()
 {
     if (Cinematic.active()) return;
-    bShowGrid=!bShowGrid;
+    Preferences.data[rts::prefs::Grid]=!Preferences.data[rts::prefs::Grid];
+    SavePreferences();
     RTSCamera();
 }
 

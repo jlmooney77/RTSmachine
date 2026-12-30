@@ -2,6 +2,8 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
+Cook [settings definitions](Settings.md) under `/Game/Settings` using the existing always-cook rule. The packaged game check opens Survey Lab, discards a draft and saves Comfort.
+
 The [tactical map](TacticalMap.md) definitions cook under `/Game/TacticalMaps`. Packaged game checks run Tactical Lab through Patrol and require `PassSecured`. Rebuild the archive after adding or changing definitions.
 
 The [command HUD](HUD.md) definitions cook under `/Game/HUDs`. The packaged game definition checks launch CommandLab and require the Defense victory through the rendered controls.

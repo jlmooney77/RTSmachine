@@ -937,6 +937,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("RTSMove X Y Z | RTSQueueMove X Y Z | RTSStop | RTSRoutes | RTSNavigation"));
     ClientMessage(TEXT("RTSSelect id | RTSSelection | RTSClearSelection | RTSSaveGroup n | RTSRecallGroup n | RTSFocusSelection"));
     ClientMessage(TEXT("RTSLabels | RTSVisuals | RTSMap | RTSTerrain X Y"));
+    ClientMessage(TEXT("F7 Settings | RTSSettings | RTSSettingsPreset Standard or Comfort"));
     ClientMessage(TEXT("RTSCamera | RTSFocus X Y Z | RTSResetCamera | RTSEdgeScroll | RTSGrid"));
     ClientMessage(TEXT("RTSVariables | RTSVariable id | RTSTimers | RTSTimer id"));
     ClientMessage(TEXT("Host: RTSSetVariable id value | RTSAddVariable id delta | RTSStartTimer id ticks"));
@@ -1130,6 +1131,7 @@ void ARTSDebugHUD::DrawHUD()
     }
     Super::DrawHUD();
     auto* Commander=Cast<ARTSCommander>(GetOwningPlayerController());
+    if (Canvas && Commander && Commander->bSettingsOpen) return DrawSettings(*Commander);
     if (Canvas && Commander && Commander->LobbyView.Revision) return DrawLobby(*Commander);
     if (Canvas && Commander && Commander->ViewerSession) return DrawReplay(*Commander);
     const bool Report=Canvas && Commander && Commander->bReportOpen &&
@@ -1161,7 +1163,7 @@ void ARTSDebugHUD::DrawSimulation()
 #if !UE_BUILD_SHIPPING
     if (Canvas)
         if (const auto* Local=Cast<ARTSCommander>(GetOwningPlayerController()))
-            if (Local->bShowGrid) DrawCameraGrid(*Local);
+            if (Local->Preferences.data[rts::prefs::Grid]) DrawCameraGrid(*Local);
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     if (!Canvas) return;
     const auto* PC=GetOwningPlayerController();
@@ -1268,7 +1270,7 @@ void ARTSDebugHUD::DrawSimulation()
             if (++Drawn>=128) break;
         }
     }
-    const float NetY=Canvas->ClipY-(Local && Local->bShowGrid ? 82.f : 45.f);
+    const float NetY=Canvas->ClipY-(Local && Local->Preferences.data[rts::prefs::Grid] ? 82.f : 45.f);
     if (Local && Local->bNetOverlay)
         if (const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>())
         {
@@ -1298,7 +1300,7 @@ void ARTSDebugHUD::DrawSimulation()
     const float S=FMath::Min(1.35f,FMath::Min(Canvas->ClipX/1100.f,Canvas->ClipY/455.f));
     if (S<=0) return;
 #if WITH_DEV_AUTOMATION_TESTS
-    if (Local && Local->Picked.ids().size()==2 && Local->bShowGrid && Local->bNetOverlay &&
+    if (Local && Local->Picked.ids().size()==2 && Local->Preferences.data[rts::prefs::Grid] && Local->bNetOverlay &&
         FParse::Param(FCommandLine::Get(),TEXT("RTSDisplaySmoke")))
     {
         const bool Fits=468*S<Canvas->ClipX-315 && 392*S<NetY && NetY+32<Canvas->ClipY-40;
