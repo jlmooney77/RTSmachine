@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders. Phase 8.6 covers effects.
+**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports. Phase 8.7 covers audio.
+
+**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders.
 
 **[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout.
 

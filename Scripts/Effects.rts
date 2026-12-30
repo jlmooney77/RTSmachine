@@ -1,0 +1,22 @@
+# Fresh EffectsLab game. Inspect a shot, a hit and a recovery ring at tick 22.
+RTSPause
+RTSStep
+RTSSpawnAt 102 -250 -1050 0
+RTSSpawnEnemy 102 250 -1050 0
+RTSSpawnAt 102 -560 -1400 0
+RTSStep
+RTSDamage 4 25
+RTSRepeat 13
+RTSStep
+RTSEnd
+RTSHeal 4 25
+RTSRepeat 4
+RTSStep
+RTSEnd
+RTSSelect 2
+RTSAttack 3
+RTSStep
+RTSStep
+RTSStep
+RTSHealth 3
+RTSCombat

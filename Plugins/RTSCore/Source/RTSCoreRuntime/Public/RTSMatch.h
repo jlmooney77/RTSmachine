@@ -386,6 +386,10 @@ public:
     UFUNCTION(Exec)
     void RTSAnimations(int32 Enabled);
     UFUNCTION(Exec)
+    void RTSEffects(int32 Enabled);
+    UFUNCTION(Exec)
+    void RTSEffectStats();
+    UFUNCTION(Exec)
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();

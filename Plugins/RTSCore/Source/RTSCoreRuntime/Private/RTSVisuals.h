@@ -27,12 +27,38 @@ public:
     void SetAnimationTick(uint64 Tick,bool Reset=false);
     void AdvanceRemote(double Ticks);
     void EnableAnimations(bool Enabled);
+    void EnableEffects(bool Enabled);
+    FString EffectStatus() const;
     FString AnimationStatus(uint64 Id) const;
     bool HitParts(rts::Id Id,const FVector& Origin,const FVector& Direction,double& Closest) const;
     int32 Count() const { return Entries.Num(); }
     int32 InstanceCount() const;
     double LabelRadius(int32 Key) const;
 private:
+    // Store only the last permitted report. No references to combat targets.
+    struct FObservation
+    {
+        int32 Owner,Key,Health;
+        uint64 Epoch,NextFire;
+        bool Building;
+    };
+    struct FBurst
+    {
+        uint64 Subject,Start;
+        ERTSVisualCue Cue;
+        FVector Origin;
+        UInstancedStaticMeshComponent* Batch;
+        TArray<FPrimitiveInstanceId> Handles;
+    };
+    TMap<uint64,FObservation> Observations;
+    TArray<FBurst> Bursts;
+    bool EffectsEnabled=true;
+    void ClearEffects(uint64 Subject=0);
+    void Observe(uint64 Id,const rts::Entity& Unit,const FTransform& Pose);
+    void Emit(uint64 Id,ERTSVisualCue Cue,const FVector& Origin);
+    void UpdateBurst(FBurst& Burst,const URTSEffectDefinition& Style);
+    void AdvanceEffects();
+    void DropBurst(int32 Index);
     struct FMotion
     {
         int32 Health=0;

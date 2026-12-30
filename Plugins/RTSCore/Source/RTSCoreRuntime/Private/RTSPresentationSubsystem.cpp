@@ -7,6 +7,18 @@
 
 FString FRTSPresentationProfile::Validate() const
 {
+    TSet<ERTSVisualCue> Bound;
+    TSet<FString> Names;
+    for (const auto& Asset:Effects)
+    {
+        if (!Asset) return TEXT("Missing visual effect");
+        const FString Problem=Asset->ValidateEffect();
+        if (!Problem.IsEmpty()) return Problem;
+        if (Bound.Contains(Asset->Cue) || Names.Contains(Asset->EffectId.ToLower()))
+            return TEXT("Duplicate effect trigger or ID");
+        Bound.Add(Asset->Cue);
+        Names.Add(Asset->EffectId.ToLower());
+    }
     TSet<int32> Seen;
     for (const auto& Row:Overrides)
     {
@@ -40,6 +52,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
 {
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
     Styles.Reset();
+    Cues.Reset();
     Assets.Reset();
     Palette.Reset();
     if (Theme && Library && Theme->ValidateTheme(Library).IsEmpty())
@@ -65,6 +78,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
     }
     if (Profile.Validate().IsEmpty())
     {
+        for (const auto& Asset:Profile.Effects) Cues.Add(Asset->Cue,Asset);
         for (const auto& Row:Profile.Overrides)
         {
             auto& Style=Styles.FindOrAdd(Row.TypeKey);
@@ -118,6 +132,7 @@ void URTSPresentationSubsystem::Loaded(FSoftObjectPath Path)
 
 void URTSPresentationSubsystem::Deinitialize()
 {
+    Cues.Reset();
     Changed.Clear();
     AssetReady.Clear();
     Assets.Reset();

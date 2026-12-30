@@ -49,6 +49,7 @@ bool ARTSCommander::ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObjec
         const TCHAR* Cursor=Cmd;
         const FString Name=FParse::Token(Cursor,false).ToLower();
         if (Name.StartsWith(TEXT("rts")) && !Name.StartsWith(TEXT("rtsreplay")) &&
+            Name!=TEXT("rtseffects") && Name!=TEXT("rtseffectstats") &&
             Name!=TEXT("rtsanimation") && Name!=TEXT("rtsanimations") &&
             Name!=TEXT("rtsstatehash") && Name!=TEXT("rtscamera") &&
             Name!=TEXT("rtsfocus") && Name!=TEXT("rtsresetcamera"))

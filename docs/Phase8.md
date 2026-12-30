@@ -12,7 +12,7 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | [8.3 Animation](Animation.md) | State-driven motion profiles for instanced static meshes | Interrupt an animation without changing attack resolution. |
 | [8.4 Worlds and maps](Worlds.md) | Game-selected levels, world bounds, player starts and camera homes | Load an authored map on both peers. |
 | [8.5 Terrain](Terrain.md) | Height grids, ground movement, placement, sight and surface picking | Agree on routes, placement and sight without rendering. |
-| 8.6 Effects | Visibility-filtered effect events | Hidden enemies reveal no effects. |
+| [8.6 Effects](Effects.md) | Visibility-filtered bursts for combat, healing and construction | Hidden enemies reveal no effects. |
 | 8.7 Audio | Local spatial audio and channel settings | Respect player visibility and mute settings. |
 | 8.8 Front end | Game discovery and menu flow | Launch and exit a scenario without the console. |
 | 8.9 HUD | Contextual controls | Finish a match through validated UI actions. |
@@ -23,4 +23,4 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
 | 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
 
-8.0 through 8.5 cover engine infrastructure and generic examples. Later milestones are proposals.
+8.0 through 8.6 cover engine infrastructure and generic examples. Later milestones are proposals.

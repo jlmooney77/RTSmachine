@@ -1,0 +1,12 @@
+# Fresh EffectsLab. Pause shortly after the second Assembly Bay is complete.
+RTSPause
+RTSStep
+RTSSpawnAt 103 -800 -1400 0
+RTSStep
+RTSSelect 2
+RTSBuild 101 -1700 -1600 0
+RTSRepeat 56
+RTSStep
+RTSEnd
+RTSSites
+RTSFocus -1700 -1600 0

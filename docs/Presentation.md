@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+[Visual effects](Effects.md) use the current and previous permitted reports for a subject. Removing an entity clears its effects even while the view is paused. Animation and effects have separate local switches.
+
 [Animation profiles](Animation.md) apply a local offset to the resolved model. The presenter keeps the base pose for selection and facing markers and drops the track when visibility ends.
 
 [Worlds and maps](Worlds.md) let catalog entries select a saved Unreal level. Optional [terrain](Terrain.md) affects simulation and belongs in the content fingerprint. The local mesh and its colors do not. The local game engine resolves the entry before loading the world. Remote clients follow Unreal’s normal connection flow and receive the game presentation and seat camera from the authority.
@@ -33,7 +35,7 @@ Empty profiles preserve existing games. Missing optional meshes leave the fallba
 - The authority resolves game launch options and replicates only the selected game ID for presentation. Each peer looks up its own game asset. Network protocol **5** requires matching builds. Save and history headers retain their prior version. Direct sandbox or scenario startup has no game override.
 - The [world subsystem](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentationSubsystem.h) requests optional static meshes asynchronously, retains one handle per path and releases handles at world teardown. Engine primitives remain the synchronous fallback. Dedicated servers skip the visual path. Campaign advances and retries retain game and entry selection across world travel.
 - [ARTSVisuals](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSVisuals.cpp) receives committed local views, interpolated remote views or replay reports. Each presenter owns its own ID space. Its native Changed delegate reports Added, Updated and Removed on view submissions. Updates may include interpolation and must never drive gameplay. A removal can mean loss of sight.
-- A presenter retains only the current visual pose and shape flags per visible ID. Profile changes and load completions rebuild current mesh parts without issuing extra view events. A late completion cannot create a removed entity. Live and replay presenters share the asset cache and maintain separate poses. Destroying a presenter ends its subscription.
+- A presenter retains a visual pose, shape flags and local animation and effect history per visible ID. Profile changes and load completions rebuild current mesh parts without issuing extra view events. A late completion cannot create a removed entity. Live and replay presenters share the asset cache and maintain separate poses. Destroying a presenter ends its subscription.
 - The portable model owns all gameplay. Mesh references, local transforms, stream handles and visual events are absent from its state, orders, saves and hashes. An ID is scoped to its presenter and match. Rebuild from the incoming permitted view after travel or reconnect.
 
 ## Verification

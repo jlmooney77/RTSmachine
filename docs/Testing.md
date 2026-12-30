@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.6 Effects
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Effects`, `quick-effects` and `full-effects`. Inspect the Ridge and Pass client logs for one and two impacts respectively.
+- [ ] Follow the [EffectsLab guide](Effects.md#try-the-examples). Compare both scripts in fresh games with the captures. Step until each burst expires and resume play.
+- [ ] With the combat example paused, enter `RTSEffectStats`, `RTSEffects 0` and `RTSEffects 1`. Confirm that active bursts clear immediately and reappear only on new changes. Verify that units remain selectable.
+- [ ] Inspect the four assets through **Related** from EffectsLab. On a disposable copy, bind two Fire definitions or clear an array entry. Expect validation errors. Recheck an existing game with an empty effects list.
+- [ ] In a fresh Development package, repeat the examples and verify active counts. Record the platform and build.
+
 ## Phase 8.5 Terrain
 
 - [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.Terrain`, `quick-terrain` and `full-terrain` pass.

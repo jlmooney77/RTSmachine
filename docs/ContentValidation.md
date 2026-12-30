@@ -23,6 +23,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | Area | Checks |
 | --- | --- |
 | Discovery | Empty catalog, unregistered asset files in the eighteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| [Visual effects](Effects.md) | Effect ID, trigger, lifetime, ray count, radius, rise and visible color. Games reject missing bindings and duplicate triggers or IDs. |
 | [Animation profiles](Animation.md) | Profile ID, nonempty clips, unique states, duration, travel and angular limits |
 | [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
 | [Terrain](Terrain.md) | Grid size and sample count, grade limits, range and barrier budget. Check world coverage, heights, starts and catalog restrictions on linked maps. |

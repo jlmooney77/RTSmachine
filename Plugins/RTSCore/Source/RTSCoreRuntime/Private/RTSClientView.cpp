@@ -168,6 +168,13 @@ void ARTSCommander::PlayerTick(float DeltaTime)
         RTSNetCompare();
         SmokeStage=1;
     }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSEffectSmoke")) &&
+        Remote.visible.count(2) && Remote.visible.at(2).health<Remote.visible.at(2).maxHealth)
+    {
+        RTSVisibility(1);
+        RTSEffectStats();
+        SmokeStage=1;
+    }
     if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSTerrainSmoke")) &&
         Remote.visible.count(2) && ARTSTerrainSurface::Find(GetWorld()))
     {

@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders. Phase 8.6 covers effects.
+**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports. Phase 8.7 covers audio.
+
+Win64 UE 5.9 editor run `20261229-194909-iqp7xq4o` passed all 18 presentation stages. The 52 portable groups passed. The framework passed 55 tests and skipped the POSIX bundle permission check. Content validation checked 142 definitions with zero errors and three existing optional sequence warnings. All 73 Unreal tests passed again after rebuilding the replay controls and multiplayer test fixture.
+
+The effects switch preserved hashes at ticks 3 and 17. The listen-server client saw one impact on Ridge and two on Pass. Both offscreen clients connected to a separate editor dedicated server saw two impacts on Pass. The separate `full-effects-render` stage captured the combat and construction scripts. Packaged executables and other platforms remain unverified for Phase 8.6.
+
+**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders.
 
 Win64 UE 5.9 editor run `20261229-165159-kpp282ae` passed all 16 presentation stages, including 72 Unreal tests. Validation found 137 definitions, zero errors and three existing optional sequence warnings. The final portable and framework reruns passed 52 portable groups and 55 framework tests with one skip. Ridge exposed only the remote player's factory on a listen server. An editor dedicated server hosted Pass for two loopback clients, each with both factories in sight.
 

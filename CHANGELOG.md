@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.6
+
+### Phase 8.6 — Effects
+
+- Add [visual effect definitions](docs/Effects.md) for fire, damage, healing and completed construction to game presentation profiles.
+- Use permitted local reports, clear bursts on sight loss and keep live and replay controls independent.
+- Add EffectsLab, four example assets, two scripts, editor validation and automated rendering, multiplayer and state hash checks.
+
 ## v0.8.5
 
 ### Phase 8.5 — Terrain

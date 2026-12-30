@@ -437,6 +437,10 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         check("TerrainLab", game, ["RTS terrain=HighRidge grid=20x20 barriers=1",
                                    "Terrain HighRidge height=550.0 walk=0 build=0",
                                    "Terrain HighRidge height=150.0 walk=1 build=0"])
+        game = launch("EffectsLab", "/Engine/Maps/Entry?RTSGame=EffectsLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSEffectStats,RTSEffects 0")
+        check("EffectsLab", game, [ASSETS, "Effects enabled=1 active=1 fire=0 impact=1",
+                                  "Effects enabled=0 active=0"])
         for theme in ("Glacier", "Ember"):
             name = theme + "Demo"
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")

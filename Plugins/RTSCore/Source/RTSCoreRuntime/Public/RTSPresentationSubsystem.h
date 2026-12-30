@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RTSThemeDefinition.h"
+#include "RTSEffectDefinition.h"
 #include "RTSPresentationSubsystem.generated.h"
 
 class UStaticMesh;
@@ -32,6 +33,9 @@ struct RTSCORERUNTIME_API FRTSPresentationProfile
     UPROPERTY(EditAnywhere,Category="Presentation",meta=(TitleProperty="TypeKey"))
     TArray<FRTSPresentationStyle> Overrides;
 
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    TArray<TObjectPtr<URTSEffectDefinition>> Effects;
+
     FString Validate() const;
 };
 
@@ -46,6 +50,8 @@ public:
     void ApplyGame(const FString& GameId);
     void ApplyProfile(const FRTSPresentationProfile& Profile,const URTSThemeDefinition* Theme=nullptr,
         const URTSAssetLibrary* Library=nullptr);
+    const URTSEffectDefinition* Effect(ERTSVisualCue Cue) const { return Cues.FindRef(Cue); }
+    bool HasEffects() const { return !Cues.IsEmpty(); }
     FLinearColor Ink(int32 Index) const;
     UObject* RequestAsset(const FString& Id,ERTSAssetKind Kind);
     DECLARE_MULTICAST_DELEGATE_OneParam(FAssetReady,const FSoftObjectPath&);
@@ -55,6 +61,8 @@ public:
     DECLARE_MULTICAST_DELEGATE_OneParam(FChanged,const FSoftObjectPath&);
     FChanged Changed;
 private:
+    UPROPERTY(Transient)
+    TMap<ERTSVisualCue,TObjectPtr<URTSEffectDefinition>> Cues;
     TArray<FLinearColor> Palette;
     TMap<FString,FRTSLibraryAsset> Assets;
     void RequestPath(const FSoftObjectPath& Path);

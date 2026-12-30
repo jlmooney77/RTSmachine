@@ -618,6 +618,15 @@ void ARTSMatch::Tick(float DeltaSeconds)
         TRACE_CPUPROFILER_EVENT_SCOPE(RTS_SimulationAdvance);
         Simulation.advance(DeltaSeconds,[this]{
             FinishSimulationTick();
+#if WITH_DEV_AUTOMATION_TESTS
+            // Run once on the simulation clock, even when multiple frames share a tick.
+            if (ActiveLayout && Simulation.state().count(2) && Simulation.state().at(2).age==50 &&
+                FParse::Param(FCommandLine::Get(),TEXT("RTSEffectSmoke")))
+            {
+                Simulation.damage(1,15);
+                Simulation.damage(2,15);
+            }
+#endif
             if (auto* OwnerPC=ScriptOwner.Get())
             {
                 PublishEvents();
@@ -917,7 +926,7 @@ void ARTSCommander::RTSVisuals()
 
 void ARTSCommander::RTSHelp()
 {
-    ClientMessage(TEXT("RTSAnimation id | RTSAnimations 0 or 1"));
+    ClientMessage(TEXT("RTSAnimation id | RTSAnimations 0 or 1 | RTSEffects 0 or 1 | RTSEffectStats"));
     ClientMessage(TEXT("Factory: P / RTSProduce | RMB / RTSRally X Y Z | RTSClearRally | RTSProduction | RTSCancelProduction order"));
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));

@@ -73,6 +73,7 @@ void ARTSVisuals::PostActorCreated()
 void ARTSVisuals::EndPlay(const EEndPlayReason::Type Reason)
 {
     if (Presentation.IsValid()) Presentation->Changed.RemoveAll(this);
+    ClearEffects();
     Changed.Clear();
     Super::EndPlay(Reason);
 }
@@ -99,6 +100,7 @@ void ARTSVisuals::Refresh(const FSoftObjectPath& Path)
 {
     if (!Path.IsValid())
     {
+        ClearEffects();
         for (const auto& Pair:Lookup)
             if (Pair.Key.Value>=0)
                 if (auto* Material=Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
@@ -143,9 +145,11 @@ void ARTSVisuals::SetAnimationTick(uint64 Tick,bool Reset)
     {
         // A seek replaces the permitted reports. Do not infer hits across that boundary.
         Tracks.Reset();
+        ClearEffects();
     }
     if (Tick==AnimationTick) return;
     AnimationTick=Tick;
+    AdvanceEffects();
     for (auto& Pair:Tracks)
     {
         const auto& Frame=Poses.FindChecked(Pair.Key);
@@ -157,7 +161,7 @@ void ARTSVisuals::SetAnimationTick(uint64 Tick,bool Reset)
 
 void ARTSVisuals::AdvanceRemote(double Ticks)
 {
-    if (Profiles.IsEmpty()) return;
+    if (Profiles.IsEmpty() && Bursts.IsEmpty()) return;
     RemoteFraction+=Ticks;
     const auto Whole=uint64(RemoteFraction);
     RemoteFraction-=Whole;
@@ -196,6 +200,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     {
         if (Poses.Remove(Id))
         {
+            ClearEffects(Id);
             Tracks.Remove(Id);
             RemoveParts(Id);
             Changed.Broadcast(Id,EChange::Removed);
@@ -245,6 +250,7 @@ void ARTSVisuals::Sync(rts::Id Id,const rts::Entity* Entity,int32 LocalPlayer)
     else Tracks.Remove(Id);
     Poses.Add(Id,Frame);
     Render(Id,Frame);
+    if (Presentation.IsValid() && Presentation->HasEffects()) Observe(Id,*Entity,Frame.Transform);
     Changed.Broadcast(Id,Added ? EChange::Added : EChange::Updated);
 }
 
