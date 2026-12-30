@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.13
+
+### Phase 8.13 — Authoring
+
+- Add [RTS Workspace previews](docs/Authoring.md) for draft assets and inspect map coordinates and command slots with the runtime layout.
+- Validate linked definitions before launching a saved game with its own user directory.
+- Include PatrolWide and RidgeContrast, test both launches and capture ten rendered previews.
+
 ## v0.8.12
 
 ### Phase 8.12 — Multiplayer Interface

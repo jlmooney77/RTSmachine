@@ -22,7 +22,8 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the eighteen definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| Discovery | Empty catalog, unregistered asset files in the 27 definition folders, unreadable definitions, misplaced definition classes, runtime cooking coverage and the editor-only preview exclusion |
+| [Preview](Authoring.md) | Check preview ID, game, local entry, settings path and viewport dimensions. Keep `/Game/Editor/Previews` excluded from cooking. |
 | [Multiplayer](MultiplayerUI.md) | Check the room identifier and a nonblank title up to 36 characters. Host setup also requires the Reference faction. |
 | [Settings](Settings.md) | Match the identifier to the asset name. Validate camera and subtitle increments and the HUD size. |
 | [Tactical map](TacticalMap.md) | Check ID, size and finite ordered custom bounds. Require a command HUD on games using the map. |

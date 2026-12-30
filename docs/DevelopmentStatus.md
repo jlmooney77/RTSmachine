@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery. Phase 8.13 covers authoring.
+**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset. Phase 8.14 covers reference content and validation.
+
+Win64 UE 5.9 passed all 27 presentation stages in `Saved/Regression/20261230-152401-2fxtpf4l/results.json`, including 56 portable test groups, 57 framework tests and 80 Unreal tests. Validation covered 163 definitions with zero errors and three existing optional sequence warnings. Both saved previews launched with the expected game and settings. The rendered stage captured ten workspace previews.
+
+Manual pointer checks, a fresh cook to verify preview exclusion and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery.
 
 Win64 UE 5.9 passed all 26 presentation stages in `Saved/Regression/20261230-143355-xzm8dy3t/results.json`, including 56 portable test groups, 57 framework tests and 79 Unreal tests. Validation covered 161 definitions with zero errors and three existing optional sequence warnings. Two rendered loopback processes agreed on player 2 winning at tick 810. After host exit the client retried into a new Divide lobby. Separate tests covered an unreachable host and three-process lobby authority and observer privacy.
 

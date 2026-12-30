@@ -1,4 +1,7 @@
 #include "RTSWorkspace.h"
+#include "RTSPreview.h"
+#include "RTSPreviewDefinition.h"
+#include "Widgets/Layout/SBox.h"
 #include "Misc/ConfigCacheIni.h"
 #include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
@@ -55,6 +58,11 @@ TArray<FString> References(UObject* Object)
     {
         if (!Id.IsEmpty()) Links.AddUnique(FString(Kind)+TEXT(" / ")+Id);
     };
+    if (auto* Setup=Cast<URTSPreviewDefinition>(Object))
+    {
+        if (Setup->Game) Add(TEXT("Game"),Setup->Game->GameId);
+        if (Setup->Settings) Add(TEXT("Settings"),Setup->Settings->SettingsId);
+    }
     if (auto* Menu=Cast<URTSFrontEndDefinition>(Object))
     {
         TArray<FRTSMenuGame> Games;
@@ -147,7 +155,13 @@ FCatalog Scan(FContentReport* Report=nullptr)
         if (Report)
         {
             Registry.GetAssetsByClass(T::StaticClass()->GetClassPathName(),Assets);
-            if (!CoveredByCookPath(CookPaths,Path))
+            if (T::StaticClass()==URTSPreviewDefinition::StaticClass())
+            {
+                TArray<FString> Excluded;
+                GConfig->GetArray(TEXT("/Script/UnrealEd.ProjectPackagingSettings"),TEXT("DirectoriesToNeverCook"),Excluded,GGameIni);
+                if (!CoveredByCookPath(Excluded,Path)) Report->Errors.Add(Path+TEXT(" must be excluded from cooking"));
+            }
+            else if (!CoveredByCookPath(CookPaths,Path))
                 Report->Errors.Add(Path+TEXT(" missing from DirectoriesToAlwaysCook"));
             TArray<FString> Files;
             IFileManager::Get().FindFilesRecursive(Files,*(FPaths::ProjectContentDir()/Folder),TEXT("*.uasset"),true,false);
@@ -174,6 +188,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     };
     if (Report && !CoveredByCookPath(CookPaths,TEXT("/Game/Levels")))
         Report->Errors.Add(TEXT("/Game/Levels missing from DirectoriesToAlwaysCook"));
+    Read(TEXT("Editor/Previews"),TEXT("Preview"),&URTSPreviewDefinition::PreviewId);
     Read(TEXT("Terrains"),TEXT("Terrain"),&URTSTerrainDefinition::TerrainId);
     Read(TEXT("Worlds"),TEXT("World"),&URTSWorldDefinition::WorldId);
     Read(TEXT("MapDefinitions"),TEXT("Map"),&URTSMapDefinition::MapId);
@@ -292,6 +307,34 @@ FString CheckSavedDependencies(UObject* Root)
     return CheckLinks(Scan(),References(Root));
 }
 
+// Validate the selected graph only. Preview can use unsaved values while a
+// separate game process must see exactly the same saved objects.
+FString CheckSelection(UObject* Object,bool RequireSaved)
+{
+    if (!IsValid(Object)) return TEXT("Select an asset first");
+    const auto Rows=Scan();
+    const auto* Root=Rows.FindByPredicate([Object](const FEntry& Row){ return Row.Asset.Get()==Object; });
+    if (!Root) return TEXT("Select an indexed definition under its authoring folder");
+    TArray<FString> Pending={Root->Key};
+    TSet<UObject*> Seen;
+    while (!Pending.IsEmpty())
+    {
+        FString Error;
+        const auto* Row=Resolve(Rows,Pending.Pop(),Error);
+        if (!Row) return Error;
+        auto* Current=Row->Asset.Get();
+        if (Seen.Contains(Current)) continue;
+        Seen.Add(Current);
+        if (RequireSaved && (Current->GetOutermost()->IsDirty() ||
+            !FPackageName::DoesPackageExist(Current->GetOutermost()->GetName())))
+            return TEXT("Save before testing: ")+Row->Key;
+        Error=ValidateDefinition(Current);
+        if (!Error.IsEmpty()) return Row->Key+TEXT(" / ")+Error;
+        Pending.Append(Row->Links);
+    }
+    return {};
+}
+
 class SWorkspace : public SCompoundWidget
 {
     friend class FRTSWorkspaceTest;
@@ -299,6 +342,7 @@ class SWorkspace : public SCompoundWidget
     TSharedPtr<SWidgetSwitcher> Pages;
     TSharedPtr<SScrollBox> List;
     TSharedPtr<IDetailsView> Details;
+    TSharedPtr<SBox> PreviewArea;
     TStrongObjectPtr<UObject> Support;
     TSharedPtr<STextBlock> Message;
     FCatalog Rows;
@@ -321,6 +365,7 @@ class SWorkspace : public SCompoundWidget
         if (Index<3) Panels[Index]->Open(Object);
         else
         {
+            ClearPreview();
             Support.Reset(Object);
             Details->SetObject(Object);
             Message->SetText(FText::FromString(Object->GetPathName()));
@@ -399,6 +444,42 @@ class SWorkspace : public SCompoundWidget
         return FReply::Handled();
     }
 
+    void ClearPreview()
+    {
+        PreviewArea->SetContent(SNullWidget::NullWidget);
+        PreviewArea->SetVisibility(EVisibility::Collapsed);
+    }
+
+    FReply Preview()
+    {
+        const FString Issue=CheckSelection(Support.Get(),false);
+        if (!Issue.IsEmpty())
+        {
+            ClearPreview();
+            Message->SetText(FText::FromString(Issue));
+            return FReply::Handled();
+        }
+        PreviewArea->SetContent(PreviewWidget(Support.Get()));
+        PreviewArea->SetVisibility(EVisibility::Visible);
+        Message->SetText(FText::FromString(TEXT("Validated draft snapshot. Click Preview again after edits.")));
+        return FReply::Handled();
+    }
+
+    FReply TestSaved()
+    {
+        FString Args;
+        const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("PreviewRuns")/FGuid::NewGuid().ToString());
+        FString Error=PreviewArguments(Support.Get(),Folder,Args);
+        if (Error.IsEmpty())
+        {
+            auto Handle=LaunchPreview(Args);
+            if (Handle.IsValid()) FPlatformProcess::CloseProc(Handle);
+            else Error=TEXT("Could not launch the test game");
+        }
+        Message->SetText(FText::FromString(Error.IsEmpty()?TEXT("Launched test with isolated user directory ")+Folder:Error));
+        return FReply::Handled();
+    }
+
     FReply SaveSupport()
     {
         if (!Support.IsValid()) return FReply::Handled();
@@ -462,8 +543,18 @@ public:
                     [
                         SNew(SVerticalBox)
                         +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SAssignNew(Message,STextBlock).AutoWrapText(true)]
-                        +SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Save supporting asset")))
-                            .OnClicked(this,&SWorkspace::SaveSupport)]
+                        +SVerticalBox::Slot().AutoHeight()
+                        [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,4))
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Save supporting asset"))).OnClicked(this,&SWorkspace::SaveSupport)]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Preview"))).OnClicked(this,&SWorkspace::Preview)]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Hide preview"))).OnClicked_Lambda([this]{
+                                ClearPreview();
+                                Message->SetText(FText::FromString(Support->GetPathName()));
+                                return FReply::Handled();
+                            })]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Test saved"))).OnClicked(this,&SWorkspace::TestSaved)
+                                .IsEnabled_Lambda([this]{ return Support.IsValid() && (Support->IsA<URTSPreviewDefinition>() || Support->IsA<URTSGameDefinition>()); })]]
+                        +SVerticalBox::Slot().FillHeight(1.3f)[SAssignNew(PreviewArea,SBox).Visibility(EVisibility::Collapsed)]
                         +SVerticalBox::Slot()[Details.ToSharedRef()]
                     ]
                 ]
@@ -523,6 +614,17 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
         if (!TestTrue(TEXT("Workspace opens"),Tab.IsValid())) return false;
         auto Workspace=StaticCastSharedRef<SWorkspace>(Tab->GetContent());
         Workspace->Refresh(true);
+        FString PreviewIssue;
+        const auto* Example=Resolve(Workspace->Rows,TEXT("Preview / PatrolWide"),PreviewIssue);
+        if (Example)
+        {
+            Workspace->Open(Example->Asset.Get());
+            Workspace->Preview();
+            TestTrue(TEXT("Preview shown"),Workspace->PreviewArea->GetVisibility()==EVisibility::Visible);
+            Workspace->ClearPreview();
+            TestTrue(TEXT("Preview closed"),Workspace->PreviewArea->GetVisibility()==EVisibility::Collapsed);
+        }
+        else AddError(PreviewIssue);
         for (const TCHAR* Key:{TEXT("Game / NorthernExpedition"),TEXT("Campaign / ConvoyRoad"),TEXT("Mission / FinalStand"),
             TEXT("Strategy / BastionWatch"),TEXT("Faction / Alchemists")})
         {

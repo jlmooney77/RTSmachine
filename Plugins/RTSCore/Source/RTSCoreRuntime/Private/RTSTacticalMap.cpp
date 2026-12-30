@@ -1,5 +1,5 @@
-#include "RTSMatch.h"
 #include "RTSTacticalMap.h"
+#include "RTSMatch.h"
 #include "RTSPresentationSubsystem.h"
 #include "RTSSnapshot.h"
 #include "RTSTerrainDefinition.h"

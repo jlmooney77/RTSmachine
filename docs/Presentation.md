@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+Use the [RTS Workspace preview](Authoring.md) to inspect draft layouts and launch saved configurations from the editor. Preview assets are editor-only.
+
 [Local settings](Settings.md) override the displayed HUD size and contrast for this user. Both painting and pointer hit testing use the chosen size. Game assets, orders and snapshots remain independent of these choices.
 
 The optional [tactical map](TacticalMap.md) pairs with a command HUD. Drawing and pointer input share a projection fitted to camera bounds. Live positions, memory and ground visibility come from the player's existing view.

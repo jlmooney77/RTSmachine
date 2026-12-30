@@ -7,7 +7,7 @@ public class RTSCoreEditor : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new string[] {
             "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore",
-            "AssetRegistry", "UnrealEd", "PropertyEditor", "WorkspaceMenuStructure", "RTSCoreRuntime"
+            "UMG", "RenderCore", "ImageCore", "AssetRegistry", "UnrealEd", "PropertyEditor", "WorkspaceMenuStructure", "RTSCoreRuntime"
         });
     }
 }

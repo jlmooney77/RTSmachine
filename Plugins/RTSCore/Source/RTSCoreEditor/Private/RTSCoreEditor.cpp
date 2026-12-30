@@ -1,5 +1,7 @@
 #include "CoreMinimal.h"
 #include "RTSWorkspace.h"
+#include "RTSPreview.h"
+#include "RTSPreviewDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
 #include "RTSEntityCatalog.h"
@@ -960,8 +962,14 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 #endif
 }
 
+FProcHandle RTSWorkspace::LaunchPreview(const FString& Args)
+{
+    return LaunchGame(Args);
+}
+
 FString RTSWorkspace::ValidateDefinition(UObject* Asset)
 {
+    if (auto* Preview=Cast<URTSPreviewDefinition>(Asset)) return Preview->ValidatePreview();
     if (auto* Terrain=Cast<URTSTerrainDefinition>(Asset)) return Terrain->ValidateTerrain();
     if (auto* Environment=Cast<URTSWorldDefinition>(Asset)) return Environment->ValidateWorld();
     if (auto* Layout=Cast<URTSMapDefinition>(Asset)) return Layout->ValidateMap();

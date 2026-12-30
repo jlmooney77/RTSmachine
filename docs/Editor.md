@@ -8,6 +8,8 @@ Use **Validate all** to check the whole project. See [content validation](Conten
 
 [Settings presets](Settings.md) appear under **Settings**. Search for **Comfort** or **Standard** to open the example assets.
 
+[Authoring](Authoring.md) adds **Preview** and **Hide preview** above the supporting asset details. Use **Test saved** on a Game or Preview to start an isolated local session.
+
 ## Find and follow an asset
 
 Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.
@@ -18,6 +20,7 @@ Click **Related** again after editing references, changing a picker or creating 
 
 | Selected asset | Links followed |
 | --- | --- |
+| [Preview](Authoring.md) | Game and settings preset for a local test |
 | [Front end](FrontEnd.md) | Games discovered for standalone play or selected by an ordered list of IDs |
 | [Game](GameDefinitions.md) | Optional theme, [command HUD](HUD.md), [tactical map](TacticalMap.md), [audio](Audio.md), [visual effects](Effects.md), map layouts and every mission, campaign, strategy and catalog entry |
 | [Map](Worlds.md) | World definition and optional [terrain](Terrain.md) |
@@ -34,7 +37,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers eighteen definition types. Level actors, sequences and references inside individual mission rules are outside its scope.
+The browser covers 27 definition types. Level actors, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

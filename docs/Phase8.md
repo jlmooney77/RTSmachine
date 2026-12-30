@@ -19,8 +19,8 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | [8.10 Tactical map](TacticalMap.md) | Filtered contacts and map orders | Issue accurate orders across display sizes. |
 | [8.11 Settings and accessibility](Settings.md) | Persistent input and display preferences | Restore preferences across restarts. |
 | [8.12 Multiplayer interface](MultiplayerUI.md) | Hosting, joining and recovery | Two players complete a match through menus. |
-| 8.13 Authoring | Workspace previews and validation | Preview and test reusable assets. |
+| [8.13 Authoring](Authoring.md) | Workspace previews and validation | Preview and test reusable assets. |
 | 8.14 Reference content and validation | Generic test fixtures | Exercise independent configurations without a production game dependency. |
 | 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
 
-8.0 through 8.12 cover engine infrastructure and generic examples. Later milestones are proposals.
+8.0 through 8.13 cover engine infrastructure and generic examples. Later milestones are proposals.

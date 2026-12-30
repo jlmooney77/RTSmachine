@@ -16,7 +16,7 @@ from processes import execute
 BASE = Path("Tests/Regression")
 REQUIRED = {
     "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "front-end", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "terrain", "effects", "audio", "hud", "multiplayer-ui", "settings", "tactical-map", "tactical-sight", "effects-render", "terrain-render", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "terrain", "effects", "audio", "hud", "authoring", "multiplayer-ui", "settings", "tactical-map", "tactical-sight", "effects-render", "terrain-render", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -77,7 +77,12 @@ TACTICAL_ASSETS = HUD_ASSETS + TERRAIN_ASSETS + [
 SETTINGS_ASSETS = ["Content/Settings/Standard.uasset", "Content/Settings/Comfort.uasset"]
 ROOM_ASSETS = ["Content/Multiplayer/Arena.uasset", "Content/Multiplayer/Crossing.uasset",
                "Content/Factions/Reference.uasset", "Content/FrontEnds/Library.uasset"]
+PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/Previews/RidgeContrast.uasset",
+                  "Content/Terrains/HighRidge.uasset", "Content/Themes/Glacier.uasset",
+                  "Content/Animations/ScoutMotion.uasset", "Content/Effects/Sparks.uasset",
+                  "Content/AudioDefinitions/LatchAudio.uasset", "Content/FrontEnds/Showcase.uasset"]
 FIXTURES = {
+    "full-authoring": PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS,
     "full-multiplayer-ui": ROOM_ASSETS,
     "full-settings": SETTINGS_ASSETS + TACTICAL_ASSETS,
     "full-tactical-map": TACTICAL_ASSETS,
@@ -202,7 +207,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -249,6 +254,7 @@ def plan(args):
         stages["full-terrain"] = BASE / "full/terrain.sh"
         stages["full-effects"] = BASE / "full/effects.sh"
         stages["full-audio"] = BASE / "full/audio.sh"
+        stages["full-authoring"] = BASE / "full/authoring.sh"
         stages["full-multiplayer-ui"] = BASE / "full/multiplayer-ui.sh"
         stages["full-settings"] = BASE / "full/settings.sh"
         stages["full-tactical-map"] = BASE / "full/tactical-map.sh"

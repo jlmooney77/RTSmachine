@@ -2,6 +2,8 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
+[Authoring previews](Authoring.md) live under `/Game/Editor/Previews`. Keep this folder in **Directories to never cook**. The referenced game and settings assets retain their normal runtime cooking rules.
+
 [Network play](MultiplayerUI.md) presets cook under `/Game/Multiplayer`. The Development package check opens the library and hosts Arena on loopback. Verify separate machines with matching packages before distribution.
 
 Cook [settings definitions](Settings.md) under `/Game/Settings` using the existing always-cook rule. The packaged game check opens Survey Lab, discards a draft and saves Comfort.

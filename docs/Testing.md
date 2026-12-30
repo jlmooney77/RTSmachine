@@ -1,5 +1,17 @@
 # Regression and acceptance checklist
 
+## Phase 8.13 Authoring
+
+Use the [authoring guide](Authoring.md) in a built Unreal Editor.
+
+- [ ] Open **Window → RTS Workspace** and preview **PatrolWide**. Click slot 3 and confirm its number. Probe the map from bottom to top and check that Y increases.
+- [ ] Select **RidgeContrast**. The previous preview clears. Preview the 1024 × 768 layout and compare contrast, grid and caption size with the guide.
+- [ ] On a duplicate, change the width. Confirm the view changes only after another **Preview**. Enter a missing entry ID and check that the error clears the canvas. Restore the ID and save the duplicate.
+- [ ] Edit a linked preset without saving. Check that **Preview** accepts a valid draft and **Test saved** identifies the unsaved dependency. Restore and save the preset.
+- [ ] Test each saved example, close each game and verify separate user directories under `Saved/PreviewRuns`. Verify that your usual settings still apply on a normal launch.
+- [ ] Preview HighRidge and ScoutMotion, then **Hide preview**. Check that inspecting assets leaves their packages clean.
+- [ ] In a fresh cook, verify that neither preview asset ships and the games and settings remain available.
+
 ## Phase 8.12 Multiplayer Interface
 
 - [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.MultiplayerUI` and `full-multiplayer-ui`. Compare the tick, winner and objective on both HUDs in the stage logs.

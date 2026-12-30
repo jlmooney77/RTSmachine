@@ -28,6 +28,10 @@ The [settings stage](../Tests/Regression/full/settings.sh) shares an isolated co
 
 The [multiplayer interface stage](../Tests/Regression/full/multiplayer-ui.sh) starts two rendered game libraries. It checks host and join, lobby readiness, headquarters victory, snapshot agreement and a retry into Divide. The client log permits the expected Unreal host disconnect errors only between the first victory and the recovery screen.
 
+### Authoring coverage
+
+`bash regression.sh presentation` runs `RTS.Foundation.Authoring` and `RTS.Foundation.EditorTools`. Quick automation checks invalid definitions, dirty dependencies, map and command probes, workspace visibility and both saved launches. The [rendered stage](../Tests/Regression/full/authoring.sh) requires ten PNGs in `full-authoring/Saved/Authoring` under the run directory. Compare the images with the [guide](Authoring.md) for visual review. The automated check verifies file presence and nonzero size, without a pixel comparison.
+
 ## Production integration
 
 `bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.
