@@ -1,4 +1,5 @@
 #include "RTSModel.h"
+#include "RTSTacticalMap.h"
 #include "RTSLobby.h"
 #include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
@@ -4398,7 +4399,33 @@ static void commandPanelTests() {
     std::puts("RTS command HUD tests passed");
 }
 
+static void tacticalMapTests() {
+    using namespace rts::hud;
+    const rts::Bounds world{{-3000,-2000,10},{5000,2500,800}};
+    for (int w:{640,960,1024,1920,3440,3840}) for (int h:{540,768,1080,2160})
+    for (bool compact:{true,false}) for (int size:{140,224,280}) {
+        Layout ui(w,h,compact);
+        TacticalMap map(ui,size,world,{-4000,-1250,0},{4000,1250,0});
+        assert(map.frame.y+map.frame.h<ui.bottom && map.frame.x+map.frame.w<=w);
+        assert(!map.shows(-3001,0) && !map.shows(4001,0) && map.shows(-3000,1250));
+        rts::Vector3 goal;
+        assert(!map.point(map.frame.x+1,map.frame.y+1,goal));
+        assert(!map.point(map.plot.x+map.plot.w*.5,map.plot.y-1,goal));
+        assert(map.point(map.plot.x,map.plot.y,goal) && goal.x==-3000 && goal.y==1250 && goal.z==10);
+        for (double x:{-2050.,0.,3170.}) for (double y:{-800.,0.,900.}) {
+            assert(map.point(std::round(map.x(x)),std::round(map.y(y)),goal));
+            assert(std::abs(goal.x-x)*map.scale<=.50001 && std::abs(goal.y-y)*map.scale<=.50001);
+        }
+        TacticalMap whole(ui,size,world,{},{},true);
+        assert(whole.shows(5000,-2000) && whole.y(100)<whole.y(0));
+        TacticalMap outside(ui,size,world,{5100,0,0},{6000,100,0});
+        assert(!outside.point(0,0,goal) && !outside.shows(5100,0));
+    }
+    std::puts("RTS tactical map tests passed");
+}
+
 int main() {
+    tacticalMapTests();
     commandPanelTests();
     terrainTests();
     largeScaleTests();

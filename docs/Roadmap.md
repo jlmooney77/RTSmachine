@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
-**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions. Phase 8.10 covers the tactical map.
+**[Phase 8.10 — Tactical Map](TacticalMap.md).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers. Phase 8.11 covers settings and accessibility.
+
+**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions.
 
 **[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection.
 

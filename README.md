@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Play from the tactical map
+
+Run `bash play.sh game TacticalLab Patrol`. Select **Next**, left-click the gold diamond on the upper-right map to center the camera, then right-click it to move. Follow all three checkpoints to win. The [tactical map guide](docs/TacticalMap.md) covers both layouts, fog of war and multiplayer.
+
 ## Play with the command HUD
 
 In `bash play.sh menu` select **Command Lab** or **Compact Lab**. In **Defense**, click **Next**, **Attack**, **Next**, **Next target**, then **Attack** to assign one guard to each raider. Protect the factory for 30 seconds. See the [HUD guide](docs/HUD.md) for screenshots, Industry and Patrol walkthroughs and profile authoring.

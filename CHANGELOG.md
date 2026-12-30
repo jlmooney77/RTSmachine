@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 8.10 — Tactical Map
+
+- Add an optional [tactical map](docs/TacticalMap.md) with visible units, last-known contacts, fog, active objectives and camera heading.
+- Support camera focus, movement queues and rally points through the command HUD.
+- Add Tactical Lab and Survey Lab, asset validation, coordinate tests, rendered mission and multiplayer coverage.
+
 ### Phase 7.8 — Dedicated Server Deployment
 
 - Package a [Win64 server bundle](Deployment/Deployment.md) with payload verification, guest or reserved configuration and a local supervisor.

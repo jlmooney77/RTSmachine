@@ -4,6 +4,8 @@
 
 The command HUD is an optional presentation asset. It displays a player's mission, funds, selection, current target and available orders. Two example games share the same three [integration missions](MissionIntegration.md). Each example uses a different HUD. The selected profile changes presentation only.
 
+[Tactical Lab and Survey Lab](TacticalMap.md) add a map to these HUDs. Select a Tactical Map asset on the game profile to enable camera and order input on the grid.
+
 ## Start a game
 
 From the project root with `UE_ROOT` set to Unreal Engine 5.9, run

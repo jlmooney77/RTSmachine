@@ -785,6 +785,9 @@ private:
     uint64 PanelTarget=0,PanelWorker=0;
     rts::hud::Action PanelTool=rts::hud::Action::None;
     rts::SelectionIds ToolSelection;
+    bool TacticalInput(const FVector2D& Cursor,bool Left,bool Right);
+    FVector TacticalPing=FVector::ZeroVector;
+    double TacticalUntil=0;
     bool PanelInput(const FVector2D& Cursor,bool Left,bool Right);
     void PanelPoint(const FVector2D& Cursor,rts::hud::Action Tool);
     void PanelSmoke();
@@ -866,6 +869,7 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawTacticalMap(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawCommandPanel(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawLobby(const ARTSCommander& PC);
     void DrawReplay(const ARTSCommander& PC);

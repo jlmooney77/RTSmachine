@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Game definitions](GameDefinitions.md) · [Entity visuals](Entities.md) · [Testing](Testing.md#phase-80-presentation-architecture)
 
+The optional [tactical map](TacticalMap.md) pairs with a command HUD. Drawing and pointer input share a projection fitted to camera bounds. Live positions, memory and ground visibility come from the player's existing view.
+
 The optional [command HUD](HUD.md) uses the active game profile, owner-visible state and existing order requests. Games without a binding keep their original interface.
 
 [Front-end definitions](FrontEnd.md) group standalone game choices. A separate local mode hosts the library before the selected game creates a match.

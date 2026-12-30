@@ -1,5 +1,7 @@
 # Controls and console quick reference
 
+**[Tactical map](TacticalMap.md).** Left-click the grid to look, right-click to move or set a rally point. Shift queues moves. Left-click confirms an armed Move or Set rally and right-click cancels it.
+
 **[Command HUD](HUD.md).** Click Next to select an owned unit. Cycle eligible targets with Next target and choose an action. Move and Build require a ground click. Right-click cancels the active tool. Press O to page through objectives.
 
 **[Game library](FrontEnd.md).** Start `bash play.sh menu`. Use Up and Down to pick a game, Left and Right for a scenario and Enter to play. Click Library or press F10 to return. Esc cancels a prompt.

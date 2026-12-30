@@ -11,6 +11,7 @@
 #include "RTSAudioDefinition.h"
 #include "RTSFrontEndDefinition.h"
 #include "RTSHUDDefinition.h"
+#include "RTSTacticalMapDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -62,6 +63,7 @@ TArray<FString> References(UObject* Object)
     {
         Add(TEXT("Theme"),Game->ThemeId);
         if (Game->Presentation.CommandHUD) Add(TEXT("HUD"),Game->Presentation.CommandHUD->HudId);
+        if (Game->Presentation.TacticalMap) Add(TEXT("TacticalMap"),Game->Presentation.TacticalMap->TacticalId);
         for (const auto& Sound:Game->Presentation.Audio)
             if (Sound) Add(TEXT("Audio"),Sound->AudioId);
         for (const auto& Effect:Game->Presentation.Effects)
@@ -181,6 +183,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
     Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
     Read(TEXT("HUDs"),TEXT("HUD"),&URTSHUDDefinition::HudId);
+    Read(TEXT("TacticalMaps"),TEXT("TacticalMap"),&URTSTacticalMapDefinition::TacticalId);
     Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);

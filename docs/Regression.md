@@ -22,6 +22,8 @@ The [front-end stage](../Tests/Regression/quick/front-end.sh) checks a practice 
 
 The [HUD stage](../Tests/Regression/full/hud.sh) requires offscreen rendering. It uses simulated clicks through the HUD hit test, verifies three mission victories and checks that the result locks the controls. Compare screenshots from Defense, Industry and Patrol with the [HUD guide](HUD.md). The portable model suite tests stale selections, visibility, ownership, queue changes and layout scaling.
 
+The [tactical map stage](../Tests/Regression/full/tactical-map.sh) checks Patrol at 960×540, 1024×768 and 1920×1080. The [tactical sight stage](../Tests/Regression/full/tactical-sight.sh) pairs a headless host with a rendered remote client on Ridge and Pass. Both stages require offscreen rendering.
+
 ## Production integration
 
 `bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.

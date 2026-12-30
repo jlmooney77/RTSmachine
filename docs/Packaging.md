@@ -2,6 +2,8 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
+The [tactical map](TacticalMap.md) definitions cook under `/Game/TacticalMaps`. Packaged game checks run Tactical Lab through Patrol and require `PassSecured`. Rebuild the archive after adding or changing definitions.
+
 The [command HUD](HUD.md) definitions cook under `/Game/HUDs`. The packaged game definition checks launch CommandLab and require the Defense victory through the rendered controls.
 
 [Front ends](FrontEnd.md) cook under `/Game/FrontEnds`. Use `bash play.sh menu` with `RTS_ARCHIVE` set, or pass `"/Engine/Maps/Entry?RTSMenu=Showcase"` to the Development game executable. The packaged game definition checks include launching AudioLab and returning to Showcase.

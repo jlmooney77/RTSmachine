@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions. Phase 8.10 covers the tactical map.
+**[Phase 8.10 — Tactical Map](TacticalMap.md).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers. Phase 8.11 covers settings and accessibility.
+
+Win64 UE 5.9 passed all 24 presentation stages in `Saved/Regression/20261229-221945-luv2z88w/results.json`, including 54 portable test groups, 57 framework tests and 77 Unreal tests. Validation covered 157 definitions with zero errors and three existing optional sequence warnings. Three accepted moves secured Patrol at each of 960×540, 1024×768 and 1920×1080. The remote client drew one live unit on Ridge and two on Pass.
+
+Physical pointer acceptance, fresh packaged verification and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions.
 
 Win64 UE 5.9 passed all 22 presentation stages in `Saved/Regression/20261229-214151-cft9st6_/results.json`. The run included 53 portable test groups and 76 Unreal tests. Validation covered 153 definitions with zero errors and three existing optional sequence warnings. Automated HUD clicks earned LineHeld at 1280×720, IndustryOnline at 1024×768 and PassSecured at 1600×900. Each outcome locked the command bar.
 

@@ -7,6 +7,12 @@
 
 FString FRTSPresentationProfile::Validate() const
 {
+    if (TacticalMap)
+    {
+        if (!CommandHUD) return TEXT("Tactical map requires a command HUD");
+        const FString Error=TacticalMap->ValidateMap();
+        if (!Error.IsEmpty()) return Error;
+    }
     if (CommandHUD)
     {
         const FString Error=CommandHUD->ValidateHUD();
@@ -69,6 +75,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
 {
     if (GetWorld()->GetNetMode()==NM_DedicatedServer) return;
     CommandHUD=Profile.CommandHUD;
+    TacticalMap=nullptr;
     Styles.Reset();
     Cues.Reset();
     Sounds.Reset();
@@ -97,6 +104,7 @@ void URTSPresentationSubsystem::ApplyProfile(const FRTSPresentationProfile& Prof
     }
     if (Profile.Validate().IsEmpty())
     {
+        TacticalMap=Profile.TacticalMap;
         for (const auto& Asset:Profile.Audio) Sounds.Add(Asset->Cue,Asset);
         for (const auto& Asset:Profile.Effects) Cues.Add(Asset->Cue,Asset);
         for (const auto& Row:Profile.Overrides)

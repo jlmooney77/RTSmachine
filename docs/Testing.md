@@ -1,5 +1,15 @@
 # Regression and acceptance checklist
 
+## Phase 8.10 Tactical Map
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.TacticalMap`, `full-tactical-map` and `full-tactical-sight`. Inspect `full-tactical-map/<width>/Saved/Screenshots` in the report directory.
+- [ ] Follow the [Patrol walkthrough](TacticalMap.md#finish-patrol-from-the-map) with the mouse. Win in Tactical Lab and Survey Lab. Resize between orders. Confirm the camera centers without moving the unit and right-click issues one move.
+- [ ] Rotate the camera, queue a second destination with Shift and check that map orientation stays fixed. Click the blank area above the Survey grid. Verify no order, camera jump or selection change.
+- [ ] In Industry, select the completed factory. Set a rally point on the grid and train a unit. Confirm the unit leaves for that point. Arm a command and right-click to cancel it.
+- [ ] Host Survey Lab on Ridge, join locally, then compare Pass using the [two-terminal steps](TacticalMap.md#configure-a-game). On Ridge verify that the host position stays hidden. Compare memory enabled and disabled after losing sight of a known contact in a scenario with intelligence retention.
+- [ ] Check **Game / TacticalLab → Related → TacticalMap / SectorMap** in RTS Workspace. On disposable copies try an invalid extent and a missing HUD. Check that Command Lab retains its previous layout.
+- [ ] Repeat on a fresh Development package. Record OS, viewport, input device, game, entry, orders, outcome and discrepancies.
+
 ## Phase 8.9 HUD
 
 - [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.CommandHUD` and `full-hud` pass. Check the screenshots under `full-hud/<entry>/Saved/Screenshots` in the report directory.

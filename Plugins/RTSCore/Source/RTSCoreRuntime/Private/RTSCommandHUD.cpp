@@ -141,6 +141,7 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
     const rts::hud::Layout Layout(W,H,Profile->bCompact);
     const int Slot=Layout.hit(Cursor.X,Cursor.Y);
     if (ToolSelection!=Picked.ids()) PanelTool=A::None;
+    if (TacticalInput(Cursor,Left,Right)) return true;
     const int Rows=FMath::Clamp(MissionView.Rows.Num()-MissionPage*5,0,5);
     if (MissionPage>=0 && Rows>0 && Cursor.X>=Layout.left && Cursor.X<Layout.left+264*Layout.scale &&
         Cursor.Y>=Layout.top+61*Layout.scale && Cursor.Y<Layout.top+(93+Rows*40)*Layout.scale)
@@ -334,6 +335,7 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
             Text(Line.Detail,22,Y+24*S,228,.96f,Tint);
         }
     }
+    if (!PC.Pad.active && !Commands.locked) DrawTacticalMap(PC,Profile);
     if (Row->EndedAt)
     {
 #if WITH_DEV_AUTOMATION_TESTS

@@ -10,6 +10,8 @@ Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [deskt
 
 | Command | Result |
 | --- | --- |
+| `bash play.sh game TacticalLab Patrol` | Move through checkpoints using [Sector Map](TacticalMap.md). |
+| `bash play.sh game SurveyLab Patrol` | Try the rectangular grid with compact controls. |
 | `bash play.sh game CommandLab Defense` | Use [Field Orders](HUD.md) to defend a factory. |
 | `bash play.sh game CompactLab Industry` | Use the compact HUD to gather, build and train. |
 | `bash play.sh menu` | [Browse standalone games](FrontEnd.md) and launch a scenario without console commands. |
