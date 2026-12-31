@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Editor and package comparison
+
+`bash regression.sh integration` builds the editor, validates saved assets, runs automation, packages the game and compares eight reference launches. Set `RTS_ARCHIVE` to a separate output root for a clean archive. `--skip-build` reuses both binaries. See [integration](PresentationIntegration.md) for prerequisites and report interpretation. Keep running `presentation` for the broader editor and multiplayer checks.
+
 ## Presentation
 
 Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio`, `RTS.Foundation.FrontEnd`, `RTS.Foundation.CommandHUD` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.

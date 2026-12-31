@@ -13,7 +13,8 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects")
+REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -310,9 +311,9 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("integration-editor", "integration-package", "package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
-    editor = mode in ("editor-chain", "editor-dawn")
+    editor = mode in ("editor-chain", "editor-dawn", "integration-editor")
     if editor:
         folder = Path.cwd()
         launcher = Path(os.environ["RTS_EDITOR"]).resolve()
@@ -348,7 +349,7 @@ def main(mode="package"):
 
 def run_checks(mode, folder, launcher, logs, runtime, address, port):
 
-    editor = mode in ("editor-chain", "editor-dawn")
+    editor = mode in ("editor-chain", "editor-dawn", "integration-editor")
 
     def read(role):
         path = runtime / (role + ".log")
@@ -384,6 +385,20 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("integration-editor", "integration-package"):
+        target = "editor" if editor else "package"
+        for game in REFERENCE_GAMES:
+            url = "/Engine/Maps/Entry?RTSGame=" + game
+            role = f"{target}-{game}-Patrol"
+            process = launch(role, url, *video, "-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming")
+            check(role, process, ["RTS Patrol timing", "rule=PassSecured"])
+            role = f"{target}-{game}-Ridge"
+            process = launch(role, url + "?RTSEntry=Ridge", "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["Script complete", "RTS state tick=23"])
+        return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
                       "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 5 1,RTSMatchInfo,RTSStep,"

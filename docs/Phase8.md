@@ -21,6 +21,6 @@ Phase 8 follows Track A, reusable engine development, from `v0.7.15`. Game-speci
 | [8.12 Multiplayer interface](MultiplayerUI.md) | Hosting, joining and recovery | Two players complete a match through menus. |
 | [8.13 Authoring](Authoring.md) | Workspace previews and validation | Preview and test reusable assets. |
 | [8.14 Reference content and validation](ReferenceContent.md) | PolarField and CinderField | Complete Patrol in both games and match Ridge state hashes at ticks 22 and 23. |
-| 8.15 Integration | Performance and regression evidence | Compare rendered quality, timing and gameplay correctness across supported targets. |
+| [8.15 Integration](PresentationIntegration.md) | Editor and Development package comparison | Compare rendered HUD coverage, timing, Patrol victories and Ridge hashes on each desktop host. |
 
-8.0 through 8.14 cover engine infrastructure and generic examples. Later milestones are proposals.
+8.0 through 8.15 cover engine infrastructure and generic examples. See [development status](DevelopmentStatus.md) for verified targets and outstanding acceptance checks.

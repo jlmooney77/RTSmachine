@@ -78,6 +78,10 @@ For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It cove
 
 The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.
 
+## Phase 8 integration
+
+Development game packages include `Scripts/Effects.rts` for the Ridge comparison. An older archive without this file needs rebuilding. Use the [integration suite](PresentationIntegration.md) to test the packaged game against the editor on the same machine.
+
 ## Find the executable
 
 Close running editor and game processes first. In MSYS or Git Bash, start in the repository root and set `UE_ROOT` to the engine folder containing `Engine`. Use a server-capable source engine for the dedicated targets.

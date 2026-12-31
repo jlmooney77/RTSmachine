@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.15
+
+### Phase 8.15 — Integration
+
+- Exercise Polar Field and Cinder Field in editor games and a native Development archive with the [integration suite](docs/PresentationIntegration.md).
+- Check HUD and tactical map colors, Patrol orders and victories, and Ridge simulation hashes. Record HUD frame intervals and paired comparisons in JSON.
+- Include the Effects script in Development game packages and add regression tests for missing or inconsistent evidence.
+
 ## v0.8.14
 
 ### Phase 8.14 — Reference Content and Validation

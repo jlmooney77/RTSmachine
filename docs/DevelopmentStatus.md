@@ -2,7 +2,13 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation. Phase 8.15 covers integration.
+**[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
+
+Win64 UE 5.9 editor and Development packaging succeeded. All five post-build stages passed in `Saved/Regression/20261230-194424-2twi4svt/results.json`. The run covered 56 portable groups, 61 passing framework tests with one POSIX skip, 81 Unreal tests and 166 definitions with three existing optional sequence warnings and zero validation errors.
+
+All eight launches passed. See the [timing table and capture observations](PresentationIntegration.md#win64-development-baseline) for the editor frame spikes and the Ridge objective transition. Native macOS and Linux comparisons, manual audio and packaged menu acceptance remain pending.
+
+**[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation.
 
 Win64 UE 5.9 passed all 28 presentation stages in `Saved/Regression/20261230-163638-4aoflepi/results.json`. All 56 portable groups and 81 Unreal tests passed. The framework passed 56 tests and skipped one POSIX permissions test. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.
 

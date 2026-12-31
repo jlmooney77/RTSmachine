@@ -802,6 +802,8 @@ private:
     void PanelSmoke();
     int32 PanelStep=0;
     FString LastSmokeMarker;
+    double PatrolSampleTime=0;
+    TArray<double> PatrolIntervals;
     void SelectionInput(bool Inside,const FVector2D& Cursor);
     void CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType);
     bool CanSelect(const rts::Entity& E) const;

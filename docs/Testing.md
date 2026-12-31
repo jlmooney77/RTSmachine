@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 8.15 Integration
+
+- [ ] Run the [integration suite](PresentationIntegration.md) on the target host. Record the platform, build revision, graphics API and archive path with the report.
+- [ ] Inspect all four Patrol captures. Compare the header, health and selection, map markers and command labels within each game. Check text clipping, missing meshes and incorrect colors. Captures can show different moments of travel.
+- [ ] Check both Ridge samples across all four runs. Investigate configuration differences before accepting any hash mismatch.
+- [ ] Repeat an unusual frame timing result with other workloads stopped. Keep all reports and compare like hardware and graphics settings.
+- [ ] Open the packaged ReferenceField menu, test selection and return, then listen to Ridge effects on the target device. Automated comparison disables audio.
+
 ## Phase 8.14 Reference content and validation
 
 - [ ] Run `bash play.sh menu ReferenceField`. Verify exactly two games, with Polar Field and Patrol selected. Launch Ridge and return to the menu. Confirm Ridge stays selected.

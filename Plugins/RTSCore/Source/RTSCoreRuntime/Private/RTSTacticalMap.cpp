@@ -177,12 +177,35 @@ void ARTSDebugHUD::DrawTacticalMap(ARTSCommander& PC,const URTSHUDDefinition& Pr
         ++PC.PanelStep;
         return;
     }
+    // Wall time between local HUD draws includes stalls and the capture cost.
+    // Start at the first order, after initial loading, and stop before sorting.
+    const bool Measure=FParse::Param(FCommandLine::Get(),TEXT("RTSPatrolTiming"));
+    if (Measure && PC.PatrolSampleTime>0)
+    {
+        const double Now=FPlatformTime::Seconds();
+        if (PC.PatrolIntervals.Num()<4096)
+            PC.PatrolIntervals.Add((Now-PC.PatrolSampleTime)*1000.);
+        PC.PatrolSampleTime=Now;
+    }
     for (const auto& Line:PC.MissionView.Rows)
     {
         if (!Line.bMarker || Line.Phase!=1 || Line.Id==PC.LastSmokeMarker) continue;
         const FVector2D Pixel(std::round(Map.x(Line.Position.X)),std::round(Map.y(Line.Position.Y)));
         if (!PC.PanelInput(Pixel,true,false) || std::abs(Focus.x-Line.Position.X)*Map.scale>.501 ||
             std::abs(Focus.y-Line.Position.Y)*Map.scale>.501 || !PC.PanelInput(Pixel,false,true)) return;
+        if (Measure && Line.Id==TEXT("Ridge"))
+        {
+            PC.PatrolIntervals.Reset(1024);
+            PC.PatrolSampleTime=FPlatformTime::Seconds();
+        }
+        if (Measure && Line.Id==TEXT("Extraction") && !PC.PatrolIntervals.IsEmpty())
+        {
+            PC.PatrolSampleTime=0;
+            PC.PatrolIntervals.Sort();
+            const int32 N=PC.PatrolIntervals.Num();
+            UE_LOG(LogTemp,Display,TEXT("RTS Patrol timing frames=%d p50_ms=%.3f p95_ms=%.3f max_ms=%.3f"),
+                N,PC.PatrolIntervals[(N-1)/2],PC.PatrolIntervals[N-1-N/20],PC.PatrolIntervals.Last());
+        }
         PC.LastSmokeMarker=Line.Id;
         UE_LOG(LogTemp,Display,TEXT("RTS tactical %s %dx%d checkpoint %s"),*Def.TacticalId,W,H,*Line.Id);
         return;

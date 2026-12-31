@@ -35,6 +35,10 @@ bash play.sh game CinderField Ridge
 
 Open the Unreal console and enter `RTSRun Effects` once. The [example script](../Scripts/Effects.rts) spawns units, damages and heals a unit and orders an attack. Run `RTSStateHash` at tick 22, then `RTSStep` and `RTSStateHash` at tick 23. Compare corresponding ticks across games on the same build. Starting with a fresh game matters because the script addresses specific entity IDs.
 
+## Compare a packaged build
+
+Run the [integration suite](PresentationIntegration.md) to repeat Patrol and Ridge with both the editor and a native Development package. The comparison adds timing and capture checks to the 8.14 scenario checks.
+
 ## What the examples share
 
 Each game defines its own standalone entries. Patrol points to OperationNorthernPass. Ridge points to the Workshop catalog on the Ridge map in RelayWorld. Both games reuse BasicForms, four effect definitions and four audio definitions. The ReferenceField menu lists only these two games, even if the default library contains other projects. No production theme or faction is required.

@@ -245,6 +245,16 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "integration":
+        stages = {"portable": None, "framework": None}
+        if not args.skip_build:
+            stages["build"] = None
+        stages["content"] = BASE / "content.sh"
+        stages["quick-automation"] = BASE / "quick/automation.sh"
+        if not args.skip_build:
+            stages["package-build"] = Path("package.sh")
+        stages["presentation-compare"] = BASE / "integration.py"
+        return stages
     if args.suite == "presentation":
         stages = {"portable": None, "framework": None}
         if not args.skip_build:
@@ -311,7 +321,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -334,7 +344,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"presentation-compare": 600, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -359,6 +369,14 @@ def prepare(name, path, args, env):
         tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         env["RTS_PYTHON"] = Path(sys.executable).as_posix()
         command = [bash, path.as_posix(), "scale"]
+    elif name == "presentation-compare":
+        if not env.get("UE_ROOT"):
+            raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
+        editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
+        project = Path("RTSmachine.uproject").resolve()
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + REFERENCE_FIELD
+        env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix())
+        command = [sys.executable, "-B", str(path)]
     elif name == "package-build":
         files.append(path)
         if desktop.HOST == "Windows":
