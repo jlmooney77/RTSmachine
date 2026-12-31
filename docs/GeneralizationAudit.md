@@ -20,7 +20,7 @@ This review covers the runtime plugin, the host module, editor dependencies and 
 | `RTSmachine.Build.cs` stages a fixed script list. Shared cooking folders serve multiple games. | 9.13 use manifest dependency closure, preserving the shared test archive | Inspect two separate packages for content and profile isolation |
 | Named fixtures occur in test drivers, generators and smoke checks. | Keep test-only IDs scoped to those paths. Review any new runtime uses during 9.1 and 9.14. | No production fixture requirement in a minimal game |
 
-Source names refer to [runtime headers](../Plugins/RTSCore/Source/RTSCoreRuntime/Public), [runtime implementation](../Plugins/RTSCore/Source/RTSCoreRuntime/Private) and the [host module](../Source/RTSmachine/RTSmachine.Build.cs). The report's `review_sites` records selected literal names and locations, including tests. It helps reproduce the search. It cannot identify all numeric assumptions or distinguish every test path from active code.
+Source names refer to [simulation headers](../Plugins/RTSCore/Source/RTSCoreSimulation/Public), [runtime headers](../Plugins/RTSCore/Source/RTSCoreRuntime/Public), [runtime implementation](../Plugins/RTSCore/Source/RTSCoreRuntime/Private) and the [host module](../Source/RTSmachine/RTSmachine.Build.cs). The report's `review_sites` records selected literal names and locations, including tests. It helps reproduce the search. It cannot identify all numeric assumptions or distinguish every test path from active code.
 
 ## Phase 8 follow-up
 

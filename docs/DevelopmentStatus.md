@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.1 — Modular Engine Architecture](Modules.md) (v0.9.1).** RTSCoreSimulation provides the portable authority code. RTSCoreRuntime owns Unreal world integration and RTSCoreEditor owns authoring.
+
+Win64 UE 5.9 editor and fresh Development package builds succeeded. All nine post-build architecture stages passed in `Saved/Regression/20261230-212216-l1tnc8w6/results.json`. The run covered 57 portable test groups, 73 passing framework tests with one POSIX skip, 81 Unreal tests, 166 definitions with zero errors and three existing optional sequence warnings, and 12 reference launches with unchanged Ridge hashes.
+
+The [module checks](Modules.md) found no dependency violations across 39 simulation headers and eight portable view headers. Scale and dedicated-editor multiplayer suites also passed. This verifies headless editor behavior and independent C++ compilation. Native dedicated binaries, macOS and Linux were outside this run. Phase 9.2 covers game manifests and configuration.
+
 **[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.
 
 Win64 editor and Development packaging succeeded. All eight post-build stages passed in `Saved/Regression/20261230-203553-qecvwjol/results.json`. The audit scanned 130 runtime files including 46 portable headers. The run passed 56 portable groups, 68 framework tests (one additional POSIX skip), 81 Unreal tests, save and replay continuity and multiplayer view filtering. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.

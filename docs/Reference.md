@@ -56,4 +56,4 @@ Each base has two deposits of 400 Metal and one of 200 Energy. The example spend
 | Second order refunded | 400 / 150 | 300 / 100 |
 | One soldier deployed | 400 / 150 | 0 / 0 |
 
-The [reference setup](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) mirrors the two bases. IDs 1 and 9 are headquarters, 2–4 and 10–12 workers, 5 and 13 depots, 6–8 and 14–16 deposits. The first new factory and soldier in the example are 17 and 18. In live play use selection and the [command panel](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) because either side can build first.
+The [reference setup](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSReference.h) mirrors the two bases. IDs 1 and 9 are headquarters, 2–4 and 10–12 workers, 5 and 13 depots, 6–8 and 14–16 deposits. The first new factory and soldier in the example are 17 and 18. In live play use selection and the [command panel](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) because either side can build first.

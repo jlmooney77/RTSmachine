@@ -74,6 +74,7 @@ FString FRTSAudioMix::Describe() const
 void URTSPresentationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    UE_LOG(LogTemp,Verbose,TEXT("RTS presentation lifecycle=started"));
     Mix.Load();
 }
 

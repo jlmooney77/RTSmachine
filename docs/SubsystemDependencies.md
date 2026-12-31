@@ -11,7 +11,7 @@
 | RTSCoreRuntime | Unreal engine, assets, networking, input, sequencing, rendering and portable code | RTSCoreEditor, project module and editor-only dependencies |
 | Portable code | Reviewed standard headers and allowed portable dependencies below | UObject state, Unreal adapters and editor APIs |
 
-The runtime module still links UI, sequencing and engine dependencies. Running headless exercises behavior. It does not demonstrate a physically isolated server binary. Keep this distinction when measuring 9.1.
+The [header-only RTSCoreSimulation module](Modules.md) contains model, rules and state. RTSCoreRuntime exports the simulation include path and retains the view helpers and Unreal adapters. The standalone test compiles with the simulation path alone. The runtime still links UI, sequencing and engine dependencies.
 
 ## Portable include policy
 

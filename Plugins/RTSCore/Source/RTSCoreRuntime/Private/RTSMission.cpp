@@ -209,7 +209,7 @@ bool ARTSMatch::ConfigureMission(const rts::MissionDefinition& Input,FString& Er
 APlayerController* ARTSMatch::Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
     const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
 {
-    if (bProfilesRequired && (!bSimulationReady || UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"))))
+    if (bProfilesRequired && (!MatchLifecycle.ready() || UGameplayStatics::HasOption(Options,TEXT("SpectatorOnly"))))
     {
         ErrorMessage=TEXT("Reserved participants only");
         return nullptr;
@@ -240,7 +240,7 @@ void ARTSMatch::HandleSeamlessTravelPlayer(AController*& Controller)
     const FString Seat=Previous ? MoveTemp(Previous->CampaignSeat) : FString();
     Super::HandleSeamlessTravelPlayer(Controller);
     auto* PC=Cast<ARTSCommander>(Controller);
-    if (!PC || !bSimulationReady || !bCampaignWorld || !bCheckpointTravel || !AssignOwner(PC)) return;
+    if (!PC || !MatchLifecycle.ready() || !bCampaignWorld || !bCheckpointTravel || !AssignOwner(PC)) return;
     if (const auto* PS=PC->GetPlayerState<APlayerState>())
     {
         PC->CampaignSeat=Seat;

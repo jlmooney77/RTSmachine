@@ -4,12 +4,12 @@
 
 ## Ownership and lifecycle
 
-1. **Load.** The RTSmachine game module depends on RTSCoreRuntime. Unreal loads RTSCoreEditor only in editor targets. The [plugin descriptor](../Plugins/RTSCore/RTSCore.uplugin) defines both module roles.
+1. **Load.** The RTSmachine game module depends on RTSCoreRuntime, which exposes the header-only RTSCoreSimulation library. Unreal loads RTSCoreEditor only in editor targets. The [plugin descriptor](../Plugins/RTSCore/RTSCore.uplugin) defines both module roles.
 2. **Resolve.** [Game definitions](GameDefinitions.md) translate an entry into launch options. The [match authority](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) resolves rules, configures the model and admits players. A lobby or mission can wait for seats. A client cannot choose another player's authority key.
-3. **Advance.** The portable [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) handles ordered commands, movement and gameplay at fixed ticks. `BeforeHistoryTick` and `FinishSimulationTick` bracket the step. Mission state advances before history records the resulting state. Keep presentation work outside the portable simulation.
+3. **Advance.** The portable [model](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSModel.h) handles ordered commands, movement and gameplay at fixed ticks. `BeforeHistoryTick` and `FinishSimulationTick` bracket the step. Mission state advances before history records the resulting state. Keep presentation work outside the portable simulation.
 4. **Publish.** The server drains events, publishes snapshots and builds permitted owner views. Local presentation resolves assets and renders HUDs from permitted data. Game selection travels via GameState. Cosmetic differences must not alter authority hashes.
 5. **Persist and recover.** Capture at a tick boundary. Validate a detached candidate before installing it. Rebuild derived state and publish fresh views. Campaign checkpoints and battle saves use distinct formats. History verification replays commands against the initial state.
-6. **Leave.** Distinguish disconnect from match shutdown. Session reservations support reconnect. World-scoped caches and presentation belong to the outgoing world. Do not pass live UObject pointers through travel, save files or replay state. Phase 9.1 should test repeated start and teardown before extracting modules.
+6. **Leave.** Distinguish disconnect from match shutdown. Session reservations support reconnect. World-scoped caches and presentation belong to the outgoing world. Do not pass live UObject pointers through travel, save files or replay state. The [module lifecycle checks](Modules.md) exercise repeated start and teardown.
 
 ## Contracts frozen for 9.0
 

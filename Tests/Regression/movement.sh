@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keep the movement-only CPU benchmark independent of the graphics device.
 set -euo pipefail
-inc=Plugins/RTSCore/Source/RTSCoreRuntime/Public
+inc=Plugins/RTSCore/Source/RTSCoreSimulation/Public
 case ${1:-movement} in
   movement) source_file=Tests/movement_profile.cpp; out="$RTS_CASE_DIR/movement" ;;
   scale) source_file=Tests/scale.cpp; out="$RTS_CASE_DIR/army" ;;

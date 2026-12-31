@@ -254,6 +254,7 @@ def plan(args):
         stages["content"] = BASE / "content.sh"
         stages["quick-automation"] = BASE / "quick/automation.sh"
         if args.suite == "architecture":
+            stages["modules"] = BASE / "modules.sh"
             stages["continuity"] = BASE / "continuity.sh"
             stages["full-mission-view"] = BASE / "full/mission-view.sh"
         if not args.skip_build:
@@ -370,7 +371,7 @@ def prepare(name, path, args, env):
         command = [sys.executable, "-B", str(path)]
     elif name == "portable":
         tools = ["mkdir", env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
-        files += ["check.sh", "Tests/model.cpp"]
+        files += ["check.sh", "Tests/authority.cpp", "Tests/model.cpp"]
         command = [bash, "check.sh"]
     elif name == "scale":
         files += [path, BASE / "scale.py", "Tests/scale.cpp"]
@@ -442,6 +443,9 @@ def prepare(name, path, args, env):
             tools = ["grep", "tee", "awk"]
             if desktop.HOST == "Windows":
                 tools.append("cygpath")
+            if name == "modules":
+                files += [BASE / "modules.py"] + REFERENCE_FIELD + THEME_ASSETS
+                env["RTS_PYTHON"] = Path(sys.executable).as_posix()
             if name == "continuity":
                 files += GAME_ASSETS + [BASE / "production.py"]
                 tools.append("cp")

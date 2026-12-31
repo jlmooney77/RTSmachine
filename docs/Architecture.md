@@ -8,7 +8,7 @@ The [presentation subsystem](Presentation.md) shares optional assets within one 
 
 ## Lobby and launch
 
-The [lobby](Lobby.md) runs on the match authority. The portable [lobby rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSLobby.h) track the seated players, observers, leader, settings revision and approvals. The server resolves the caller through PlayerState and sends each controller its own button permissions. Only the authority can accept an action. The waiting world does not advance and gameplay requests are blocked.
+The [lobby](Lobby.md) runs on the match authority. The portable [lobby rules](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSLobby.h) track the seated players, observers, leader, settings revision and approvals. The server resolves the caller through PlayerState and sends each controller its own button permissions. Only the authority can accept an action. The waiting world does not advance and gameplay requests are blocked.
 
 The server constructs a candidate simulation using the existing faction assets and native economy. It validates the selected terrain, starting positions, diplomacy, visibility and first deployment tick. On success the authority installs the model, publishes the opening events and transfers control to the normal command interfaces. The lobby is transient and stays outside battle snapshots.
 
@@ -34,7 +34,7 @@ The [browser and editor](StrategyAuthoring.md) share faction catalog resolution 
 
 ## Game modes
 
-[Victory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSGameMode.h) bind on the server before deployment. Elimination selects the existing all-assets survival rule. Hill scoring uses the same post-movement presence and ownership checks as territory capture. Score changes invalidate the public territory snapshot even on ticks with no entity changes. [Game modes](GameModes.md) describes priority and terminal behavior.
+[Victory rules](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSGameMode.h) bind on the server before deployment. Elimination selects the existing all-assets survival rule. Hill scoring uses the same post-movement presence and ownership checks as territory capture. Score changes invalidate the public territory snapshot even on ticks with no entity changes. [Game modes](GameModes.md) describes priority and terminal behavior.
 
 ## Strategic AI
 
@@ -42,53 +42,53 @@ The [browser and editor](StrategyAuthoring.md) share faction catalog resolution 
 
 ## AI framework
 
-The server derives an [AI observation](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAI.h) from the controlling seat's live sight set after each scheduled tick. The planner consumes a copy of eligible soldier and hostile contact data. Its intents become normal queued commands for the next tick. The snapshot carries the public profile ID. [Scheduling, validation and authority](AIFramework.md#decision-and-network-rules) remain independent of frame rate.
+The server derives an [AI observation](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSAI.h) from the controlling seat's live sight set after each scheduled tick. The planner consumes a copy of eligible soldier and hostile contact data. Its intents become normal queued commands for the next tick. The snapshot carries the public profile ID. [Scheduling, validation and authority](AIFramework.md#decision-and-network-rules) remain independent of frame rate.
 
 ## Formations
 
-[Slot assignment](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSFormation.h) runs on the simulation tick. The group consumes one command slot per member. The server checks ownership and plans all routes before committing any of them. Queued legs start at prior destinations. The snapshot carries the default pattern and spacing, while the order carries the commander's mode. [Formation rules](Formations.md#how-orders-resolve) describe traffic and member loss.
+[Slot assignment](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSFormation.h) runs on the simulation tick. The group consumes one command slot per member. The server checks ownership and plans all routes before committing any of them. Queued legs start at prior destinations. The snapshot carries the default pattern and spacing, while the order carries the commander's mode. [Formation rules](Formations.md#how-orders-resolve) describe traffic and member loss.
 
 ## Ground and air navigation
 
-[Navigation rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) select separate visibility graphs for the two planes. Both graphs rebuild when construction changes the shared footprint list. Each affected route replans its ordered destinations on the correct plane. During explicit travel the model checks same-owner traffic in entity ID order and can insert a temporary obstacle into a local graph. [Strategy examples and limits](Navigation.md) describe replanning and blocked goals.
+[Navigation rules](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSNavigation.h) select separate visibility graphs for the two planes. Both graphs rebuild when construction changes the shared footprint list. Each affected route replans its ordered destinations on the correct plane. During explicit travel the model checks same-owner traffic in entity ID order and can insert a temporary obstacle into a local graph. [Strategy examples and limits](Navigation.md) describe replanning and blocked goals.
 
 ## Territory control
 
-[Territory rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSTerritory.h) bind to two faction seats before deployment. The model samples final positions once per live tick and credits the existing economy. Ownership, progress and contest changes advance a revision independent of entity movement. Public and private snapshot headers carry the same [objective facts](Territory.md). Only the owner receives a balance update.
+[Territory rules](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSTerritory.h) bind to two faction seats before deployment. The model samples final positions once per live tick and credits the existing economy. Ownership, progress and contest changes advance a revision independent of entity movement. Public and private snapshot headers carry the same [objective facts](Territory.md). Only the owner receives a balance update.
 
 ## Visibility and fog of war
 
-The simulation samples [sight](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSVisibility.h) for each participating seat after each fixed tick. Exact target checks use current positions and relationships during order processing. The map samples terrain separately. The model preserves a last observation until rediscovery, inspection of its former location or timeout.
+The simulation samples [sight](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSVisibility.h) for each participating seat after each fixed tick. Exact target checks use current positions and relationships during order processing. The map samples terrain separately. The model preserves a last observation until rediscovery, inspection of its former location or timeout.
 
 Each seat tracks its own visibility revision, including expiry on otherwise idle ticks. The server uses the revision to update the private header and reconcile membership. Remote clients discard interpolation tracks on loss of sight. See [intelligence](Intelligence.md#what-travels-over-the-network).
 
 ## Diplomacy and teams
 
-The authority binds [team rules](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSDiplomacy.h) to the two faction owners before deployment. The controller derives the player from its connection. The simulation queues offers alongside other commands, rechecks combat and ability targets, then resolves joint victory against the final headquarters set. TreatyChanged publishes the snapshot header even when no entity changed. The header carries a public treaty summary and a second winner ID for [joint outcomes](Diplomacy.md#rules-and-scope).
+The authority binds [team rules](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSDiplomacy.h) to the two faction owners before deployment. The controller derives the player from its connection. The simulation queues offers alongside other commands, rechecks combat and ability targets, then resolves joint victory against the final headquarters set. TreatyChanged publishes the snapshot header even when no entity changed. The header carries a public treaty summary and a second winner ID for [joint outcomes](Diplomacy.md#rules-and-scope).
 
 ## Status effects
 
-The [status schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSStatus.h) defines duration, stack cap, health pulses, speed and damage reduction. The authority tracks affected IDs in sorted order. At each tick it removes expired entries before processing due pulses and queued orders. Health changes use the existing damage and healing path. Movement applies temporary percentages to the current owner-specific speed. Clearing the entry immediately restores the current upgraded value.
+The [status schema](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSStatus.h) defines duration, stack cap, health pulses, speed and damage reduction. The authority tracks affected IDs in sorted order. At each tick it removes expired entries before processing due pulses and queued orders. Health changes use the existing damage and healing path. Movement applies temporary percentages to the current owner-specific speed. Clearing the entry immediately restores the current upgraded value.
 
 Each entity carries its own sorted list. Changes publish an AttributesChanged event. Initial and incremental snapshots carry IDs, stack counts, absolute expiration ticks, polarity, speed and protection contributions. Only the authority schedules pulses. A client uses the replicated list for inspection and the selected-unit title. See [timing and stacking](StatusEffects.md#timing-and-stacking).
 
 ## Active and passive abilities
 
-The [ability schema](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSAbility.h) defines fixed damage, targeted healing and reactive self-healing. The faction catalog resolves IDs and validates mobile caster keys and prices. The [controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSAbility.cpp) derives the player ID from the connection, checks the shared order sequence and submits a typed request. Only the server chooses effect parameters.
+The [ability schema](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSAbility.h) defines fixed damage, targeted healing and reactive self-healing. The faction catalog resolves IDs and validates mobile caster keys and prices. The [controller](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSAbility.cpp) derives the player ID from the connection, checks the shared order sequence and submits a typed request. Only the server chooses effect parameters.
 
 The model validates ownership and targets at execution. Each caster has at most one hold under its entity ID. After movement and ordinary combat, the model rechecks 3D range and target validity and resolves due casts by entity ID. Damage interrupts casting before a surviving unit checks its passives. Existing health events update snapshots. Cast receipts and cooldown queries go to the owner. Destroying a unit drops its cooldowns and refunds active work. See [rules and timing](Abilities.md#rules-and-timing).
 
 ## Attributes and upgrades
 
-The [modifier types](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSUpgrade.h) separate signed flat and percent changes. The authority resolves upgrade IDs when it loads the technology catalog. On research completion or a validated toggle it recomputes the affected player and type from base values and active sources. Movement, combat, harvesting, construction and spawning use the effective definition. A maximum HP change clamps current health and emits AttributesChanged so idle units also reach the existing snapshot and presentation code. No controller can supply another owner or an arbitrary modifier value. See the [stacking rules](Upgrades.md#how-stacking-works).
+The [modifier types](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSUpgrade.h) separate signed flat and percent changes. The authority resolves upgrade IDs when it loads the technology catalog. On research completion or a validated toggle it recomputes the affected player and type from base values and active sources. Movement, combat, harvesting, construction and spawning use the effective definition. A maximum HP change clamps current health and emits AttributesChanged so idle units also reach the existing snapshot and presentation code. No controller can supply another owner or an arbitrary modifier value. See the [stacking rules](Upgrades.md#how-stacking-works).
 
 ## Research
 
-The [technology catalog](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSResearch.h) validates dependency order before resolving each faction's subset. The model owns one research state per commander. The server derives the player from the controller and queues research alongside other orders. Production checks the owner's unlocks before reserving funds. Research advances after outcome resolution, so a terminal tick refunds unfinished work and a successful unlock applies to orders on the next tick. The ledger separates research holds from trades, construction and production. Owner-only messages report results and balances. Tree queries read server state on demand.
+The [technology catalog](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSResearch.h) validates dependency order before resolving each faction's subset. The model owns one research state per commander. The server derives the player from the controller and queues research alongside other orders. Production checks the owner's unlocks before reserving funds. Research advances after outcome resolution, so a terminal tick refunds unfinished work and a successful unlock applies to orders on the next tick. The ledger separates research holds from trades, construction and production. Owner-only messages report results and balances. Tree queries read server state on demand.
 
 ## Faction assignment
 
-The [faction library](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSFaction.cpp) reads definitions through the asset registry only for opted-in games and explicit catalog queries. The authority resolves both seats against the native catalog before admitting players. It opens each player's ledger once and installs immutable allowlists in the [model](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h). Placement previews and build orders share the same check. Production checks the factory's configured product. Resource nodes belong to the arena. The owning controller receives its seat, faction ID and HUD accent through a reliable RPC. Existing entity snapshots still identify owners by player ID.
+The [faction library](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSFaction.cpp) reads definitions through the asset registry only for opted-in games and explicit catalog queries. The authority resolves both seats against the native catalog before admitting players. It opens each player's ledger once and installs immutable allowlists in the [model](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSModel.h). Placement previews and build orders share the same check. Production checks the factory's configured product. Resource nodes belong to the arena. The owning controller receives its seat, faction ID and HUD accent through a reliable RPC. Existing entity snapshots still identify owners by player ID.
 
 ## Campaign integration
 
@@ -100,7 +100,7 @@ The editor tab holds a strong reference to the selected definition and binds a D
 
 ## Shared openings
 
-[Shared playback](MultiplayerCinematics.md) captures seated controllers at deployment. A fresh GUID identifies each opening. Reliable controller RPCs carry preparation, readiness, scheduled start, aggregate votes and termination. Server-side controller identity determines the seat. The [portable coordinator](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSharedPlayback.h) rejects duplicate, premature and out-of-range input. One clock drives cuts, native transform evaluation and captions. The authority releases all cameras on completion, unanimous skip, timeout, disconnect or campaign termination. Local previews and existing campaigns keep their original clocks.
+[Shared playback](MultiplayerCinematics.md) captures seated controllers at deployment. A fresh GUID identifies each opening. Reliable controller RPCs carry preparation, readiness, scheduled start, aggregate votes and termination. Server-side controller identity determines the seat. The [portable coordinator](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSSharedPlayback.h) rejects duplicate, premature and out-of-range input. One clock drives cuts, native transform evaluation and captions. The authority releases all cameras on completion, unanimous skip, timeout, disconnect or campaign termination. Local previews and existing campaigns keep their original clocks.
 
 ## Campaign decisions
 
@@ -124,13 +124,13 @@ The authority validates [opening sequences](CinematicRuntime.md) as campaign dat
 
 ## Campaign checkpoints
 
-The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaignSave.h) bounds saves to 24 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
+The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCampaignSave.h) bounds saves to 24 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
 
 ## Campaign ownership
 
 [Campaign definitions](Campaigns.md) are versioned Data Assets. The authority resolves the complete list through the same mission reader as standalone play. `ARTSMatch` stages a value copy and commits it to `URTSCampaignSubsystem` only after mission configuration succeeds. Each game instance owns its own session. No world pointers are retained.
 
-Only a campaign world forwards a terminal simulation result. The [portable runtime](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCampaign.h) accepts it once for the active mission, using the first human slot as the campaign player. `ARTSSnapshotState` replicates a public summary to clients. Simulation ownership and per-player victory displays stay with the mission.
+Only a campaign world forwards a terminal simulation result. The [portable runtime](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCampaign.h) accepts it once for the active mission, using the first human slot as the campaign player. `ARTSSnapshotState` replicates a public summary to clients. Simulation ownership and per-player victory displays stay with the mission.
 
 Schema 1 advances in list order on victory. Schema 2 maps a mission and outcome rule to an automatic destination or a group of decision options. Requiring every non-entry mission to have an incoming link from an earlier row makes the graph reachable and acyclic. The retained path contains one result per resolved stage. A retry removes only the current record.
 
@@ -142,7 +142,7 @@ The server projects [mission UI state](MissionView.md) by seat using `MissionRun
 
 The [mission runtime](MissionOutcomes.md) evaluates outcome rules on the server after trigger commits. It writes the selected rule ID into the match header and includes it in the snapshot digest. Private operands stay on the authority.
 
-[RTSReference.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.
+[RTSReference.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSReference.h) defines the extra headquarters type, deployment order and shared panel geometry. [RTSReference.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSReference.cpp) assigns the first two seats, configures local cameras and draws the [match HUD](Reference.md). Command buttons reuse existing server requests. The HUD reads entity snapshots and the local owner's balance messages. Only the server settles orders and publishes outcomes.
 
 [Project home](../README.md) · [Console reference](Diagnostics.md)
 
@@ -194,21 +194,21 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 | [RTSHealth.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSHealth.cpp) | Local HP inspection, host diagnostics and snapshot automation. Trusted health changes share the command queue without exposing a damage RPC. |
 | [RTSProduction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSProduction.cpp) | Factory commands, server validation, queue inspection and snapshot test. The model advances production after construction and before harvesting and movement. |
 | [RTSConstruction.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSConstruction.cpp) | Builder selection, preview and site commands, server identity checks and snapshot test |
-| [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
+| [RTSNavigation.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSNavigation.h) | Clearance, visibility graph, route planning and heading |
 | [RTSMovement.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMovement.cpp) | Order submission, projection, controller diagnostics and navigation overlay |
 | [RTSPresentation.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSPresentation.h) | Event filtering and final-state lookup |
 | [RTSVisuals.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSVisuals.cpp) | Mesh batches, transforms and visual automation test |
-| [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCameraRig.h) | Portable camera math and input integration |
+| [RTSCameraRig.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCameraRig.h) | Portable camera math and input integration |
 | [RTSCamera.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSCamera.cpp) | Local input, view manager, development grid and camera tests |
-| [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
-| [RTSMissionActions.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionActions.h) | Validate [group and roster targets](MissionActions.md), commit orders and balance updates together, and deliver messages only after success |
-| [RTSMissionTriggers.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionTriggers.h) | Validate [event sources and actions](MissionTriggers.md), dispatch rules in order, bound the delay queue and commit each action list atomically |
-| [RTSMissionRegions.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionRegions.h) | Process accepted movement segments and lifecycle changes on each committed tick. Retain [region occupancy](MissionRegions.md), cumulative totals and the latest tick’s ordered crossings. |
-| [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
+| [RTSSpatial.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSSpatial.h) | Portable vectors, quaternions, transforms, bounds and type constraints |
+| [RTSMissionActions.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMissionActions.h) | Validate [group and roster targets](MissionActions.md), commit orders and balance updates together, and deliver messages only after success |
+| [RTSMissionTriggers.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMissionTriggers.h) | Validate [event sources and actions](MissionTriggers.md), dispatch rules in order, bound the delay queue and commit each action list atomically |
+| [RTSMissionRegions.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMissionRegions.h) | Process accepted movement segments and lifecycle changes on each committed tick. Retain [region occupancy](MissionRegions.md), cumulative totals and the latest tick’s ordered crossings. |
+| [RTSMissionState.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMissionState.h) | Validated typed values, checked arithmetic, deterministic timer advancement and audience filtering |
 | [RTSMissionState.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMissionState.cpp) | Server expiration logs, local authority controls and reports to the requesting controller |
 | [RTSMission.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) | Asset lookup, player admission, camera focus, balance delivery and [roster diagnostics](MissionRosters.md) |
-| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) | Portable mission schema, validation, slot admission, simulation tick origin and [objective tracking](MissionObjectives.md) by slot and target before event publication |
-| [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
+| [RTSMission.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMission.h) | Portable mission schema, validation, slot admission, simulation tick origin and [objective tracking](MissionObjectives.md) by slot and target before event publication |
+| [RTSModel.h](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSModel.h) | Pure C++ catalog, IDs, clock, state, command validation and events |
 | [RTSMatch.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMatch.h) | Data Assets, controller commands, HUD and game mode declarations |
 | [RTSSnapshot.h](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSnapshot.h) and [RTSSnapshot.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSnapshot.cpp) | Replicated GameState, change tracking and client inspection |
 | [RTSMatch.cpp](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) | Match startup, RPC handling, event publication, HUD drawing and Unreal tests |
@@ -216,7 +216,7 @@ The diagram shows standalone or listen-server host behavior. Remote controllers 
 
 ## Network publication
 
-With fog enabled, GameState contains only public match metadata. Each commander owns a replicated Fast Array with `COND_OwnerOnly`. The authority binds the viewer from PlayerState and runs `ProjectFor` on login and publication. A change in membership removes lost rows and refreshes references across live rows. Ordinary updates visit changed visible IDs. A [report policy](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSIntelligence.h) strips foreign orders and hidden references before serialization. Server comparison uses the calling controller's own array.
+With fog enabled, GameState contains only public match metadata. Each commander owns a replicated Fast Array with `COND_OwnerOnly`. The authority binds the viewer from PlayerState and runs `ProjectFor` on login and publication. A change in membership removes lost rows and refreshes references across live rows. Ordinary updates visit changed visible IDs. A [report policy](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSIntelligence.h) strips foreign orders and hidden references before serialization. Server comparison uses the calling controller's own array.
 
 Without fog, `ARTSMatch::InitGameState` seeds the GameState from the model. After advancement or a manual step, `presentChanges` visits the final value for each changed ID once per publication. The match updates the Fast Array even on a dedicated server without a presenter. Position and rotation use Unreal FVector and FQuat values.
 

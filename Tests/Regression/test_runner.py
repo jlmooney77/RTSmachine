@@ -17,6 +17,7 @@ import performance
 import packaged
 import integration
 import architecture
+import modules
 import dedicated
 import source_engine
 from test_release import ReleaseTests
@@ -130,10 +131,34 @@ class ArchitectureTests(unittest.TestCase):
         self.files = {"Public/" + name: "" for name in architecture.LAYERS}
         self.modules = {"Modules": [{"Name": "RTSCoreEditor", "Type": "Editor"},
                                     {"Name": "RTSCoreRuntime", "Type": "Runtime"}]}
-        self.build = {"RTSCoreRuntime": '"Engine"', "RTSCoreEditor": '"RTSCoreRuntime"'}
+        self.build = {"RTSCoreRuntime": 'PublicDependencyModuleNames.AddRange(new[] { "Engine", "RTSCoreSimulation" });', "RTSCoreEditor": '"RTSCoreRuntime"',
+                      "RTSCoreSimulation": 'Type = ModuleType.External; PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "Public"));'}
 
     def errors(self):
-        return architecture.inspect(self.files, self.modules, self.build)["errors"]
+        files = {}
+        for key, value in self.files.items():
+            layer = architecture.LAYERS.get(Path(key).name)
+            owner = architecture.SIMULATION if layer and layer != "view" else architecture.RUNTIME
+            files[owner + "/" + key] = value
+        return architecture.inspect(files, self.modules, self.build)["errors"]
+
+    def test_private_simulation_dependency(self):
+        self.build[architecture.RUNTIME] = 'PrivateDependencyModuleNames.Add("RTSCoreSimulation");'
+        self.assertTrue(any("non-loadable" in error for error in self.errors()))
+
+    def test_wrong_module_root(self):
+        files = {"RTSCoreRuntime/Public/RTSModel.h": "", "RTSCoreSimulation/Public/RTSSelection.h": ""}
+        errors = architecture.inspect(files, self.modules, self.build)["errors"]
+        self.assertTrue(any("expected RTSCoreSimulation/Public/RTSModel.h" in error for error in errors))
+        self.assertTrue(any("expected RTSCoreRuntime/Public/RTSSelection.h" in error for error in errors))
+
+    def test_simulation_is_header_only(self):
+        self.build["RTSCoreSimulation"] += ' PublicDependencyModuleNames.Add("Engine");'
+        self.assertTrue(any("no module dependencies" in error for error in self.errors()))
+
+    def test_simulation_cannot_be_loadable(self):
+        self.modules["Modules"].append({"Name": "RTSCoreSimulation", "Type": "Runtime"})
+        self.assertTrue(any("non-loadable" in error for error in self.errors()))
 
     def test_dependency_direction(self):
         self.files["Public/RTSPresentation.h"] = '#include "RTSModel.h"'
@@ -146,7 +171,7 @@ class ArchitectureTests(unittest.TestCase):
     def test_runtime_roles(self):
         self.build["RTSCoreRuntime"] += ', "UnrealEd"'
         self.assertTrue(self.errors())
-        self.build["RTSCoreRuntime"] = '"Engine"'
+        self.build["RTSCoreRuntime"] = 'PublicDependencyModuleNames.AddRange(new[] { "Engine", "RTSCoreSimulation" });'
         self.modules["Modules"][0]["Type"] = "Runtime"
         self.assertTrue(self.errors())
 
@@ -169,11 +194,25 @@ class ArchitectureTests(unittest.TestCase):
     def test_architecture_plan(self):
         _, plan, _ = runner.options(["architecture"])
         self.assertEqual(list(plan), ["portable", "framework", "boundaries", "build", "content",
-                                      "quick-automation", "continuity", "full-mission-view",
+                                      "quick-automation", "modules", "continuity", "full-mission-view",
                                       "package-build", "presentation-compare"])
         _, plan, _ = runner.options(["architecture", "--skip-build"])
         self.assertNotIn("package-build", plan)
         self.assertIn("boundaries", plan)
+
+    def test_adapter_lifetimes(self):
+        run = "RTS authority lifecycle=ready\nRTS authority lifecycle=stopped\n"
+        server = "Dedicated authority ready\n" + run
+        local = "RTS presentation lifecycle=started\nRTS presentation lifecycle=stopped\n"
+        travel = local + run + "RTS presentation game=PolarField\nRTS library return RTSMenu=ReferenceField\n" + local
+        modules.verify(server, travel)
+        reversed_pair = "RTS presentation lifecycle=stopped\nRTS presentation lifecycle=started\n"
+        for s, t in ((server + local, travel), (server, travel + run),
+                     (server, travel.replace(local, reversed_pair)),
+                     (server, travel + "RTS presentation lifecycle=started"),
+                     (server.replace("ready", "failed"), travel)):
+            with self.assertRaises(ValueError):
+                modules.verify(s, t)
 
     def test_notice_sequence(self):
         notices = ["Ridge,] message=Take scout", "Beacon,] message=Ridge clear.",
@@ -225,6 +264,7 @@ class RunnerTests(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
         self.write("Tests/model.cpp", "")
+        self.write("Tests/authority.cpp", "")
         self.write("check.sh", "echo portable")
         self.write("Tests/Regression/ue.sh", "")
         self.write("RTSmachine.uproject", "")

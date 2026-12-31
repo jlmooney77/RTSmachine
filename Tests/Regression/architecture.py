@@ -5,11 +5,12 @@ from pathlib import Path
 import re
 
 PLUGIN = Path("Plugins/RTSCore")
+SIMULATION = "RTSCoreSimulation"
 RUNTIME = "RTSCoreRuntime"
 EDITOR = "RTSCoreEditor"
 # Closed list so an Unreal include cannot silently reclassify a portable header.
 GROUPS = {
-    "model": "Runtime Spatial Economy MissionState Navigation Terrain Upgrade Research Ability Status Diplomacy Visibility Territory GameMode Formation AI Model ModelDigest",
+    "model": "AuthorityLifecycle Runtime Spatial Economy MissionState Navigation Terrain Upgrade Research Ability Status Diplomacy Visibility Territory GameMode Formation AI Model ModelDigest",
     "rules": "Reference Faction Lobby MissionRegions MissionActions MissionTriggers Mission Campaign SharedPlayback CameraRig Balance Intelligence Script PlayerSessions Endpoint",
     "state": "SimulationArchive CommandHistory MatchSave CampaignSave ReplayViewer",
     "view": "Presentation ClientView Selection CommandPanel Gamepad TacticalMap Preferences StrategyMenu",
@@ -38,14 +39,30 @@ def inspect(files, descriptor, build):
         errors.append(f"{RUNTIME}.Build.cs: forbidden dependency {dep}")
     if RUNTIME not in deps[EDITOR]:
         errors.append("Missing editor dependency on runtime")
-    public = {Path(path).name for path in files if path.startswith("Public/")}
+    public_deps = re.findall(r'\bPublicDependencyModuleNames\s*\.\s*Add(?:Range)?\s*\(([^;]+)\);',
+                             clean(build[RUNTIME]))
+    if not any(f'"{SIMULATION}"' in call for call in public_deps) or SIMULATION in modules:
+        errors.append("Runtime must depend on a non-loadable simulation library")
+    rules = clean(build[SIMULATION])
+    if (not re.search(r'\bType\s*=\s*ModuleType\.External\s*;', rules)
+            or "DependencyModuleNames" in rules
+            or not re.search(r'\bPublicIncludePaths\.Add\(\s*Path\.Combine\(\s*ModuleDirectory,\s*"Public"\s*\)\s*\)', rules)
+            or set(deps[SIMULATION]) != {"Public"}):
+        errors.append("Simulation must expose only its header root and have no module dependencies")
+    public = {Path(path).name for path in files if "/Public/" in path}
     for missing in sorted(LAYERS.keys() - public):
         errors.append("Missing classified header " + missing)
     for path, text in sorted(files.items()):
         name = Path(path).name
         source = clean(text)
-        layer = LAYERS.get(name) if path.startswith("Public/") else None
-        if path.startswith("Public/") and not layer and ".generated.h" not in source:
+        layer = LAYERS.get(name) if "/Public/" in path else None
+        if layer:
+            owner = RUNTIME if layer == "view" else SIMULATION
+            if path != f"{owner}/Public/{name}":
+                errors.append(f"{path}: expected {owner}/Public/{name}")
+        if path.startswith(SIMULATION + "/") and (not layer or layer == "view"):
+            errors.append(f"{path}: simulation accepts classified non-view headers only")
+        if "/Public/" in path and not layer and ".generated.h" not in source:
             errors.append(f"{path}: classify new portable or adapter header")
         if layer:
             edges[name] = []
@@ -83,23 +100,24 @@ def inspect(files, descriptor, build):
     for name in edges:
         visit(name, [])
     return dict(modules=modules, dependencies=deps, layers=LAYERS, includes=edges,
+                simulation_headers=sum(path.startswith(SIMULATION + "/") for path in files),
                 runtime_files=len(files), review_sites=findings, errors=errors)
 
 
 CONTRACTS = (
-    ("simulation_protocol_content", "Public/RTSRuntime.h",
+    ("simulation_protocol_content", SIMULATION + "/Public/RTSRuntime.h",
      r"simulation\s*=\s*(\d+)\s*,\s*protocol\s*=\s*(\d+)\s*,\s*content\s*=\s*(\d+)", [1, 5, 1]),
-    ("flat_and_terrain_archive", "Public/RTSSimulationArchive.h",
+    ("flat_and_terrain_archive", SIMULATION + "/Public/RTSSimulationArchive.h",
      r"schema\s*=\s*(\d+)\s*,\s*terrainSchema\s*=\s*(\d+)", [1, 2]),
 )
 
 
 def audit():
     src = PLUGIN / "Source"
-    root = src / RUNTIME
-    files = {f.relative_to(root).as_posix(): f.read_text(encoding="utf-8-sig")
-             for f in root.rglob("*") if f.suffix in (".h", ".cpp", ".inl")}
-    build = {n: (src / n / (n + ".Build.cs")).read_text(encoding="utf-8-sig") for n in (RUNTIME, EDITOR)}
+    files = {f.relative_to(src).as_posix(): f.read_text(encoding="utf-8-sig")
+             for module in (SIMULATION, RUNTIME) for f in (src / module).rglob("*")
+             if f.suffix in (".h", ".cpp", ".inl")}
+    build = {n: (src / n / (n + ".Build.cs")).read_text(encoding="utf-8-sig") for n in (SIMULATION, RUNTIME, EDITOR)}
     result = inspect(files, json.loads((PLUGIN / "RTSCore.uplugin").read_text(encoding="utf-8-sig")), build)
     result["contracts"] = {}
     # A deliberate change must update the compatibility baseline and tests.

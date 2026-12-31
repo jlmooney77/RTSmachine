@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSAuthorityLifecycle.h"
 #include "RTSPlayerSessions.h"
 #include "RTSLobby.h"
 #include "RTSSnapshot.h"
@@ -953,7 +954,8 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     FString DeploymentStopFile;
     double NextDeploymentCheck=0;
-    bool bSimulationReady=false;
+    rts::AuthorityLifecycle MatchLifecycle;
+    void ConfigureAuthority(const FString& Options,FString& ErrorMessage);
     rts::MissionRuntime Mission;
     rts::CampaignRuntime PendingCampaign;
     bool bCampaignWorld=false;

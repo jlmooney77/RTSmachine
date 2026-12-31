@@ -171,5 +171,6 @@ void URTSPresentationSubsystem::Deinitialize()
         if (Pair.Value) Pair.Value->CancelHandle();
     Loads.Reset();
     Styles.Reset();
+    UE_LOG(LogTemp,Verbose,TEXT("RTS presentation lifecycle=stopped"));
     Super::Deinitialize();
 }

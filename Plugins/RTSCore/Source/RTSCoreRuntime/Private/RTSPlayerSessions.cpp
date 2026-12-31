@@ -173,7 +173,7 @@ void ARTSCommander::ServerProfileProof_Implementation(const FString& Key,const F
 bool ARTSMatch::BindProfile(ARTSCommander* PC,const FString& Key)
 {
     auto* PS=PC->GetPlayerState<APlayerState>();
-    if (!PS || !bProfilesRequired || !bSimulationReady) return false;
+    if (!PS || !bProfilesRequired || !MatchLifecycle.ready()) return false;
     const FString Binding=FGuid::NewGuid().ToString();
     const std::string Profile=TCHAR_TO_UTF8(*Key);
     const auto* Previous=PlayerSessions.lookup(Profile);
@@ -199,7 +199,8 @@ void ARTSMatch::RejectProfile(ARTSCommander* PC)
     UE_LOG(LogTemp,Warning,TEXT("RTS profile admission denied"));
     if (PC->IsLocalController())
     {
-        bSimulationReady=false;
+        MatchLifecycle.fail(Simulation);
+        UE_LOG(LogTemp,Warning,TEXT("RTS authority lifecycle=failed reason=profile"));
         PC->ClientMessage(TEXT("RTS profile admission denied. Check the local key and server roster."));
         return;
     }

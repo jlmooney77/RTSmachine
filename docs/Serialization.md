@@ -22,7 +22,7 @@ Expect `RTS snapshot verified schema=1 tick=… bytes=…` twice on a map withou
 
 ## Capture and restore
 
-[SimulationState and SimulationArchive](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSSimulationArchive.h) are portable C++17 types. [The Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSimulationArchive.cpp) collects authority data on the game thread. Complete all simulation and mission callbacks for the tick before copying state. Do not mutate the model concurrently. A detached copy may be running, paused, waiting for players or completed. Uninitialized, shutdown and transient Saving states are rejected.
+[SimulationState and SimulationArchive](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSSimulationArchive.h) are portable C++17 types. [The Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSSimulationArchive.cpp) collects authority data on the game thread. Complete all simulation and mission callbacks for the tick before copying state. Do not mutate the model concurrently. A detached copy may be running, paused, waiting for players or completed. Uninitialized, shutdown and transient Saving states are rejected.
 
 ```cpp
 // prepared contains matching definitions and seat bindings from trusted setup.

@@ -230,7 +230,7 @@ void ARTSCommander::RTSCampaignSave(const FString& Slot)
     if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
         return SpatialMessage(TEXT("Campaign save requires standalone authority"));
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
-    if (!Match->bSimulationReady || !Match->bCampaignWorld || !SoloMission(Match->Mission.definition()))
+    if (!Match->MatchLifecycle.ready() || !Match->bCampaignWorld || !SoloMission(Match->Mission.definition()))
         return SpatialMessage(TEXT("No standalone campaign to save"));
     if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
     if (Slot.Equals(TEXT("Auto"),ESearchCase::IgnoreCase)) return SpatialMessage(TEXT("Auto is reserved"));
@@ -265,7 +265,7 @@ void ARTSCommander::RTSCampaignResume(const FString& Slot)
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
     if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
     const FString Args=FCommandLine::Get();
-    if (!Match->bSimulationReady || !PadCanTravel() || Match->Rules || Args.Contains(TEXT("-RTSMission=")) ||
+    if (!Match->MatchLifecycle.ready() || !PadCanTravel() || Match->Rules || Args.Contains(TEXT("-RTSMission=")) ||
         Args.Contains(TEXT("-RTSMatchPlayers=")) || Args.Contains(TEXT("-RTSObjective=")))
         return SpatialMessage(TEXT("Resume from a default standalone game"));
     rts::CampaignCheckpoint Saved;
@@ -442,7 +442,7 @@ void ARTSCommander::RTSCampaignStart(const FString& Id)
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
         return SpatialMessage(TEXT("Campaign start requires standalone authority"));
-    if (!Match->bSimulationReady || !PadCanTravel() || Match->Rules ||
+    if (!Match->MatchLifecycle.ready() || !PadCanTravel() || Match->Rules ||
         FString(FCommandLine::Get()).Contains(TEXT("-RTSMission=")) ||
         FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign=")))
         return SpatialMessage(TEXT("Start campaigns from an unpinned default session"));
@@ -494,7 +494,7 @@ void ARTSCommander::TravelCampaign(bool Retry)
 
 FString ARTSMatch::BeginCampaignTravel(bool Retry)
 {
-    if (!bCampaignWorld || !bSimulationReady || Mission.waiting()) return TEXT("No running campaign");
+    if (!bCampaignWorld || !MatchLifecycle.ready() || Mission.waiting()) return TEXT("No running campaign");
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
     if (Store->Traveling.IsSet()) return TEXT("Campaign travel pending");
     auto Candidate=Store->Session;

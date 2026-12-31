@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.1
+
+### Phase 9.1 — Modular Engine Architecture
+
+- Extract the portable model, rules and persistence headers into [RTSCoreSimulation](docs/Modules.md). Preserve Unreal consumer include names.
+- Separate runtime version registration from match startup. Gate authority snapshots, ticking and admission on explicit lifecycle transitions.
+- Compile an isolated C++17 authority test, check module dependencies and exercise dedicated startup and local world travel.
+
 ## v0.9.0
 
 ### Phase 9.0 — Architecture Audit and Generalization Foundation

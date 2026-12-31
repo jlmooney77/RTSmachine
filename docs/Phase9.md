@@ -6,12 +6,12 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 
 ## Sequence
 
-9.0 establishes the baseline. Later milestones are proposals, with the last column describing what would demonstrate completion.
+9.0 establishes the baseline and 9.1 extracts the portable simulation. Later milestones are proposals, with the last column describing what would demonstrate completion.
 
 | Milestone | Deliverable | Evidence |
 | --- | --- | --- |
 | 9.0 Architecture audit and generalization foundation | Dependency checks, compatibility fixtures, timing controls and notice synchronization | Reproduce both Phase 8 games and compare state across targets |
-| 9.1 Modular architecture | Ownership, interfaces and lifecycle | Initialize and stop headless systems without UI dependencies |
+| [9.1 Modular architecture](Modules.md) | Ownership, interfaces and lifecycle | Initialize and stop headless systems without UI dependencies |
 | 9.2 Game manifests | Versioned game configuration | Define a game without engine edits and retain legacy launch |
 | 9.3 Registries and dependencies | Scoped IDs and stable resolution | Reorder discovery, detect collisions and reject incompatible peers |
 | 9.4 Configurable systems | Dependency-aware activation | Disable combat and reject combat commands |

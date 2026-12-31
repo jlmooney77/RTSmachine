@@ -16,28 +16,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
-#include "Modules/ModuleManager.h"
 #include "Misc/AutomationTest.h"
 
-#include "Misc/NetworkVersion.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 
-namespace
-{
-const FGuid RTSProtocolGuid(0xEC30D7D8,0xE820442A,0xA2E239B3,0x10B6E70C);
-}
-class FRTSCoreRuntimeModule final : public FDefaultModuleImpl
-{
-public:
-    virtual void StartupModule() override
-    {
-        constexpr int32 Version=rts::runtimeVersion.wire();
-        FNetworkVersion::RegisterNetworkCustomVersion(RTSProtocolGuid,Version,Version,FName(TEXT("RTSRuntime")));
-    }
-};
-IMPLEMENT_MODULE(FRTSCoreRuntimeModule, RTSCoreRuntime)
 DEFINE_LOG_CATEGORY_STATIC(LogRTS, Log, All);
 
 namespace
@@ -189,6 +173,16 @@ void ARTSCommander::RTSMap()
 void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
     Super::InitGame(MapName,Options,ErrorMessage);
+    const bool Started=MatchLifecycle.start(Simulation,[&]{
+        if (ErrorMessage.IsEmpty()) ConfigureAuthority(Options,ErrorMessage);
+        return ErrorMessage.IsEmpty();
+    });
+    if (!Started && ErrorMessage.IsEmpty()) ErrorMessage=TEXT("RTS authority initialization failed");
+    UE_LOG(LogRTS,Display,TEXT("RTS authority lifecycle=%s"),UTF8_TO_TCHAR(MatchLifecycle.label()));
+}
+
+void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
+{
     if (GetNetMode()==NM_DedicatedServer)
         FParse::Value(FCommandLine::Get(),TEXT("RTSStopFile="),DeploymentStopFile);
     RuntimeMatchId=FGuid::NewGuid();
@@ -383,17 +377,17 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
         Lobby.fog=Room->bFog;
         Lobby.open=Room->bObservers && !bProfilesRequired;
     }
-    bSimulationReady=ErrorMessage.IsEmpty();
 }
 
 void ARTSMatch::InitGameState()
 {
     Super::InitGameState();
-    if (bSimulationReady && ActiveLayout && ActiveLayout->Terrain)
+    if (!MatchLifecycle.ready()) return;
+    if (ActiveLayout && ActiveLayout->Terrain)
         if (auto* Surface=GetWorld()->SpawnActor<ARTSTerrainSurface>())
             Surface->Initialize(ActiveLayout->Terrain);
     if (bCampaignWorld) PublishCampaign();
-    if (bSimulationReady && GetNetMode()==NM_DedicatedServer)
+    if (GetNetMode()==NM_DedicatedServer)
     {
         UE_LOG(LogRTS,Display,TEXT("Dedicated authority ready"));
     }
@@ -409,8 +403,8 @@ void ARTSMatch::InitGameState()
 
 void ARTSMatch::EndPlay(const EEndPlayReason::Type Reason)
 {
-    bSimulationReady=false;
-    Simulation.shutdown();
+    MatchLifecycle.stop(Simulation);
+    UE_LOG(LogRTS,Display,TEXT("RTS authority lifecycle=%s"),UTF8_TO_TCHAR(MatchLifecycle.label()));
     Super::EndPlay(Reason);
 }
 
@@ -437,7 +431,7 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
     if (bProfilesRequired)
     {
         auto* PC=Cast<ARTSCommander>(NewPlayer);
-        if (!bSimulationReady || !PC || !PC->GetPlayerState<APlayerState>())
+        if (!MatchLifecycle.ready() || !PC || !PC->GetPlayerState<APlayerState>())
         {
             NewPlayer->Destroy();
             return;
@@ -447,13 +441,13 @@ void ARTSMatch::PostLogin(APlayerController* NewPlayer)
         BeginProfile(PC);
         return;
     }
-    if (bSimulationReady && !AssignOwner(NewPlayer))
+    if (MatchLifecycle.ready() && !AssignOwner(NewPlayer))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS owner allocation failed"));
         return;
     }
     Super::PostLogin(NewPlayer);
-    if (!bSimulationReady)
+    if (!MatchLifecycle.ready())
     {
         NewPlayer->ClientMessage(TEXT("RTS initialization failed. Check the server log."));
         UE_LOG(LogRTS,Warning,TEXT("RTS gameplay blocked after initialization failure"));
@@ -603,13 +597,13 @@ void ARTSMatch::Tick(float DeltaSeconds)
             FPlatformMisc::RequestExit(false);
             return;
         }
-        if (bSimulationReady && GetWorld()->GetNetDriver())
+        if (MatchLifecycle.ready() && GetWorld()->GetNetDriver())
         {
             UE_LOG(LogRTS,Display,TEXT("RTS deployment pulse match=%s port=%d mode=%s players=%d"),
                 *RuntimeMatchId.ToString(),GetWorld()->URL.Port,InLobby()?TEXT("lobby"):TEXT("game"),GetNumPlayers());
         }
     }
-    if (!bSimulationReady) return;
+    if (!MatchLifecycle.ready()) return;
     if (InLobby()) return;
     if (auto* PC=ReplayOwner.Get()) return PC->TickViewer(DeltaSeconds);
     if (SharedToken.IsValid()) TickShared();
@@ -878,7 +872,7 @@ ARTSMatch* ARTSCommander::Diagnostics()
 {
 #if !UE_BUILD_SHIPPING
     if (IsLocalController() && HasAuthority())
-        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->bSimulationReady && !Match->InLobby()) return Match;
+        if (auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>(); Match && Match->MatchLifecycle.ready() && !Match->InLobby()) return Match;
 #endif
     ClientMessage(TEXT("Diagnostics require a local development host."));
     return nullptr;
@@ -1356,24 +1350,6 @@ void ARTSDebugHUD::DrawSimulation()
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSRuntimeContractTest,"RTS.Foundation.RuntimeContract",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-bool FRTSRuntimeContractTest::RunTest(const FString&)
-{
-    TestEqual(TEXT("Replicated presentation game requires protocol 5"),rts::runtimeVersion.protocol,5);
-    TestEqual(TEXT("Registered network contract"),FNetworkVersion::GetNetworkProtocolVersion(RTSProtocolGuid),
-        static_cast<uint32>(rts::runtimeVersion.wire()));
-    rts::Model Game;
-    if (!Game.configure(20,rts::prototypeTypes()) || !Game.setPaused(true) ||
-        !Game.submit({rts::Action::Spawn,1,1,0})) return false;
-    auto Copy=Game;
-    TestTrue(TEXT("Same opening"),Copy.diagnosticHash()==Game.diagnosticHash());
-    TestTrue(TEXT("Capture blocks stepping"),Copy.beginCapture() && !Copy.step() && Copy.endCapture());
-    TestTrue(TEXT("Compare boundaries"),Game.step() && Game.diagnosticHash()!=Copy.diagnosticHash() &&
-        Copy.step() && Game.diagnosticHash()==Copy.diagnosticHash() && Copy.processedSequence()==1);
-    return true;
-}
-
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRTSStepTest,"RTS.Foundation.Diagnostics",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRTSStepTest::RunTest(const FString& Parameters)

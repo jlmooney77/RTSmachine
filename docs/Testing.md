@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.1 Modular engine architecture
+
+- [ ] Run `bash check.sh`. Confirm that the independent authority executable succeeds before the model tests. Run `bash regression.sh scale` for the two deterministic scale passes.
+- [ ] Run the [architecture suite](Regression.md#architecture). Verify the module dependency report and inspect `modules/server/engine.log` for a ready dedicated authority without local presentation.
+- [ ] In `modules/travel/engine.log` check local presentation startup and shutdown, one authority match and return to the reference menu.
+- [ ] Confirm save recovery, replay, multiplayer filtering, the four capture controls and both Phase 8 reference hashes remain valid.
+
 ## Phase 9.0 Architecture audit and generalization foundation
 
 - [ ] Run the [architecture suite](Regression.md#architecture). Inspect `results.json` for failures and skipped stages. Confirm the dependency report lists both modules and no errors.
