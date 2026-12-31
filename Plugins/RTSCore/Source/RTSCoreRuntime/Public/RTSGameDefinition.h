@@ -2,10 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "RTSPresentationSubsystem.h"
 #include "RTSGameDefinition.generated.h"
 
 UENUM(BlueprintType)
-enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy };
+enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy, Catalog };
 
 UENUM(BlueprintType)
 enum class ERTSGameAccess : uint8 { Standalone, Host, Either };
@@ -23,6 +24,9 @@ struct RTSCORERUNTIME_API FRTSGameEntry
     FString TargetId;
     UPROPERTY(EditAnywhere,Category="Entry")
     ERTSGameAccess Access=ERTSGameAccess::Standalone;
+
+    UPROPERTY(EditAnywhere,Category="Entry")
+    FString MapId;
 
     FString Kind() const;
 };
@@ -43,6 +47,12 @@ public:
     UPROPERTY(EditAnywhere,Category="Game",meta=(TitleProperty="EntryId"))
     TArray<FRTSGameEntry> Entries;
 
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    FRTSPresentationProfile Presentation;
+    UPROPERTY(EditAnywhere,Category="Presentation")
+    FString ThemeId;
+
     FString ValidateGame() const;
-    static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective);
+    static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,
+        const class URTSMapDefinition** SelectedMap=nullptr);
 };

@@ -1,0 +1,13 @@
+# Fresh FoundryLab game. Pause two ticks into recoil to inspect both models.
+RTSPause
+RTSStep
+RTSSpawnAt 102 650 -310 0
+RTSSpawnEnemy 102 650 310 0
+RTSStep
+RTSSelect 2
+RTSAttack 3
+RTSStep
+RTSStep
+RTSStep
+RTSHealth 3
+RTSCombat

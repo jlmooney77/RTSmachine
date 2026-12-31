@@ -1,5 +1,15 @@
 # Controls and console quick reference
 
+**[Network play](MultiplayerUI.md).** In the library press M, then H to host, J to join or O to observe. R retries after a lost connection. Press F10 to resume or leave without pausing online play.
+
+**[Settings and accessibility](Settings.md).** Press F7 during play. Use the arrows to navigate, Enter to select and Apply & save to persist the draft. F7 closes without applying.
+
+**[Tactical map](TacticalMap.md).** Left-click the grid to look, right-click to move or set a rally point. Shift queues moves. Left-click confirms an armed Move or Set rally and right-click cancels it.
+
+**[Command HUD](HUD.md).** Click Next to select an owned unit. Cycle eligible targets with Next target and choose an action. Move and Build require a ground click. Right-click cancels the active tool. Press O to page through objectives.
+
+**[Game library](FrontEnd.md).** Start `bash play.sh menu`. Use Up and Down to pick a game, Left and Right for a scenario and Enter to play. Click Library or press F10 to return. Esc cancels a prompt.
+
 **[Strategy browser](StrategyAuthoring.md).** Click Strategies, press F6 or use Xbox View in the standalone sandbox. `RTSStrategies` toggles the menu. `RTSStrategyValidate BastionWatch` checks a definition.
 
 **[Game modes](GameModes.md).** Use `RTSOutcome` to check the mode and result. In KingOfTheHill compare `RTSTerritory` capture progress with the separate continuous hold count.
@@ -160,7 +170,7 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSHelp` | Local player | Show a short command reminder. |
-| `RTSHUD` | Host | Toggle the panel. Simulation continues while hidden. |
+| `RTSHUD` | Host | Toggle the legacy diagnostics panel. The command HUD is selected by the game definition. |
 | `RTSTerritory` | Host or client | Inspect public [territory bounds, capture progress and rewards](Territory.md). |
 | `RTSAIStatus` | Development host | Show the [East AI profile](AIFramework.md), decisions, accepted moves and attacks, rejections and last decision tick. |
 | `RTSIntelligence` | Host or client | Count private live rows, maps and remembered contacts in [fog matches](Intelligence.md). |
@@ -183,6 +193,8 @@ Chain commands with `|` in the game console or use [command scripts](Scripts.md)
 | `RTSCampaignChoices` | Local | Show available [decision IDs and destinations](CampaignDecisions.md). |
 | `RTSCampaignChoose id` | Host | Confirm one route. Use Up / Down and Enter, or D-pad and A / Cross. |
 | `RTSBeginMission` | Standalone | Start after reading orders. Enter or A / Cross also starts and can continue a resolved branch as host. |
+| `RTSSettings` | Local | Toggle the settings panel. |
+| `RTSSettingsPreset ID` | Local | Apply and save a preset immediately, for example `RTSSettingsPreset Comfort`. |
 | `RTSSubtitles` | Local | Toggle [opening captions](Dialogue.md) without stopping the clock. |
 | `RTSDialogueStatus` | Local | Print the current cue, speaker and line, including when hidden. |
 | `RTSSequencePreview id` | Local | Preview a [Level Sequence](Sequencer.md) while idle, e.g. `RTSSequencePreview Approach`. |

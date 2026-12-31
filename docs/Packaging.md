@@ -2,7 +2,23 @@
 
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
-Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. Both examples share the same executable. The package suite checks both default entries.
+[Authoring previews](Authoring.md) live under `/Game/Editor/Previews`. Keep this folder in **Directories to never cook**. The referenced game and settings assets retain their normal runtime cooking rules.
+
+[Network play](MultiplayerUI.md) presets cook under `/Game/Multiplayer`. The Development package check opens the library and hosts Arena on loopback. Verify separate machines with matching packages before distribution.
+
+Cook [settings definitions](Settings.md) under `/Game/Settings` using the existing always-cook rule. The packaged game check opens Survey Lab, discards a draft and saves Comfort.
+
+The [tactical map](TacticalMap.md) definitions cook under `/Game/TacticalMaps`. Packaged game checks run Tactical Lab through Patrol and require `PassSecured`. Rebuild the archive after adding or changing definitions.
+
+The [command HUD](HUD.md) definitions cook under `/Game/HUDs`. The packaged game definition checks launch CommandLab and require the Defense victory through the rendered controls.
+
+[Front ends](FrontEnd.md) cook under `/Game/FrontEnds`. Use `bash play.sh menu` with `RTS_ARCHIVE` set, or pass `"/Engine/Maps/Entry?RTSMenu=Showcase"` to the Development game executable. The packaged game definition checks include launching AudioLab and returning to Showcase.
+
+[AudioLab](Audio.md) uses cooked clips under `/Game/Audio` and definitions under `/Game/AudioDefinitions`. The packaged smoke test checks impact routing. Verify stereo output separately with the [listening checklist](Testing.md#phase-87-audio).
+
+[EffectsLab](Effects.md) uses the cooked `/Game/Effects` directory. The packaged game check damages a starter, verifies a single impact and clears the burst locally.
+
+Game packages cook `/Game/Games` alongside the referenced scenarios. Use [game launch commands](GameDefinitions.md) with a fresh archive. The same executable can launch several games. [AtlasLab](Worlds.md) requires the cooked Levels, Worlds and MapDefinitions folders. The package suite checks that RelayDeck loads with the CrossDeck camera and starter. [TerrainLab](Terrain.md) also cooks `/Game/Terrains` and uses the Procedural Mesh Component plugin. The package suite samples the ridge and walkable hill. Rebuild the package after changing profiles and deploy identical content to peers.
 
 Packaging now builds the editor and runs [content validation](ContentValidation.md) before cooking. Save your assets and close Unreal Editor first. A validation failure leaves any previous archive in place.
 
@@ -61,6 +77,10 @@ For the [shared desktop workflow](CrossPlatform.md), run `bash package.sh` on ea
 For a native Mac application, see [Build RTSmachine on macOS](macOS.md). It covers packaging through Unreal Editor or RunUAT.sh and finding the resulting app bundle.
 
 The Win64 Development package runs the prototype without opening Unreal Editor. The same Game executable can host a listen server or join one. Keep the complete Windows folder together.
+
+## Phase 8 integration
+
+Development game packages include `Scripts/Effects.rts` for the Ridge comparison. An older archive without this file needs rebuilding. Use the [integration suite](PresentationIntegration.md) to test the packaged game against the editor on the same machine.
 
 ## Find the executable
 

@@ -142,6 +142,8 @@ fi
 if [[ $strategy == CrownCrossing ]]; then
   if [[ ${1:-} == game-definitions ]]; then
     grep -F 'RTS game selected id=IronFront host=1' "$logs/host.txt"
+    grep -F 'RTS presentation game=IronFront ' "$logs/host.txt"
+    grep -F 'RTS presentation game=IronFront ' "$logs/client.txt"
   else
     grep -F 'Browser launching listen?RTSReference?RTSStrategy=CrownCrossing' "$logs/host.txt"
   fi

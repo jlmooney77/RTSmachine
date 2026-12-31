@@ -80,7 +80,7 @@ void ARTSCommander::SaveMatch(const FString& Slot)
     auto Source=std::make_unique<rts::SimulationState>();
     CaptureState(*Match,*Source);
     rts::MatchSave::Bytes Bytes;
-    if (!rts::MatchSave::encode(*Source,TCHAR_TO_UTF8(*Match->MissionMap()),Bytes))
+    if (!rts::MatchSave::encode(*Source,TCHAR_TO_UTF8(*Match->MatchMapKey()),Bytes))
         return SpatialMessage(TEXT("RTS save rejected by simulation"));
     if (!RTSAuthorityFiles::Write(MatchPath(Slot),Bytes))
         return SpatialMessage(TEXT("RTS save failed writing match file"));
@@ -102,7 +102,7 @@ void ARTSCommander::LoadMatch(const FString& Slot,bool Backup)
     const int32 OwnerKey=GetPlayerState<APlayerState>()->GetPlayerId();
     auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
     FGuid Identity;
-    if (!State || !rts::MatchSave::decode(Bytes,TCHAR_TO_UTF8(*Match->MissionMap()),*Current,OwnerKey,*Loaded) ||
+    if (!State || !rts::MatchSave::decode(Bytes,TCHAR_TO_UTF8(*Match->MatchMapKey()),*Current,OwnerKey,*Loaded) ||
         !FGuid::ParseExact(UTF8_TO_TCHAR(Loaded->matchId.c_str()),EGuidFormats::Digits,Identity) || !Identity.IsValid())
         return SpatialMessage(TEXT("RTS load rejected: corrupt or incompatible match"));
 
@@ -112,6 +112,7 @@ void ARTSCommander::LoadMatch(const FString& Slot,bool Backup)
     if (!Visuals) return SpatialMessage(TEXT("RTS load failed creating visuals"));
     if (Match->Rules)
         for (const auto& Type:Match->Rules->Types) Visuals->Configure(*Type);
+    Visuals->SetAnimationTick(Loaded->model.time());
     std::map<rts::Id,rts::Entity> Visible;
     const auto* Sight=Loaded->model.sight(OwnerKey);
     for (const auto& Row:Loaded->model.state())

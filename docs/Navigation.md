@@ -2,6 +2,8 @@
 
 [Phase 6 roadmap](Phase6.md) · [Movement commands](Movement.md) · [Acceptance checks](Testing.md#phase-69-navigation)
 
+For catalog maps with [height grids](Terrain.md), the planner adds steep cells to the ground barriers and samples elevation during movement. The ground and air strategies below use separate flight rules.
+
 ## Compare two routes
 
 From the project root, set `UE_ROOT` to your UE 5.9 installation and build the editor target. To use a Development package instead, set `RTS_ARCHIVE` to its archive root. Start each example in a fresh game and open the console with **~** after deployment.

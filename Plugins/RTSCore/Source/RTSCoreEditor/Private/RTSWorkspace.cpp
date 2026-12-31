@@ -1,8 +1,22 @@
 #include "RTSWorkspace.h"
+#include "RTSPreview.h"
+#include "RTSPreviewDefinition.h"
+#include "Widgets/Layout/SBox.h"
 #include "Misc/ConfigCacheIni.h"
 #include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSEntityCatalog.h"
+#include "RTSWorldDefinition.h"
+#include "RTSTerrainDefinition.h"
+#include "RTSAnimation.h"
+#include "RTSEffectDefinition.h"
+#include "RTSAudioDefinition.h"
+#include "RTSFrontEndDefinition.h"
+#include "RTSHUDDefinition.h"
+#include "RTSTacticalMapDefinition.h"
+#include "RTSSettingsDefinition.h"
+#include "RTSMultiplayerDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "RTSMissionDefinition.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -44,8 +58,42 @@ TArray<FString> References(UObject* Object)
     {
         if (!Id.IsEmpty()) Links.AddUnique(FString(Kind)+TEXT(" / ")+Id);
     };
+    if (auto* Setup=Cast<URTSPreviewDefinition>(Object))
+    {
+        if (Setup->Game) Add(TEXT("Game"),Setup->Game->GameId);
+        if (Setup->Settings) Add(TEXT("Settings"),Setup->Settings->SettingsId);
+    }
+    if (auto* Menu=Cast<URTSFrontEndDefinition>(Object))
+    {
+        TArray<FRTSMenuGame> Games;
+        Menu->Collect(Games);
+        for (const auto& Item:Games) Add(TEXT("Game"),Item.Id);
+    }
     if (auto* Game=Cast<URTSGameDefinition>(Object))
-        for (const auto& Entry:Game->Entries) Add(*Entry.Kind(),Entry.TargetId);
+    {
+        Add(TEXT("Theme"),Game->ThemeId);
+        if (Game->Presentation.CommandHUD) Add(TEXT("HUD"),Game->Presentation.CommandHUD->HudId);
+        if (Game->Presentation.TacticalMap) Add(TEXT("TacticalMap"),Game->Presentation.TacticalMap->TacticalId);
+        for (const auto& Sound:Game->Presentation.Audio)
+            if (Sound) Add(TEXT("Audio"),Sound->AudioId);
+        for (const auto& Effect:Game->Presentation.Effects)
+            if (Effect) Add(TEXT("Effect"),Effect->EffectId);
+        for (const auto& Entry:Game->Entries)
+        {
+            Add(*Entry.Kind(),Entry.TargetId);
+            Add(TEXT("Map"),Entry.MapId);
+        }
+    }
+    if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Environment)
+        Add(TEXT("World"),Layout->Environment->WorldId);
+    if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Terrain)
+        Add(TEXT("Terrain"),Layout->Terrain->TerrainId);
+    if (auto* Type=Cast<URTSCatalogEntity>(Object); Type && Type->Animation)
+        Add(TEXT("Animation"),Type->Animation->AnimationId);
+    if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
+        for (const auto& Type:Catalog->Types)
+            if (auto* Named=Cast<URTSCatalogEntity>(Type)) Add(TEXT("Entity"),Named->EntityId);
+    if (auto* Theme=Cast<URTSThemeDefinition>(Object)) Add(TEXT("Library"),Theme->LibraryId);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Object))
     {
         Add(TEXT("Mission"),Campaign->StartingMission);
@@ -107,7 +155,13 @@ FCatalog Scan(FContentReport* Report=nullptr)
         if (Report)
         {
             Registry.GetAssetsByClass(T::StaticClass()->GetClassPathName(),Assets);
-            if (!CoveredByCookPath(CookPaths,Path))
+            if (T::StaticClass()==URTSPreviewDefinition::StaticClass())
+            {
+                TArray<FString> Excluded;
+                GConfig->GetArray(TEXT("/Script/UnrealEd.ProjectPackagingSettings"),TEXT("DirectoriesToNeverCook"),Excluded,GGameIni);
+                if (!CoveredByCookPath(Excluded,Path)) Report->Errors.Add(Path+TEXT(" must be excluded from cooking"));
+            }
+            else if (!CoveredByCookPath(CookPaths,Path))
                 Report->Errors.Add(Path+TEXT(" missing from DirectoriesToAlwaysCook"));
             TArray<FString> Files;
             IFileManager::Get().FindFilesRecursive(Files,*(FPaths::ProjectContentDir()/Folder),TEXT("*.uasset"),true,false);
@@ -132,6 +186,24 @@ FCatalog Scan(FContentReport* Report=nullptr)
             else if (Report) Report->Errors.Add(TEXT("Cannot load ")+Name);
         }
     };
+    if (Report && !CoveredByCookPath(CookPaths,TEXT("/Game/Levels")))
+        Report->Errors.Add(TEXT("/Game/Levels missing from DirectoriesToAlwaysCook"));
+    Read(TEXT("Editor/Previews"),TEXT("Preview"),&URTSPreviewDefinition::PreviewId);
+    Read(TEXT("Terrains"),TEXT("Terrain"),&URTSTerrainDefinition::TerrainId);
+    Read(TEXT("Worlds"),TEXT("World"),&URTSWorldDefinition::WorldId);
+    Read(TEXT("MapDefinitions"),TEXT("Map"),&URTSMapDefinition::MapId);
+    Read(TEXT("AudioDefinitions"),TEXT("Audio"),&URTSAudioDefinition::AudioId);
+    Read(TEXT("Effects"),TEXT("Effect"),&URTSEffectDefinition::EffectId);
+    Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);
+    Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);
+    Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
+    Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);
+    Read(TEXT("AssetLibraries"),TEXT("Library"),&URTSAssetLibrary::LibraryId);
+    Read(TEXT("HUDs"),TEXT("HUD"),&URTSHUDDefinition::HudId);
+    Read(TEXT("Multiplayer"),TEXT("Multiplayer"),&URTSMultiplayerDefinition::RoomId);
+    Read(TEXT("Settings"),TEXT("Settings"),&URTSSettingsDefinition::SettingsId);
+    Read(TEXT("TacticalMaps"),TEXT("TacticalMap"),&URTSTacticalMapDefinition::TacticalId);
+    Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
     Read(TEXT("Campaigns"),TEXT("Campaign"),&URTSCampaignDefinition::CampaignId);
@@ -191,7 +263,10 @@ void CheckCatalog(const FCatalog& Rows,FContentReport& Report)
                     !FPackageName::DoesPackageExist(TEXT("/Game/Cinematics/")+Camera.LevelSequenceId))
                     Report.Warnings.Add(Prefix+TEXT("Missing optional sequence ")+Camera.LevelSequenceId);
         }
-        const FString Problem=ValidateDefinition(Asset);
+        TArray<FString> Optional;
+        const auto* Library=Cast<URTSAssetLibrary>(Asset);
+        const FString Problem=Library ? Library->ValidateLibrary(&Optional) : ValidateDefinition(Asset);
+        for (const auto& Warning:Optional) Report.Warnings.Add(Prefix+Warning);
         if (!Problem.IsEmpty()) Report.Errors.Add(Prefix+Problem);
     }
 }
@@ -232,6 +307,34 @@ FString CheckSavedDependencies(UObject* Root)
     return CheckLinks(Scan(),References(Root));
 }
 
+// Validate the selected graph only. Preview can use unsaved values while a
+// separate game process must see exactly the same saved objects.
+FString CheckSelection(UObject* Object,bool RequireSaved)
+{
+    if (!IsValid(Object)) return TEXT("Select an asset first");
+    const auto Rows=Scan();
+    const auto* Root=Rows.FindByPredicate([Object](const FEntry& Row){ return Row.Asset.Get()==Object; });
+    if (!Root) return TEXT("Select an indexed definition under its authoring folder");
+    TArray<FString> Pending={Root->Key};
+    TSet<UObject*> Seen;
+    while (!Pending.IsEmpty())
+    {
+        FString Error;
+        const auto* Row=Resolve(Rows,Pending.Pop(),Error);
+        if (!Row) return Error;
+        auto* Current=Row->Asset.Get();
+        if (Seen.Contains(Current)) continue;
+        Seen.Add(Current);
+        if (RequireSaved && (Current->GetOutermost()->IsDirty() ||
+            !FPackageName::DoesPackageExist(Current->GetOutermost()->GetName())))
+            return TEXT("Save before testing: ")+Row->Key;
+        Error=ValidateDefinition(Current);
+        if (!Error.IsEmpty()) return Row->Key+TEXT(" / ")+Error;
+        Pending.Append(Row->Links);
+    }
+    return {};
+}
+
 class SWorkspace : public SCompoundWidget
 {
     friend class FRTSWorkspaceTest;
@@ -239,6 +342,7 @@ class SWorkspace : public SCompoundWidget
     TSharedPtr<SWidgetSwitcher> Pages;
     TSharedPtr<SScrollBox> List;
     TSharedPtr<IDetailsView> Details;
+    TSharedPtr<SBox> PreviewArea;
     TStrongObjectPtr<UObject> Support;
     TSharedPtr<STextBlock> Message;
     FCatalog Rows;
@@ -261,6 +365,7 @@ class SWorkspace : public SCompoundWidget
         if (Index<3) Panels[Index]->Open(Object);
         else
         {
+            ClearPreview();
             Support.Reset(Object);
             Details->SetObject(Object);
             Message->SetText(FText::FromString(Object->GetPathName()));
@@ -339,6 +444,42 @@ class SWorkspace : public SCompoundWidget
         return FReply::Handled();
     }
 
+    void ClearPreview()
+    {
+        PreviewArea->SetContent(SNullWidget::NullWidget);
+        PreviewArea->SetVisibility(EVisibility::Collapsed);
+    }
+
+    FReply Preview()
+    {
+        const FString Issue=CheckSelection(Support.Get(),false);
+        if (!Issue.IsEmpty())
+        {
+            ClearPreview();
+            Message->SetText(FText::FromString(Issue));
+            return FReply::Handled();
+        }
+        PreviewArea->SetContent(PreviewWidget(Support.Get()));
+        PreviewArea->SetVisibility(EVisibility::Visible);
+        Message->SetText(FText::FromString(TEXT("Validated draft snapshot. Click Preview again after edits.")));
+        return FReply::Handled();
+    }
+
+    FReply TestSaved()
+    {
+        FString Args;
+        const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("PreviewRuns")/FGuid::NewGuid().ToString());
+        FString Error=PreviewArguments(Support.Get(),Folder,Args);
+        if (Error.IsEmpty())
+        {
+            auto Handle=LaunchPreview(Args);
+            if (Handle.IsValid()) FPlatformProcess::CloseProc(Handle);
+            else Error=TEXT("Could not launch the test game");
+        }
+        Message->SetText(FText::FromString(Error.IsEmpty()?TEXT("Launched test with isolated user directory ")+Folder:Error));
+        return FReply::Handled();
+    }
+
     FReply SaveSupport()
     {
         if (!Support.IsValid()) return FReply::Handled();
@@ -402,8 +543,18 @@ public:
                     [
                         SNew(SVerticalBox)
                         +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SAssignNew(Message,STextBlock).AutoWrapText(true)]
-                        +SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Save supporting asset")))
-                            .OnClicked(this,&SWorkspace::SaveSupport)]
+                        +SVerticalBox::Slot().AutoHeight()
+                        [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,4))
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Save supporting asset"))).OnClicked(this,&SWorkspace::SaveSupport)]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Preview"))).OnClicked(this,&SWorkspace::Preview)]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Hide preview"))).OnClicked_Lambda([this]{
+                                ClearPreview();
+                                Message->SetText(FText::FromString(Support->GetPathName()));
+                                return FReply::Handled();
+                            })]
+                            +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Test saved"))).OnClicked(this,&SWorkspace::TestSaved)
+                                .IsEnabled_Lambda([this]{ return Support.IsValid() && (Support->IsA<URTSPreviewDefinition>() || Support->IsA<URTSGameDefinition>()); })]]
+                        +SVerticalBox::Slot().FillHeight(1.3f)[SAssignNew(PreviewArea,SBox).Visibility(EVisibility::Collapsed)]
                         +SVerticalBox::Slot()[Details.ToSharedRef()]
                     ]
                 ]
@@ -463,6 +614,17 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
         if (!TestTrue(TEXT("Workspace opens"),Tab.IsValid())) return false;
         auto Workspace=StaticCastSharedRef<SWorkspace>(Tab->GetContent());
         Workspace->Refresh(true);
+        FString PreviewIssue;
+        const auto* Example=Resolve(Workspace->Rows,TEXT("Preview / PatrolWide"),PreviewIssue);
+        if (Example)
+        {
+            Workspace->Open(Example->Asset.Get());
+            Workspace->Preview();
+            TestTrue(TEXT("Preview shown"),Workspace->PreviewArea->GetVisibility()==EVisibility::Visible);
+            Workspace->ClearPreview();
+            TestTrue(TEXT("Preview closed"),Workspace->PreviewArea->GetVisibility()==EVisibility::Collapsed);
+        }
+        else AddError(PreviewIssue);
         for (const TCHAR* Key:{TEXT("Game / NorthernExpedition"),TEXT("Campaign / ConvoyRoad"),TEXT("Mission / FinalStand"),
             TEXT("Strategy / BastionWatch"),TEXT("Faction / Alchemists")})
         {
@@ -487,8 +649,23 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     const auto* Strategy=Resolve(Rows,TEXT("Strategy / BastionWatch"),Error);
     const auto* Game=Resolve(Rows,TEXT("Game / NorthernExpedition"),Error);
     if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
+    const auto* CommandLab=Resolve(Rows,TEXT("Game / CommandLab"),Error);
+    TestTrue(TEXT("Game links to HUD"),CommandLab && CommandLab->Links.Contains(TEXT("HUD / FieldOrders")) &&
+        CheckLinks(Rows,CommandLab->Links).IsEmpty());
+    const auto* Menu=Resolve(Rows,TEXT("Front end / Showcase"),Error);
+    TestTrue(TEXT("Front end links to three games"),Menu && Menu->Links.Num()==3 &&
+        Menu->Links.Contains(TEXT("Game / NorthernExpedition")) && CheckLinks(Rows,Menu->Links).IsEmpty());
     TestTrue(TEXT("Game links to campaign and mission"),Game->Links.Contains(TEXT("Campaign / NorthernFront")) &&
         Game->Links.Contains(TEXT("Mission / IndustrialExpansion")));
+    const auto* Demo=Resolve(Rows,TEXT("Game / EmberDemo"),Error);
+    const auto* Theme=Resolve(Rows,TEXT("Theme / Ember"),Error);
+    TestTrue(TEXT("Game to theme to library"),Demo && Theme && Demo->Links.Contains(TEXT("Theme / Ember")) &&
+        Theme->Links.Contains(TEXT("Library / BasicForms")) && CheckLinks(Rows,Theme->Links).IsEmpty());
+    const auto* Atlas=Resolve(Rows,TEXT("Game / AtlasLab"),Error);
+    const auto* Map=Resolve(Rows,TEXT("Map / CrossDeck"),Error);
+    TestTrue(TEXT("Game layouts and shared world"),Atlas && Map && Atlas->Links.Contains(TEXT("Map / CrossDeck")) &&
+        Atlas->Links.Contains(TEXT("Map / LongDeck")) && Map->Links.Contains(TEXT("World / RelayWorld")) &&
+        CheckLinks(Rows,Atlas->Links).IsEmpty());
     TestTrue(TEXT("Game dependencies saved"),CheckLinks(Rows,Game->Links).IsEmpty());
     TestTrue(TEXT("Search by path"),Campaign->Matches(TEXT("/game/campaigns/")));
     TestFalse(TEXT("Filter unrelated assets"),Strategy->Matches(TEXT("convoyroad")));

@@ -1,0 +1,10 @@
+# Fresh FoundryLab game. Hide the diagnostics panel and pause for inspection.
+RTSHUD
+RTSPause
+RTSStep
+RTSSpawnAt 102 520 -780 0
+RTSSpawnAt 103 -520 780 0
+RTSSpawnAt 104 520 780 0
+RTSSpawnAt 105 -520 -780 0
+RTSStep
+RTSVisuals

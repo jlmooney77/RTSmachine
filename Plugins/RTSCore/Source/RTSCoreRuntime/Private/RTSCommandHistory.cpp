@@ -39,7 +39,7 @@ void ARTSCommander::RTSHistoryStart()
     auto Seed=std::make_unique<rts::SimulationState>();
     CaptureState(*Match,*Seed);
     auto Recorder=MakeShared<rts::CommandHistory>();
-    if (!Recorder->begin(*Seed,TCHAR_TO_UTF8(*Match->MissionMap())))
+    if (!Recorder->begin(*Seed,TCHAR_TO_UTF8(*Match->MatchMapKey())))
         return SpatialMessage(TEXT("RTS history requires a running or paused match"));
     Match->InputHistory=Recorder;
     SpatialMessage(FString::Printf(TEXT("RTS history recording tick=%llu"),Recorder->startTick()));
@@ -97,7 +97,7 @@ void ARTSCommander::VerifyHistory(const FString* Slot)
         return SpatialMessage(TEXT("RTS history needs a completed tick"));
     auto Current=std::make_unique<rts::SimulationState>();
     CaptureState(*Match,*Current);
-    SpatialMessage(HistoryReport(rts::CommandHistory::verifyBytes(Bytes,TCHAR_TO_UTF8(*Match->MissionMap()),
+    SpatialMessage(HistoryReport(rts::CommandHistory::verifyBytes(Bytes,TCHAR_TO_UTF8(*Match->MatchMapKey()),
         rts::SimulationArchive::content(*Current))));
 }
 

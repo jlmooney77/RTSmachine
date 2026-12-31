@@ -14,7 +14,7 @@ On Windows you can also run `validate-content.cmd` from Command Prompt. The wrap
 
 - **Success** requires a zero process exit and a new `RTS validation passed` line in the current log.
 - **Failure** stops the wrapper before cooking. Read `Saved/ContentValidation.log` for commandlet startup and engine errors. A completed scan writes sorted diagnostics and a count to `Saved/ContentValidation.txt`. If startup failed, that text file may still describe an earlier run.
-- **Warnings** identify unsaved packages in the editor or absent optional camera sequences. The sample campaigns JointWatch, SafeLanding and SilentRelay deliberately reference `MissingApproach` to exercise [fallback playback](Sequencer.md).
+- **Warnings** identify unsaved packages in the editor or absent optional library assets and camera sequences. The sample campaigns JointWatch, SafeLanding and SilentRelay deliberately reference `MissingApproach` to exercise [fallback playback](Sequencer.md).
 
 The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run this check automatically before BuildCookRun. A combined server and client invocation checks once. The wrappers leave previous archives in place after failure. Direct UAT calls, the Unreal Editor Package menu and regression runs that reuse an existing archive bypass the wrappers.
 
@@ -22,8 +22,21 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the eleven definition folders, unreadable definitions, misplaced definition classes and always-cook directory coverage |
+| Discovery | Empty catalog, unregistered asset files in the 27 definition folders, unreadable definitions, misplaced definition classes, runtime cooking coverage and the editor-only preview exclusion |
+| [Preview](Authoring.md) | Check preview ID, game, local entry, settings path and viewport dimensions. Keep `/Game/Editor/Previews` excluded from cooking. |
+| [Multiplayer](MultiplayerUI.md) | Check the room identifier and a nonblank title up to 36 characters. Host setup also requires the Reference faction. |
+| [Settings](Settings.md) | Match the identifier to the asset name. Validate camera and subtitle increments and the HUD size. |
+| [Tactical map](TacticalMap.md) | Check ID, size and finite ordered custom bounds. Require a command HUD on games using the map. |
+| [HUD](HUD.md) | Validate the ID, opaque light accent and positive construction key. Verify the selected catalog supports that building in play. |
+| [Front end](FrontEnd.md) | Check menu ID, title, accent, default game, local entries and game references. Reject duplicate IDs and empty results. |
+| [Audio](Audio.md) | Check the ID, cue, channel, mono non-looping clip, duration, gain and distance range. Reject empty references and duplicate cues in a game. |
+| [Visual effects](Effects.md) | Effect ID, trigger, lifetime, ray count, radius, rise and visible color. Games reject missing bindings and duplicate triggers or IDs. |
+| [Animation profiles](Animation.md) | Profile ID, nonempty clips, unique states, duration, travel and angular limits |
+| [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
+| [Terrain](Terrain.md) | Grid size and sample count, grade limits, range and barrier budget. Check world coverage, heights, starts and catalog restrictions on linked maps. |
+| [Worlds and maps](Worlds.md) | Saved level under /Game/Levels, XYZ bounds, unique starts and camera limits. Catalog entries also check type spawns, starter altitude, footprints, blocked areas and player count. |
 | [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
+| [Themes and libraries](Themes.md) | Game theme, library owner, private paths, type keys, palette, scales, slot IDs, required assets and Unreal classes. Missing optional assets produce warnings. |
 | References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |
 | Missions and campaigns | Saved world, mission rules and catalog, campaign routes, entry mission, outcomes and compatible seats via the authoring validators |
 | Strategy | Native faction library, technology graph, loadouts, game mode rules, AI settings and the strategy starting simulation |

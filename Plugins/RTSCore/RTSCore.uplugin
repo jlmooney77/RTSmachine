@@ -3,7 +3,7 @@
   "Version": 1,
   "VersionName": "0.1",
   "FriendlyName": "RTS Core",
-  "Plugins": [{ "Name": "EnhancedInput", "Enabled": true }],
+  "Plugins": [{ "Name": "ProceduralMeshComponent", "Enabled": true }, { "Name": "EnhancedInput", "Enabled": true }],
   "Modules": [
     {
       "Name": "RTSCoreRuntime",

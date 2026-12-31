@@ -2,6 +2,8 @@
 
 These three schema 2 missions run on the Entry map with one human seat. Each combines the [mission framework](Phase4.md) with normal gameplay orders. The server owns deadlines, progress and the final result. All durations below assume the default 20 Hz simulation.
 
+For mouse controls without the console, open **Command Lab** from the [game library](FrontEnd.md). The [HUD walkthrough](HUD.md) covers all three missions.
+
 For controller play, launch without mission arguments and press **Menu / Options**. Follow the [gamepad playthroughs](Gamepad.md#play-the-integrated-missions).
 
 ## Play or run an example

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "RTSRuntime.h"
 #include "RTSNavigation.h"
+#include "RTSTerrain.h"
 #include "RTSAI.h"
 #include "RTSFormation.h"
 #include "RTSResearch.h"
@@ -320,6 +321,7 @@ class Model {
                     (key==1 ? " Metal" : " Energy")});
         }
     }
+    GroundSurface surface;
     SightRules sightRules;
     std::map<int,SightView> views;
     Id sightRevision=0;
@@ -340,8 +342,10 @@ class Model {
             }
         }
         bool sees(Vector3 point) const {
+            point=model.surface.project(point);
             for (const auto& eye:eyes)
-                if (model.sightRules.reaches(eye.first,point,eye.second)) return true;
+                if (model.sightRules.reaches(eye.first,point,eye.second) &&
+                    model.surface.clearSight(eye.first,point)) return true;
             return false;
         }
         bool knows(const Entity& e) const {
@@ -563,6 +567,7 @@ class Model {
         const double radius=std::sqrt(std::max(0.,(range-dz)*(range+dz)));
         const double dx=a.x-b.x,dy=a.y-b.y,length=std::hypot(dx,dy);
         auto tryPoint=[&](Vector3 point) {
+            point=surface.project(point);
             if (!world.contains(point) || !spec.spatial.allows(point) || pathLength(point,b)>range) return false;
             path=planner(unit.key).plan(a,point);
             return !path.empty();
@@ -867,8 +872,9 @@ class Model {
             bool moved=false;
             while (!path.empty() && remaining>0) {
                 const auto goal=path.front();
-                const auto b=goal.position;
-                const double length=pathLength(p,b);
+                const auto b=surface.project(goal.position);
+                // Ground speed is measured in XY. Every substep follows the same triangulation.
+                const double length=surface.enabled() ? std::hypot(b.x-p.x,b.y-p.y) : pathLength(p,b);
                 if (length>0) {
                     const Vector3 delta{b.x-p.x,b.y-p.y,b.z-p.z};
                     const double fraction=std::min(1.,remaining/length);
@@ -877,7 +883,7 @@ class Model {
                     moved=true;
                     if (length>remaining) {
                         const double t=remaining/length;
-                        const Vector3 end{p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z};
+                        const auto end=surface.project({p.x+t*delta.x,p.y+t*delta.y,p.z+t*delta.z});
                         recordMotion(SpatialChange::Travel,id,e,end);
                         p=end;
                         break;
@@ -928,9 +934,12 @@ class Model {
         if (!builder.supports(Capability::Build) || !builder.spatial.allows(point) ||
             !spec->spatial.allows(point)) return Result::Restricted;
         if (jobs.count(worker)) return Result::Busy;
+        if (surface.enabled() && !world.contains(point)) return Result::OutsideBounds;
+        point=surface.project(point);
         const auto box=footprint(point,spec->halfWidth);
         if (!box.valid() || !world.contains({box.x0,box.y0,point.z}) ||
             !world.contains({box.x1,box.y1,point.z})) return Result::OutsideBounds;
+        if (!surface.buildable(box)) return Result::Blocked;
         const auto count=std::max(navigation.barriers().size(),airNavigation.barriers().size());
         if (count+jobs.size()>=(lanes.enabled()?31u:32u)) return Result::Blocked;
         const auto exclusion=navigation.expanded(box);
@@ -948,6 +957,7 @@ class Model {
         double best=std::numeric_limits<double>::infinity();
         for (Vector3 side:std::initializer_list<Vector3>{{point.x-d,point.y,point.z},{point.x+d,point.y,point.z},
                 {point.x,point.y-d,point.z},{point.x,point.y+d,point.z}}) {
+            side=surface.project(side);
             if (!world.contains(side) || !navigation.clear(side,point)) continue;
             auto path=navigation.plan(start,side);
             if (path.empty()) continue;
@@ -1051,7 +1061,7 @@ class Model {
         auto point=factory.transform.position;
         if (lanes.enabled()) point.z=flightLevel(factory.production.product);
         point.x+=types.at(factory.key).halfWidth+std::max(160.,buildingClearance)+40.;
-        return point;
+        return surface.project(point);
     }
     void activate(Entity& factory) {
         const auto& type=types.at(factory.key);
@@ -1093,6 +1103,7 @@ class Model {
             auto goal=c.transform.position;
             if (!goal.valid()) return Result::Invalid;
             if (!world.contains(goal)) return Result::OutsideBounds;
+            goal=surface.project(goal);
             if (lanes.enabled()) goal.z=flightLevel(q.product);
             if (!policy.allows(goal)) return Result::Restricted;
             if (planner(q.product).plan(exit,goal).empty()) return Result::Blocked;
@@ -1499,6 +1510,12 @@ class Model {
             Transform pose=c.action==Action::Spawn ? Transform{policy.spawn,{}} : c.transform;
             if (!pose.position.valid() || !pose.rotation.normalize()) return report(Result::Invalid,0);
             if (!world.contains(pose.position)) return report(Result::OutsideBounds,0);
+            if (surface.enabled()) {
+                pose.position=surface.project(pose.position);
+                if (!navigation.clear(pose.position,pose.position)) return report(Result::Blocked,0);
+                const double radius=types.at(c.key).halfWidth;
+                if (radius>0 && !surface.buildable(footprint(pose.position,radius))) return report(Result::Blocked,0);
+            }
             if (lanes.enabled() && !policy.stationary) {
                 pose.position.z=flightLevel(c.key);
                 if (!planner(c.key).clear(pose.position,pose.position)) return report(Result::Blocked,0);
@@ -1515,6 +1532,7 @@ class Model {
             Route path;
             const auto result=placement(c.issuer,c.target,c.key,c.transform.position,path);
             if (result!=Result::Started) return report(result,c.target);
+            c.transform.position=surface.project(c.transform.position);
             if (!next || !ledger.reserveJob(JobKind::Construction,next,c.issuer,c.key)) return report(Result::Unaffordable,c.target);
             const Id id=next++;
             cancel(c.target);
@@ -1604,6 +1622,7 @@ class Model {
             if (c.keepAltitude) goal.z=start.z;
             if (!goal.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(goal)) return report(Result::OutsideBounds,c.target);
+            goal=surface.project(goal);
             if (lanes.enabled()) goal.z=flightLevel(entity.key);
             if (!policy.allows(goal)) return report(Result::Restricted,c.target);
             auto path=planner(entity.key).plan(start,goal);
@@ -1619,9 +1638,15 @@ class Model {
             return report(append ? Result::Queued : Result::Moving,c.target);
         }
         if (c.action==Action::Teleport) {
-            const auto p=c.transform.position;
+            auto p=c.transform.position;
             if (!p.valid()) return report(Result::Invalid,c.target);
             if (!world.contains(p)) return report(Result::OutsideBounds,c.target);
+            if (surface.enabled()) {
+                p=surface.project(p);
+                const double radius=types.at(entity.key).halfWidth;
+                if (!navigation.clear(p,p) || (radius>0 && !surface.buildable(footprint(p,radius))))
+                    return report(Result::Blocked,c.target);
+            }
             if (!policy.allows(p)) return report(Result::Restricted,c.target);
             if (lanes.enabled() && !planner(entity.key).clear(p,p)) return report(Result::Blocked,c.target);
             if (insideBuilding(p)) return report(Result::Occupied,c.target);
@@ -1692,7 +1717,7 @@ public:
     bool clearFor(int key,Vector3 point) const { return planner(key).clear(point,point); }
     const NavigationRules& navigationRules() const { return lanes; }
     bool bindNavigation(const NavigationRules& rules) {
-        if (!ready || lanes.enabled() || !rules.valid(world) || !types.count(rules.airType) ||
+        if (!ready || surface.enabled() || lanes.enabled() || !rules.valid(world) || !types.count(rules.airType) ||
             types.at(rules.airType).spatial.stationary || !entities.empty() || !pending.empty() ||
             outcomeState.started || outcomeState.missionControlled) return false;
         auto ground=terrain,sky=terrain;
@@ -1734,6 +1759,28 @@ public:
     }
     const auto& territories() const { return zones; }
     Id territoryChanged() const { return territoryRevision; }
+    const GroundSurface& ground() const { return surface; }
+    bool bindSurface(const GroundSurface& field,int seats) {
+        if (!ready || tick || !entities.empty() || !pending.empty() || lanes.enabled() ||
+            !views.empty() || seats<1 || seats>64 || !field.valid(world)) return false;
+        const auto range=std::minmax_element(field.heights.begin(),field.heights.end());
+        for (const auto& item:types) {
+            const auto& policy=item.second.spatial;
+            if (policy.restrictZ && (*range.first<policy.lowZ || *range.second>policy.highZ)) return false;
+        }
+        auto blocks=terrain;
+        const auto steep=field.exclusions();
+        blocks.insert(blocks.end(),steep.begin(),steep.end());
+        Navigation graph;
+        if (!graph.setup(world,blocks,buildingClearance)) return false;
+        terrain=std::move(blocks);
+        mapObstacles=terrain.size();
+        navigation=std::move(graph);
+        surface=field;
+        sightRules={field.vision,field.vision,0,false};
+        for (int seat=1;seat<=seats;++seat) views.try_emplace(seat);
+        return true;
+    }
     bool bindSight(const SightRules& rules,int west,int east) {
         if (!ready || !views.empty() || outcomeState.started || outcomeState.missionControlled ||
             west<0 || east<0 || west==east || !rules.valid() ||

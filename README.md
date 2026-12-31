@@ -2,6 +2,70 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Compare the editor and packaged game
+
+The [Phase 8 integration suite](docs/PresentationIntegration.md) compares both reference games across the editor and a Development archive. Run `bash regression.sh integration` with UE 5.9 and Pillow available.
+
+## Try the reference games
+
+With `UE_ROOT` configured and the editor built, run `bash play.sh menu ReferenceField`. Play Patrol or Ridge in Polar Field and Cinder Field to compare the same scenarios with different themes, HUD layouts and tactical maps. See [Reference content](docs/ReferenceContent.md).
+
+## Preview a game in Unreal Editor
+
+Open **Window → RTS Workspace**, search for **RidgeContrast** and select **Preview** to check the HUD and tactical map. **Test saved** launches the saved game in a separate window. See [Authoring](docs/Authoring.md) for the example definitions and controls.
+
+## Host or join a match
+
+Run `bash play.sh menu` on both computers and select **Multiplayer**. Choose **Host lobby** on one. Enter that computer's LAN IPv4 address and the matching port on the other, then choose **Join**. Both players select **Ready** before the leader chooses **Start match**. See [Network play](docs/MultiplayerUI.md) for local testing, observation and recovery.
+
+## Adjust controls and readability
+
+Press **F7** during gameplay. Choose **Comfort → Apply & save** for a slower camera, full-size command HUD, higher contrast, larger subtitles and a hidden grid. See [Settings and accessibility](docs/Settings.md) for controls, screenshots and authoring.
+
+## Play from the tactical map
+
+Run `bash play.sh game TacticalLab Patrol`. Select **Next**, left-click the gold diamond on the upper-right map to center the camera, then right-click it to move. Follow all three checkpoints to win. The [tactical map guide](docs/TacticalMap.md) covers both layouts, fog of war and multiplayer.
+
+## Play with the command HUD
+
+In `bash play.sh menu` select **Command Lab** or **Compact Lab**. In **Defense**, click **Next**, **Attack**, **Next**, **Next target**, then **Attack** to assign one guard to each raider. Protect the factory for 30 seconds. See the [HUD guide](docs/HUD.md) for screenshots, Industry and Patrol walkthroughs and profile authoring.
+
+## Browse games
+
+With `UE_ROOT` set, run `bash build.sh` and `bash play.sh menu`. Choose a game, select a scenario and click **Play scenario**. Use **F10** or **Library** to return. Try `bash play.sh menu Showcase` for a curated example. See the [front-end guide](docs/FrontEnd.md) for controls, screenshots and authoring.
+
+## Try positional audio
+
+Run `bash play.sh game AudioLab Pass` and enter `RTSRun Audio` in the game console. Listen for impacts on the left and right, a recovery sound, combat and a factory completing. Use `RTSAudio` to inspect levels and counts. The [audio guide](docs/Audio.md) covers channel settings and authoring.
+
+## Try visual effects
+
+Run `bash play.sh game EffectsLab`. Open the console with **~** and enter `RTSRun Effects` to pause during combat and healing. Use `RTSRun Assembly` in a fresh game to see the construction ring. The [effects guide](docs/Effects.md) includes screenshots and authoring instructions.
+
+## Compare terrain layouts
+
+Run `bash play.sh game TerrainLab` and enter `RTSRun Terrain` in the console. Repeat with `bash play.sh game TerrainLab Pass`. Compare how the ridge changes the route and hides the opponent in the [terrain guide](docs/Terrain.md).
+
+## Load an authored map
+
+Run `bash play.sh game AtlasLab` for CrossDeck or `bash play.sh game AtlasLab LongDeck` for different starting positions on the same level. Enter `RTSMap` to inspect bounds and camera home. See [Worlds and maps](docs/Worlds.md) for hosting, joining and authoring.
+
+## See animation in action
+
+Run `bash play.sh game FoundryLab`, then enter `RTSRun Motion` in the console. The demonstration pauses during a shot. Try `RTSAnimations 0` to inspect the same scene at rest. The [animation guide](docs/Animation.md) covers the profiles and controls.
+
+## Try the entity catalog
+
+Launch `bash play.sh game FoundryLab` and enter `RTSRun Workshop` in the console to inspect five example models. The [entity catalog guide](docs/EntityCatalogs.md) shows how to add a type and configure its gameplay and appearance.
+
+## Compare game themes
+
+Run `bash play.sh game GlacierDemo` and `bash play.sh game EmberDemo` separately. Both use BastionWatch with different worker meshes and team colors. The [theme and library guide](docs/Themes.md) explains how to create another variation without changing gameplay.
+
+## Configure local presentation
+
+[Phase 8](docs/Phase8.md) focuses on reusable engine systems. Set optional per-type mesh and scale overrides on a game definition. Follow the [presentation guide](docs/Presentation.md) and run `bash regression.sh presentation`. Multiplayer requires matching protocol 5 builds.
+
 ## Verify production integration
 
 Run `bash regression.sh production` to exercise content validation, authoring, recovery, replay, a two-player match and endurance in one run. See [production integration](docs/ProductionIntegration.md) for the required evidence.
@@ -40,7 +104,7 @@ Run `bash play.sh lobby` on the host. Use `bash play.sh join HOST` to play or `b
 
 ## Reserve multiplayer seats
 
-Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 4. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
+Use `bash play.sh profile` to create a local player key. Follow [player identity and sessions](docs/PlayerSessions.md) to configure the host roster, then use `bash play.sh reserved host` and `bash play.sh reserved join HOST`. Existing launches remain guest games. Upgrade the host and clients together for protocol 5. To [reconnect](docs/Reconnection.md), repeat the reserved join command with the same profile once the server has registered the disconnect.
 
 ## Save and resume a battle
 

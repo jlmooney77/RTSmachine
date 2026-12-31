@@ -1,5 +1,149 @@
 # Regression and acceptance checklist
 
+## Phase 8.15 Integration
+
+- [ ] Run the [integration suite](PresentationIntegration.md) on the target host. Record the platform, build revision, graphics API and archive path with the report.
+- [ ] Inspect all four Patrol captures. Compare the header, health and selection, map markers and command labels within each game. Check text clipping, missing meshes and incorrect colors. Captures can show different moments of travel.
+- [ ] Check both Ridge samples across all four runs. Investigate configuration differences before accepting any hash mismatch.
+- [ ] Repeat an unusual frame timing result with other workloads stopped. Keep all reports and compare like hardware and graphics settings.
+- [ ] Open the packaged ReferenceField menu, test selection and return, then listen to Ridge effects on the target device. Automated comparison disables audio.
+
+## Phase 8.14 Reference content and validation
+
+- [ ] Run `bash play.sh menu ReferenceField`. Verify exactly two games, with Polar Field and Patrol selected. Launch Ridge and return to the menu. Confirm Ridge stays selected.
+- [ ] Use Standard settings and complete Patrol in each game via the [tactical map](TacticalMap.md). Check the vehicle appearance, HUD scale and map extents against the [captures](ReferenceContent.md). Expect victory at Extraction in both.
+- [ ] In a fresh Ridge session for each game, run `RTSRun Effects`. Check the shot, impact and healing cues and listen with audio enabled. Compare the state hashes at ticks 22 and 23 using the guide.
+- [ ] Repeat from a fresh Development package and verify menu return and both scenarios without the editor.
+
+## Phase 8.13 Authoring
+
+Use the [authoring guide](Authoring.md) in a built Unreal Editor.
+
+- [ ] Open **Window → RTS Workspace** and preview **PatrolWide**. Click slot 3 and confirm its number. Probe the map from bottom to top and check that Y increases.
+- [ ] Select **RidgeContrast**. The previous preview clears. Preview the 1024 × 768 layout and compare contrast, grid and caption size with the guide.
+- [ ] On a duplicate, change the width. Confirm the view changes only after another **Preview**. Enter a missing entry ID and check that the error clears the canvas. Restore the ID and save the duplicate.
+- [ ] Edit a linked preset without saving. Check that **Preview** accepts a valid draft and **Test saved** identifies the unsaved dependency. Restore and save the preset.
+- [ ] Test each saved example, close each game and verify separate user directories under `Saved/PreviewRuns`. Verify that your usual settings still apply on a normal launch.
+- [ ] Preview HighRidge and ScoutMotion, then **Hide preview**. Check that inspecting assets leaves their packages clean.
+- [ ] In a fresh cook, verify that neither preview asset ships and the games and settings remain available.
+
+## Phase 8.12 Multiplayer Interface
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.MultiplayerUI` and `full-multiplayer-ui`. Compare the tick, winner and objective on both HUDs in the stage logs.
+- [ ] Follow [Start a two-player match](MultiplayerUI.md#start-a-two-player-match). Test both loopback and a separate LAN computer. Record platform, build, port and input device. Confirm Arena opens with fog off and observation enabled.
+- [ ] Try an empty address, `192.168.1.999`, `127.0.0.1?listen` and port `65536`. Check that the menu stays open and the player can correct the entry.
+- [ ] Join as an observer from a third window. Verify that observing takes no player seat and grants no unit control. Start a new Hidden crossing lobby and confirm that it initially denies observers.
+- [ ] Confirm that changing a lobby rule clears readiness. Ready both players, start, gather, build, train and destroy the opposing headquarters. Check the outcome on both machines.
+- [ ] Press F10 during play and resume. Verify that the clock continues while the prompt is open. Have the host leave, reopen a lobby and use **Retry** on the disconnected client. Verify a new lobby and fresh match identity.
+- [ ] Repeat with a fresh Development package, physical mouse, keyboard and controller. Use a keyboard for entering the LAN address. Check focus, clipping and recovery after a mistyped address.
+
+## Phase 8.11 Settings and Accessibility
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Settings` and `full-settings`. Inspect the two screenshots under `full-settings/Saved/Screenshots` in the report directory.
+- [ ] Follow [Try Comfort](Settings.md#try-comfort). Change a value, cancel, then reopen with F7. Confirm the previous value remains. Repeat with Apply & save and restart the game.
+- [ ] Switch between compact and full HUD sizes in Survey Lab. Rotate the camera and test both wheel directions. Resize the window and finish Patrol using map orders. Confirm settings clicks do not issue gameplay commands.
+- [ ] In a dialogue mission, compare all three subtitle sizes. Check line wrapping at 1024×768 and 1920×1080. Toggle captions and verify the dialogue clock continues.
+- [ ] With a physical controller choose **Menu → Controller settings → Settings & accessibility**. Verify D-pad navigation, confirm and back, including after a button swap. Confirm applying Standard preserves controller bindings and audio volume.
+- [ ] In multiplayer, change one player's settings. Verify the other display stays unchanged, the clock advances, and high contrast uses crosses only for visible other-player contacts.
+- [ ] Repeat in a fresh Development package. Restore Standard when finished. Record platform, resolution, input device and any clipping or unintended orders.
+
+## Phase 8.10 Tactical Map
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.TacticalMap`, `full-tactical-map` and `full-tactical-sight`. Inspect `full-tactical-map/<width>/Saved/Screenshots` in the report directory.
+- [ ] Follow the [Patrol walkthrough](TacticalMap.md#finish-patrol-from-the-map) with the mouse. Win in Tactical Lab and Survey Lab. Resize between orders. Confirm the camera centers without moving the unit and right-click issues one move.
+- [ ] Rotate the camera, queue a second destination with Shift and check that map orientation stays fixed. Click the blank area above the Survey grid. Verify no order, camera jump or selection change.
+- [ ] In Industry, select the completed factory. Set a rally point on the grid and train a unit. Confirm the unit leaves for that point. Arm a command and right-click to cancel it.
+- [ ] Host Survey Lab on Ridge, join locally, then compare Pass using the [two-terminal steps](TacticalMap.md#configure-a-game). On Ridge verify that the host position stays hidden. Compare memory enabled and disabled after losing sight of a known contact in a scenario with intelligence retention.
+- [ ] Check **Game / TacticalLab → Related → TacticalMap / SectorMap** in RTS Workspace. On disposable copies try an invalid extent and a missing HUD. Check that Command Lab retains its previous layout.
+- [ ] Repeat on a fresh Development package. Record OS, viewport, input device, game, entry, orders, outcome and discrepancies.
+
+## Phase 8.9 HUD
+
+- [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.CommandHUD` and `full-hud` pass. Check the screenshots under `full-hud/<entry>/Saved/Screenshots` in the report directory.
+- [ ] Launch `bash play.sh menu`. Choose **Command Lab** and follow [Defense](HUD.md#win-defense) with the mouse. Check the selected soldier, target ID, health bars and victory banner. Confirm the command buttons disappear at the result. Return to the library with F10.
+- [ ] In **Compact Lab** play [Industry](HUD.md#win-industry). Try building on an occupied site. Confirm a failed preview cannot be committed. Right-click to cancel. Gather, preview an open site, confirm and train. Verify the delivery counter, costs, queue and victory.
+- [ ] In [Patrol](HUD.md#win-patrol) move to all three markers in order. Use O to cycle the objectives panel. Click empty space on the command bar and verify that selection does not change.
+- [ ] Compare 1280×720, 1024×768 and a widescreen window. Check button hit areas after resizing. Switch between pointer and controller. Confirm the controller overlay and pointer controls do not overlap.
+- [ ] In RTS Workspace inspect **Game / CommandLab → Related → HUD / FieldOrders**. Validate an invalid ID, dark accent and zero construction key on a disposable copy. Confirm a game without a HUD profile retains its previous controls.
+- [ ] Repeat with a fresh packaged Development game. Record platform, display size, input device, mission result and any missed or duplicated orders.
+
+## Phase 8.8 Front End
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.FrontEnd` and `quick-front-end`. Review the [front-end guide](FrontEnd.md) for expected screenshots.
+- [ ] Start `bash play.sh menu`. Use the mouse to reach both ends of the list. Confirm **Iron Front** offers only **Defense**. Select **Play scenario**, click **Library**, choose **Resume** and check that gameplay continues. Repeat and choose **Leave**.
+- [ ] Start `bash play.sh menu Showcase`. Use Left and Right to choose **Pass** in Audio Lab. Press Enter, then F10 and Esc. Reopen with F10 and press Enter. Confirm **Pass** remains selected.
+- [ ] Choose **Northern Expedition**. Check **Story** starts the campaign and **Training** runs the mission independently. Restart Training in Mission Control and return to the same selection.
+- [ ] With the Xbox Series S controller, navigate using the D-pad. Press A to play. Select **Game library** in Mission Control, cancel with B and repeat with A to leave. Try the View + Menu shortcut. Record the controller, connection, platform and any double inputs or lost focus.
+- [ ] Check both 1280×720 and 1024×768. Confirm readable selections, button hit areas and focus after clicking empty space. Cancel **Quit** once, then confirm it closes the application.
+- [ ] Validate a disposable menu with a repeated game ID or unavailable default. Confirm an unknown menu shows a diagnostic without starting a match.
+- [ ] Repeat using a fresh Development archive. Launch the normal sandbox and confirm **Strategies** remains available. Check host and join launches skip the standalone library.
+
+## Phase 8.7 Audio
+
+- [ ] Run `bash regression.sh presentation`. Check `quick-audio` for the offline stereo measurements and `full-audio` for client visibility on both layouts.
+- [ ] Use stereo headphones or speakers at a comfortable level. Launch `bash play.sh game AudioLab Pass`. Note the original `RTSAudio` levels and mute flags. Use low, nonzero unmuted levels for the [listening demo](Audio.md#listen-to-the-demonstration).
+- [ ] Enter `RTSRun Audio` once and close the console. With the initial camera, confirm the left then right impacts, recovery, discharge and final latch. After eight seconds expect `fire=1 impact=3 heal=1 complete=1`. Wait for `active=0`.
+- [ ] Enter `RTSMute Combat 1` and relaunch. Confirm the setting persists. Repeat the script and listen for only recovery and completion. Check that visual effects still appear.
+- [ ] Unmute Combat and relaunch. Try `RTSEffects 0` before the script. Confirm audio still plays. Repeat in a fresh session with the camera farther away and listen for attenuation.
+- [ ] Restore the original mix, visual settings and any device levels you adjusted. Record platform, output device and any missing or reversed cues.
+- [ ] On a disposable copy of AudioLab, bind the same cue twice. Confirm validation fails. Also try a missing clip and an outer radius equal to the inner radius.
+
+## Phase 8.6 Effects
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Effects`, `quick-effects` and `full-effects`. Inspect the Ridge and Pass client logs for one and two impacts respectively.
+- [ ] Follow the [EffectsLab guide](Effects.md#try-the-examples). Compare both scripts in fresh games with the captures. Step until each burst expires and resume play.
+- [ ] With the combat example paused, enter `RTSEffectStats`, `RTSEffects 0` and `RTSEffects 1`. Confirm that active bursts clear immediately and reappear only on new changes. Verify that units remain selectable.
+- [ ] Inspect the four assets through **Related** from EffectsLab. On a disposable copy, bind two Fire definitions or clear an array entry. Expect validation errors. Recheck an existing game with an empty effects list.
+- [ ] In a fresh Development package, repeat the examples and verify active counts. Record the platform and build.
+
+## Phase 8.5 Terrain
+
+- [ ] Run `bash regression.sh presentation`. Confirm `RTS.Foundation.Terrain`, `quick-terrain` and `full-terrain` pass.
+- [ ] [Compare Ridge and Pass](Terrain.md#compare-the-routes) in fresh standalone games. Check the initial visibility report and the Surveyor route against the captures.
+- [ ] [Inspect the two placement previews](Terrain.md#inspect-an-order). Right-click the teal hill with a Surveyor selected and check its Z. A click on the amber ridge must leave it outside the cliff.
+- [ ] Join a host on each layout. Compare `RTSTerrain 0 0` and `RTSVisibility 1` on player two. Verify that the ridge hides the host and the opening reveals it.
+- [ ] Duplicate a terrain and map, remove a corner, offset the grid or move a start onto a cliff. Validate after each edit. Leave Terrain empty on the original AtlasLab maps and check that free movement still works.
+
+## Phase 8.4 Worlds and maps
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Worlds`, `quick-worlds` and `full-worlds`.
+- [ ] [Launch AtlasLab](Worlds.md#play-atlaslab) and inspect `RTSMap` and `RTSPosition 1` in both layouts. Run `RTSRun Deck` on CrossDeck. Compare the tiled floor and three models with the capture.
+- [ ] Follow [Host and join](Worlds.md#host-and-join). Verify the two camera homes, owners and ability to produce a unit on each peer.
+- [ ] Follow **Related** from AtlasLab to CrossDeck and RelayWorld. On disposable copies, clear the level, invert a bound, repeat a start name, overlap starter footprints and move the camera outside the world. Check each error separately.
+- [ ] Launch FoundryLab without a map and confirm the original Entry starter is still at the origin. Check the AtlasLab launch again in a fresh package when available.
+
+## Phase 8.3 Animation
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.Animation`, `quick-entity-catalog`, `quick-animation` and `quick-replay`.
+- [ ] Follow [Inspect recoil](Animation.md#inspect-recoil). Compare the paused shooter, target, selection ring and hash before and after disabling motion. Resume and confirm further hits.
+- [ ] In a fresh FoundryLab match select the Assembly Bay and train a Surveyor. Inspect `RTSAnimation 1` during production. Move the new unit and confirm the idle loop resumes after arrival.
+- [ ] Follow **Related** from Surveyor to ScoutMotion. On a disposable copy try duplicate state rows, zero duration and excessive travel. Each should fail validation.
+- [ ] On a listen server and client with matching content, train units and inspect the local motion controls independently. Confirm disabling motion on one peer leaves the other peer’s view unchanged.
+
+## Phase 8.2 Entity definitions and visual models
+
+- [ ] Run `bash regression.sh presentation`. Check `RTS.Foundation.EntityCatalog` and `quick-entity-catalog` in the results.
+- [ ] Follow [Try FoundryLab](EntityCatalogs.md#try-foundrylab). Compare the five shapes and labels with the capture. Select the Surveyor, resume and move it. Confirm the Assembly Bay stays fixed.
+- [ ] In a duplicate catalog test a repeated key, an absent product, a missing price and two identical starts. Validate each error separately. Restore valid values and verify that **Related** resolves both directions.
+- [ ] Launch a host and client with the same assets. Check that each sees two factories, owns one and can train a Surveyor. Start a fresh native sandbox and confirm its original starter returns.
+
+## Phase 8.1 Game themes and asset libraries
+
+- [ ] Run `bash regression.sh presentation`. Check the themes test, identical demo hashes and dedicated startup with no renderer.
+- [ ] [Launch both demos](Themes.md#compare-the-demos). Compare the worker shape, team markers and building colors. Confirm the workers remain selectable and move normally. Start IronFront and confirm the original colors return.
+- [ ] Follow **Related** from EmberDemo to Ember to BasicForms. In disposable copies, test a duplicate asset ID, wrong class, private library owner mismatch and missing required slot. Each should fail validation. Clear an optional asset and check the warning and fallback.
+- [ ] Check a scale-only override and a direct mesh replacement. Verify the latter retains authored materials and pivot.
+- [ ] Rebuild a fresh desktop archive and run the package suite. Inspect both demo captures. Record platform, archive path and any missing assets separately.
+
+## Phase 8.0 Presentation architecture
+
+- [ ] Run `bash regression.sh presentation` with UE_ROOT configured. Confirm all stages pass, including `RTS.Foundation.Presentation` and `RTS.Foundation.Visuals`.
+- [ ] Follow the [profile example](Presentation.md#try-a-scale-override). Verify native fallback, a scale-only change, custom mesh, team markers, selection and label clearance. Duplicate a key and confirm validation reports the error.
+- [ ] Remove a visible entity while an asset loads and check it stays absent. Seek a replay, close it and check the live view returns. Repeat after loading a save.
+- [ ] Host and join Duel with matching builds. Check both peers resolve the game. Disconnect and rejoin a reserved seat. Confirm hidden entities remain absent and the seat sees its permitted units.
+- [ ] Advance and retry a campaign launched from a game definition. Verify the same profile resolves after travel. Launch a direct scenario and verify the prior game style is gone.
+- [ ] Repeat the override check from a freshly cooked desktop package. On a dedicated server verify that no presentation mesh loads originate from the game profile. Record platform and build separately.
+
 ## Phase 7.15 Production integration
 
 - [ ] Run `bash regression.sh production` with UE_ROOT set. Confirm nine stages passed and inspect [the integration report](ProductionIntegration.md#reading-a-result).

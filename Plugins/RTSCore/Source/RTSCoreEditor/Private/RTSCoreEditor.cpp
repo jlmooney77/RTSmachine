@@ -1,7 +1,20 @@
 #include "CoreMinimal.h"
 #include "RTSWorkspace.h"
+#include "RTSPreview.h"
+#include "RTSPreviewDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSEntityCatalog.h"
+#include "RTSWorldDefinition.h"
+#include "RTSTerrainDefinition.h"
+#include "RTSAnimation.h"
+#include "RTSEffectDefinition.h"
+#include "RTSAudioDefinition.h"
+#include "RTSFrontEndDefinition.h"
+#include "RTSHUDDefinition.h"
+#include "RTSTacticalMapDefinition.h"
+#include "RTSSettingsDefinition.h"
+#include "RTSMultiplayerDefinition.h"
 #include "RTSFactionDefinition.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "RTSMissionDefinition.h"
@@ -949,8 +962,37 @@ bool FRTSStrategyAuthorTest::RunTest(const FString&)
 #endif
 }
 
+FProcHandle RTSWorkspace::LaunchPreview(const FString& Args)
+{
+    return LaunchGame(Args);
+}
+
 FString RTSWorkspace::ValidateDefinition(UObject* Asset)
 {
+    if (auto* Preview=Cast<URTSPreviewDefinition>(Asset)) return Preview->ValidatePreview();
+    if (auto* Terrain=Cast<URTSTerrainDefinition>(Asset)) return Terrain->ValidateTerrain();
+    if (auto* Environment=Cast<URTSWorldDefinition>(Asset)) return Environment->ValidateWorld();
+    if (auto* Layout=Cast<URTSMapDefinition>(Asset)) return Layout->ValidateMap();
+    if (auto* Hud=Cast<URTSHUDDefinition>(Asset)) return Hud->ValidateHUD();
+    if (auto* Room=Cast<URTSMultiplayerDefinition>(Asset)) return Room->ValidateRoom();
+    if (auto* Preset=Cast<URTSSettingsDefinition>(Asset)) return Preset->ValidateSettings();
+    if (auto* Tactical=Cast<URTSTacticalMapDefinition>(Asset)) return Tactical->ValidateMap();
+    if (auto* Menu=Cast<URTSFrontEndDefinition>(Asset))
+    {
+        TArray<FRTSMenuGame> Games;
+        return Menu->Collect(Games);
+    }
+    if (auto* Sound=Cast<URTSAudioDefinition>(Asset)) return Sound->ValidateAudio();
+    if (auto* Effect=Cast<URTSEffectDefinition>(Asset)) return Effect->ValidateEffect();
+    if (auto* Motion=Cast<URTSAnimationProfile>(Asset)) return Motion->ValidateAnimation();
+    if (auto* Catalog=Cast<URTSEntityCatalog>(Asset)) return Catalog->ValidateCatalog();
+    if (auto* Type=Cast<URTSCatalogEntity>(Asset)) return Type->ValidateEntity();
+    if (auto* Library=Cast<URTSAssetLibrary>(Asset)) return Library->ValidateLibrary();
+    if (auto* Theme=Cast<URTSThemeDefinition>(Asset))
+    {
+        const URTSAssetLibrary* Library=nullptr;
+        return Theme->ResolveLibrary(Library);
+    }
     if (auto* Game=Cast<URTSGameDefinition>(Asset)) return Game->ValidateGame();
     if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))

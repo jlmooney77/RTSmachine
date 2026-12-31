@@ -4,6 +4,12 @@ Build with `bash build.sh`, open RTSmachine in Unreal Editor and choose **Window
 
 Use **Validate all** to check the whole project. See [content validation](ContentValidation.md) for errors, warnings and the saved-content command.
 
+[Multiplayer presets](MultiplayerUI.md) appear under **Multiplayer**. Open **Arena** or **Crossing** to edit lobby defaults.
+
+[Settings presets](Settings.md) appear under **Settings**. Search for **Comfort** or **Standard** to open the example assets.
+
+[Authoring](Authoring.md) adds **Preview** and **Hide preview** above the supporting asset details. Use **Test saved** on a Game or Preview to start an isolated local session.
+
 ## Find and follow an asset
 
 Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.
@@ -14,7 +20,16 @@ Click **Related** again after editing references, changing a picker or creating 
 
 | Selected asset | Links followed |
 | --- | --- |
-| [Game](GameDefinitions.md) | Every mission, campaign and strategy entry |
+| [Preview](Authoring.md) | Game and settings preset for a local test |
+| [Front end](FrontEnd.md) | Games discovered for standalone play or selected by an ordered list of IDs |
+| [Game](GameDefinitions.md) | Optional theme, [command HUD](HUD.md), [tactical map](TacticalMap.md), [audio](Audio.md), [visual effects](Effects.md), map layouts and every mission, campaign, strategy and catalog entry |
+| [Map](Worlds.md) | World definition and optional [terrain](Terrain.md) |
+| World | Inspect the saved Unreal level in the Level picker. |
+| [Catalog](EntityCatalogs.md) | Ordered list of entity definitions |
+| Entity | Optional animation profile. Inspect the static mesh in the Data Asset editor. |
+| [Animation](Animation.md) | Inspect state clips in the Data Asset editor. |
+| [Theme](Themes.md) | Typed asset library |
+| [Library](Themes.md#author-a-library) | Asset slots inspected in the Data Asset editor |
 | Campaign | Starting mission and mission roster |
 | Strategy | West and East factions, game mode and East AI profile |
 | AI profile | Research order technologies |
@@ -22,7 +37,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers the eleven definition types in this table. Worlds, sequences and references inside individual mission rules are outside its scope.
+The browser covers 27 definition types. Level actors, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

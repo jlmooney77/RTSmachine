@@ -15,8 +15,8 @@ from processes import execute
 
 BASE = Path("Tests/Regression")
 REQUIRED = {
-    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
-    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
+    "quick": ["abilities", "actions", "authoring", "automation", "briefing", "campaign", "campaign-authoring", "campaign-integration", "capabilities", "carryover", "cinematic-runtime", "cinematics", "combat", "construction", "decisions", "delivery", "dialogue", "diplomacy", "economy", "factions", "gamepad", "harvest", "health", "integration", "mission", "mission-outcomes", "mission-view", "objectives", "outcome", "persistence", "precise-move", "production", "progression", "reference", "regions", "research", "roster", "sequencer", "state", "status-effects", "triggers", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "front-end", "themes", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration", "runtime", "save-load", "history", "replay"],
+    "full": ["abilities", "actions", "briefing", "campaign", "campaign-authoring", "campaign-integration", "cinematic-runtime", "cinematics", "decisions", "decisions-dedicated", "dialogue", "diplomacy", "display", "factions", "lobby", "mission", "mission-outcomes", "mission-view", "movement", "multiplayer", "outcome", "reconnection", "reference", "research", "roster", "rendered-client", "selection", "sequencer", "sessions", "shared-playback", "shared-playback-dedicated", "shared-playback-disconnect", "shared-playback-interrupt", "snapshots", "state", "status-effects", "transitions", "transitions-dedicated", "upgrades", "visibility", "intelligence", "territory", "navigation", "formations", "game-definitions", "worlds", "terrain", "effects", "audio", "hud", "authoring", "reference-content", "multiplayer-ui", "settings", "tactical-map", "tactical-sight", "effects-render", "terrain-render", "ai-framework", "strategic-ai", "game-modes", "strategy-ui", "strategy-integration"],
 }
 FACTION_ASSETS = ["Content/Strategies/LinePass.uasset", "Content/Strategies/WedgePass.uasset",
                   "Content/Strategies/SkyPass.uasset", "Content/Strategies/StormFront.uasset",
@@ -47,7 +47,65 @@ INTEGRATION_ASSETS = MODE_ASSETS + ["Content/AI/Marshal.uasset", "Content/Strate
     "Content/Strategies/SummitSiege.uasset"]
 GAME_ASSETS = BROWSER_ASSETS + ["Content/Games/IronFront.uasset", "Content/Games/NorthernExpedition.uasset",
                                "Content/Campaigns/NorthernFront.uasset", "Content/Missions/IndustrialExpansion.uasset"]
+THEME_ASSETS = ["Content/AssetLibraries/BasicForms.uasset"] + [
+    f"Content/{folder}/{name}{suffix}.uasset" for name in ("Glacier", "Ember")
+    for folder, suffix in (("Themes", ""), ("Games", "Demo"))]
+CATALOG_ASSETS = ["Content/Entities/" + name + ".uasset" for name in
+                  ("AssemblyBay", "Surveyor", "Fabricator", "OreSeam", "TransferHub")] + [
+    "Content/Animations/ScoutMotion.uasset", "Content/Animations/FactoryMotion.uasset",
+    "Content/Games/FoundryLab.uasset", "Content/EntityCatalogs/Workshop.uasset"]
+WORLD_ASSETS = CATALOG_ASSETS + THEME_ASSETS + [
+    "Content/Games/AtlasLab.uasset", "Content/Worlds/RelayWorld.uasset", "Content/Levels/RelayDeck.umap",
+    "Content/MapDefinitions/CrossDeck.uasset", "Content/MapDefinitions/LongDeck.uasset"]
+TERRAIN_ASSETS = WORLD_ASSETS + [
+    "Content/Games/TerrainLab.uasset", "Content/MapDefinitions/Ridge.uasset", "Content/MapDefinitions/Pass.uasset",
+    "Content/Terrains/HighRidge.uasset", "Content/Terrains/OpenPass.uasset"]
+EFFECT_ASSETS = TERRAIN_ASSETS + ["Content/Games/EffectsLab.uasset"] + [
+    f"Content/Effects/{name}.uasset" for name in ("Flash", "Sparks", "Recovery", "Assembly")]
+AUDIO_ASSETS = EFFECT_ASSETS + ["Content/Games/AudioLab.uasset"] + [
+    path for name in ("Discharge", "Ricochet", "Restore", "Latch")
+    for path in (f"Content/Audio/Clips/{name}.uasset", f"Content/AudioDefinitions/{name}Audio.uasset")]
+FRONT_END_ASSETS = AUDIO_ASSETS + GAME_ASSETS + [
+    "Content/FrontEnds/Library.uasset", "Content/FrontEnds/Showcase.uasset"]
+HUD_ASSETS = ["Content/HUDs/FieldOrders.uasset", "Content/HUDs/CompactOrders.uasset",
+              "Content/Games/CommandLab.uasset", "Content/Games/CompactLab.uasset",
+              "Content/Missions/IndustrialExpansion.uasset", "Content/Missions/HoldTheLine.uasset",
+              "Content/Missions/OperationNorthernPass.uasset"]
+TACTICAL_ASSETS = HUD_ASSETS + TERRAIN_ASSETS + [
+    "Content/TacticalMaps/SectorMap.uasset", "Content/TacticalMaps/SurveyMap.uasset",
+    "Content/Games/TacticalLab.uasset", "Content/Games/SurveyLab.uasset"]
+SETTINGS_ASSETS = ["Content/Settings/Standard.uasset", "Content/Settings/Comfort.uasset"]
+ROOM_ASSETS = ["Content/Multiplayer/Arena.uasset", "Content/Multiplayer/Crossing.uasset",
+               "Content/Factions/Reference.uasset", "Content/FrontEnds/Library.uasset"]
+PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/Previews/RidgeContrast.uasset",
+                  "Content/Terrains/HighRidge.uasset", "Content/Themes/Glacier.uasset",
+                  "Content/Animations/ScoutMotion.uasset", "Content/Effects/Sparks.uasset",
+                  "Content/AudioDefinitions/LatchAudio.uasset", "Content/FrontEnds/Showcase.uasset"]
+REFERENCE_FIELD = ["Content/FrontEnds/ReferenceField.uasset", "Content/Games/PolarField.uasset",
+                   "Content/Games/CinderField.uasset"]
 FIXTURES = {
+    "full-reference-content": REFERENCE_FIELD + AUDIO_ASSETS + TACTICAL_ASSETS + ["Scripts/Effects.rts"],
+    "full-authoring": PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS,
+    "full-multiplayer-ui": ROOM_ASSETS,
+    "full-settings": SETTINGS_ASSETS + TACTICAL_ASSETS,
+    "full-tactical-map": TACTICAL_ASSETS,
+    "full-tactical-sight": TACTICAL_ASSETS,
+    "full-hud": HUD_ASSETS,
+    "quick-front-end": FRONT_END_ASSETS,
+    "quick-audio": AUDIO_ASSETS + ["Scripts/Effects.rts", "Scripts/Assembly.rts", "Scripts/Audio.rts",
+                                   "Tests/Regression/audio-spatial.sh"],
+    "full-audio": AUDIO_ASSETS + ["Tests/Regression/full/effects.sh"],
+    "quick-effects": EFFECT_ASSETS,
+    "full-effects": EFFECT_ASSETS,
+    "full-effects-render": EFFECT_ASSETS + ["Scripts/Effects.rts", "Scripts/Assembly.rts"],
+    "quick-terrain": TERRAIN_ASSETS,
+    "full-terrain": TERRAIN_ASSETS,
+    "full-terrain-render": TERRAIN_ASSETS + ["Tests/Regression/quick/terrain.sh"],
+    "quick-worlds": WORLD_ASSETS,
+    "full-worlds": WORLD_ASSETS,
+    "quick-animation": CATALOG_ASSETS + THEME_ASSETS,
+    "quick-entity-catalog": CATALOG_ASSETS + THEME_ASSETS,
+    "quick-themes": BROWSER_ASSETS + THEME_ASSETS,
     "quick-game-definitions": GAME_ASSETS,
     "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-save-load": INTEGRATION_ASSETS,
@@ -152,7 +210,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": GAME_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -187,6 +245,36 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "integration":
+        stages = {"portable": None, "framework": None}
+        if not args.skip_build:
+            stages["build"] = None
+        stages["content"] = BASE / "content.sh"
+        stages["quick-automation"] = BASE / "quick/automation.sh"
+        if not args.skip_build:
+            stages["package-build"] = Path("package.sh")
+        stages["presentation-compare"] = BASE / "integration.py"
+        return stages
+    if args.suite == "presentation":
+        stages = {"portable": None, "framework": None}
+        if not args.skip_build:
+            stages["build"] = None
+        stages["content"] = BASE / "content.sh"
+        for name in ("automation", "runtime", "game-definitions", "entity-catalog", "animation", "worlds", "terrain", "effects", "audio", "front-end", "themes", "replay"):
+            stages["quick-" + name] = BASE / "quick" / (name + ".sh")
+        stages["full-game-definitions"] = BASE / "full/game-definitions.sh"
+        stages["full-worlds"] = BASE / "full/worlds.sh"
+        stages["full-terrain"] = BASE / "full/terrain.sh"
+        stages["full-effects"] = BASE / "full/effects.sh"
+        stages["full-audio"] = BASE / "full/audio.sh"
+        stages["full-reference-content"] = BASE / "full/reference-content.sh"
+        stages["full-authoring"] = BASE / "full/authoring.sh"
+        stages["full-multiplayer-ui"] = BASE / "full/multiplayer-ui.sh"
+        stages["full-settings"] = BASE / "full/settings.sh"
+        stages["full-tactical-map"] = BASE / "full/tactical-map.sh"
+        stages["full-tactical-sight"] = BASE / "full/tactical-sight.sh"
+        stages["full-hud"] = BASE / "full/hud.sh"
+        return stages
     if args.suite == "production":
         return {"portable": None, "framework": None, "build": None,
                 "content": BASE / "content.sh", "quick-automation": BASE / "quick/automation.sh",
@@ -233,7 +321,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -256,7 +344,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"presentation-compare": 600, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -281,6 +369,14 @@ def prepare(name, path, args, env):
         tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         env["RTS_PYTHON"] = Path(sys.executable).as_posix()
         command = [bash, path.as_posix(), "scale"]
+    elif name == "presentation-compare":
+        if not env.get("UE_ROOT"):
+            raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
+        editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
+        project = Path("RTSmachine.uproject").resolve()
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + REFERENCE_FIELD
+        env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix())
+        command = [sys.executable, "-B", str(path)]
     elif name == "package-build":
         files.append(path)
         if desktop.HOST == "Windows":

@@ -26,6 +26,13 @@ if [[ ${1:-} == load ]]; then
   esac
 fi
 case "${1:-}" in
+  menu)
+    if [[ $# -gt 2 || ! ${2-Library} =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
+      echo 'Supply one optional front end ID.' >&2
+      exit 2
+    fi
+    mode=("/Engine/Maps/Entry?RTSMenu=${2-Library}")
+    ;;
   game|host-game)
     if [[ $# -lt 2 || $# -gt 3 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ||
           ( $# == 3 && ! "${3:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ) ]]; then
@@ -71,7 +78,7 @@ case "${1:-}" in
   observe) mode=("${2:-127.0.0.1}?RTSObserve") ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | menu [ID] | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi

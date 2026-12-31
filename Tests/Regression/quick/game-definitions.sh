@@ -15,8 +15,11 @@ grep -F 'AI assigned East profile=Sentinel' "$log"
 grep -F 'Game NorthernExpedition / Northern Expedition default=Story' "$log"
 
 scenario story
-run_editor '/Engine/Maps/Entry?RTSGame=NorthernExpedition' -game -NullRHI -seconds=8 -ExecCmds=RTSCampaignStatus
+run_editor '/Engine/Maps/Entry?RTSGame=NorthernExpedition?RTSEntry=Story' -game -NullRHI -seconds=12 \
+  "-ExecCmds=RTSCampaignStatus,RTSCampaignRetry"
 grep -F 'Campaign id=NorthernFront state=Active entry=IndustrialExpansion' "$log"
+[[ $(grep -Fc 'RTS presentation game=NorthernExpedition ' "$log") == 2 ]]
+[[ $(grep -Fc 'RTS mission initialized id=IndustrialExpansion ' "$log") == 2 ]]
 scenario training
 run_editor '/Engine/Maps/Entry?RTSGame=NorthernExpedition?RTSEntry=Training' -game -NullRHI -seconds=8
 grep -F 'RTS mission initialized id=IndustrialExpansion ' "$log"
@@ -31,6 +34,13 @@ scenario duel
 run_editor '/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel' -game -NullRHI -seconds=8 "-port=${RTS_TEST_PORT:-17860}"
 grep -F 'RTS game selected id=IronFront host=1' "$log"
 grep -F 'Strategy configured CrownCrossing practice=0' "$log"
+
+scenario dedicated
+run_editor '/Engine/Maps/Entry?RTSGame=IronFront?RTSEntry=Duel' -server -NullRHI -seconds=8 \
+  -RTSPackageSmoke -MULTIHOME=127.0.0.1 "-port=${RTS_TEST_PORT:-17860}"
+grep -F 'RTS game selected id=IronFront host=1' "$log"
+grep -F 'Dedicated authority ready' "$log"
+if grep -E 'RTS presentation game=|RTS package assets loaded:|RTS preview mesh or tint unavailable' "$log"; then exit 1; fi
 
 scenario rejected
 if run_editor '/Engine/Maps/Entry?RTSGame=IronFront?RTSEntry=Duel' -game -NullRHI -seconds=5; then exit 1; fi

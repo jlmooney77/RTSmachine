@@ -15,6 +15,7 @@ import scale
 import production
 import performance
 import packaged
+import integration
 import dedicated
 import source_engine
 from test_release import ReleaseTests
@@ -401,6 +402,8 @@ class RunnerTests(unittest.TestCase):
             invoke("package.sh", failure=True)
             self.write(editor, "#!/usr/bin/env bash\necho 'RTS validation passed'\nexit 1").chmod(0o755)
             invoke("package.sh", failure=True)
+            self.assertIn("/Engine/Maps/Entry?RTSMenu=Library", invoke("play.sh", "menu"))
+            self.assertIn("/Engine/Maps/Entry?RTSMenu=Showcase", invoke("play.sh", "menu", "Showcase"))
             self.assertIn("/Engine/Maps/Entry?RTSGame=IronFront", invoke("play.sh", "game", "IronFront"))
             self.assertIn("/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel",
                           invoke("play.sh", "host-game", "IronFront", "Duel"))
@@ -422,6 +425,14 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("-ExecCmds=RTSLoad Battle", load)
             self.assertIn("-RTSStrategy=SummitRush", load)
             self.assertIn("-RTSPractice", load)
+
+    def test_menu_rejects_invalid_ids_and_extra_arguments(self):
+        self.write("play.sh", (CHECKER.parents[2] / "play.sh").read_text(encoding="utf-8"))
+        for args in (("Library?listen",), ("Showcase", "Extra"), ("",), ("../Library",), ("A" * 65,)):
+            result = subprocess.run([os.environ["RTS_BASH"], "play.sh", "menu", *args],
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("Supply one optional front end ID", result.stderr)
 
     def test_match_load_rejects_invalid_slot_or_network(self):
         self.write("play.sh", (CHECKER.parents[2] / "play.sh").read_text(encoding="utf-8"))
@@ -518,6 +529,79 @@ class RunnerTests(unittest.TestCase):
                     good + "\nLogTemp: Error: failed", good + "\nRTS preview mesh or tint unavailable"):
             with self.assertRaises(ValueError):
                 packaged.validate_log(bad, markers)
+
+    def test_integration_plan(self):
+        _, stages, _ = runner.options(["integration"])
+        self.assertEqual(list(stages), ["portable", "framework", "build", "content", "quick-automation",
+                                        "package-build", "presentation-compare"])
+        self.assertEqual(list(runner.options(["integration", "--skip-build"])[1]),
+                         ["portable", "framework", "content", "quick-automation", "presentation-compare"])
+
+    def test_patrol_evidence(self):
+        text = ("RTS game selected id=PolarField host=0\nRTS presentation game=PolarField overrides=0\n"
+                "RTS theme id=Glacier library=BasicForms models=1\nRTS mission initialized id=OperationNorthernPass version=2\n"
+                "RTS Patrol timing frames=130 p50_ms=5.000 p95_ms=12.000 max_ms=70.000\n"
+                "Victory | Match ended winner=P1 tick=99 objective=0 rule=PassSecured\n")
+        for i, marker in enumerate(("Ridge", "Beacon", "Extraction"), 1):
+            text += f"RTS tactical SectorMap 1600x900 checkpoint {marker}\nOrder {i}: Submitted 1\nOrder {i}: Accepted\n"
+        self.assertEqual(integration.patrol(text, "PolarField")["p95_ms"], 12)
+        for a, b in (("p95_ms=12", "p95_ms=2"), ("130", "12"), ("Beacon", "Ridge"),
+                     ("Accepted", "Forbidden"), ("P1", "P2"), ("Glacier", "Ember")):
+            with self.assertRaises(ValueError):
+                integration.patrol(text.replace(a, b), "PolarField")
+
+    def test_ridge_evidence(self):
+        text = ("RTS game selected id=CinderField host=0\nRTS presentation game=CinderField overrides=0\n"
+                "RTS theme id=Ember library=BasicForms models=1\nRTS map=Ridge world=RelayWorld level=/Game/Levels/RelayDeck\n"
+                "Script complete\nOrder 1: Accepted\nRTS state tick=22 hash=0123456789ABCDEF\n"
+                "RTS state tick=23 hash=0123456789ABCDE0\n")
+        self.assertEqual(len(integration.ridge(text, "CinderField")), 2)
+        for bad in (text + text, text.replace("23 hash", "22 hash"), text.replace("ABCDE0", "ABCDEF"),
+                    text + "RTS theme fallback"):
+            with self.assertRaises(ValueError):
+                integration.ridge(bad, "CinderField")
+
+    def test_presentation_divergence(self):
+        rows = {f"{t}-{g}": dict(hashes={"22": "A", "23": "B"}, p95_ms=10, accents={"map": 500})
+                for t in integration.TARGETS for g in integration.GAMES}
+        row = rows["package-CinderField"]
+        row["p95_ms"] = 15
+        self.assertEqual(integration.compare(rows)["CinderField"], 5)
+        row["accents"]["map"] = 100
+        with self.assertRaises(ValueError):
+            integration.compare(rows)
+        row["accents"]["map"] = 500
+        row["hashes"]["23"] = "C"
+        with self.assertRaises(ValueError):
+            integration.compare(rows)
+
+    def test_presentation_capture(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow needed for integration only")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "shot.png"
+            image = Image.new("RGB", (1600, 900), "black")
+            image.save(path)
+            with self.assertRaises(ValueError):
+                integration.coverage(path, "PolarField")
+            Image.new("RGB", (1600, 900), (40, 220, 200)).save(path)
+            with self.assertRaises(ValueError):
+                integration.coverage(path, "PolarField")
+            image.paste((40, 220, 200), (1200, 0, 1210, 900))
+            image.save(path)
+            self.assertGreater(integration.coverage(path, "PolarField")["map"], 80)
+            with self.assertRaises(ValueError):
+                integration.coverage(path, "CinderField")
+
+    def test_presentation_plan(self):
+        _, stages, _ = runner.options(["presentation"])
+        expected = ["portable", "framework", "build", "content", "quick-automation",
+                    "quick-runtime", "quick-game-definitions", "quick-entity-catalog", "quick-animation", "quick-worlds", "quick-terrain", "quick-effects", "quick-audio", "quick-front-end", "quick-themes", "quick-replay", "full-game-definitions", "full-worlds", "full-terrain", "full-effects", "full-audio", "full-reference-content", "full-authoring", "full-multiplayer-ui", "full-settings", "full-tactical-map", "full-tactical-sight", "full-hud"]
+        self.assertEqual(list(stages), expected)
+        expected.remove("build")
+        self.assertEqual(list(runner.options(["presentation", "--skip-build"])[1]), expected)
 
     def test_production_plan(self):
         args, stages, limits = runner.options(["production"])
@@ -754,7 +838,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Upgrades Visibility Visuals".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

@@ -1,5 +1,9 @@
 # Phase 4.12 — Gamepad Support
 
+In the library press X / Square for [Network play](MultiplayerUI.md). Use Left or Right for setup, Y / Triangle to host, A / Cross to join or X / Square to observe. Use a keyboard for a new IP address.
+
+In the [game library](FrontEnd.md), use D-pad Up / Down for games and Left / Right for scenarios. Press A / Cross to play or confirm and B / Circle to go back. To leave a library scenario, choose **Game library** in Mission Control or hold View / Touchpad and press Menu / Options.
+
 In the standalone sandbox use **View / Touchpad** to [browse strategies](StrategyAuthoring.md). Use the D-pad to choose, A / Cross to practice, X / Square to host and B / Circle to close.
 
 During [shared playback](MultiplayerCinematics.md), A / Cross votes to skip. All seated commanders must vote to end the opening early.
@@ -11,6 +15,8 @@ In a [campaign decision](CampaignDecisions.md), highlight a route with D-pad Up 
 **[Campaign saves](CampaignPersistence.md).** In standalone use **Menu / Options → Campaign saves**. Highlight **Save to Quick**, **Resume Quick** or **Resume Auto** and confirm with **A / Cross**. A save during play restarts that mission on resume. Quick replaces the previous Quick slot.
 
 **Campaigns.** In an ordinary standalone game, press Menu / Options and select **Campaign: ForkedPass** with the D-pad and **A / Cross**. After the result, reopen Menu and select **Continue** to play the named destination. **Retry mission** restarts the current stage and preserves earlier results. Try [both routes](Campaigns.md#play-a-branch). Launching with a fixed mission or campaign ID hides the other choices. [BorderCommand](Campaigns.md) requires a second player and starts from the host shell.
+
+Open **Menu / Options → Controller settings → Settings & accessibility** for [local display and camera preferences](Settings.md). Use the D-pad, Select and Back. Controller sensitivity and button swaps have their own settings.
 
 ## Start a mission
 

@@ -24,14 +24,18 @@ bool ARTSVisuals::HitParts(rts::Id Id,const FVector& Origin,const FVector& Direc
 {
     const auto* Parts=Entries.Find(Id);
     if (!Parts) return false;
+    // Keep the pick volume on the simulation pose even during recoil.
+    const auto& Frame=Poses.FindChecked(Id);
+    double Scale;
+    Resolve(Frame.Key,Scale);
+    auto Root=Frame.Transform;
+    Root.SetScale3D(Root.GetScale3D()*Scale);
     bool Hit=false;
     for (const auto& Part:*Parts)
     {
         const UStaticMesh* Mesh=Part.Batch->GetStaticMesh();
         if (!Mesh || !Part.Batch->IsValidId(Part.Handle)) continue;
-        FTransform Pose;
-        const int32 Index=Part.Batch->GetInstanceIndexForId(Part.Handle);
-        if (!Part.Batch->GetInstanceTransform(Index,Pose,true)) continue;
+        const FTransform Pose=Part.Local*Root;
         const FBox Box=Mesh->GetBoundingBox();
         if (rts::rayBox(SelectionVector(Pose.InverseTransformPosition(Origin)),
                         SelectionVector(Pose.InverseTransformVector(Direction)),
@@ -107,7 +111,7 @@ void ARTSCommander::CommitPick(const FVector2D& Start,const FVector2D& End,bool 
 void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 {
     if (!IsLocalController()) return;
-    if (bReference && Inside && ReferenceInput(Cursor)) return;
+    if (bReference && !CommandProfile() && Inside && ReferenceInput(Cursor)) return;
     const bool Shift=IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     const bool Ctrl=IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
     if (Inside && !Ctrl && WasInputKeyJustPressed(EKeys::P)) RTSProduce();
@@ -165,6 +169,7 @@ void ARTSCommander::SelectionInput(bool Inside,const FVector2D& Cursor)
 void ARTSCommander::RTSClearSelection()
 {
     bPlacingFactory=false;
+    PanelTool=rts::hud::Action::None;
     PreviewRequest=0;
     PreviewWidth=0;
     bPicking=false;
@@ -264,7 +269,7 @@ void ARTSDebugHUD::DrawSelection(const ARTSCommander& PC)
             }
         }
     }
-    if (!PC.bReference && !PC.Pad.active && !PC.Picked.ids().empty())
+    if (!PC.CommandProfile() && !PC.bReference && !PC.Pad.active && !PC.Picked.ids().empty())
     {
         const float X=FMath::Max(0.f,Canvas->ClipX-315.f);
         DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X,16,300,38);

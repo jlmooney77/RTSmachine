@@ -49,6 +49,9 @@ bool ARTSCommander::ProcessConsoleExec(const TCHAR* Cmd,FOutputDevice& Ar,UObjec
         const TCHAR* Cursor=Cmd;
         const FString Name=FParse::Token(Cursor,false).ToLower();
         if (Name.StartsWith(TEXT("rts")) && !Name.StartsWith(TEXT("rtsreplay")) &&
+            Name!=TEXT("rtsaudio") && Name!=TEXT("rtsvolume") && Name!=TEXT("rtsmute") &&
+            Name!=TEXT("rtseffects") && Name!=TEXT("rtseffectstats") &&
+            Name!=TEXT("rtsanimation") && Name!=TEXT("rtsanimations") &&
             Name!=TEXT("rtsstatehash") && Name!=TEXT("rtscamera") &&
             Name!=TEXT("rtsfocus") && Name!=TEXT("rtsresetcamera"))
         {
@@ -85,7 +88,7 @@ void ARTSCommander::OpenViewer(const FString* Slot)
     CaptureState(*Match,*Live);
     auto Candidate=MakeShared<rts::ReplayViewer>();
     const int32 OwnerKey=GetPlayerState<APlayerState>()->GetPlayerId();
-    if (!Candidate->open(std::move(Bytes),TCHAR_TO_UTF8(*Match->MissionMap()),*Live,OwnerKey))
+    if (!Candidate->open(std::move(Bytes),TCHAR_TO_UTF8(*Match->MatchMapKey()),*Live,OwnerKey))
         return SpatialMessage(TEXT("RTS replay rejected: check recording, map, content and seat"));
     ReplayMeshes=GetWorld()->SpawnActor<ARTSVisuals>();
     if (!ReplayMeshes) return SpatialMessage(TEXT("RTS replay visual setup failed"));
@@ -94,7 +97,11 @@ void ARTSCommander::OpenViewer(const FString* Slot)
     ViewerSession=Candidate;
     LiveRig=Rig;
     Match->ReplayOwner=this;
-    if (Match->Presenter) Match->Presenter->SetActorHiddenInGame(true);
+    if (Match->Presenter)
+    {
+        Match->Presenter->StopAudio();
+        Match->Presenter->SetActorHiddenInGame(true);
+    }
     bDraggingView=bPicking=bScrubbingReplay=false;
     ResetPad();
     SyncViewer();
@@ -103,6 +110,7 @@ void ARTSCommander::OpenViewer(const FString* Slot)
 
 void ARTSCommander::SyncViewer()
 {
+    ReplayMeshes->SetAnimationTick(ViewerSession->tick());
     const auto& Reports=ViewerSession->entities();
     const int32 OwnerKey=GetPlayerState<APlayerState>()->GetPlayerId();
     for (auto It=ReplayIds.CreateIterator();It;++It)
@@ -166,6 +174,7 @@ void ARTSCommander::RTSReplaySeek(int64 TargetTick)
     if (!ViewerSession) return RTSReplayStatus();
     if (TargetTick<0 || !ViewerSession->seek(uint64(TargetTick)))
         return SpatialMessage(TEXT("RTS replay tick outside recording"));
+    ReplayMeshes->SetAnimationTick(ViewerSession->tick(),true);
     SyncViewer();
     RTSReplayStatus();
 }
@@ -222,7 +231,7 @@ bool ARTSCommander::ViewerInput()
 
 void ARTSDebugHUD::DrawReplay(const ARTSCommander& PC)
 {
-    if (PC.bShowGrid) DrawCameraGrid(PC);
+    if (PC.Preferences.data[rts::prefs::Grid]) DrawCameraGrid(PC);
     const auto& View=*PC.ViewerSession;
     const FReplayPanel Layout(Canvas->ClipX,Canvas->ClipY);
     const float S=Layout.Scale,L=Layout.Left,T=Layout.Top;

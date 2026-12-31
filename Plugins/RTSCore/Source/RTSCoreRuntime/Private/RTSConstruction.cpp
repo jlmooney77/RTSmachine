@@ -65,6 +65,7 @@ void ARTSCommander::ServerConstruction_Implementation(uint64 Sequence,uint64 Wor
     {
         const auto* Type=Model.definition(Key);
         const auto Status=Model.preview(PS->GetPlayerId(),Worker,Key,Goal);
+        Point.Z=Model.ground().project(Goal).z;
         ClientPlacement(Sequence,Point,Type ? Type->halfWidth : 0.,static_cast<int32>(Status));
         return;
     }
@@ -79,7 +80,7 @@ void ARTSCommander::ClientPlacement_Implementation(uint64 Sequence,FVector Point
     PreviewWidth=HalfWidth;
     PreviewPoint=Point;
     bPreviewValid=ResultCode==static_cast<int32>(rts::Result::Started);
-    if (bReference) NotifyPlayer(bPreviewValid ? TEXT("Site clear. Confirm to reserve the cost.") :
+    if (bReference || CommandProfile()) NotifyPlayer(bPreviewValid ? TEXT("Site clear. Confirm to reserve the cost.") :
         ResultCode==static_cast<int32>(rts::Result::Unaffordable) ? TEXT("Gather more resources before building") :
         TEXT("Site unavailable. Choose clear ground."));
     SpatialMessage(FString::Printf(TEXT("Placement %s (result=%d)"),bPreviewValid ? TEXT("valid") : TEXT("rejected"),ResultCode));

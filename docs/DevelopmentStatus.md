@@ -2,6 +2,92 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
+
+Win64 UE 5.9 editor and Development packaging succeeded. All five post-build stages passed in `Saved/Regression/20261230-194424-2twi4svt/results.json`. The run covered 56 portable groups, 61 passing framework tests with one POSIX skip, 81 Unreal tests and 166 definitions with three existing optional sequence warnings and zero validation errors.
+
+All eight launches passed. See the [timing table and capture observations](PresentationIntegration.md#win64-development-baseline) for the editor frame spikes and the Ridge objective transition. Native macOS and Linux comparisons, manual audio and packaged menu acceptance remain pending.
+
+**[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation.
+
+Win64 UE 5.9 passed all 28 presentation stages in `Saved/Regression/20261230-163638-4aoflepi/results.json`. All 56 portable groups and 81 Unreal tests passed. The framework passed 56 tests and skipped one POSIX permissions test. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.
+
+Both Patrol runs reached PassSecured with three accepted orders. Both Ridge runs produced `2431A0AFA0405475` at tick 22 and `E19DF80A7AAB1FAE` at tick 23. Live listening, fresh packaged acceptance and native macOS and Linux verification remain pending for these examples.
+
+**[Phase 8.13 — Authoring](Authoring.md) (v0.8.13).** RTS Workspace previews draft presentation assets and launches saved games with a chosen entry, viewport and settings preset.
+
+Win64 UE 5.9 passed all 27 presentation stages in `Saved/Regression/20261230-152401-2fxtpf4l/results.json`, including 56 portable test groups, 57 framework tests and 80 Unreal tests. Validation covered 163 definitions with zero errors and three existing optional sequence warnings. Both saved previews launched with the expected game and settings. The rendered stage captured ten workspace previews.
+
+Manual pointer checks, a fresh cook to verify preview exclusion and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.12 — Multiplayer Interface](MultiplayerUI.md) (v0.8.12).** Network play links the library to two-player lobbies, observation, match results and connection recovery.
+
+Win64 UE 5.9 passed all 26 presentation stages in `Saved/Regression/20261230-143355-xzm8dy3t/results.json`, including 56 portable test groups, 57 framework tests and 79 Unreal tests. Validation covered 161 definitions with zero errors and three existing optional sequence warnings. Two rendered loopback processes agreed on player 2 winning at tick 810. After host exit the client retried into a new Divide lobby. Separate tests covered an unreachable host and three-process lobby authority and observer privacy.
+
+Separate LAN machines, physical controller acceptance, fresh packaged verification and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.11 — Settings and Accessibility](Settings.md) (v0.8.11).** F7 opens local camera, HUD and subtitle preferences. Standard and Comfort demonstrate two presets.
+
+Win64 UE 5.9 passed all 25 presentation stages in `Saved/Regression/20261230-134033-t6cnfrcq/results.json`, including 55 portable test groups, 57 framework tests and 78 Unreal tests. Validation covered 159 definitions with zero errors and three existing optional sequence warnings. Four launches verified discard, save, restoration, Patrol victory and reset. A separate simulated gamepad run verified remapping and won all three missions.
+
+Physical device acceptance, fresh packaged verification and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.10 — Tactical Map](TacticalMap.md) (v0.8.10).** Tactical Lab and Survey Lab share a pointer-operated map for camera focus, movement and rally orders. Each player sees their filtered contacts and mission markers.
+
+Win64 UE 5.9 passed all 24 presentation stages in `Saved/Regression/20261229-221945-luv2z88w/results.json`, including 54 portable test groups, 57 framework tests and 77 Unreal tests. Validation covered 157 definitions with zero errors and three existing optional sequence warnings. Three accepted moves secured Patrol at each of 960×540, 1024×768 and 1920×1080. The remote client drew one live unit on Ridge and two on Pass.
+
+Physical pointer acceptance, fresh packaged verification and native macOS and Linux runs remain pending for this milestone.
+
+**[Phase 8.9 — HUD](HUD.md) (v0.8.9).** Command Lab and Compact Lab demonstrate contextual orders, objectives, visible targets and results in three playable missions.
+
+Win64 UE 5.9 passed all 22 presentation stages in `Saved/Regression/20261229-214151-cft9st6_/results.json`. The run included 53 portable test groups and 76 Unreal tests. Validation covered 153 definitions with zero errors and three existing optional sequence warnings. Automated HUD clicks earned LineHeld at 1280×720, IndustryOnline at 1024×768 and PassSecured at 1600×900. Each outcome locked the command bar.
+
+The [screenshots and walkthroughs](HUD.md) use standalone editor games. Physical input acceptance, packaged HUD verification and native macOS and Linux runs remain pending.
+
+**[Phase 8.8 — Front End](FrontEnd.md) (v0.8.8).** Library discovers standalone games. Showcase demonstrates a curated menu. Players can select a scenario, launch, resume after a leave prompt and return to their selection.
+
+Win64 UE 5.9 passed all 21 presentation stages in `Saved/Regression/20261229-210344-_uo94gun/results.json`, including 75 Unreal automation tests. Validation covered 149 definitions with zero errors and three existing optional sequence warnings. The front-end stage checked the strategy, mapped catalog, campaign and training mission paths, including restart and selection restoration. All three standalone gamepad mission tests also reached victory with simulated input.
+
+Reviewed [Library at 1280×720](images/Library.png) and [Showcase at 1024×768](images/Showcase.png). Physical input acceptance, packaged front-end testing and native macOS and Linux runs remain unverified.
+
+**[Phase 8.7 — Audio](Audio.md) (v0.8.7).** AudioLab demonstrates positional combat, recovery and construction sounds with persistent local mix controls.
+
+Win64 UE 5.9 passed all 20 presentation stages, including 74 Unreal tests. Validation covered 147 definitions with zero errors and three existing warnings. The offline mixer isolated left and right impacts and measured silence when muted. The remote client started one impact on Ridge and two on Pass. In a separate dedicated editor server run on Pass both clients started two impacts and the server created no presenter.
+
+Local report `Saved/Regression/20261229-201709-ffu5yc5w/results.json`. Physical listening, packaged audio and native macOS and Linux playback remain unverified.
+
+**[Phase 8.6 — Effects](Effects.md) (v0.8.6).** EffectsLab demonstrates four reusable local effects from visible reports.
+
+Win64 UE 5.9 editor run `20261229-194909-iqp7xq4o` passed all 18 presentation stages. The 52 portable groups passed. The framework passed 55 tests and skipped the POSIX bundle permission check. Content validation checked 142 definitions with zero errors and three existing optional sequence warnings. All 73 Unreal tests passed again after rebuilding the replay controls and multiplayer test fixture.
+
+The effects switch preserved hashes at ticks 3 and 17. The listen-server client saw one impact on Ridge and two on Pass. Both offscreen clients connected to a separate editor dedicated server saw two impacts on Pass. The separate `full-effects-render` stage captured the combat and construction scripts. Packaged executables and other platforms remain unverified for Phase 8.6.
+
+**[Phase 8.5 — Terrain](Terrain.md) (v0.8.5).** TerrainLab compares a solid ridge and a pass using the same catalog and level. Height grids govern routes, construction, sight and cursor orders.
+
+Win64 UE 5.9 editor run `20261229-165159-kpp282ae` passed all 16 presentation stages, including 72 Unreal tests. Validation found 137 definitions, zero errors and three existing optional sequence warnings. The final portable and framework reruns passed 52 portable groups and 55 framework tests with one skip. Ridge exposed only the remote player's factory on a listen server. An editor dedicated server hosted Pass for two loopback clients, each with both factories in sight.
+
+The separate `full-terrain-render` check matched tick 3 hashes across headless and rendered runs for Ridge (`BBEB5ADBD07B5576`) and Pass (`A523150756D90A3D`). It verified a rejected hill site, a completed flat-ground factory and a Surveyor climbing to 150 cm. Both example script runs were captured in the [terrain guide](Terrain.md). Packaged builds and non-Windows platforms remain unverified for this milestone.
+
+**[Phase 8.4 — Worlds and maps](Worlds.md) (v0.8.4).** AtlasLab loads RelayDeck with two layouts, independent starts and camera positions. The host selects the layout.
+
+Win64 UE 5.9 editor run `20261229-161828-udjdzeu1` passed all 14 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 71 Unreal tests. Validation checked 132 definitions with zero errors and three existing optional sequence warnings. CrossDeck passed standalone persistence, boundary checks and a two-process listen-server match. A separate editor dedicated server hosted LongDeck for two clients on loopback. Both clients loaded RelayDeck and received their own camera homes. The rendered deck, example script and standalone console travel were checked separately. Packaged builds and non-Windows platforms remain unverified for this milestone.
+
+**[Phase 8.3 — Animation](Animation.md) (v0.8.3).** ScoutMotion and FactoryMotion demonstrate local model movement, work cycles, recoil and hit reactions.
+
+Win64 UE 5.9 run `20261229-154645-pddr8fc_` passed all 12 presentation stages, including 51 portable groups, 55 framework tests (one skip) and 70 Unreal tests. Validation found 128 definitions, zero errors and three existing optional sequence warnings. After updating replay controls, the final editor rebuild passed all 70 Unreal tests and the catalog, animation and replay stages again. Separate checks covered rendered poses and headless FoundryLab startup. Packaged executables, peer-specific motion controls and other platforms remain unverified for this milestone.
+
+**[Phase 8.2 — Entity definitions and visual models](EntityCatalogs.md) (v0.8.2).** FoundryLab selects the Workshop catalog. Five generic types demonstrate production, combat attributes, harvesting and storage using static meshes.
+
+Win64 UE 5.9 editor run `20261229-152919-2_x9cry0` passed all eleven presentation stages. It passed 51 portable groups, 55 framework tests (one skip) and 69 Unreal tests. Validation reported 126 definitions, zero errors and three existing warnings. The catalog test verified production, replay, save restoration and rejection of incompatible saves. Separate local checks confirmed two player starters on a listen server, the Workshop script and a rendered view of all five types. Packaged and non-Windows checks remain pending for this milestone.
+
+**[Phase 8.1 — Game themes and asset libraries](Themes.md) (v0.8.1).** GlacierDemo and EmberDemo style the same scenario with different palettes and models from a shared library. The engine remains on protocol 5.
+
+Win64 UE 5.9 editor run `20261229-132558-dcgw6_67` passed all ten presentation stages. It passed 51 portable groups, 55 framework tests (one POSIX skip) and 68 Unreal tests. Validation reported 119 definitions, zero errors and three existing warnings. Both demos produced the same tick 1 hash. [Rendered captures](Themes.md#compare-the-demos) show distinct worker shapes and colors. Editor dedicated startup and replay passed. IronFront Duel peers agreed on P2 winning at tick 395. Fresh packaged and other native platform runs remain unverified for 8.1.
+
+**[Phase 8.0 — Presentation architecture](Presentation.md) (v0.8.0).** Track A adds optional game profiles, world-local mesh loading and presentation events. Update multiplayer peers together to protocol 5.
+
+Win64 UE 5.9 editor run `20261229-095252-mpv4e1e1` passed all nine stages of `bash regression.sh presentation`. It passed 51 portable groups, 55 framework checks (one POSIX-only skip) and 67 Unreal tests. Validation found 114 definitions, zero errors and three existing sequence warnings. Both Duel peers resolved IronFront and agreed on P2 winning at tick 466. The separate fog-of-war reconnect check restored the reserved seat and matched the snapshot. Rendered inspection, cooked overrides and native dedicated binaries remain separate checks.
+
 **[Phase 7.15 — Production integration](ProductionIntegration.md) (v0.7.15).** Verify recovery, replay, multiplayer, authoring and endurance together. This is the final planned Phase 7 milestone. Track native platform, gamepad and clean-host acceptance separately.
 
 Win64 editor run `20261229-083232-tpa5zls3` passed all nine stages of `bash regression.sh production`. It validated 114 definitions with three expected sequence warnings and passed 66 Unreal tests. Backup recovery restored tick 1 and replay reproduced the tick 21 state. Both IronFront Duel peers agreed on player 2 winning at tick 464. Two independent endurance runs matched across 72,000 ticks with 1,024 moving units. The final audit recorded the results in `Saved/Regression/20261229-083232-tpa5zls3/audit/production.json`.

@@ -1,4 +1,5 @@
 #include "RTSClientView.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSMatch.h"
 #include "RTSSnapshot.h"
 #include "RTSVisuals.h"
@@ -32,6 +33,7 @@ void ARTSCommander::ClearView()
 
 void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 {
+    CloseLibraryUI();
     if (ViewerSession) RTSReplayClose();
     StopCinematic(rts::CameraState::Interrupted);
     ReleasePad();
@@ -42,8 +44,27 @@ void ARTSCommander::EndPlay(const EEndPlayReason::Type Reason)
 void ARTSCommander::PlayerTick(float DeltaTime)
 {
 #if WITH_DEV_AUTOMATION_TESTS
+    if (IsLocalController() && HasAuthority() && !bLibrarySmoke && LibraryUI &&
+        FParse::Param(FCommandLine::Get(),TEXT("RTSRoomHost")))
+    {
+        const auto* State=GetWorld()->GetGameState<ARTSSnapshotState>();
+        const auto* Row=State?State->View().Header():nullptr;
+        if (Row && Row->EndedAt) RoomExitSmoke();
+    }
     if (IsLocalController() && LobbyView.Revision && !SmokeStage)
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("RTSRoomSmoke")))
+        {
+            if (LobbyView.Labels[0].Contains(TEXT("Open field")))
+            {
+                if (LobbyView.Permissions&(1<<rts::Lobby::Start)) ActivateLobby(rts::Lobby::Start);
+                else if (!LobbyView.bReady && !LobbyView.East.Contains(TEXT("OPEN")))
+                {
+                    if (!HasAuthority()) SmokeStage=-2;
+                    ActivateLobby(rts::Lobby::Ready);
+                }
+            }
+        }
         if (!HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("RTSLobbyPeer")))
         {
             SmokeStage=1;
@@ -165,6 +186,22 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             SpatialMessage(TEXT("Observer East AI=")+PrivateView.Header()->ComputerName);
         RTSIntelligence();
         RTSNetCompare();
+        SmokeStage=1;
+    }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSEffectSmoke")) &&
+        Remote.visible.count(2) && Remote.visible.at(2).health<Remote.visible.at(2).maxHealth)
+    {
+        RTSVisibility(1);
+        RTSEffectStats();
+        RTSAudio();
+        SmokeStage=1;
+    }
+    if (!SmokeStage && FParse::Param(FCommandLine::Get(),TEXT("RTSTerrainSmoke")) &&
+        Remote.visible.count(2) && ARTSTerrainSurface::Find(GetWorld()))
+    {
+        RTSTerrain(0,0);
+        RTSVisibility(1);
+        SpatialMessage(FString::Printf(TEXT("Terrain client entities=%d"),int32(Remote.visible.size())));
         SmokeStage=1;
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSVisibilitySmoke")) && Remote.visible.count(12))
@@ -303,7 +340,11 @@ void ARTSCommander::PlayerTick(float DeltaTime)
             SmokeStage=2;
         }
     }
-    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke"))) CheckReference();
+    if (bReference && FParse::Param(FCommandLine::Get(),TEXT("RTSReferenceSmoke")))
+    {
+        if (SmokeStage==-2 && !LobbyView.Revision) SmokeStage=0;
+        CheckReference();
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSOutcomeSmoke"))) CheckOutcome();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSMultiplayerSmoke"))) CheckMultiplayer();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSDedicatedSmoke")) &&
@@ -353,6 +394,7 @@ void ARTSCommander::RefreshView(float DeltaTime)
             for (const auto& Type:RemoteRules->Types)
                 if (Type) RemoteMeshes->Configure(*Type);
     }
+    if (RemoteRules) RemoteMeshes->AdvanceRemote(DeltaTime*RemoteRules->Hertz);
     // GameState and the owner-only array each start at delivery one. Include
     // the source so a public header cannot mask the first private snapshot.
     const uint64 Delivery=(View.Received<<1) | (&View==&PrivateView ? 1ULL : 0ULL);

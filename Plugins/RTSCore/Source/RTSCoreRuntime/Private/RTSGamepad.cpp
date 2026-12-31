@@ -207,6 +207,7 @@ TArray<FString> ARTSCommander::PadItems() const
             }
             if (!Args.Contains(TEXT("-RTSMission="))) Rows.Add(TEXT("Campaign saves"));
         }
+        if (LibraryUI) Rows.Add(TEXT("Game library"));
         Rows.Add(TEXT("Exit game"));
         break;
     case gp::Page::Settings:
@@ -215,7 +216,8 @@ TArray<FString> ARTSCommander::PadItems() const
             FString::Printf(TEXT("Pan sensitivity     %d%%"),P.speed),
             FString::Printf(TEXT("Target assist     %d px"),P.assist),
             FString::Printf(TEXT("Group hold     %d ms"),P.hold*10),
-            P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),TEXT("Remap buttons"),TEXT("Restore defaults")};
+            P.invert?TEXT("Zoom     Inverted"):TEXT("Zoom     Normal"),
+            TEXT("Settings & accessibility"),TEXT("Remap buttons"),TEXT("Restore defaults")};
         break;
     case gp::Page::Saves:
         Rows={TEXT("Resume Auto"),TEXT("Resume Quick"),TEXT("Save to Quick")};
@@ -278,8 +280,9 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         case 3: P.assist=FMath::Clamp(P.assist+Change*8,0,96); break;
         case 4: P.hold=FMath::Clamp(P.hold+Change*5,15,80); break;
         case 5: P.invert=!P.invert; break;
-        case 6: if (Accept) Open(gp::Page::Bindings); return;
-        case 7: if (!Accept) return; P={}; break;
+        case 6: if (Accept) RTSSettings(); return;
+        case 7: if (Accept) Open(gp::Page::Bindings); return;
+        case 8: if (!Accept) return; P={}; break;
         }
         return PadSettings(true);
     }
@@ -295,6 +298,7 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
     {
         if (I==0) return Open(gp::Page::Field);
         if (I==1) return Open(gp::Page::Settings);
+        if (Item==TEXT("Game library")) return ConfirmLibraryExit();
         if (I==Rows.Num()-1)
             return UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         if (!PadCanTravel()) return;
@@ -304,8 +308,22 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         if (Item.StartsWith(TEXT("Continue: "))) return RTSCampaignNext();
         if (Item==TEXT("Retry mission")) return RTSCampaignRetry();
         const FString Id=Restart ? MissionView.MissionId : Item;
-        const FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
+        FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
             ? FString() : TEXT("RTSMission=")+Id;
+        if (Restart && LibraryUI)
+        {
+            const auto& URL=GetWorld()->URL;
+            const FString Menu=URL.GetOption(TEXT("RTSReturnMenu="),TEXT(""));
+            const FString Game=URL.GetOption(TEXT("RTSGame="),TEXT(""));
+            const FString Entry=URL.GetOption(TEXT("RTSEntry="),TEXT(""));
+            if (rts::missionName(TCHAR_TO_UTF8(*Menu)) && rts::missionName(TCHAR_TO_UTF8(*Game)) &&
+                rts::missionName(TCHAR_TO_UTF8(*Entry)))
+                Options=TEXT("RTSGame=")+Game+TEXT("?RTSEntry=")+Entry+TEXT("?RTSReturnMenu=")+Menu;
+        }
+#if WITH_DEV_AUTOMATION_TESTS
+        if (Restart && FParse::Param(FCommandLine::Get(),TEXT("RTSMenuRestart")))
+            Options+=TEXT("?RTSMenuRestarted");
+#endif
         UE_LOG(LogTemp,Display,TEXT("Gamepad mission %s"),*Id);
         UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
         return;
@@ -361,6 +379,7 @@ bool ARTSCommander::ProcessPad(float Delta)
         PreviewRequest=0;
         PreviewWidth=0;
         Pad.active=true;
+        PanelTool=rts::hud::Action::None;
         Pad.filterPool.clear();
     }
     auto Hit=[&](gp::Button B){return Keys.hit(B);};

@@ -1,4 +1,5 @@
 #include "RTSMatch.h"
+#include "RTSTerrainDefinition.h"
 #include "RTSVisuals.h"
 #include "RTSSnapshot.h"
 #include <limits>
@@ -21,13 +22,33 @@ FORCENOINLINE bool PlanePoint(const FVector& Origin,const FVector& Ray,double Z,
     Goal=Origin+T*Ray;
     return !Goal.ContainsNaN();
 }
+
+bool CursorGround(UWorld* World,const FVector& Origin,const FVector& Direction,double Z,FVector& Goal)
+{
+    const auto* Surface=ARTSTerrainSurface::Find(World);
+    if (!Surface) return PlanePoint(Origin,Direction,Z,Goal);
+    rts::Vector3 Point;
+    if (!Surface->Grid().hit({Origin.X,Origin.Y,Origin.Z},{Direction.X,Direction.Y,Direction.Z},Point)) return false;
+    Goal=MovementPoint(Point);
+    return true;
+}
+}
+
+void ARTSCommander::PanelPoint(const FVector2D& Cursor,rts::hud::Action Tool)
+{
+    FVector Origin,Direction,Point;
+    if (!DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) ||
+        !CursorGround(GetWorld(),Origin,Direction,Rig.focus.z,Point))
+        return NotifyPlayer(TEXT("Choose a point on the ground"));
+    if (Tool==rts::hud::Action::Rally) RTSRally(Point.X,Point.Y,Point.Z);
+    else IssueOrder(rts::Action::Move,Point,true);
 }
 
 void ARTSCommander::PreviewAtCursor(const FVector2D& Cursor,int32 TypeKey)
 {
     FVector Origin,Direction,Point;
     if (DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) &&
-        PlanePoint(Origin,Direction,Rig.focus.z,Point))
+        CursorGround(GetWorld(),Origin,Direction,Rig.focus.z,Point))
         RTSPreview(TypeKey,Point.X,Point.Y,Point.Z);
     else
         SpatialMessage(TEXT("No placement point on the focus plane."));
@@ -38,7 +59,7 @@ void ARTSCommander::OrderAtCursor(const FVector2D& Cursor,bool Append)
     if (Picked.ids().empty()) return;
     FVector Origin,Direction,Goal;
     if (!DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Origin,Direction) ||
-        !PlanePoint(Origin,Direction,Rig.focus.z,Goal))
+        !CursorGround(GetWorld(),Origin,Direction,Rig.focus.z,Goal))
     {
         ClientMessage(TEXT("No point on the focus plane under the cursor."));
         return;
@@ -160,7 +181,7 @@ void ARTSCommander::ClientOrderResult_Implementation(uint64 Sequence,const FStri
 #endif
         return;
     }
-    if ((bReference || Pad.active) && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
+    if ((bReference || Pad.active || CommandProfile()) && !Status.StartsWith(TEXT("Submitted")) && Status!=TEXT("Accepted"))
     {
         FString Message=Status;
         if (Status.Contains(TEXT("result=34"))) Message=TEXT("Insufficient available resources");

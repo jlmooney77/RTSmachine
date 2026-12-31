@@ -28,7 +28,8 @@ class SimulationArchive {
 public:
     using Bytes=std::vector<std::uint8_t>;
     static_assert(sizeof(size_t)==8 && sizeof(int)==4 && sizeof(Id)==8);
-    static constexpr unsigned schema=1;
+    static constexpr unsigned schema=1,terrainSchema=2;
+    static unsigned versionFor(const Model& model) { return model.ground().enabled() ? terrainSchema : schema; }
     static constexpr size_t maxBytes=32*1024*1024;
 private:
     Bytes buffer;
@@ -246,6 +247,9 @@ private:
     void io(SightView& x) { fields(x.revision,x.ground,x.live,x.contacts); }
     void io(GameModeRules& x) { fields(x.id,x.kind,x.hill,x.holdTicks); }
     void io(HillScore& x) { fields(x.player,x.ticks); }
+    void io(GroundSurface& x) {
+        fields(x.columns,x.rows,x.cell,x.walkGrade,x.buildGrade,x.vision,x.x0,x.y0,x.heights);
+    }
     void io(Barrier& x) { fields(x.x0,x.y0,x.x1,x.y1); }
     void io(NavigationRules& x) { fields(x.airType,x.altitude,x.spacing,x.yieldTicks,x.ground,x.air); }
     void io(RoutePoint& x) { fields(x.position,x.destination); }
@@ -330,6 +334,8 @@ private:
         const auto& m=state.model;
         if (!m.ready || m.saving || m.stopped || !m.world.valid() || m.hz<=0 || m.hz>120 || m.debt<0 ||
             !m.next || m.applied>m.sequence || m.types.size()!=m.catalog.size() || m.types.empty()) return false;
+        if (m.surface.enabled() && (!m.surface.valid(m.world) || m.lanes.enabled() || m.views.empty() ||
+            m.sightRules.mobile!=m.surface.vision || m.sightRules.building!=m.surface.vision)) return false;
         if (m.terrain.size()!=m.mapObstacles || m.navigation.margin!=m.buildingClearance ||
             m.navigation.blocks.size()>32 || m.airNavigation.blocks.size()>32 ||
             (m.lanes.enabled() && !m.lanes.valid(m.world))) return false;
@@ -444,6 +450,7 @@ private:
         a.fields(m.hz,m.world,m.types,m.terrain,m.airTerrain,m.diplomacyState.teams,m.buildingClearance,m.lanes,m.formation,
             m.ledger.initial,m.ledger.limits,m.ledger.prices,m.sightRules,m.modeRules,m.aiProfile,
             state.intelligence,state.mission.data,state.campaign.data,state.pendingCampaign.data);
+        if (m.surface.enabled()) a.io(m.surface);
         for (auto& zone:m.zones) a.io(zone.spec);
         for (auto& pair:m.factions) {
             auto player=pair.first;
@@ -462,10 +469,11 @@ public:
         if (!valid(state)) return false;
         auto copy=std::make_unique<SimulationState>(state);
         SimulationArchive a;
-        unsigned magic=0x53535452,version=schema,wire=runtimeVersion.archiveWire();
+        unsigned magic=0x53535452,version=versionFor(copy->model),wire=runtimeVersion.archiveWire();
         Id signature=fingerprint(*copy);
         if (!signature) return false;
         a.fields(magic,version,wire,signature,*copy);
+        if (version==terrainSchema) a.io(copy->model.surface);
         Id checksum=digest(a.buffer,a.buffer.size());
         a.io(checksum);
         if (!a.ok) return false;
@@ -483,9 +491,11 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || version!=schema || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
+        if (magic!=0x53535452 || (version!=schema && version!=terrainSchema) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
         a.io(*draft);
+        if (version==terrainSchema) a.io(draft->model.surface);
+        if (version!=versionFor(draft->model)) return false;
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;
         auto& m=draft->model;
         for (auto* graph:{&m.navigation,&m.airNavigation})

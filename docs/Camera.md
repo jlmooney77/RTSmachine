@@ -32,8 +32,8 @@ Left-click and left-drag [select units](Selection.md). Right-click issues [movem
 | `RTSCamera` | Print focus, eye, angles, range and toggles under LogRTSCamera |
 | `RTSFocus 1200 -600 400` | Set the absolute focus XYZ in cm and keep existing angles and range |
 | `RTSResetCamera` | Same view reset as Home |
-| `RTSEdgeScroll` | Toggle panning within 16 pixels of a viewport edge. Starts off |
-| `RTSGrid` | Toggle the development grid, cross and readout. Starts on |
+| `RTSEdgeScroll` | Toggle panning within 16 pixels of a viewport edge. [Saved locally](Settings.md), initially off |
+| `RTSGrid` | Toggle the development grid, cross and readout. [Saved locally](Settings.md), initially on |
 
 The host's RTSHUD panel is independent of the grid. Toggle RTSHUD if it obscures the center on a small viewport. The panel remains host-only. Each local camera can move during RTSPause. Pressing Home preserves the grid and edge choices. For keyboard-only testing, turn edge scrolling off so the pointer cannot introduce motion.
 

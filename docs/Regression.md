@@ -2,6 +2,44 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Editor and package comparison
+
+`bash regression.sh integration` builds the editor, validates saved assets, runs automation, packages the game and compares eight reference launches. Set `RTS_ARCHIVE` to a separate output root for a clean archive. `--skip-build` reuses both binaries. See [integration](PresentationIntegration.md) for prerequisites and report interpretation. Keep running `presentation` for the broader editor and multiplayer checks.
+
+## Presentation
+
+Run `bash regression.sh presentation` to check [local game profiles](Presentation.md), runtime compatibility, replay and game selection on both peers. The automation checker requires `RTS.Foundation.Presentation`, `RTS.Foundation.Themes`, `RTS.Foundation.EntityCatalog`, `RTS.Foundation.Animation`, `RTS.Foundation.Worlds`, `RTS.Foundation.Terrain`, `RTS.Foundation.Effects`, `RTS.Foundation.Audio`, `RTS.Foundation.FrontEnd`, `RTS.Foundation.CommandHUD` and the existing visuals test. The [theme stage](../Tests/Regression/quick/themes.sh) compares GlacierDemo and EmberDemo at the same simulation tick and launches a headless server.
+
+The [catalog stage](../Tests/Regression/quick/entity-catalog.sh) trains a Surveyor, checks the production charge, seeks to the end of the replay and compares state hashes across a save and load with five types. A second launch checks that the native sandbox rejects that save without changing its state. The packaged game checks launch FoundryLab and require both animation profiles.
+
+The [animation stage](../Tests/Regression/quick/animation.sh) compares two Surveyor fights. One interrupts recoil. Inspect `quick-animation/normal/hashes` and `quick-animation/interrupted/hashes` for identical state at ticks 5 and 19. The catalog stage also inspects factory activity and separate live and replay animation settings.
+
+The [worlds stage](../Tests/Regression/quick/worlds.sh) launches both AtlasLab layouts in one isolated user directory. CrossDeck accepts its own save and recording. LongDeck must reject both. The [network stage](../Tests/Regression/full/worlds.sh) launches a listen server and a separate client on loopback and requires the actual RelayDeck package on each peer. Check `full-worlds/host.txt` for both spawns and `full-worlds/client.txt` for the second camera home.
+
+The [terrain stage](../Tests/Regression/quick/terrain.sh) compares Ridge and Pass. Inspect `quick-terrain/Ridge.txt` and `Pass.txt` for first-step positions, initial sight, rejected and valid construction previews, history verification and matching save hashes. The [terrain multiplayer stage](../Tests/Regression/full/terrain.sh) checks that the remote client receives HighRidge and only its own factory. The full suite also [compares tick 3 hashes](../Tests/Regression/full/terrain-render.sh) with rendering on and off in both layouts. It then commits both build requests in a fresh game and checks the completed factory and the Surveyor's 150 cm climb. The packaged game checks also sample HighRidge and the walkable hill.
+
+The [effects stage](../Tests/Regression/quick/effects.sh) checks burst counts, expiry, replay access and matching combat hashes with effects on and off. The [network stage](../Tests/Regression/full/effects.sh) compares the remote client's impacts after both starters take damage on Ridge and Pass. The full suite adds [offscreen captures](../Tests/Regression/full/effects-render.sh) for both demonstration scripts.
+
+The [audio stage](../Tests/Regression/quick/audio.sh) checks saved settings, matching hashes, replay cleanup and [offline stereo output](../Tests/Regression/audio-spatial.sh). The [multiplayer audio stage](../Tests/Regression/full/audio.sh) expects one impact on Ridge and two on Pass for the remote player. See [AudioLab](Audio.md) for manual playback.
+
+The [front-end stage](../Tests/Regression/quick/front-end.sh) checks a practice strategy, an authored map, a campaign, a mission restart and an invalid menu. It drives Slate navigation, cancels the leave prompt, confirms return and checks the selected entry. See [Front End](FrontEnd.md) for the physical controller checklist.
+
+The [HUD stage](../Tests/Regression/full/hud.sh) requires offscreen rendering. It uses simulated clicks through the HUD hit test, verifies three mission victories and checks that the result locks the controls. Compare screenshots from Defense, Industry and Patrol with the [HUD guide](HUD.md). The portable model suite tests stale selections, visibility, ownership, queue changes and layout scaling.
+
+The [tactical map stage](../Tests/Regression/full/tactical-map.sh) checks Patrol at 960×540, 1024×768 and 1920×1080. The [tactical sight stage](../Tests/Regression/full/tactical-sight.sh) pairs a headless host with a rendered remote client on Ridge and Pass. Both stages require offscreen rendering.
+
+The [settings stage](../Tests/Regression/full/settings.sh) shares an isolated configuration across four launches. It checks cancel and save in the rendered panel, verifies the restored HUD with three accepted Patrol orders, then tests console toggles and resets Standard.
+
+The [multiplayer interface stage](../Tests/Regression/full/multiplayer-ui.sh) starts two rendered game libraries. It checks host and join, lobby readiness, headquarters victory, snapshot agreement and a retry into Divide. The client log permits the expected Unreal host disconnect errors only between the first victory and the recovery screen.
+
+### Reference content
+
+`RTS.Foundation.ReferenceContent` checks the two game definitions and their curated menu. The [full-reference-content stage](../Tests/Regression/full/reference-content.sh) launches five isolated processes. Inspect `menu/output.txt` for selection restoration, `<Game>-Ridge/{22,23}.hash` for paired state samples and `<Game>-Patrol/Saved/Screenshots` for the rendered runs. Each tactical map must produce Ridge, Beacon and Extraction in order, three accepted orders and a PassSecured victory. See [reference content](ReferenceContent.md) to reproduce the comparison.
+
+### Authoring coverage
+
+`bash regression.sh presentation` runs `RTS.Foundation.Authoring` and `RTS.Foundation.EditorTools`. Quick automation checks invalid definitions, dirty dependencies, map and command probes, workspace visibility and both saved launches. The [rendered stage](../Tests/Regression/full/authoring.sh) requires ten PNGs in `full-authoring/Saved/Authoring` under the run directory. Compare the images with the [guide](Authoring.md) for visual review. The automated check verifies file presence and nonzero size, without a pixel comparison.
+
 ## Production integration
 
 `bash regression.sh production` runs nine stages. It includes a [three-process backup and replay scenario](../Tests/Regression/continuity.sh) and a [final audit](../Tests/Regression/production.py) of the same run's evidence. See [production integration](ProductionIntegration.md) for the stage list, input fingerprint and failure diagnosis. This suite requires an editor build and runs separately from quick, full and package.
@@ -46,7 +84,7 @@ The scenario copies WindowsServer into the test directory, starts it from outsid
 
 **[Reconnection and late join](Reconnection.md).** Portable tests compare an offline owner’s simulation to uninterrupted play. `RTS.Foundation.Reconnection` checks duplicate admission and stale logout. [Full reconnection](../Tests/Regression/full/reconnection.sh) launches SilentWatch, disconnects West and uses a new client process to check fresh session IDs, unchanged deployment counts, private intelligence, movement and trade numbering. The mission case repeats the disconnect in TwinBases and checks the restored mission view and single deployment. Full intelligence checks the late guest observer’s empty view. Full snapshots verifies pre-existing entities and subsequent changes.
 
-**[Player sessions](PlayerSessions.md).** Portable tests cover invalid rosters, reverse arrival, duplicate admission and stale logout. `RTS.Foundation.PlayerSessions` checks correct and incorrect signatures and replay on a different challenge. [Full sessions](../Tests/Regression/full/sessions.sh) uses disposable keys, a listen host reserved for East, an unsigned guest and an authenticated West client. Run the same script with the argument `TwinBases` in a configured test environment to check mission deployment. The two cases expect eight deployed entities per participant. Quick runtime verifies guest status and protocol 4. Quick history checks the Phase 7.4 sandbox fingerprint after the network version change. Framework tests check profile and reserved launch arguments.
+**[Player sessions](PlayerSessions.md).** Portable tests cover invalid rosters, reverse arrival, duplicate admission and stale logout. `RTS.Foundation.PlayerSessions` checks correct and incorrect signatures and replay on a different challenge. [Full sessions](../Tests/Regression/full/sessions.sh) uses disposable keys, a listen host reserved for East, an unsigned guest and an authenticated West client. Run the same script with the argument `TwinBases` in a configured test environment to check mission deployment. The two cases expect eight deployed entities per participant. Quick runtime verifies guest status and protocol 5. Quick history checks the Phase 7.4 sandbox fingerprint after the network version change. Framework tests check profile and reserved launch arguments.
 
 **[Replay viewer](ReplayViewer.md).** Portable tests cover checkpoint seeks, fog changes, invalid recordings and timing. `RTS.Foundation.ReplayViewer` exercises playback and panel hit targets. [Quick replay](../Tests/Regression/quick/replay.sh) checks automatic stopping, read-only controls and stable live hashes. Quick history opens a saved recording in a fresh process and rejects a damaged file. Multiplayer checks listen-host rejection. Packaged runtime seeks a SummitRush recording to tick 61.
 

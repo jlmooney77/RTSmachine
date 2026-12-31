@@ -1,4 +1,7 @@
 #include "RTSModel.h"
+#include "RTSTacticalMap.h"
+#include "RTSPreferences.h"
+#include "RTSEndpoint.h"
 #include "RTSLobby.h"
 #include "RTSPlayerSessions.h"
 #include "RTSMatchSave.h"
@@ -10,6 +13,7 @@
 #include "RTSCampaignSave.h"
 #include "RTSGamepad.h"
 #include "RTSStrategyMenu.h"
+#include "RTSCommandPanel.h"
 #include "RTSReference.h"
 #include "RTSFaction.h"
 #include "RTSMission.h"
@@ -53,6 +57,20 @@ static void presentationTests() {
     sync();
     assert(changes==2 && visible.size()==1);
     assert(visible.at(1).transform.position.z==33 && visible.at(1).transform.rotation.z==1);
+
+    // Only the first copy feeds a local view. Neither observation nor clearing
+    // that view on reconnect may affect subsequent authoritative ticks.
+    Model headless=m;
+    for (int tick=0;tick<12;++tick) {
+        if (tick==4) visible.clear();
+        const Command move{Action::Teleport,7,0,1,{{double(tick),0,0},{}}};
+        assert(m.submit(move) && headless.submit(move));
+        assert(m.step() && headless.step());
+        sync();
+        headless.drain();
+        assert(visible.at(1).transform.position.x==tick);
+        assert(m.diagnosticHash()==headless.diagnosticHash());
+    }
     m.submit({Action::Destroy,8,0,1});
     assert(m.step());
     sync();
@@ -4081,10 +4099,10 @@ static void sessionTests() {
 
 static void runtimeContractTests() {
     using namespace rts;
-    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==262401 && !runtimeVersion.mismatch({1,4,1}));
-    assert(std::string(runtimeVersion.mismatch({2,4,1}))=="simulation");
-    assert(std::string(runtimeVersion.mismatch({1,3,1}))=="protocol");
-    assert(std::string(runtimeVersion.mismatch({1,4,0}))=="content");
+    assert(runtimeVersion.archiveWire()==65793 && runtimeVersion.wire()==327937 && !runtimeVersion.mismatch({1,5,1}));
+    assert(std::string(runtimeVersion.mismatch({2,5,1}))=="simulation");
+    assert(std::string(runtimeVersion.mismatch({1,4,1}))=="protocol");
+    assert(std::string(runtimeVersion.mismatch({1,5,0}))=="content");
     Participants roster;
     const int first=roster.allocate(), second=roster.allocate();
     assert(first==1 && second==2 && roster.seatFor(second)=="Observer");
@@ -4232,7 +4250,230 @@ static void largeScaleTests() {
     std::puts("RTS large scale tests passed");
 }
 
+static void terrainTests() {
+    using namespace rts;
+    const Bounds box{{-2000,-2000,-500},{2000,2000,1500}};
+    GroundSurface ground{8,8,500,50,5,5000,-2000,-2000,{}};
+    assert(!ground.valid(box));
+    // A ridge along the internal diagonal is invisible to grid-edge-only sampling.
+    GroundSurface diagonal{1,1,500,50,5,3000,100,200,{200,0,0,200}};
+    const Bounds shifted{{100,200,-50},{600,700,300}};
+    assert(diagonal.valid(shifted));
+    assert(!diagonal.clearSight({600,200,0},{100,700,0}));
+    assert(!diagonal.clearSight({100,700,0},{600,200,0}));
+    assert(diagonal.project({350,450,0}).z==200);
+    assert(!diagonal.permits(0,0,50)); // two 40% components exceed 50% together
+    diagonal.heights={0,250,0,250};
+    assert(diagonal.permits(0,0,50) && !diagonal.permits(0,0,49));
+    assert(diagonal.project({350,600,0}).z==125);
+    assert(!diagonal.buildable({99,200,600,700}));
+    diagonal.heights[0]=301;
+    assert(!diagonal.valid(shifted));
+    diagonal.heights[0]=0;
+    diagonal.walkGrade=4;
+    assert(!diagonal.valid(shifted));
+    ground.heights.assign(81,0);
+    ground.heights[4*9+4]=600;
+    ground.heights[6*9+6]=150;
+    assert(ground.valid(box) && ground.exclusions().size()==1);
+    auto fragmented=ground;
+    fragmented.columns=fragmented.rows=32;
+    fragmented.heights.assign(33*33,0);
+    for (int i=1;i<32;i+=4) for (int j=1;j<32;j+=4) fragmented.heights[i*33+j]=600;
+    assert(fragmented.exclusions().size()==64);
+    auto crowded=std::make_unique<Model>();
+    assert(crowded->configure(20,{{1,0}},{{-2000,-2000,-500},{14000,14000,1500}}));
+    assert(!crowded->bindSurface(fragmented,2) && !crowded->ground().enabled());
+    assert(ground.project({0,0,0}).z==600 && ground.project({2000,2000,4}).z==0);
+    assert(ground.project({250,125,0}).z==300);
+    assert(!ground.permits(4,4,ground.walkGrade) && ground.permits(6,6,ground.walkGrade));
+    assert(!ground.buildable({900,900,1100,1100}) && ground.buildable({-1500,900,-1300,1100}));
+    assert(!ground.clearSight({0,-1200,0},{0,1200,0}));
+    assert(ground.clearSight({0,-1200,600},{0,1200,600}));
+    Vector3 pick;
+    assert(ground.hit({0,0,1800},{0,0,-1},pick) && pick.z==600);
+    assert(!ground.hit({0,0,1800},{0,0,1},pick));
+    assert(!ground.hit({2001,0,1800},{0,0,-1},pick));
+    assert(ground.hit({2000,2000,1800},{0,0,-1},pick) && pick.z==0);
+    assert(ground.hit({0,-1500,900},{0,1,-.5},pick) && std::abs(pick.z-ground.project(pick).z)<1e-6);
+    auto state=std::make_unique<SimulationState>();
+    auto& m=state->model;
+    assert(m.configure(20,{{1,0}},box) && m.bindSurface(ground,2));
+    assert(!m.bindSurface(ground,2));
+    m.setPaused(true);
+    m.submit({Action::SpawnAt,1,1,0,{{0,-1200,200},{}}});
+    m.submit({Action::SpawnAt,2,1,0,{{0,1200,0},{}}});
+    m.submit({Action::SpawnAt,1,1,0,{{0,0,0},{}}});
+    assert(m.step() && m.state().size()==2 && m.state().at(1).transform.position.z==0);
+    assert(!m.sight(1)->live.count(2));
+    m.submit({Action::Move,1,0,1,{{0,1200,0},{}}});
+    assert(m.step() && m.route(1) && m.route(1)->size()>1);
+    for (int i=0;i<140;++i) assert(m.step());
+    assert(!m.route(1) && m.sight(1)->live.count(2));
+    m.submit({Action::Move,1,0,1,{{1000,1000,0},{}}});
+    for (int i=0;i<55;++i) {
+        assert(m.step());
+        const auto location=m.state().at(1).transform.position;
+        assert(location.z==ground.project(location).z);
+    }
+    assert(m.state().at(1).transform.position.z==150);
+    state->matchId="Hill";
+    SimulationArchive::Bytes bytes;
+    const auto content=SimulationArchive::content(*state);
+    assert(SimulationArchive::capture(*state,bytes));
+    auto restored=std::make_unique<SimulationState>();
+    assert(SimulationArchive::restore(bytes,content,*restored));
+    assert(restored->model.ground().heights==ground.heights);
+    ground.heights[0]=1;
+    Model other;
+    assert(other.configure(20,{{1,0}},box) && other.bindSurface(ground,2));
+    restored->model=std::move(other);
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(*restored),*state));
+    std::puts("RTS terrain tests passed");
+}
+
+static void commandPanelTests() {
+    using namespace rts;
+    using A=hud::Action;
+    for (auto [w,h]:std::array<std::pair<int,int>,4>{{{960,540},{1280,720},{1024,768},{2560,1080}}}) {
+        for (bool compact:{false,true}) {
+            const hud::Layout layout(w,h,compact);
+            assert(layout.hit(w/2.,h/2.)==-1);
+            for (int i=0;i<hud::Layout::count;++i) {
+                const auto rect=hud::Layout::button(i);
+                const double x=layout.left+(rect.x+rect.w/2)*layout.scale;
+                const double y=layout.bottom+(rect.y+rect.h/2)*layout.scale;
+                assert(x>0 && y>0 && x<w && y<h && layout.hit(x,y)==i);
+                assert(!rect.contains(rect.x+rect.w,rect.y));
+            }
+        }
+    }
+    std::map<Id,Entity> units;
+    auto add=[&](Id id,int owner,int key) {
+        auto& unit=units[id];
+        unit.owner=owner;
+        unit.key=key;
+    };
+    add(1,1,5); add(2,1,5); add(3,2,5); add(4,3,5); add(5,2,5);
+    const auto types=prototypeTypes();
+    auto panel=[&](SelectionIds selected,Id target=0,bool live=true,bool preview=false) {
+        const Definition* type=nullptr;
+        if (selected.size()==1 && units.count(*selected.begin()))
+            for (const auto& item:types) if (item.key==units.at(*selected.begin()).key) type=&item;
+        return hud::describe(units,selected,type,target,live,preview,preview,
+            [](const Entity& e){return e.owner==1;},[](int,int b){return b==2;});
+    };
+    const auto idle=panel({});
+    assert(idle.buttons[1].object==1 && idle.buttons[0].object==2 && !idle.allows(3,idle));
+    const auto first=panel({1});
+    assert(first.target==3 && first.buttons[2].object==5 && first.buttons[3].action==A::Attack);
+    assert(first.allows(3,first) && !first.allows(-1,first) && !first.allows(10,first));
+    assert(!panel({2}).allows(3,first) && !panel({1},5).allows(3,first));
+    assert(!panel({3}).allows(3,first) && !panel({1},0,false).allows(3,first));
+    units.erase(3);
+    assert(!panel({1}).allows(3,first) && panel({1}).target==5);
+    units.erase(5);
+    assert(!panel({1}).target && !panel({1,4}).allows(4,panel({1,4})));
+    assert(panel({1,2}).buttons[4].action==A::Move);
+    add(6,1,3); add(7,0,6); add(8,1,8);
+    units[8].harvest.storage=true;
+    units[7].harvest.depositKey=1;
+    units[7].harvest.remaining=10;
+    assert(panel({6}).buttons[3].action==A::Gather && panel({6}).buttons[5].action==A::Preview);
+    units[7].harvest.remaining=0;
+    assert(!panel({6}).target);
+    units[6].harvest.cargo=5;
+    assert(panel({6}).buttons[3].action==A::Deliver);
+    assert(panel({6},0,true,true).buttons[5].action==A::Confirm);
+    add(9,1,4);
+    units[9].site.builder=6;
+    assert(panel({9}).buttons[4].action==A::CancelSite);
+    units[9].site.builder=0;
+    auto& queue=units[9].production;
+    queue.product=5;
+    const auto factory=panel({9});
+    assert(factory.buttons[4].action==A::Train);
+    queue.orders={1,2,3,4,5};
+    const auto full=panel({9});
+    assert(!full.allows(4,factory) && full.buttons[5].action==A::Refund);
+    queue.orders.pop_back();
+    assert(!panel({9}).allows(5,full));
+    std::puts("RTS command HUD tests passed");
+}
+
+static void tacticalMapTests() {
+    using namespace rts::hud;
+    const rts::Bounds world{{-3000,-2000,10},{5000,2500,800}};
+    for (int w:{640,960,1024,1920,3440,3840}) for (int h:{540,768,1080,2160})
+    for (bool compact:{true,false}) for (int size:{140,224,280}) {
+        Layout ui(w,h,compact);
+        TacticalMap map(ui,size,world,{-4000,-1250,0},{4000,1250,0});
+        assert(map.frame.y+map.frame.h<ui.bottom && map.frame.x+map.frame.w<=w);
+        assert(!map.shows(-3001,0) && !map.shows(4001,0) && map.shows(-3000,1250));
+        rts::Vector3 goal;
+        assert(!map.point(map.frame.x+1,map.frame.y+1,goal));
+        assert(!map.point(map.plot.x+map.plot.w*.5,map.plot.y-1,goal));
+        assert(map.point(map.plot.x,map.plot.y,goal) && goal.x==-3000 && goal.y==1250 && goal.z==10);
+        for (double x:{-2050.,0.,3170.}) for (double y:{-800.,0.,900.}) {
+            assert(map.point(std::round(map.x(x)),std::round(map.y(y)),goal));
+            assert(std::abs(goal.x-x)*map.scale<=.50001 && std::abs(goal.y-y)*map.scale<=.50001);
+        }
+        TacticalMap whole(ui,size,world,{},{},true);
+        assert(whole.shows(5000,-2000) && whole.y(100)<whole.y(0));
+        TacticalMap outside(ui,size,world,{5100,0,0},{6000,100,0});
+        assert(!outside.point(0,0,goal) && !outside.shows(5100,0));
+    }
+    std::puts("RTS tactical map tests passed");
+}
+
+static void settingsTests() {
+    using namespace rts::prefs;
+    Values saved;
+    assert(saved.valid() && saved.compact(true) && !saved.compact(false));
+    for (int i=0;i<Count;++i) {
+        Values draft=saved;
+        for (int n=0;n<=(Values::high(i)-Values::low(i))/Values::step(i);++n) {
+            draft.change(i,1);
+            Values restored;
+            assert(restored.decode(draft.encode()) && restored.data==draft.data);
+        }
+        assert(draft.data==saved.data);
+        draft.change(i,-1);
+        assert(draft.valid() && draft.data!=saved.data);
+    }
+    assert(saved.decode("1,75,1,0,0,2,1,1,150") && !saved.compact(true));
+    const auto prior=saved.data;
+    for (auto bad:{"","1,100","2,100,0,0,1,0,0,1,100","1,60,1,0,0,2,1,1,150",
+                  "1,75,1,0,0,3,1,1,150","1,75,1,0,0,2,1,1,150,","1,75,1,0,0,2,1,1,999999999"})
+        assert(!saved.decode(bad) && saved.data==prior);
+    for (int w:{640,1024,1920,3440}) for (int h:{480,720,1080}) {
+        Panel menu(w,h);
+        auto hit=[&](double x,double y){return menu.hit(menu.left+x*menu.scale,menu.top+y*menu.scale);};
+        assert(menu.left>=0 && menu.top>=0);
+        for (int i=0;i<Count;++i) assert(hit(250,100+i*44)==i);
+        assert(hit(300,520)==-1 && hit(150,520)==Panel::cancel && hit(350,520)==Panel::save);
+        assert(hit(150,460)==Panel::standard && hit(350,460)==Panel::comfort);
+    }
+    std::puts("RTS settings tests passed");
+}
+
+static void endpointTests() {
+    using namespace rts::network;
+    for (auto value:{"localhost","127.0.0.1","192.168.1.20","10.0.0.2"}) assert(address(value));
+    for (auto value:{"","0.0.0.0","255.255.255.255","224.0.0.1","192.168.1","1.2.3.4.",
+                     "1.2.3.04","1.2.3.256","1.2.3.4?listen","1.2.3.4:7777","localhost/path",
+                     "1.2.3.4#test","1.2..4","-1.2.3.4"}) assert(!address(value));
+    assert(port("1")==1 && port("7777")==7777 && port("65535")==65535);
+    for (auto value:{"","-1","0"," 7777","65536","1?RTSObserve","007","12345678"}) assert(!port(value));
+    std::puts("RTS multiplayer endpoint tests passed");
+}
+
 int main() {
+    endpointTests();
+    settingsTests();
+    tacticalMapTests();
+    commandPanelTests();
+    terrainTests();
     largeScaleTests();
     trafficIndexTests();
     serializationTests();

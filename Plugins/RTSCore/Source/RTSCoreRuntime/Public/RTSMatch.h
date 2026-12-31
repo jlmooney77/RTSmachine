@@ -13,6 +13,8 @@
 #include "RTSClientView.h"
 #include "RTSScript.h"
 #include "RTSSelection.h"
+#include "RTSCommandPanel.h"
+#include "RTSPreferences.h"
 #include "RTSCameraRig.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RTSGamepad.h"
@@ -141,7 +143,7 @@ public:
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
-    TObjectPtr<UStaticMesh> VisualMesh;
+    TSoftObjectPtr<UStaticMesh> VisualMesh;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation", meta=(ClampMin="0.01", ClampMax="100"))
     double VisualScale=1.0;
     UPROPERTY(EditAnywhere, Category="RTS")
@@ -210,6 +212,17 @@ class RTSCORERUNTIME_API ARTSCommander : public APlayerController
     GENERATED_BODY()
 public:
     ARTSCommander();
+    void InitLibraryExit();
+    void CloseLibraryUI();
+    void ConfirmLibraryExit();
+    TSharedPtr<class SWidget> LibraryUI;
+    bool bLibraryConfirm=false;
+    bool bLibraryCursor=false;
+    bool bLibraryPaused=false;
+    bool bLibrarySmoke=false;
+#if WITH_DEV_AUTOMATION_TESTS
+    void RoomExitSmoke();
+#endif
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION(Exec)
     void RTSMissionView();
@@ -282,6 +295,10 @@ public:
     void RTSFocus(double X,double Y,double Z);
     UFUNCTION(Exec)
     void RTSResetCamera();
+    UFUNCTION(Exec)
+    void RTSSettings();
+    UFUNCTION(Exec)
+    void RTSSettingsPreset(const FString& Id);
     UFUNCTION(Exec)
     void RTSEdgeScroll();
     UFUNCTION(Exec)
@@ -382,6 +399,21 @@ public:
     UFUNCTION(Exec)
     void RTSVisuals();
     UFUNCTION(Exec)
+    void RTSAnimation(int32 EntityNumber);
+    UFUNCTION(Exec)
+    void RTSAnimations(int32 Enabled);
+    UFUNCTION(Exec)
+    void RTSEffects(int32 Enabled);
+    UFUNCTION(Exec)
+    void RTSEffectStats();
+    UFUNCTION(Exec)
+    void RTSAudio();
+    UFUNCTION(Exec)
+    void RTSVolume(const FString& Channel,int32 Percent);
+    UFUNCTION(Exec)
+    void RTSMute(const FString& Channel,int32 Muted);
+    void ChangeMix(const FString& Channel,int32 Value,bool Mute);
+    UFUNCTION(Exec)
     void RTSHUD();
     UFUNCTION(Exec)
     void RTSStats();
@@ -467,6 +499,10 @@ public:
     void RTSStrategies();
     UFUNCTION(Exec)
     void RTSGames();
+    UFUNCTION(Exec)
+    void RTSMap();
+    UFUNCTION(Exec)
+    void RTSTerrain(double X,double Y);
     UFUNCTION(Exec)
     void RTSPlayGame(const FString& GameId,const FString& EntryId);
     UFUNCTION(Exec)
@@ -652,6 +688,7 @@ private:
     int32 LobbyFocus=8;
     bool bObserveLobby=false;
     void LobbyInput();
+    void ActivateLobby(int32 Action);
     FString ProfileChallenge,ProfileKey,SessionId,SessionSeat;
     int32 SessionOwner=-1;
     bool bSessionVerified=false,bReconnected=false,bRetiredSession=false;
@@ -751,6 +788,22 @@ private:
     void IssueOrder(rts::Action Action,FVector Goal,bool KeepAltitude,uint64 SourceId=0);
     void ScheduleMovementCheck();
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
+    const class URTSHUDDefinition* CommandProfile() const;
+    rts::hud::Panel CommandPanel() const;
+    rts::hud::Panel PaintedPanel;
+    uint64 PanelTarget=0,PanelWorker=0;
+    rts::hud::Action PanelTool=rts::hud::Action::None;
+    rts::SelectionIds ToolSelection;
+    bool TacticalInput(const FVector2D& Cursor,bool Left,bool Right);
+    FVector TacticalPing=FVector::ZeroVector;
+    double TacticalUntil=0;
+    bool PanelInput(const FVector2D& Cursor,bool Left,bool Right);
+    void PanelPoint(const FVector2D& Cursor,rts::hud::Action Tool);
+    void PanelSmoke();
+    int32 PanelStep=0;
+    FString LastSmokeMarker;
+    double PatrolSampleTime=0;
+    TArray<double> PatrolIntervals;
     void SelectionInput(bool Inside,const FVector2D& Cursor);
     void CommitPick(const FVector2D& Start,const FVector2D& End,bool Shift,bool SameType);
     bool CanSelect(const rts::Entity& E) const;
@@ -771,7 +824,16 @@ private:
     double DialogueTime=0;
     int32 DialogueIndex=INDEX_NONE;
     bool bDialoguePlaying=false;
-    bool bSubtitlesEnabled=true;
+    rts::prefs::Values Preferences,SettingsDraft;
+    int32 SettingsRow=0;
+    bool bSettingsOpen=false;
+    void LoadPreferences();
+    void SavePreferences();
+    bool SettingsInput();
+    void SettingsAction(int32 Row,int32 Direction);
+    bool ReadPreset(const FString& Id,rts::prefs::Values& Result);
+    bool CompactHUD(bool Authored) const { return Preferences.compact(Authored); }
+    bool HighContrast() const { return Preferences.data[rts::prefs::Contrast]!=0; }
     void UpdateDialogue(double Seconds);
     void ClearDialogue();
     UPROPERTY(Transient)
@@ -791,8 +853,6 @@ private:
     rts::Vector3 HomePoint{};
     FVector2D LastCursor{};
     bool bDraggingView=false;
-    bool bEdgeScroll=false;
-    bool bShowGrid=true;
     bool bShowLabels=true;
     void ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing);
     class ARTSMatch* Diagnostics();
@@ -827,6 +887,9 @@ private:
     void DrawStrategies(const ARTSCommander& PC);
     void DrawPad(const ARTSCommander& PC);
     void DrawSimulation();
+    void DrawSettings(ARTSCommander& PC);
+    void DrawTacticalMap(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
+    void DrawCommandPanel(ARTSCommander& PC,const class URTSHUDDefinition& Profile);
     void DrawLobby(const ARTSCommander& PC);
     void DrawReplay(const ARTSCommander& PC);
     void DrawMission(const ARTSCommander& PC);
@@ -922,6 +985,10 @@ private:
     void JoinRoster(APlayerController* Controller,int32 Player);
     void SetupCommandPanel(APlayerController* Controller,FVector Home);
     FString MissionMap() const;
+    FString MatchMapKey() const;
+    UPROPERTY(Transient)
+    TObjectPtr<class URTSMapDefinition> ActiveLayout;
+    FVector SeatCamera(int32 Index) const;
     FVector CameraHome=FVector::ZeroVector;
     bool bReference=false,bPractice=false;
     struct FactionSeat {

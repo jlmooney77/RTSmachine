@@ -14,6 +14,135 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.8.15
+
+### Phase 8.15 — Integration
+
+- Exercise Polar Field and Cinder Field in editor games and a native Development archive with the [integration suite](docs/PresentationIntegration.md).
+- Check HUD and tactical map colors, Patrol orders and victories, and Ridge simulation hashes. Record HUD frame intervals and paired comparisons in JSON.
+- Include the Effects script in Development game packages and add regression tests for missing or inconsistent evidence.
+
+## v0.8.14
+
+### Phase 8.14 — Reference Content and Validation
+
+- Add the [ReferenceField menu](docs/ReferenceContent.md) with PolarField and CinderField, two standalone examples sharing Patrol and Ridge.
+- Check for accidental changes to the scenarios, themes and interface bindings in editor automation.
+- Exercise menu travel, compare scripted simulation hashes at two ticks and complete both rendered Patrol missions through the tactical map.
+
+## v0.8.13
+
+### Phase 8.13 — Authoring
+
+- Add [RTS Workspace previews](docs/Authoring.md) for draft assets and inspect map coordinates and command slots with the runtime layout.
+- Validate linked definitions before launching a saved game with its own user directory.
+- Include PatrolWide and RidgeContrast, test both launches and capture ten rendered previews.
+
+## v0.8.12
+
+### Phase 8.12 — Multiplayer Interface
+
+- Add [Network play](docs/MultiplayerUI.md) to the library with direct IPv4 hosting, joining, observing and retry.
+- Provide Open arena and Hidden crossing presets for the existing two-player headquarters lobby.
+- Confirm online exits without pausing play and return disconnected clients to the connection screen.
+- Test endpoint validation, preset discovery, a two-process match, matching outcomes and retry into another lobby.
+
+## v0.8.11
+
+### Phase 8.11 — Settings and Accessibility
+
+- Add a [settings panel](docs/Settings.md) with keyboard, mouse and controller navigation, draft changes and local persistence.
+- Provide Standard and Comfort data assets, high-contrast map symbols, HUD sizing, camera controls and adjustable subtitles.
+- Add asset validation, portable tests, four-process settings regression and a packaged game check.
+
+## v0.8.10
+
+### Phase 8.10 — Tactical Map
+
+- Add an optional [tactical map](docs/TacticalMap.md) with visible units, last-known contacts, fog, active objectives and camera heading.
+- Support camera focus, movement queues and rally points through the command HUD.
+- Add Tactical Lab and Survey Lab, asset validation, coordinate tests, rendered mission and multiplayer coverage.
+
+## v0.8.9
+
+### Phase 8.9 — HUD
+
+- Add an optional [command HUD](docs/HUD.md) with selection, visible targets, resource balances, objective progress, placement previews and match results.
+- Route contextual actions through existing orders and check for changed selections, targets and production queues before submitting.
+- Include Field Orders and Compact Orders, two example games, workspace links, portable and Unreal tests and rendered mission playthroughs.
+
+## v0.8.8
+
+### Phase 8.8 — Front End
+
+- Browse standalone games and scenarios through the [Library and Showcase menus](docs/FrontEnd.md) using mouse, keyboard or controller.
+- Launch through the existing game resolver. Pause to confirm leaving, resume or return to the selected scenario.
+- Add front-end definitions, workspace links, cook settings and tests covering discovery, validation, navigation, restart and return.
+
+## v0.8.7
+
+### Phase 8.7 — Audio
+
+- Add [AudioLab](docs/Audio.md), four original mono sound effects and a timed listening demo.
+- Route positional cues from visible changes and save local master and channel levels and mute choices.
+- Validate game bindings and test stereo output, replay cleanup, simulation hashes and multiplayer visibility.
+
+## v0.8.6
+
+### Phase 8.6 — Effects
+
+- Add [visual effect definitions](docs/Effects.md) for fire, damage, healing and completed construction to game presentation profiles.
+- Use permitted local reports, clear bursts on sight loss and keep live and replay controls independent.
+- Add EffectsLab, four example assets, two scripts, editor validation and automated rendering, multiplayer and state hash checks.
+
+## v0.8.5
+
+### Phase 8.5 — Terrain
+
+- Add optional [height grids](docs/Terrain.md) to catalog maps. Use the same triangles for rendering, cursor picking, movement, construction and sight.
+- Include terrain in snapshots and content checks while preserving existing maps and archives.
+- Add TerrainLab, Ridge and Pass, two terrain profiles, a command script, editor validation and regression coverage.
+
+## v0.8.4
+
+### Phase 8.4 — Worlds and Maps
+
+- Load [authored levels and layouts](docs/Worlds.md) from catalog game entries. Apply bounds and seat-specific starts and camera positions.
+- Validate content and workspace links. Check the layout ID when restoring saves, verifying command history and opening replays.
+- Add AtlasLab, RelayWorld, RelayDeck, CrossDeck and LongDeck, a demonstration script and automated standalone, multiplayer and packaged launch checks.
+
+## v0.8.3
+
+### Phase 8.3 — Animation
+
+- Add [animation profiles](docs/Animation.md) for catalog models, with looping activity and interruptible recoil and impact clips.
+- Keep animation local to each presenter, preserve selection bounds and reset transient motion on seeks and removal.
+- Add ScoutMotion, FactoryMotion, the Motion script, workspace validation and paired combat regression tests.
+
+## v0.8.2
+
+### Phase 8.2 — Entity Definitions and Visual Models
+
+- Select an [entity catalog](docs/EntityCatalogs.md) from a game entry. Configure attributes, prices, products, starts and static models in reusable assets.
+- Inspect names and descriptions with `RTSType`, follow workspace references and validate content before launch.
+- Add FoundryLab, five example types, the Workshop script and regression checks for rendering, production, replay and persistence.
+
+## v0.8.1
+
+### Phase 8.1 — Game Themes and Asset Libraries
+
+- Add reusable [themes and typed libraries](docs/Themes.md), team colors, per-type mesh settings and game overrides.
+- Connect games, themes and libraries in RTS Workspace and check missing, mismatched and private assets during validation.
+- Add GlacierDemo and EmberDemo, a shared BasicForms library, Unreal tests, simulation hash comparisons and packaged launch checks.
+
+## v0.8.0
+
+### Phase 8.0 — Presentation Architecture
+
+- Add [game presentation profiles](docs/Presentation.md), world-scoped async mesh caching and separate local view events for live and replay presenters.
+- Replicate the game ID using network protocol 5. Preserve simulation archives and history formats.
+- Add a focused presentation regression suite and a generic authoring example.
+
 ## v0.7.15
 
 ### Phase 7.15 — Production Integration

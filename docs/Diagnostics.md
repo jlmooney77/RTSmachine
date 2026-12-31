@@ -27,7 +27,7 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | Command | Access | Effect |
 | --- | --- | --- |
 | `RTSVersion` | Local | Show the simulation, protocol and content versions. |
-| `RTSCompatibility 1 4 1` | Local | Compare a candidate version tuple. |
+| `RTSCompatibility 1 5 1` | Local | Compare a candidate version tuple. |
 | `RTSLobby Status` | Lobby | Inspect seats, settings and the current revision. See [lobby controls](Lobby.md#controls) for settings, readiness and launch commands. |
 | `RTSSessionInfo` | Local | Show guest or verified status, owner, seat and [session ID](PlayerSessions.md). A [recovered seat](Reconnection.md) shows `rejoined=1`. |
 | `RTSMatchInfo` | Local | Show the match GUID and player key. The authority also shows its seat. |
@@ -83,7 +83,18 @@ Start Play in Editor (PIE) and focus the game window. Use the in-game console fo
 | `RTSRecallGroup <slot>` | Host or client | Replace selection with a saved group. |
 | `RTSFocusSelection` | Host or client | Move camera focus to the selection centroid. |
 | `RTSLabels` | Host or client | Toggle projected ID, owner and type labels. |
+| `RTSAnimation <id>` | Local player | Inspect the visible instance’s [animation](Animation.md), state age and offset. |
+| `RTSAnimations 0` / `RTSAnimations 1` | Local player | Disable or enable motion in the current live or replay view. |
+| `RTSAudio` | Local or replay | Show [mix settings](Audio.md#mix-controls) and routed, started and active sounds. |
+| `RTSVolume Combat 35` | Local or replay | Set Master, Combat, Support or Construction to 0–100. |
+| `RTSMute Combat 1` | Local or replay | Mute a channel. Use 0 to unmute it at its saved level. |
+| `RTSEffectStats` | Local or replay | Count active [visual effects](Effects.md) by cue. |
+| `RTSEffects 0` / `RTSEffects 1` | Local or replay | Clear and disable bursts or enable future bursts on this view. |
 | `RTSVisuals` | Host or client | Print entity and mesh instance counts under LogRTS. |
+| `RTSGames` | Local | List installed games, targets, access policies and any map IDs. |
+| `RTSPlayGame <game> <entry>` | Standalone sandbox | Open a game entry such as `RTSPlayGame AtlasLab LongDeck`. |
+| `RTSTerrain X Y` | Local | Report [terrain](Terrain.md) ID, interpolated height and walk and build grade checks at XY in cm. |
+| `RTSMap` | Local | Print the [level package, camera home and XYZ bounds](Worlds.md). |
 | `RTSCamera` | Local | Print the view under LogRTSCamera. |
 | `RTSFocus X Y Z` | Local | Move focus within the world box. |
 | `RTSResetCamera` | Local | Restore initial pose. |

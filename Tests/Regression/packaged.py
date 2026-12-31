@@ -13,7 +13,8 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects")
+REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
             "BroadcastNetworkFailure", "RTS preview mesh or tint unavailable")
@@ -310,9 +311,9 @@ def peer_address(value):
 
 
 def main(mode="package"):
-    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
+    address = peer_address(os.environ.get("RTS_HOST_IP", "")) if mode not in ("integration-editor", "integration-package", "package", "sequencer", "dialogue", "briefing", "decisions", "shared-playback", "campaign-integration", "editor-chain", "editor-dawn", "factions", "research", "upgrades", "abilities", "status-effects", "diplomacy", "visibility", "intelligence", "territory", "navigation", "formations", "ai-framework", "strategic-ai", "game-modes", "game-definitions", "strategy-ui", "strategy-integration", "runtime") else "127.0.0.1"
     folder = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve() / desktop.HOST
-    editor = mode in ("editor-chain", "editor-dawn")
+    editor = mode in ("editor-chain", "editor-dawn", "integration-editor")
     if editor:
         folder = Path.cwd()
         launcher = Path(os.environ["RTS_EDITOR"]).resolve()
@@ -348,7 +349,7 @@ def main(mode="package"):
 
 def run_checks(mode, folder, launcher, logs, runtime, address, port):
 
-    editor = mode in ("editor-chain", "editor-dawn")
+    editor = mode in ("editor-chain", "editor-dawn", "integration-editor")
 
     def read(role):
         path = runtime / (role + ".log")
@@ -384,11 +385,25 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-RenderOffscreen")
     if desktop.HOST == "Windows":
         video.append("-dx11")
+    if mode in ("integration-editor", "integration-package"):
+        target = "editor" if editor else "package"
+        for game in REFERENCE_GAMES:
+            url = "/Engine/Maps/Entry?RTSGame=" + game
+            role = f"{target}-{game}-Patrol"
+            process = launch(role, url, *video, "-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming")
+            check(role, process, ["RTS Patrol timing", "rule=PassSecured"])
+            role = f"{target}-{game}-Ridge"
+            process = launch(role, url + "?RTSEntry=Ridge", "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["Script complete", "RTS state tick=23"])
+        return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
-                      "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 4 1,RTSMatchInfo,RTSStep,"
+                      "-ExecCmds=RTSPause,RTSVersion,RTSCompatibility 1 5 1,RTSMatchInfo,RTSStep,"
                       "RTSSimulationInfo,RTSStateHash,RTSSnapshotCheck,RTSSave Package,RTSResume")
-        check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=4 content=1 wire=262401",
+        check("runtime", game, [ASSETS, "RTS version simulation=1 protocol=5 content=1 wire=327937",
                                 "RTS compatible", " owner=1 seat=West", "RTS phase=Paused tick=1 hz=20",
                                 "RTS state tick=1 hash=", "RTS snapshot verified schema=1 tick=1 bytes=", "AI assigned East profile=Marshal"])
         slot = Path("Saved/SaveGames/Matches/slot_package.rtsg")
@@ -424,6 +439,47 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
             game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14",
                           "-ExecCmds=RTSCampaignStatus" if name == "NorthernExpedition" else "-ExecCmds=RTSGames")
             check(name, game, [ASSETS, "RTS game selected id=" + name, marker])
+        game = launch("FoundryLab", "/Engine/Maps/Entry?RTSGame=FoundryLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSSpawn 102,RTSSpawn 103,RTSSpawn 104,RTSSpawn 105,RTSStep,RTSVisuals,RTSAnimation 1,RTSAnimation 2")
+        check("FoundryLab", game, [ASSETS, "RTS catalog id=Workshop types=5 starter=101", "Presented 5 entities",
+                                   "Animation #1 FactoryMotion state=Rest", "Animation #2 ScoutMotion state=Idle"])
+        game = launch("AtlasLab", "/Engine/Maps/Entry?RTSGame=AtlasLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSMap,RTSPosition 1,RTSVisuals")
+        check("AtlasLab", game, [ASSETS, "RTS level=/Game/Levels/RelayDeck home=(0,-1350,0)",
+                                 "#1 P1 K101 XYZ (0.000, -1500.000, 0.000)"])
+        game = launch("TerrainLab", "/Engine/Maps/Entry?RTSGame=TerrainLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSTerrain 0 0,RTSTerrain 2500 -1000")
+        check("TerrainLab", game, ["RTS terrain=HighRidge grid=20x20 barriers=1",
+                                   "Terrain HighRidge height=550.0 walk=0 build=0",
+                                   "Terrain HighRidge height=150.0 walk=1 build=0"])
+        game = launch("EffectsLab", "/Engine/Maps/Entry?RTSGame=EffectsLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSEffectStats,RTSEffects 0")
+        check("EffectsLab", game, [ASSETS, "Effects enabled=1 active=1 fire=0 impact=1",
+                                  "Effects enabled=0 active=0"])
+        game = launch("NetworkPlay", "/Engine/Maps/Entry?RTSMenu=Library", *video, "-seconds=15",
+                      "-RTSRoomSmoke", "-RTSRoomHost", "-MULTIHOME=127.0.0.1", f"-RTSRoomPort={port}")
+        check("NetworkPlay", game, [f"RTS multiplayer host Arena port={port}", "RTS lobby P1"])
+        game = launch("Settings", "/Engine/Maps/Entry?RTSGame=SurveyLab", *video, "-seconds=12",
+                      "-RTSSettingsSmoke", "-ExecCmds=RTSSettings")
+        check("Settings", game, [ASSETS, "RTS settings draft discarded", "RTS settings saved 1,75,0,0,0,2,1,1,150"])
+        game = launch("TacticalMap", "/Engine/Maps/Entry?RTSGame=TacticalLab", *video, "-seconds=21", "-RTSTacticalSmoke")
+        check("TacticalMap", game, [ASSETS, "RTS tactical SectorMap", "rule=PassSecured"])
+        game = launch("CommandHUD", "/Engine/Maps/Entry?RTSGame=CommandLab", *video, "-seconds=40", "-RTSHUDSmoke")
+        check("CommandHUD", game, [ASSETS, "RTS HUD ready id=FieldOrders", "RTS HUD action=Attack unit=1 target=4",
+                                    "RTS HUD action=Attack unit=2 target=5", "RTS HUD finished locked=1 Victory",
+                                    "rule=LineHeld"])
+        game = launch("FrontEnd", "/Engine/Maps/Entry?RTSMenu=Showcase", *video, "-seconds=18", "-RTSMenuSmoke")
+        check("FrontEnd", game, ["RTS library ready menu=Showcase games=3 game=AudioLab entry=Ridge",
+                                 "RTS game selected id=AudioLab host=0", "RTS library resumed",
+                                 "RTS library ready menu=Showcase games=3 game=AudioLab entry=Pass"])
+        game = launch("AudioLab", "/Engine/Maps/Entry?RTSGame=AudioLab", *video, "-seconds=14",
+                      "-ExecCmds=RTSPause,RTSStep,RTSDamage 1 15,RTSStep,RTSAudio")
+        check("AudioLab", game, [ASSETS, "Audio routed fire=0 impact=1 heal=0 complete=0"])
+        for theme in ("Glacier", "Ember"):
+            name = theme + "Demo"
+            game = launch(name, "/Engine/Maps/Entry?RTSGame=" + name, *video, "-seconds=14")
+            check(name, game, [ASSETS, "RTS theme id=" + theme + " library=BasicForms models=1",
+                               "Strategy configured BastionWatch practice=1"])
         if mode == "game-definitions":
             return
     if mode in ("package", "strategy-ui"):
