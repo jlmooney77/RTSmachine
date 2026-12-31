@@ -104,6 +104,22 @@ struct RTSCORERUNTIME_API FRTSMissionBrief
     FString Draw=TEXT("Neither side secured the objective.");
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCampaignResource
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Resource")
+    int32 Key=3;
+    UPROPERTY(EditAnywhere,Category="Resource")
+    FString Label;
+    UPROPERTY(EditAnywhere,Category="Resource")
+    int32 Initial=0;
+    UPROPERTY(EditAnywhere,Category="Resource")
+    int32 Limit=100;
+    UPROPERTY(EditAnywhere,Category="Resource")
+    int32 CarryLimit=10;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSCampaignDefinition : public UDataAsset
 {
@@ -117,6 +133,8 @@ public:
     int32 MetalCarryLimit=0;
     UPROPERTY(EditAnywhere,Category="Carryover",meta=(ClampMin="0",ClampMax="1000"))
     int32 EnergyCarryLimit=0;
+    UPROPERTY(EditAnywhere,Category="Carryover",meta=(TitleProperty="Label"))
+    TArray<FRTSCampaignResource> AdditionalResources;
     UPROPERTY(EditAnywhere,Category="Campaign",AssetRegistrySearchable)
     FString CampaignId;
     UPROPERTY(EditAnywhere,Category="Campaign")

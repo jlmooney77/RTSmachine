@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 9.5 — Resources and Economy](Economy.md#resource-catalogs) (v0.9.5).** Four markets reuse one set of entity types with different resource catalogs and prices. ReserveRoute carries a third resource across missions. Phase 9.6 covers entity composition.
+
 **[Phase 9.4 — Configurable Systems](Systems.md) (v0.9.4).** A launch manifest selects a fixed combat, ability and AI policy. Three examples cover a peaceful workshop, passive opposition and AI with abilities disabled. Phase 9.5 covers resources and economy.
 
 **[Phase 9.3 — Registries and Dependencies](Registries.md) (v0.9.3).** Scoped game names and deterministic registry fingerprints support versioned imports and pre-login compatibility checks. Phase 9.4 covers configurable systems.

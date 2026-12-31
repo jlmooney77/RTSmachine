@@ -35,8 +35,14 @@ public:
         if (!model.systems().standard()) return model.ground().enabled() ? policyTerrainSchema : policySchema;
         return model.ground().enabled() ? terrainSchema : schema;
     }
+    static unsigned versionFor(const SimulationState& state) {
+        const bool extended=!state.campaign.definition().resources.empty() ||
+            !state.pendingCampaign.definition().resources.empty();
+        return versionFor(state.model)+(extended?4u:0u);
+    }
     static constexpr size_t maxBytes=32*1024*1024;
 private:
+    bool keyed=false;
     Bytes buffer;
     const Bytes* input=nullptr;
     size_t pos=0,items=1000000;
@@ -320,11 +326,13 @@ private:
     void io(CameraShot& x) { fields(x.seconds,x.yaw,x.pitch,x.distance,x.fov); }
     void io(OpeningCamera& x) { fields(x.mission,x.shots,x.sequenceId,x.dialogue,x.shared); }
     void io(MissionBrief& x) { fields(x.mission,x.title,x.orders,x.victory,x.defeat,x.draw); }
+    void io(CampaignResource& x) { fields(x.label,x.initial,x.limit,x.carry); }
     void io(CampaignDefinition& x) {
         fields(x.schema,x.id,x.title,x.description,x.entry,x.missions,x.links,x.revision,x.metalCap,x.energyCap,
             x.seats,x.cameras,x.briefings);
+        if (keyed) io(x.resources);
     }
-    void io(CampaignGrant& x) { fields(x.metal,x.energy); }
+    void io(CampaignGrant& x) { fields(x.metal,x.energy); if (keyed) io(x.extra); }
     void io(CampaignResult& x) { fields(x.mission,x.rule,x.tick,x.winner,x.grants,x.choice); }
     void io(CampaignRuntime& x) { fields(x.data,x.state,x.index,x.destination,x.records); }
     void io(SharedPlayback& x) { fields(x.count,x.ready,x.votes,x.deadline,x.startTime,x.length); }
@@ -447,8 +455,11 @@ private:
             for (auto i:listener.second) if (i>=rules.statuses.size()) return false;
         for (const auto& trigger:rules.queue) if (trigger.second>=rules.statuses.size()) return false;
         for (const auto& binding:mission.bindings) if (!binding.second || binding.second>=m.next) return false;
-        for (const auto* run:{&state.campaign,&state.pendingCampaign})
+        for (const auto* run:{&state.campaign,&state.pendingCampaign}) {
             if (run->state!=CampaignPhase::Empty && run->index>=run->data.missions.size()) return false;
+            for (const auto& record:run->records)
+                if (!validGrants(run->data,record.grants)) return false;
+        }
         const auto& playback=state.shared;
         if (state.clock<0 || playback.count<0 || playback.count>8 ||
             size_t(playback.count)!=state.viewers.size()) return false;
@@ -461,6 +472,7 @@ private:
     }
     static Id fingerprint(SimulationState& state) {
         SimulationArchive a;
+        a.keyed=versionFor(state)>4;
         auto& m=state.model;
         a.fields(m.hz,m.world,m.types,m.terrain,m.airTerrain,m.diplomacyState.teams,m.buildingClearance,m.lanes,m.formation,
             m.ledger.initial,m.ledger.limits,m.ledger.prices,m.sightRules,m.modeRules,m.aiProfile,
@@ -485,10 +497,12 @@ public:
         if (!valid(state)) return false;
         auto copy=std::make_unique<SimulationState>(state);
         SimulationArchive a;
-        unsigned magic=0x53535452,version=versionFor(copy->model),wire=runtimeVersion.archiveWire();
+        unsigned magic=0x53535452,version=versionFor(*copy),wire=runtimeVersion.archiveWire();
         Id signature=fingerprint(*copy);
         if (!signature) return false;
+        a.keyed=version>4;
         a.fields(magic,version,wire,signature,*copy);
+        if (a.keyed) version-=4;
         auto& policy=copy->model.activeSystems;
         if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
         if (version==terrainSchema || version==policyTerrainSchema) a.io(copy->model.surface);
@@ -509,13 +523,15 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
+        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema+4) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
+        a.keyed=version>4;
         a.io(*draft);
+        if (a.keyed) version-=4;
         auto& policy=draft->model.activeSystems;
         if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
         if (version==terrainSchema || version==policyTerrainSchema) a.io(draft->model.surface);
-        if (version!=versionFor(draft->model)) return false;
+        if (version+(a.keyed?4u:0u)!=versionFor(*draft)) return false;
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;
         auto& m=draft->model;
         for (auto* graph:{&m.navigation,&m.airNavigation})

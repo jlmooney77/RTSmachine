@@ -3979,6 +3979,28 @@ static void checkpointTests() {
     assert(savedTrip.campaign.advance() && savedTrip.campaign.incoming()->at("west").metal==87);
     CampaignCheckpoint carry;
     assert(decodeCheckpoint(encodeCheckpoint(trip),carry).empty() && carry.transfers);
+    auto expanded=convoy;
+    expanded.resources[17]={"Parts",80,100,30};
+    CampaignRuntime migrated;
+    assert(migrated.load(expanded,resolve).empty() && restoreCheckpoint(carry,migrated,rule).empty());
+    assert(migrated.advance() && migrated.incoming()->at("west").extra.at(17)==0);
+    assert(migrated.incoming()->at("west").metal==87);
+    CampaignRuntime freight;
+    assert(freight.load(expanded,resolve).empty() && freight.start("A"));
+    auto shipment=campaignGrant(expanded,{{1,90},{2,70},{17,80}});
+    assert(shipment.extra.at(17)==30 && campaignOpening(80,30,100)==100);
+    assert(freight.finish("A","Captured",2,7,7,{{"west",shipment}}));
+    auto bytes4=encodeCheckpoint(freight);
+    CampaignCheckpoint keyed;
+    assert(bytes4.find("RTSCampaign 4 ")==0 && decodeCheckpoint(bytes4,keyed).empty());
+    CampaignRuntime fresh;
+    assert(fresh.load(expanded,resolve).empty() && restoreCheckpoint(keyed,fresh,rule).empty() && fresh.advance());
+    assert(fresh.incoming()->at("west").extra.at(17)==30);
+    travel.campaign=fresh;
+    assert(SimulationArchive::versionFor(travel)==5);
+    assert(::roundTrip(travel).campaign.incoming()->at("west").extra.at(17)==30);
+    keyed.history[0].grants.at("west").extra[17]=31;
+    rejected(keyed,expanded);
     auto forged=carry;
     forged.history.front().grants.at("west").energy=61;
     rejected(forged,convoy);
@@ -4486,6 +4508,42 @@ static void endpointTests() {
     std::puts("RTS multiplayer endpoint tests passed");
 }
 
+static void resourceCatalogTests() {
+    using namespace rts;
+    for (int count:{1,2,6,15}) {
+        std::vector<Resource> rows;
+        Price price{102,{}};
+        for (int i=1;i<=count;++i) {
+            rows.push_back({i,i==count?i:500,1000});
+            price.costs.push_back({i,i});
+        }
+        SimulationState source;
+        auto& game=source.model;
+        assert(game.configure(20,{{102,0}}) && game.setPaused(true));
+        assert(game.economy().configure(rows,{price}) && game.economy().open(7) && game.economy().open(8));
+        assert(game.submitTrade(7,102,1,false) && !game.submitTrade(7,102,1,false));
+        auto pending=roundTrip(source);
+        assert(pending.model.step() && game.step());
+        assert(game.diagnosticHash()==pending.model.diagnosticHash());
+        const auto wallet=*game.economy().find(7);
+        assert(game.submitTrade(7,102,2,false) && game.step());
+        assert(game.economy().find(7)->available==wallet.available && game.economy().find(7)->held==wallet.held);
+        auto restored=roundTrip(source);
+        for (int i=1;i<=count;++i) {
+            assert(restored.model.economy().find(7)->held.at(i)==i);
+            assert(restored.model.economy().find(8)->held.at(i)==0);
+        }
+        assert(restored.model.submitTrade(7,102,3,true) && restored.model.step());
+        assert(restored.model.economy().find(7)->available==game.economy().opening());
+        std::reverse(rows.begin(),rows.end());
+        std::reverse(price.costs.begin(),price.costs.end());
+        SimulationState reordered;
+        assert(reordered.model.configure(20,{{102,0}}) && reordered.model.economy().configure(rows,{price}));
+        assert(SimulationArchive::content(source)==SimulationArchive::content(reordered));
+    }
+    std::puts("RTS resource catalog tests passed");
+}
+
 static void systemPolicyTests() {
     using namespace rts;
     SimulationState quiet,legacy;
@@ -4536,6 +4594,7 @@ static void systemPolicyTests() {
 }
 
 int main() {
+    resourceCatalogTests();
     systemPolicyTests();
     endpointTests();
     settingsTests();

@@ -7,6 +7,19 @@
 
 bool ARTSMatch::ConfigureEconomy()
 {
+    if (!PendingCampaign.definition().resources.empty())
+    {
+        if (Rules) return false;
+        std::vector<rts::Resource> Rows{{1,500,2000},{2,250,1000}};
+        ResourceNames.Add(1,TEXT("Metal"));
+        ResourceNames.Add(2,TEXT("Energy"));
+        for (const auto& Row:PendingCampaign.definition().resources)
+        {
+            Rows.push_back({Row.first,Row.second.initial,Row.second.limit});
+            ResourceNames.Add(Row.first,UTF8_TO_TCHAR(Row.second.label.c_str()));
+        }
+        return rts::configureNativeEconomy(Simulation.economy(),Rows);
+    }
     return RTSConfigureEconomy(Rules,Simulation,ResourceNames);
 }
 
@@ -25,7 +38,9 @@ bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulati
         TSet<FName> Labels;
         for (const auto& Resource:Rules->Resources)
         {
-            if (Resource.Label.IsNone() || Labels.Contains(Resource.Label)) return false;
+            const FString Label=Resource.Label.ToString();
+            if (Resource.Label.IsNone() || Labels.Contains(Resource.Label) || Label.TrimStartAndEnd().IsEmpty() ||
+                Label.Contains(TEXT("|")) || Label.Contains(TEXT("\n")) || Label.Contains(TEXT("\r"))) return false;
             Labels.Add(Resource.Label);
             ResourceNames.Add(Resource.Key,Resource.Label.ToString());
             Resources.push_back({Resource.Key,Resource.Initial,Resource.Limit});
@@ -37,13 +52,25 @@ bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulati
     }
     else
     {
+        TMap<int32,const TArray<FRTSCost>*> Overrides;
+        if (const auto* Catalog=Cast<URTSEntityCatalog>(Rules))
+            for (const auto& Row:Catalog->PriceOverrides)
+            {
+                if (Overrides.Contains(Row.TypeKey) || Row.Costs.IsEmpty()) return false;
+                Overrides.Add(Row.TypeKey,&Row.Costs);
+            }
         for (const auto& Type:Rules->Types)
         {
-            if (Type->Costs.IsEmpty()) continue;
+            if (!Type) return false;
+            const auto* Override=Overrides.FindRef(Type->Key);
+            Overrides.Remove(Type->Key);
+            const auto& Costs=Override?*Override:Type->Costs;
+            if (Costs.IsEmpty()) continue;
             rts::Price Price{Type->Key,{}};
-            for (const auto& Cost:Type->Costs) Price.costs.push_back({Cost.ResourceKey,Cost.Amount});
+            for (const auto& Cost:Costs) Price.costs.push_back({Cost.ResourceKey,Cost.Amount});
             Prices.push_back(std::move(Price));
         }
+        if (!Overrides.IsEmpty()) return false;
     }
     return Simulation.economy().configure(Resources,Prices);
 }
@@ -68,6 +95,13 @@ void ARTSCommander::ClientFunds_Implementation(const FString& Balance,const FStr
     Funds=Balance;
     if (bReference) NotifyPlayer(Notice);
     SpatialMessage(Notice+TEXT(" | ")+Balance);
+#if WITH_DEV_AUTOMATION_TESTS
+    if (GetNetMode()==NM_Client && FParse::Param(FCommandLine::Get(),TEXT("RTSResourceSmoke")))
+    {
+        if (Notice==TEXT("Account opened")) { RTSCost(102); RTSBuy(102); }
+        else if (Notice==TEXT("Trade 1 type 102: Reserved")) RTSRefund(102);
+    }
+#endif
 }
 
 void ARTSCommander::RTSResources()

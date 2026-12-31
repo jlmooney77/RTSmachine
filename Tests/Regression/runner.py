@@ -84,6 +84,9 @@ PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/P
 MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit",
                                                                "NorthPack", "SouthPack", "AllianceKit",
                                                                "QuietWorkshop", "ManualDefense", "BasicBattle")]
+MARKET_ASSETS = ["Content/Games/Markets.uasset", "Content/Manifests/ExchangeKit.uasset",
+                 "Content/Campaigns/ReserveRoute.uasset"] + [
+                     f"Content/EntityCatalogs/Market{n}.uasset" for n in (1, 2, 6, 15)]
 REFERENCE_FIELD = ["Content/FrontEnds/ReferenceField.uasset", "Content/Games/PolarField.uasset",
                    "Content/Games/CinderField.uasset"]
 FIXTURES = {
@@ -110,6 +113,8 @@ FIXTURES = {
     "quick-entity-catalog": CATALOG_ASSETS + THEME_ASSETS,
     "quick-themes": BROWSER_ASSETS + THEME_ASSETS,
     "quick-game-definitions": GAME_ASSETS + MANIFEST_ASSETS,
+    "quick-markets": MARKET_ASSETS + CATALOG_ASSETS + ["Scripts/FinalStand.rts", BASE / "market-balances.sh"],
+    "full-markets": MARKET_ASSETS + CATALOG_ASSETS + [BASE / "market-balances.sh"],
     "quick-systems": MANIFEST_ASSETS + GAME_ASSETS + EFFECT_ASSETS,
     "full-registries": GAME_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD,
     "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
@@ -215,7 +220,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -264,6 +269,8 @@ def plan(args):
             stages["full-mission-view"] = BASE / "full/mission-view.sh"
             stages["quick-systems"] = BASE / "quick/systems.sh"
             stages["full-registries"] = BASE / "full/registries.sh"
+            stages["quick-markets"] = BASE / "quick/markets.sh"
+            stages["full-markets"] = BASE / "full/markets.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
         stages["presentation-compare"] = BASE / "integration.py"
@@ -357,7 +364,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"presentation-compare": 600, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"full-markets": 600, "presentation-compare": 600, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -390,7 +397,7 @@ def prepare(name, path, args, env):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
         editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
         project = Path("RTSmachine.uproject").resolve()
-        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
         env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
                    RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
         command = [sys.executable, "-B", str(path)]

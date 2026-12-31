@@ -3,8 +3,8 @@
 #include "RTSMissionState.h"
 
 namespace rts {
-inline bool configureNativeEconomy(Economy& bank) {
-    return bank.configure({{1,500,2000},{2,250,1000}},
+inline bool configureNativeEconomy(Economy& bank,const std::vector<Resource>& resources={{1,500,2000},{2,250,1000}}) {
+    return bank.configure(resources,
         {{3,{{1,100},{2,25}}},{4,{{1,600},{2,200}}},{5,{{1,300},{2,100}}},{11,{{1,100},{2,50}}}});
 }
 

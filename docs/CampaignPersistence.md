@@ -46,7 +46,11 @@ A write stages a temporary file and keeps the previous file as `.rts.bak` when r
 
 ## Compatibility for authors
 
-Format 3 stores an optional choice ID on each result and a carryover flag for decision campaigns. Replay rejects missing or unavailable selections when a route requires them. Campaigns without choices retain the earlier formats.
+Format 4 stores additional grants as sorted resource key and amount pairs, with a flag for campaign decisions. Each solo result carries up to 13 additional keys alongside Metal and Energy. Resume validates the complete key set and limits. The file limit is 48 KiB with at most 64 results.
+
+When adding resources to a campaign that already transferred supplies, an otherwise matching format 2 or 3 checkpoint keeps its old grants. New keys start with zero carried units and the destination still receives its normal opening balance. The next checkpoint uses format 4. Changing the progress revision blocks this migration. Keyed checkpoints require matching definitions. This migration applies to campaign checkpoints only.
+
+Format 3 stores an optional choice ID on each result and a carryover flag for decision campaigns. Replay rejects missing or unavailable selections when a route requires them. Campaigns without choices or additional resources retain the earlier formats.
 
 Format 2 adds the solo seat and capped Metal and Energy grants for carryover campaigns. Campaigns without choices or carryover keep format 1. All formats record the campaign ID, layout fingerprint, phase, current stage and ordered mission results. Each row contains a mission ID, rule, end tick and historical winner. IDs are checked against installed assets. The loader replays the results in order to derive the route. A checksum detects accidental corruption. Local files are unsuitable as network authority.
 

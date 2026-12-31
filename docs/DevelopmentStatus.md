@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.5 — Resources and Economy](Economy.md#resource-catalogs) (v0.9.5).** Four markets reuse one set of entity types with different resource catalogs and prices. ReserveRoute carries a third resource across missions. Phase 9.6 covers entity composition.
+
+Win64 UE 5.9 editor and Development package builds passed. All thirteen post-build architecture stages passed in `Saved/Regression/20261231-093824-3mnc06rg/results.json`. The run covered 59 portable groups, 73 passing framework tests with one POSIX skip, 85 Unreal tests and 182 definitions with zero errors and three existing optional sequence warnings. Standalone save and live owner-only trade tests passed with 1, 2, 6 and 15 resources. ReserveRoute reached 100 Parts after travel and resume. The packaged game restored and refunded the 15-resource reservation. Native macOS and Linux builds were outside this run.
+
 **[Phase 9.4 — Configurable Systems](Systems.md) (v0.9.4).** A launch manifest selects a fixed combat, ability and AI policy. Three examples cover a peaceful workshop, passive opposition and AI with abilities disabled. Phase 9.5 covers resources and economy.
 
 Win64 UE 5.9 editor and Development package builds passed. All eleven post-build architecture stages passed in `Saved/Regression/20261231-082250-oit_p3vd/results.json` with 58 portable groups, 73 passing framework tests and one POSIX skip, 84 Unreal tests and 175 validated definitions. Three existing optional sequence warnings remain. Both QuietWorkshop runs rejected attacks after loading. ManualDefense deployed without AI and BasicBattle assigned Sentinel. All twelve original reference launches passed. Native macOS and Linux builds were outside this run.

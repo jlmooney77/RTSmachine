@@ -61,6 +61,11 @@ inline BriefResult briefResult(int player,int winner,bool hasDefeats) {
     return winner>=0 && winner==player ? BriefResult::Victory : BriefResult::Defeat;
 }
 
+struct CampaignResource {
+    std::string label;
+    int initial=0,limit=0,carry=0;
+};
+
 struct CampaignDefinition {
     int schema=1;
     std::string id, title, description, entry;
@@ -71,6 +76,7 @@ struct CampaignDefinition {
     std::vector<std::string> seats{};
     std::vector<OpeningCamera> cameras{};
     std::vector<MissionBrief> briefings{};
+    std::map<int,CampaignResource> resources{};
     const MissionBrief* briefing(const std::string& mission) const {
         const auto key=missionKey(mission);
         for (const auto& item:briefings) if (missionKey(item.mission)==key) return &item;
@@ -79,7 +85,7 @@ struct CampaignDefinition {
     bool decisions() const {
         return std::any_of(links.begin(),links.end(),[](const auto& link){ return !link.choice.empty(); });
     }
-    bool transfers() const { return metalCap || energyCap; }
+    bool transfers() const { return metalCap || energyCap || !resources.empty(); }
 };
 
 enum class CampaignPhase { Empty, Loaded, Active, AwaitingChoice, BetweenMissions, Completed, Failed, Aborted };
@@ -104,6 +110,14 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     if (d.schema!=1 && d.schema!=2) return "Unsupported campaign schema";
     if (d.metalCap<0 || d.metalCap>2000 || d.energyCap<0 || d.energyCap>1000)
         return "Invalid campaign resource caps";
+    std::set<std::string> labels{"metal","energy"};
+    if (d.resources.size()>13) return "Too many campaign resources";
+    for (const auto& row:d.resources) {
+        const auto& r=row.second;
+        if (row.first<=2 || !missionName(r.label) || !labels.insert(missionKey(r.label)).second ||
+            r.initial<0 || r.initial>r.limit || r.carry<=0 || r.carry>r.limit)
+            return "Invalid campaign resource";
+    }
     if (d.transfers() && (d.seats.empty() || d.seats.size()>8)) return "Expected campaign seats";
     std::set<std::string> uniqueSeats;
     for (const auto& seat:d.seats)
@@ -173,11 +187,19 @@ std::string validateCampaign(const CampaignDefinition& d,Resolve resolve) {
     return {};
 }
 
-struct CampaignGrant { int metal=0,energy=0; };
+struct CampaignGrant { int metal=0,energy=0; std::map<int,int> extra{}; };
 using CampaignGrants=std::map<std::string,CampaignGrant>;
 
 inline CampaignGrant campaignGrant(const CampaignDefinition& d,int metal,int energy) {
     return {std::clamp(metal,0,d.metalCap),std::clamp(energy,0,d.energyCap)};
+}
+
+inline CampaignGrant campaignGrant(const CampaignDefinition& d,const std::map<int,int>& balances) {
+    auto amount=[&](int key) { return balances.count(key)?balances.at(key):0; };
+    auto grant=campaignGrant(d,amount(1),amount(2));
+    for (const auto& row:d.resources)
+        grant.extra.emplace(row.first,std::clamp(amount(row.first),0,row.second.carry));
+    return grant;
 }
 
 inline bool validGrants(const CampaignDefinition& d,const CampaignGrants& grants) {
@@ -187,6 +209,9 @@ inline bool validGrants(const CampaignDefinition& d,const CampaignGrants& grants
         auto it=grants.find(missionKey(seat));
         if (it==grants.end()) return false;
         const auto& g=it->second;
+        if (g.extra.size()!=d.resources.size()) return false;
+        for (const auto& item:g.extra)
+            if (!d.resources.count(item.first) || item.second<0 || item.second>d.resources.at(item.first).carry) return false;
         if (g.metal<0 || g.energy<0 || g.metal>d.metalCap || g.energy>d.energyCap) return false;
     }
     return true;

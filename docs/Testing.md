@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.5 Resources and economy
+
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Check `RTS.Foundation.ResourceCatalogs` for catalog validation and assets.
+- [ ] Follow the [market instructions](Economy.md#resource-catalogs) at sizes 1, 2, 6 and 15. Confirm that quotes, held amounts and refunds match across a standalone save and restore.
+- [ ] Under `full-markets` compare each host and client log. The client reserves and refunds every price component. The host must receive no client receipt.
+- [ ] Check ReserveRoute travel and resume for 100/100 Parts. Inspect the packaged Market15 log for the last resource after restoring and refunding.
+
 ## Phase 9.4 Configurable systems
 
 - [ ] Run `bash check.sh` and `bash regression.sh architecture` against a fresh package. Check `RTS.Foundation.Systems` and `quick-systems` for the [three profiles](Systems.md).

@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.5
+
+### Phase 9.5 — Resources and Economy
+
+- Support catalog-specific prices for shared entities, include effective prices and resource metadata in manifest compatibility checks and wrap the sandbox balance display across rows.
+- Add keyed campaign grants, bounded checkpoint migration and extended simulation archives for additional resources.
+- Add [ExchangeKit and ReserveRoute](docs/Economy.md#resource-catalogs) with automated checks of reservations, refunds, private updates, restoration and travel.
+
 ## v0.9.4
 
 ### Phase 9.4 — Configurable Systems

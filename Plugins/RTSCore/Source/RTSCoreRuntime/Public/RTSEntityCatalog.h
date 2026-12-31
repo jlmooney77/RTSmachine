@@ -27,6 +27,16 @@ public:
     FString ValidateEntity() const;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCatalogPrice
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Economy")
+    int32 TypeKey=0;
+    UPROPERTY(EditAnywhere,Category="Economy")
+    TArray<FRTSCost> Costs;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityCatalog : public URTSmachineDefinition
 {
@@ -38,6 +48,8 @@ public:
     FString CatalogId;
     UPROPERTY(EditAnywhere,Category="Catalog")
     TArray<FVector> AdditionalStarts;
+    UPROPERTY(EditAnywhere,Category="RTS|Economy",meta=(TitleProperty="TypeKey"))
+    TArray<FRTSCatalogPrice> PriceOverrides;
 
     FString ValidateCatalog() const;
     static FString Resolve(const FString& Id,const URTSEntityCatalog*& Found);

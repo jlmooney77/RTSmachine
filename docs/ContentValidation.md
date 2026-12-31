@@ -32,7 +32,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | [Audio](Audio.md) | Check the ID, cue, channel, mono non-looping clip, duration, gain and distance range. Reject empty references and duplicate cues in a game. |
 | [Visual effects](Effects.md) | Effect ID, trigger, lifetime, ray count, radius, rise and visible color. Games reject missing bindings and duplicate triggers or IDs. |
 | [Animation profiles](Animation.md) | Profile ID, nonempty clips, unique states, duration, travel and angular limits |
-| [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
+| [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, [resource labels and catalog price overrides](Economy.md#resource-catalogs), bounds and player starts |
 | [Terrain](Terrain.md) | Grid size and sample count, grade limits, range and barrier budget. Check world coverage, heights, starts and catalog restrictions on linked maps. |
 | [Worlds and maps](Worlds.md) | Saved level under /Game/Levels, XYZ bounds, unique starts and camera limits. Catalog entries also check type spawns, starter altitude, footprints, blocked areas and player count. |
 | [Manifests](GameManifests.md) | Schema, runtime versions, revisions, dependency cycles, game ownership, [system dependencies](Systems.md), [scoped bindings](Registries.md) and launch defaults |

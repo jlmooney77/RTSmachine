@@ -1239,12 +1239,25 @@ void ARTSDebugHUD::DrawSimulation()
     if (Local && Local->bReference) return DrawReference(*Local,LocalId);
     if (Local && !Local->Funds.IsEmpty() && (!Match || Match->bPanelVisible))
     {
-        float Width=0,Height=0;
-        GetTextSize(Local->Funds,Width,Height);
-        const float Scale=FMath::Min(1.f,Canvas->ClipX*.44f/FMath::Max(1.f,Width));
-        const float X=Canvas->ClipX-25-Width*Scale;
-        DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X-10,62,Width*Scale+20,Height*Scale+14);
-        DrawText(Local->Funds,FLinearColor(.4f,1.f,.82f),X,69,nullptr,Scale);
+        TArray<FString> Balances;
+        Local->Funds.ParseIntoArray(Balances,TEXT(" | "),true);
+        const int32 Columns=Canvas->ClipX<1200?2:3;
+        for (int32 Start=0;Start<Balances.Num();Start+=Columns)
+        {
+            FString Line;
+            for (int32 I=Start;I<FMath::Min(Start+Columns,Balances.Num());++I)
+            {
+                if (!Line.IsEmpty()) Line+=TEXT(" | ");
+                Line+=Balances[I];
+            }
+            float Width=0,Height=0;
+            GetTextSize(Line,Width,Height);
+            const float Scale=FMath::Min(1.f,Canvas->ClipX*.44f/FMath::Max(1.f,Width));
+            const float X=Canvas->ClipX-25-Width*Scale;
+            const float Y=62+(Start/Columns)*(Height+14);
+            DrawRect(FLinearColor(.012f,.023f,.044f,.95f),X-10,Y,Width*Scale+20,Height*Scale+14);
+            DrawText(Line,FLinearColor(.4f,1.f,.82f),X,Y+7,nullptr,Scale);
+        }
     }
     if (Local && Local->bShowLabels)
     {

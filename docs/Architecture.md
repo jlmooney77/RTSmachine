@@ -124,7 +124,7 @@ The authority validates [opening sequences](CinematicRuntime.md) as campaign dat
 
 ## Campaign checkpoints
 
-The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCampaignSave.h) bounds saves to 24 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
+The [portable checkpoint codec](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCampaignSave.h) bounds saves to 48 KiB and 64 results. The standalone authority decodes the file into temporary data and resolves the installed definition. It checks the campaign revision, layout and outcomes and replays the path through CampaignRuntime. Only a valid candidate enters the normal staged travel flow. Saved winner IDs describe old results and never assign new player ownership. See [persistence](CampaignPersistence.md).
 
 ## Campaign ownership
 

@@ -434,6 +434,17 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        if not editor:
+            role = "package-Market15"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExchangeKit?RTSEntry=Market15",
+                             "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSPause,RTSStep,RTSBuy 102,RTSStep,RTSSave Ledger,RTSStep,"
+                             "RTSLoad Ledger,RTSCost 102,RTSRefund 102,RTSStep")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["RTS loaded slot=ledger tick=2", "Reserved=1 | Ore 499/1000 (1 held)",
+                                      "Ink 485/1000 (15 held)", "Trade 2 type 102: Refunded",
+                                      "Ink 500/1000 (0 held)"])
         return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",

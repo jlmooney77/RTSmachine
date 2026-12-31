@@ -4,6 +4,8 @@
 
 A catalog gives a game entry its own entity types, economy and starting positions. It uses the existing simulation capabilities. Adding another scout with different attributes and a different static mesh requires only data assets. A new behavior still needs engine support.
 
+See [resource catalogs](Economy.md#resource-catalogs) to override prices without duplicating entity assets.
+
 ## Try FoundryLab
 
 Run `bash play.sh game FoundryLab` from the project root after building the editor. One Assembly Bay appears at the origin. In the Development console, enter `RTSType 102` for the Surveyor's name, description and attributes. Then enter `RTSRun Workshop` to place the other four examples and pause. The [script](../Scripts/Workshop.rts) toggles the diagnostic panel. Use `RTSHUD` to toggle it back and `RTSResume` to continue.

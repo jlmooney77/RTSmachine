@@ -299,8 +299,40 @@ struct FScope
             Records.Add(FString::Printf(TEXT("game|%s|%s|%d|%s|%s"),*Key,*Id,Game->SchemaVersion,
                 *Game->DefaultEntry,*Game->ThemeId));
             for (const auto& Entry:Game->Entries)
+            {
+                if (Entry.Target==ERTSGameTarget::Campaign)
+                {
+                    const URTSCampaignDefinition* Campaign=nullptr;
+                    Error=RTSGameCatalog::Find(TEXT("/Game/Campaigns"),&URTSCampaignDefinition::CampaignId,Entry.TargetId,Campaign);
+                    if (!Error.IsEmpty()) return Error;
+                    for (const auto& Row:Campaign->AdditionalResources)
+                        Records.Add(FString::Printf(TEXT("carry|%s|%d|%s|%d|%d|%d"),*Entry.TargetId,Row.Key,
+                            *Row.Label,Row.Initial,Row.Limit,Row.CarryLimit));
+                }
+                if (Entry.Target==ERTSGameTarget::Catalog)
+                {
+                    const URTSEntityCatalog* Catalog=nullptr;
+                    Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
+                    if (!Error.IsEmpty()) return Error;
+                    if (!Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
+                    {
+                        rts::Model Model;
+                        TMap<int32,FString> Labels;
+                        if (!RTSConfigureEconomy(Catalog,Model,Labels)) return TEXT("Invalid economy ")+Entry.TargetId;
+                        const auto& Bank=Model.economy();
+                        for (const auto& Row:Bank.caps())
+                            Records.Add(FString::Printf(TEXT("resource|%s|%d|%s|%d|%d"),*Entry.TargetId,Row.first,
+                                *Labels.FindChecked(Row.first),Bank.opening().at(Row.first),Row.second));
+                        for (const auto& Type:Catalog->Types)
+                            if (const auto* Cost=Bank.price(Type->Key))
+                                for (const auto& Row:*Cost)
+                                    Records.Add(FString::Printf(TEXT("cost|%s|%d|%d|%d"),*Entry.TargetId,
+                                        Type->Key,Row.first,Row.second));
+                    }
+                }
                 Records.Add(FString::Printf(TEXT("entry|%s|%s|%s|%s|%s|%d"),*Id,*Entry.EntryId,
                     *Entry.Kind(),*Entry.TargetId,*Entry.MapId,static_cast<int32>(Entry.Access)));
+            }
             if (Id.Equals(Asset.DefaultGame,ESearchCase::IgnoreCase)) Default=Game;
         }
         for (const auto& Binding:Asset.Bindings)
