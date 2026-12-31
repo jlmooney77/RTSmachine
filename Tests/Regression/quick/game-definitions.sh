@@ -15,11 +15,12 @@ grep -F 'AI assigned East profile=Sentinel' "$log"
 grep -F 'Game NorthernExpedition / Northern Expedition default=Story' "$log"
 
 scenario story
-run_editor '/Engine/Maps/Entry?RTSGame=NorthernExpedition?RTSEntry=Story' -game -NullRHI -seconds=12 \
+run_editor '/Engine/Maps/Entry?RTSManifest=StrategyKit?RTSGame=NorthernExpedition?RTSEntry=Story' -game -NullRHI -seconds=12 \
   "-ExecCmds=RTSCampaignStatus,RTSCampaignRetry"
 grep -F 'Campaign id=NorthernFront state=Active entry=IndustrialExpansion' "$log"
 [[ $(grep -Fc 'RTS presentation game=NorthernExpedition ' "$log") == 2 ]]
 [[ $(grep -Fc 'RTS mission initialized id=IndustrialExpansion ' "$log") == 2 ]]
+[[ $(grep -Fc 'RTS manifest id=StrategyKit game=NorthernExpedition entry=Story' "$log") == 2 ]]
 scenario training
 run_editor '/Engine/Maps/Entry?RTSGame=NorthernExpedition?RTSEntry=Training' -game -NullRHI -seconds=8
 grep -F 'RTS mission initialized id=IndustrialExpansion ' "$log"

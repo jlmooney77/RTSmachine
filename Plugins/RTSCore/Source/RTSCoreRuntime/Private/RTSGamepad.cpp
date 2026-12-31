@@ -310,7 +310,14 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         const FString Id=Restart ? MissionView.MissionId : Item;
         FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
             ? FString() : TEXT("RTSMission=")+Id;
-        if (Restart && LibraryUI)
+        if (Restart && GetWorld()->URL.GetOption(TEXT("RTSManifest="),nullptr))
+        {
+            const auto& URL=GetWorld()->URL;
+            Options=FString(TEXT("RTSManifest="))+URL.GetOption(TEXT("RTSManifest="),TEXT(""))+
+                TEXT("?RTSGame=")+URL.GetOption(TEXT("RTSGame="),TEXT(""))+
+                TEXT("?RTSEntry=")+URL.GetOption(TEXT("RTSEntry="),TEXT(""));
+        }
+        else if (Restart && LibraryUI)
         {
             const auto& URL=GetWorld()->URL;
             const FString Menu=URL.GetOption(TEXT("RTSReturnMenu="),TEXT(""));

@@ -6,6 +6,7 @@
 #include "HAL/FileManager.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
 #include "RTSTerrainDefinition.h"
@@ -68,6 +69,11 @@ TArray<FString> References(UObject* Object)
         TArray<FRTSMenuGame> Games;
         Menu->Collect(Games);
         for (const auto& Item:Games) Add(TEXT("Game"),Item.Id);
+    }
+    if (auto* Manifest=Cast<URTSGameManifest>(Object))
+    {
+        for (const auto& Id:Manifest->GameIds) Add(TEXT("Game"),Id);
+        for (const auto& Link:Manifest->Dependencies) Add(TEXT("Manifest"),Link.ManifestId);
     }
     if (auto* Game=Cast<URTSGameDefinition>(Object))
     {
@@ -204,6 +210,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("Settings"),TEXT("Settings"),&URTSSettingsDefinition::SettingsId);
     Read(TEXT("TacticalMaps"),TEXT("TacticalMap"),&URTSTacticalMapDefinition::TacticalId);
     Read(TEXT("FrontEnds"),TEXT("Front end"),&URTSFrontEndDefinition::MenuId);
+    Read(TEXT("Manifests"),TEXT("Manifest"),&URTSGameManifest::ManifestId);
     Read(TEXT("Games"),TEXT("Game"),&URTSGameDefinition::GameId);
     Read(TEXT("Missions"),TEXT("Mission"),&URTSMissionDefinition::MissionId);
     Read(TEXT("Campaigns"),TEXT("Campaign"),&URTSCampaignDefinition::CampaignId);
@@ -553,7 +560,7 @@ public:
                                 return FReply::Handled();
                             })]
                             +SWrapBox::Slot()[SNew(SButton).Text(FText::FromString(TEXT("Test saved"))).OnClicked(this,&SWorkspace::TestSaved)
-                                .IsEnabled_Lambda([this]{ return Support.IsValid() && (Support->IsA<URTSPreviewDefinition>() || Support->IsA<URTSGameDefinition>()); })]]
+                                .IsEnabled_Lambda([this]{ return Support.IsValid() && (Support->IsA<URTSPreviewDefinition>() || Support->IsA<URTSGameDefinition>() || Support->IsA<URTSGameManifest>()); })]]
                         +SVerticalBox::Slot().FillHeight(1.3f)[SAssignNew(PreviewArea,SBox).Visibility(EVisibility::Collapsed)]
                         +SVerticalBox::Slot()[Details.ToSharedRef()]
                     ]
@@ -649,6 +656,9 @@ bool FRTSWorkspaceTest::RunTest(const FString&)
     const auto* Strategy=Resolve(Rows,TEXT("Strategy / BastionWatch"),Error);
     const auto* Game=Resolve(Rows,TEXT("Game / NorthernExpedition"),Error);
     if (!Campaign || !Strategy || !Game) { AddError(Error); return false; }
+    const auto* Pair=Resolve(Rows,TEXT("Manifest / ReferencePair"),Error);
+    TestTrue(TEXT("Manifest links"),Pair && Pair->Links.Contains(TEXT("Game / CinderField")) &&
+        Pair->Links.Contains(TEXT("Manifest / ReferenceCore")) && CheckLinks(Rows,Pair->Links).IsEmpty());
     const auto* CommandLab=Resolve(Rows,TEXT("Game / CommandLab"),Error);
     TestTrue(TEXT("Game links to HUD"),CommandLab && CommandLab->Links.Contains(TEXT("HUD / FieldOrders")) &&
         CheckLinks(Rows,CommandLab->Links).IsEmpty());

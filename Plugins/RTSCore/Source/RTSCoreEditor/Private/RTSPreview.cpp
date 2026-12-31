@@ -2,6 +2,7 @@
 #include "RTSPreviewDefinition.h"
 #include "RTSWorkspace.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSSettingsDefinition.h"
 #include "RTSFrontEndDefinition.h"
 #include "RTSMultiplayerDefinition.h"
@@ -54,13 +55,19 @@ FString RTSWorkspace::PreviewArguments(UObject* Object,const FString& Folder,FSt
     Args.Reset();
     const auto* Setup=Cast<URTSPreviewDefinition>(Object);
     const auto* Game=Setup?Setup->Game.Get():Cast<URTSGameDefinition>(Object);
-    if (!Game) return TEXT("Choose a preview or game");
+    const auto* Manifest=Cast<URTSGameManifest>(Object);
+    if (!Game && !Manifest) return TEXT("Choose a preview, manifest or game");
     FString Error=CheckSelection(Object,true);
     if (!Error.IsEmpty()) return Error;
-    const FString Entry=Setup?Setup->EntryId:Game->DefaultEntry;
-    Error=RTSAuthor::EntryError(Game,Entry);
-    if (!Error.IsEmpty()) return Error;
-    const FString Options=TEXT("RTSGame=")+Game->GameId+TEXT("?RTSEntry=")+Entry;
+    FString Options;
+    if (Manifest) Options=TEXT("RTSManifest=")+Manifest->ManifestId;
+    else
+    {
+        const FString Entry=Setup?Setup->EntryId:Game->DefaultEntry;
+        Error=RTSAuthor::EntryError(Game,Entry);
+        if (!Error.IsEmpty()) return Error;
+        Options=TEXT("RTSGame=")+Game->GameId+TEXT("?RTSEntry=")+Entry;
+    }
     FString Effective;
     Error=URTSGameDefinition::ResolveLaunch(Options,TEXT(""),false,Effective);
     if (!Error.IsEmpty()) return Error;

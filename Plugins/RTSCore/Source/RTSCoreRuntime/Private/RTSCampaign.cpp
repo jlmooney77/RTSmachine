@@ -512,6 +512,8 @@ FString ARTSMatch::BeginCampaignTravel(bool Retry)
     if (!GameId.IsEmpty())
     {
         Options=TEXT("RTSGame=")+GameId;
+        const FString Manifest=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSManifest"));
+        if (!Manifest.IsEmpty()) Options+=TEXT("?RTSManifest=")+Manifest;
         const FString EntryId=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSEntry"));
         if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
         const FString Menu=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSReturnMenu"));

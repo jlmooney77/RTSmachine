@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.2
+
+### Phase 9.2 — Game Manifests and Configuration
+
+- Add [versioned manifests](docs/GameManifests.md) with default selection, runtime compatibility and minimum dependency revisions.
+- Integrate manifest launches with authority setup, map travel, editor validation, saved preview and cooking.
+- Add three example assets and test invalid configurations, editor and packaged launches and legacy controls.
+
 ## v0.9.1
 
 ### Phase 9.1 — Modular Engine Architecture

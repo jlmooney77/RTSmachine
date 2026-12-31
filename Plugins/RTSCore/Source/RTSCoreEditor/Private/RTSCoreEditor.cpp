@@ -4,6 +4,7 @@
 #include "RTSPreviewDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
 #include "RTSTerrainDefinition.h"
@@ -993,6 +994,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
         const URTSAssetLibrary* Library=nullptr;
         return Theme->ResolveLibrary(Library);
     }
+    if (auto* Manifest=Cast<URTSGameManifest>(Asset)) return Manifest->ValidateManifest();
     if (auto* Game=Cast<URTSGameDefinition>(Asset)) return Game->ValidateGame();
     if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))

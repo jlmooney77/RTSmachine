@@ -4,6 +4,8 @@ A game asset groups existing scenarios under one title. Each entry points to a s
 
 Set **Theme Id** to select a [reusable theme](Themes.md) or leave it empty for base visuals. Optional [presentation overrides](Presentation.md) style each type across all entries. Campaign advances and retries retain the selected game and entry. Direct scenario launches use the base visuals.
 
+Use a [game manifest](GameManifests.md) to publish a set of games with shared launch defaults and version requirements.
+
 ## Play the examples
 
 Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [desktop package](Packaging.md). Run one command at a time from the repository root.

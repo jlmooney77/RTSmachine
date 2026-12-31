@@ -1,4 +1,5 @@
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSMultiplayerDefinition.h"
 #include "RTSFrontEndDefinition.h"
 #include "RTSEntityCatalog.h"
@@ -223,14 +224,99 @@ FString URTSGameDefinition::ValidateGame() const
     return {};
 }
 
+namespace RTSManifest
+{
+struct FScope
+{
+    TSet<FString> Visiting,Done;
+    TMap<FString,const URTSGameDefinition*> Games;
+
+    FString Visit(const URTSGameManifest& Asset)
+    {
+        const FString Key=Asset.ManifestId.ToLower();
+        if (Visiting.Contains(Key)) return TEXT("Manifest cycle at ")+Asset.ManifestId;
+        if (Done.Contains(Key)) return {};
+        if (Visiting.Num()+Done.Num()>=64) return TEXT("Maximum 64 manifests per launch");
+        if (!RTSGameCatalog::ValidId(Asset.ManifestId) || Asset.Title.IsEmptyOrWhitespace() ||
+            Asset.SchemaVersion!=1 || Asset.Revision<1) return TEXT("Invalid manifest identity, schema or revision");
+        const rts::RuntimeVersion Required{Asset.SimulationVersion,Asset.ProtocolVersion,Asset.ContentVersion};
+        if (const char* Part=rts::runtimeVersion.mismatch(Required))
+            return FString(TEXT("Incompatible runtime "))+UTF8_TO_TCHAR(Part);
+        if (Asset.GameIds.Num()>64 || Asset.Dependencies.Num()>64)
+            return TEXT("Maximum 64 games or dependencies per manifest");
+        Visiting.Add(Key);
+        TSet<FString> Imports;
+        for (const auto& Link:Asset.Dependencies)
+        {
+            const FString Id=Link.ManifestId.ToLower();
+            if (!RTSGameCatalog::ValidId(Id) || Imports.Contains(Id) || Link.MinimumRevision<1)
+                return TEXT("Invalid or duplicate manifest dependency ")+Link.ManifestId;
+            Imports.Add(Id);
+            if (Visiting.Contains(Id)) return TEXT("Manifest cycle at ")+Link.ManifestId;
+            const URTSGameManifest* Parent=nullptr;
+            FString Error=RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,Link.ManifestId,Parent);
+            if (!Error.IsEmpty()) return TEXT("Manifest dependency ")+Error;
+            if (Parent->Revision<Link.MinimumRevision)
+                return FString::Printf(TEXT("%s requires revision %d of %s"),*Asset.ManifestId,Link.MinimumRevision,*Link.ManifestId);
+            Error=Visit(*Parent);
+            if (!Error.IsEmpty()) return Link.ManifestId+TEXT(" / ")+Error;
+        }
+        const URTSGameDefinition* Default=nullptr;
+        for (const FString& Id:Asset.GameIds)
+        {
+            if (!RTSGameCatalog::ValidId(Id) || Games.Contains(Id.ToLower()))
+                return TEXT("Invalid or multiply owned game ")+Id;
+            if (Games.Num()>=64) return TEXT("Maximum 64 games per launch");
+            const URTSGameDefinition* Game=nullptr;
+            FString Error=RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,Id,Game);
+            if (Error.IsEmpty()) Error=Game->ValidateGame();
+            if (!Error.IsEmpty()) return Id+TEXT(" / ")+Error;
+            Games.Add(Id.ToLower(),Game);
+            if (Id.Equals(Asset.DefaultGame,ESearchCase::IgnoreCase)) Default=Game;
+        }
+        if (!Default) return TEXT("Default game must be owned by this manifest");
+        if (!Asset.DefaultEntry.IsEmpty() && !Default->Entries.ContainsByPredicate([&](const auto& Entry){
+            return Entry.EntryId.Equals(Asset.DefaultEntry,ESearchCase::IgnoreCase); }))
+            return TEXT("Unknown default entry ")+Asset.DefaultEntry;
+        Visiting.Remove(Key);
+        Done.Add(Key);
+        return {};
+    }
+};
+}
+
+FString URTSGameManifest::ValidateManifest() const
+{
+    RTSManifest::FScope Scope;
+    return Scope.Visit(*this);
+}
+
+FString URTSGameManifest::SelectGame(FString& GameId,FString& EntryId) const
+{
+    RTSManifest::FScope Scope;
+    const FString Error=Scope.Visit(*this);
+    if (!Error.IsEmpty()) return Error;
+    const auto* Game=Scope.Games.FindRef((GameId.IsEmpty()?DefaultGame:GameId).ToLower());
+    if (!Game) return TEXT("Game outside manifest ")+ManifestId+TEXT(": ")+GameId;
+    const bool Override=Game->GameId.Equals(DefaultGame,ESearchCase::IgnoreCase) && !DefaultEntry.IsEmpty();
+    const FString& Requested=EntryId.IsEmpty() ? (Override?DefaultEntry:Game->DefaultEntry) : EntryId;
+    const auto* Selected=Game->Entries.FindByPredicate([&](const auto& Entry){
+        return Entry.EntryId.Equals(Requested,ESearchCase::IgnoreCase); });
+    if (!Selected) return TEXT("Unknown game entry ")+Requested;
+    GameId=Game->GameId;
+    EntryId=Selected->EntryId;
+    return {};
+}
+
 FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap)
 {
     if (SelectedMap) *SelectedMap=nullptr;
     Effective=Options;
     TArray<FString> Parts;
     Options.ParseIntoArray(Parts,TEXT("?"),true);
-    FString GameId,EntryId;
-    int32 Games=0,EntriesRequested=0;
+    FString GameId,EntryId,ManifestId;
+    int32 Games=0,EntriesRequested=0,Manifests=0;
+    bool Menu=false;
     const TSet<FString> Modes={TEXT("rtsmap"),TEXT("rtsworld"),TEXT("rtscatalog"),TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
         TEXT("rtsreference"),TEXT("rtslobby"),TEXT("rtswestfaction"),TEXT("rtseastfaction"),TEXT("rtsworkers"),
         TEXT("rtsdepots"),TEXT("rtsmatchplayers"),TEXT("rtsobjective")};
@@ -244,12 +330,29 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
         const FString Name=Key(Part);
         if (Name==TEXT("rtsgame")) { ++Games; GameId=Part.Mid(8); }
         else if (Name==TEXT("rtsentry")) { ++EntriesRequested; EntryId=Part.Mid(9); }
+        else if (Name==TEXT("rtsmanifest")) { ++Manifests; ManifestId=Part.Mid(12); }
+        else if (Name==TEXT("rtsmenu") || Name==TEXT("rtsroom")) Menu=true;
         else if (Modes.Contains(Name)) Conflict=true;
     }
-    if (!Games && !EntriesRequested) return {};
+    if (!Games && !EntriesRequested && !Manifests) return {};
     FString Token;
     while (FParse::Token(Arguments,Token,false))
         if (Token.StartsWith(TEXT("-")) && Modes.Contains(Key(Token.Mid(1)))) Conflict=true;
+    if (Manifests)
+    {
+        if (Manifests!=1 || Menu || Conflict || !RTSGameCatalog::ValidId(ManifestId) || Games>1 ||
+            EntriesRequested>1 || (Games && !RTSGameCatalog::ValidId(GameId)) ||
+            (EntriesRequested && !RTSGameCatalog::ValidId(EntryId)))
+            return TEXT("Specify one manifest with optional game and entry and no other startup mode");
+        const URTSGameManifest* Manifest=nullptr;
+        FString Problem=RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,ManifestId,Manifest);
+        if (!Problem.IsEmpty()) return TEXT("Manifest ")+Problem;
+        Problem=Manifest->SelectGame(GameId,EntryId);
+        if (!Problem.IsEmpty()) return ManifestId+TEXT(" / ")+Problem;
+        if (!Games) Effective+=TEXT("?RTSGame=")+GameId;
+        if (!EntriesRequested) Effective+=TEXT("?RTSEntry=")+EntryId;
+        Games=1;
+    }
     if (Conflict || Games!=1 || EntriesRequested>1 || !RTSGameCatalog::ValidId(GameId) ||
         (EntriesRequested && !RTSGameCatalog::ValidId(EntryId)))
         return TEXT("Specify one valid game and optional entry without other startup modes");

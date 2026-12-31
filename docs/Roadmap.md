@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 9.2 — Game Manifests and Configuration](GameManifests.md) (v0.9.2).** Three examples demonstrate inherited defaults, entry overrides, versioned imports and host access. Existing game URLs remain supported. Phase 9.3 covers scoped registries and dependencies.
+
 **[Phase 9.1 — Modular Engine Architecture](Modules.md) (v0.9.1).** RTSCoreSimulation provides the portable authority code. RTSCoreRuntime owns Unreal world integration and RTSCoreEditor owns authoring.
 
 **[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.

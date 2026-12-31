@@ -22,7 +22,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 
 | Area | Checks |
 | --- | --- |
-| Discovery | Empty catalog, unregistered asset files in the 27 definition folders, unreadable definitions, misplaced definition classes, runtime cooking coverage and the editor-only preview exclusion |
+| Discovery | Empty catalog, unregistered asset files in the 28 definition folders, unreadable definitions, misplaced definition classes, runtime cooking coverage and the editor-only preview exclusion |
 | [Preview](Authoring.md) | Check preview ID, game, local entry, settings path and viewport dimensions. Keep `/Game/Editor/Previews` excluded from cooking. |
 | [Multiplayer](MultiplayerUI.md) | Check the room identifier and a nonblank title up to 36 characters. Host setup also requires the Reference faction. |
 | [Settings](Settings.md) | Match the identifier to the asset name. Validate camera and subtitle increments and the HUD size. |
@@ -35,6 +35,7 @@ The [desktop](Packaging.md) and [dedicated](Dedicated.md) packaging scripts run 
 | [Entities and catalogs](EntityCatalogs.md) | Identity, keys, capabilities, static mesh class, scale, products, prices, bounds and player starts |
 | [Terrain](Terrain.md) | Grid size and sample count, grade limits, range and barrier budget. Check world coverage, heights, starts and catalog restrictions on linked maps. |
 | [Worlds and maps](Worlds.md) | Saved level under /Game/Levels, XYZ bounds, unique starts and camera limits. Catalog entries also check type spawns, starter altitude, footprints, blocked areas and player count. |
+| [Manifests](GameManifests.md) | Schema, runtime versions, revisions, dependency cycles, game ownership and launch defaults |
 | [Games](GameDefinitions.md) | Schema, title, entry IDs, default entry, target references and host requirements |
 | [Themes and libraries](Themes.md) | Game theme, library owner, private paths, type keys, palette, scales, slot IDs, required assets and Unreal classes. Missing optional assets produce warnings. |
 | References | Case-insensitive IDs within each type, missing or ambiguous targets, campaign missions, strategy factions, game modes, AI profiles, research orders, technology prerequisites, upgrades, abilities and status effects |

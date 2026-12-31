@@ -37,7 +37,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers 27 definition types. Level actors, sequences and references inside individual mission rules are outside its scope.
+The browser covers 28 definition types including [game manifests](GameManifests.md). Level actors, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

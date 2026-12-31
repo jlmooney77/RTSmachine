@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.2 Game manifests and configuration
+
+- [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.GameManifests` for version, dependency, access and launch cases and `EditorTools` for links.
+- [ ] Confirm the [three manifests](GameManifests.md) pass content validation. Select ReferencePair in the editor workspace and launch its saved default. Check CinderField on Ridge.
+- [ ] Check editor and package logs for both Patrol and Ridge selections. Verify that the direct game controls win Patrol and that Ridge hashes match the baseline.
+- [ ] Host `bash play.sh host-manifest StrategyKit IronFront Duel` and join from another instance. Check that a standalone Duel launch fails.
+
 ## Phase 9.1 Modular engine architecture
 
 - [ ] Run `bash check.sh`. Confirm that the independent authority executable succeeds before the model tests. Run `bash regression.sh scale` for the two deterministic scale passes.

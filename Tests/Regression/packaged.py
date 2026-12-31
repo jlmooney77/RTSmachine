@@ -388,27 +388,36 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
     if mode in ("integration-editor", "integration-package"):
         target = "editor" if editor else "package"
         for game in REFERENCE_GAMES:
-            url = "/Engine/Maps/Entry?RTSGame=" + game
+            legacy = "/Engine/Maps/Entry?RTSGame=" + game
+            manifest = "ReferenceCore" if game == "PolarField" else "ReferencePair"
+            url = "/Engine/Maps/Entry?RTSManifest=" + manifest
+            if game == "CinderField":
+                url += "?RTSEntry=Patrol"
             role = f"{target}-{game}-Patrol"
             probe = os.getenv("RTS_ARCHITECTURE_PROBE") == "1"
             flags = ["-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming"]
             if probe:
                 flags.append("-RTSNoticeProbe")
             process = launch(role, url, *video, *flags)
-            check(role, process, ["RTS Patrol timing", "rule=PassSecured"])
+            check(role, process, ["RTS Patrol timing", "rule=PassSecured",
+                                  f"RTS manifest id={manifest} game={game} entry=Patrol"])
             if probe:
                 control = role + "-control"
                 args = [arg for arg in video if arg != "-RTSVisualSmoke"]
-                process = launch(control, url, *args, *flags)
+                process = launch(control, legacy, *args, *flags)
                 if process.wait() != 0:
                     raise RuntimeError(f"{control} exited with {process.returncode}")
                 validate_log(read(control), ["RTS Patrol timing", "rule=PassSecured"])
             role = f"{target}-{game}-Ridge"
-            process = launch(role, url + "?RTSEntry=Ridge", "-NullRHI", "-seconds=8",
+            url = "/Engine/Maps/Entry?RTSManifest=ReferencePair"
+            if game == "PolarField":
+                url += "?RTSGame=PolarField?RTSEntry=Ridge"
+            process = launch(role, url, "-NullRHI", "-seconds=8",
                              "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")
             if process.wait() != 0:
                 raise RuntimeError(f"{role} exited with {process.returncode}")
-            validate_log(read(role), ["Script complete", "RTS state tick=23"])
+            validate_log(read(role), ["Script complete", "RTS state tick=23",
+                                      f"RTS manifest id=ReferencePair game={game} entry=Ridge"])
         return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",

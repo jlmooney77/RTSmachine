@@ -1,6 +1,7 @@
 #include "RTSGameEngine.h"
 #include "RTSGameDefinition.h"
 #include "RTSWorldDefinition.h"
+#include "Kismet/GameplayStatics.h"
 
 void URTSGameEngine::HandleNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error)
 {
@@ -14,9 +15,10 @@ void URTSGameEngine::HandleNetworkFailure(UWorld* World,UNetDriver* Driver,ENetw
 
 EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FString& Error)
 {
+    const bool Manifest=URL.HasOption(TEXT("RTSManifest")) || URL.GetOption(TEXT("RTSManifest="),nullptr);
     if (!SessionMenu.IsEmpty() && (URL.HasOption(TEXT("closed")) || URL.HasOption(TEXT("failed")) ||
         (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && !URL.HasOption(TEXT("listen")) &&
-        !URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr))))
+        !Manifest && !URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr))))
     {
         CancelPending(Context);
         URL=FURL(nullptr,*(TEXT("/Engine/Maps/Entry?RTSMenu=")+SessionMenu),TRAVEL_Absolute);
@@ -27,16 +29,22 @@ EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FS
     if (bHosting && !SessionMenu.IsEmpty() && URL.HasOption(TEXT("listen")) && URL.GetOption(TEXT("RTSRoom="),nullptr))
         URL.Port=LastPort;
     if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") &&
-        URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr) &&
+        !Manifest && URL.GetOption(TEXT("RTSMenu="),nullptr) && !URL.GetOption(TEXT("RTSGame="),nullptr) &&
         !IsRunningDedicatedServer() && !URL.HasOption(TEXT("listen")))
         URL.AddOption(TEXT("game=/Script/RTSCoreRuntime.RTSFrontEndMode"));
-    if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && URL.GetOption(TEXT("RTSGame="),nullptr))
+    if (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && (Manifest || URL.GetOption(TEXT("RTSGame="),nullptr)))
     {
         const URTSMapDefinition* Layout=nullptr;
         FString Effective;
         const FString Problem=URTSGameDefinition::ResolveLaunch(FString::Join(URL.Op,TEXT("?")),
             FCommandLine::Get(),IsRunningDedicatedServer() || URL.HasOption(TEXT("listen")),Effective,&Layout);
         // Preserve the existing game-mode error handling on invalid requests.
+        if (Manifest && Problem.IsEmpty())
+        {
+            const FString Options=TEXT("?")+Effective;
+            URL.AddOption(*(TEXT("RTSGame=")+UGameplayStatics::ParseOption(Options,TEXT("RTSGame"))));
+            URL.AddOption(*(TEXT("RTSEntry=")+UGameplayStatics::ParseOption(Options,TEXT("RTSEntry"))));
+        }
         if (Problem.IsEmpty() && Layout)
             URL.Map=Layout->Environment->Level.ToSoftObjectPath().GetLongPackageName();
     }

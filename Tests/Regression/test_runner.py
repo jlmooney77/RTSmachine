@@ -468,7 +468,11 @@ class RunnerTests(unittest.TestCase):
                                         capture_output=True)
                 if failure:
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Content validation failed", result.stderr)
+                    if script == "play.sh":
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn("manifest", result.stderr)
+                    else:
+                        self.assertIn("Content validation failed", result.stderr)
                     self.assertNotIn("BuildCookRun", result.stdout)
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -505,6 +509,12 @@ class RunnerTests(unittest.TestCase):
             invoke("package.sh", failure=True)
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Library", invoke("play.sh", "menu"))
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Showcase", invoke("play.sh", "menu", "Showcase"))
+            self.assertIn("/Engine/Maps/Entry?RTSManifest=ReferencePair",
+                          invoke("play.sh", "manifest", "ReferencePair"))
+            self.assertIn("/Engine/Maps/Entry?listen?RTSManifest=StrategyKit?RTSGame=IronFront?RTSEntry=Duel",
+                          invoke("play.sh", "host-manifest", "StrategyKit", "IronFront", "Duel"))
+            for args in ((), ("../Pair",), ("Kit", ""), ("Kit", "Game", "A?listen"), ("A", "B", "C", "D")):
+                invoke("play.sh", "manifest", *args, failure=True)
             self.assertIn("/Engine/Maps/Entry?RTSGame=IronFront", invoke("play.sh", "game", "IronFront"))
             self.assertIn("/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel",
                           invoke("play.sh", "host-game", "IronFront", "Duel"))
@@ -944,7 +954,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

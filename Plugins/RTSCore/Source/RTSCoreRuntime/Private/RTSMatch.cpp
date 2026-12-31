@@ -212,8 +212,17 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
         UE_LOG(LogRTS,Display,TEXT("RTS map=%s world=%s level=%s starts=%d"),*Layout->MapId,
             *Layout->Environment->WorldId,*Expected,Layout->Starts.Num());
     }
+    if (UGameplayStatics::HasOption(Options,TEXT("RTSManifest")))
+    {
+        const FString GameId=UGameplayStatics::ParseOption(Effective,TEXT("RTSGame"));
+        const FString EntryId=UGameplayStatics::ParseOption(Effective,TEXT("RTSEntry"));
+        if (!UGameplayStatics::HasOption(OptionsString,TEXT("RTSGame"))) OptionsString+=TEXT("?RTSGame=")+GameId;
+        if (!UGameplayStatics::HasOption(OptionsString,TEXT("RTSEntry"))) OptionsString+=TEXT("?RTSEntry=")+EntryId;
+        UE_LOG(LogRTS,Display,TEXT("RTS manifest id=%s game=%s entry=%s"),
+            *UGameplayStatics::ParseOption(Options,TEXT("RTSManifest")),*GameId,*EntryId);
+    }
     if (Effective!=Options)
-        UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Options,TEXT("RTSGame")),Host);
+        UE_LOG(LogRTS,Display,TEXT("RTS game selected id=%s host=%d"),*UGameplayStatics::ParseOption(Effective,TEXT("RTSGame")),Host);
     if (Effective!=Options && UGameplayStatics::HasOption(Effective,TEXT("RTSCatalog")))
     {
         const URTSEntityCatalog* Catalog=nullptr;

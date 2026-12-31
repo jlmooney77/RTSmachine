@@ -4,6 +4,8 @@
 
 ## Architecture
 
+The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge checks the imported PolarField game and the CinderField override. Architecture controls launch directly with `RTSGame`.
+
 Use the [integration prerequisites](PresentationIntegration.md#run-on-one-desktop-host), including Pillow. Run `RTS_ARCHIVE="$PWD/.out/Phase90" bash regression.sh architecture`. With matching editor and Development builds already verified, add `--skip-build` to reuse them. The suite runs portable, framework, [boundary](SubsystemDependencies.md), validation, Unreal automation, [module lifecycles](Modules.md), save and replay continuity, multiplayer mission visibility and paired presentation checks.
 
 Inspect `boundaries/architecture.json` and `presentation-compare/comparison.json` under the run directory. In addition to the eight integration launches, the architecture suite runs four rendered Patrol controls without screenshot capture. Each row records `notice_markers`, `no_capture` intervals and the difference in peak milliseconds. Each Ridge run must match the two hashes from `v0.8.15`. Keep the general integration suite available for comparisons across intentional simulation revisions.
