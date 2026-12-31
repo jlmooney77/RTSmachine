@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects", "FieldOrders")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects", "FieldOrders", "RuleTrial")
 REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
@@ -434,6 +434,17 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        role = target + "-RuleLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=RuleKit", "-NullRHI", "-seconds=8",
+                         "-ExecCmds=RTSPause,RTSRun RuleTrial,RTSOutcome,RTSStateHash,RTSSnapshotCheck")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        trial = read(role)
+        validate_log(trial, ["Rule opening fail tick=1", "Research requires opening", "Production requires licensed",
+                             "Rule opening pass tick=4", "Research completed permit", "Rule licensed pass tick=7",
+                             "Production completed | Metal 425/2000", "Rule firstrig pass tick=15",
+                             "Victory | Match ended winner=P1 tick=15 objective=301 rule=firstrig",
+                             "RTS snapshot verified schema=9 tick=15", "Script complete"])
         order_hashes = []
         native = ("RTSSelect 1,RTSProduce," + "RTSStep," * 10 +
                   "RTSSelect 2,RTSMove 900 400 0,RTSStep,RTSStop,RTSStep,RTSPosition 2")

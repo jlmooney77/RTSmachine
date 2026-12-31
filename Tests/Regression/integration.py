@@ -142,7 +142,16 @@ def report(root):
                 if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
                     raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
-    data = dict(platform=desktop.HOST, resolution=[1600, 900], runs=rows,
+    trial_hashes = []
+    for target in TARGETS:
+        trace = (root / f"{target}-RuleLab.log").read_text(encoding="utf8", errors="replace")
+        hashes = re.findall(r"RTS state tick=15 hash=([0-9A-F]{16})", trace)
+        if len(hashes) != 1:
+            raise ValueError(f"{target}: missing terminal RuleLab state")
+        trial_hashes.append(hashes[0])
+    if trial_hashes[0] != trial_hashes[1]:
+        raise ValueError("RuleLab editor and package outcomes diverged")
+    data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
     if desktop.HOST == "Windows":
         data["order_hash"] = order_parity(

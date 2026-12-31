@@ -84,6 +84,8 @@ PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/P
 MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit",
                                                                "NorthPack", "SouthPack", "AllianceKit",
                                                                "QuietWorkshop", "ManualDefense", "BasicBattle")]
+RULE_ASSETS = ["Content/Games/RuleLab.uasset", "Content/Manifests/RuleKit.uasset",
+               "Content/EntityCatalogs/TrialRules.uasset", "Scripts/RuleTrial.rts"]
 ORDER_ASSETS = ["Content/Games/OrderLab.uasset", "Content/Manifests/OrderKit.uasset",
                 "Content/EntityCatalogs/FieldOrders.uasset", "Scripts/FieldOrders.rts"]
 COMPOSITION_ASSETS = ["Content/Games/AssemblyLab.uasset", "Content/Manifests/AssemblyKit.uasset",
@@ -229,7 +231,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": RULE_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],

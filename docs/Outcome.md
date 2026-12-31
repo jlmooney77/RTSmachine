@@ -1,5 +1,7 @@
 # Phase 3.8 — Defeat and match outcome
 
+A catalog can also award a [rule victory](Rules.md#victory) in a started match. Use `RTSOutcome` to inspect the winning rule.
+
 For schema 2 [mission outcomes](MissionOutcomes.md), authored rules decide when play ends. `RTSOutcome` includes the rule ID. A defeat for all participants and a draw both show `winner=none`. Only the defeat marks participants as lost.
 
 The [reference match](Reference.md) defaults to two sides and the headquarters objective (type 12). [Game modes](GameModes.md) can select elimination or add a territory hold victory. The sandbox examples below use the original catalog.

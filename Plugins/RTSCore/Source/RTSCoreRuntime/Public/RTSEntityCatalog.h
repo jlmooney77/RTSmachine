@@ -101,6 +101,63 @@ struct RTSCORERUNTIME_API FRTSOrderBinding
     const rts::OrderRule* Rule() const { return rts::orderRule(std::string(TCHAR_TO_UTF8(*Verb))); }
 };
 
+UENUM(BlueprintType)
+enum class ERTSMatchFact : uint8 { Tick, Available, Owned, Researched };
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSRuleTest
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Rules")
+    ERTSMatchFact Fact=ERTSMatchFact::Tick;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 Key=0;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 Minimum=1;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString Technology;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    bool bNegate=false;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSMatchRule
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString RuleId;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    bool bAny=false;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    TArray<FRTSRuleTest> Tests;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSProductGate
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 ProductKey=0;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString RuleId;
+};
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSCatalogStudy
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString TechnologyId;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString RuleId;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 ResourceKey=1;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 Cost=1;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    int32 Ticks=1;
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityCatalog : public URTSmachineDefinition
 {
@@ -118,6 +175,15 @@ public:
     UPROPERTY(EditAnywhere,Category="Orders",meta=(TitleProperty="OrderId"))
     TArray<FRTSOrderBinding> Orders;
     const FRTSOrderBinding* FindOrder(const FString& Id) const;
+    UPROPERTY(EditAnywhere,Category="Rules",meta=(TitleProperty="RuleId"))
+    TArray<FRTSMatchRule> Conditions;
+    UPROPERTY(EditAnywhere,Category="Rules",meta=(TitleProperty="ProductKey"))
+    TArray<FRTSProductGate> ProductionRules;
+    UPROPERTY(EditAnywhere,Category="Rules",meta=(TitleProperty="TechnologyId"))
+    TArray<FRTSCatalogStudy> Studies;
+    UPROPERTY(EditAnywhere,Category="Rules")
+    FString VictoryRule;
+    FString CompileRules(rts::RuleBook& Out) const;
     FString ValidateCatalog() const;
     static FString Resolve(const FString& Id,const URTSEntityCatalog*& Found);
 };

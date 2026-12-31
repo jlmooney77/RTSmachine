@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.8 Rules and conditions
+
+- [ ] Run `bash check.sh`. Check rejection without spending, cancellation after the rule changes, restoration, replay, simultaneous qualification and elimination priority.
+- [ ] Run `bash regression.sh architecture` with a fresh Development archive. Check `RTS.Foundation.Conditions` and the editor and packaged RuleLab logs under `presentation-compare`.
+- [ ] Follow the [RuleKit walkthrough](Rules.md) from tick zero. Expect two early rejections, no hold, Permit at tick 7, FirstRig at tick 15, 425 Metal and a schema 9 snapshot. Check `rule_hash` in `comparison.json`.
+- [ ] In a temporary catalog draft, assign an unknown study ID or 17 tests to one rule. Validation must fail.
+
 ## Phase 9.7 Actions and orders
 
 - [ ] Run `bash check.sh`. Check the shared order group for matching planner and player outcomes, including a restricted factory move, foreign ownership and replay.

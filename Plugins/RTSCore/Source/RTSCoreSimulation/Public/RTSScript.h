@@ -92,7 +92,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSResetCamera",""},
                 {"RTSEdgeScroll",""},
                 {"RTSGrid",""},
-                {"RTSHelp",""},{"RTSOrders","i"},
+                {"RTSHelp",""},{"RTSRules",""},{"RTSOrders","i"},
                 {"RTSMove","ddd"},
                 {"RTSQueueMove","ddd"},
                 {"RTSStop",""},

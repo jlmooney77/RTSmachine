@@ -4,6 +4,8 @@
 
 A catalog gives a game entry its own entity types, economy and starting positions. It uses the existing simulation capabilities. Adding another scout with different attributes and a different static mesh requires only data assets. A new behavior still needs engine support.
 
+Use [rules and conditions](Rules.md) to define studies, production requirements and a victory condition.
+
 Use [catalog orders](Orders.md) to name gameplay actions and associate a building with a construction order.
 
 For reusable behavior, follow [entity composition](EntityComposition.md). The instructions below describe the original flat fields.

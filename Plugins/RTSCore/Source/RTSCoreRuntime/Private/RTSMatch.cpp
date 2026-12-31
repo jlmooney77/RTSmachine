@@ -350,6 +350,14 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
         ErrorMessage=TEXT("Invalid RTS resources or costs. Check unique keys, labels, limits and positive prices.");
         return;
     }
+    if (const auto* Catalog=Cast<URTSEntityCatalog>(Rules))
+    {
+        rts::RuleBook Book;
+        ErrorMessage=Catalog->CompileRules(Book);
+        if (!ErrorMessage.IsEmpty()) return;
+        const auto Binding=Simulation.bindRules(Book);
+        if (!Binding.empty()) { ErrorMessage=UTF8_TO_TCHAR(Binding.c_str()); return; }
+    }
     for (const auto& Type:Types)
     {
         if (Type.attributes.productKey && !Simulation.economy().price(Type.attributes.productKey))
@@ -542,8 +550,12 @@ void ARTSMatch::AdmitPlayer(APlayerController* NewPlayer)
             NewPlayer->ClientMessage(TEXT("Catalog seats full. Observing only."));
             return;
         }
+        if (!Simulation.openCatalogPlayer(Player))
+        {
+            NewPlayer->ClientMessage(TEXT("Could not open catalog account"));
+            return;
+        }
         RuntimePlayers.assign(Player,"Sandbox"+std::to_string(Player));
-        Simulation.economy().open(Player);
         if (auto* AccountOwner=Cast<ARTSCommander>(NewPlayer))
             AccountOwner->ClientFunds(BalanceFor(Player),TEXT("Account opened"));
         rts::Command Spawn{rts::Action::Spawn,Player,Starter,0};
@@ -971,7 +983,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
-    ClientMessage(TEXT("RTSOrders <key> | RTSOrder <id> | RTSOrderAt <id> X Y Z | RTSOrderOn <id> TargetId"));
+    ClientMessage(TEXT("RTSRules | RTSOrders <key> | RTSOrder <id> | RTSOrderAt <id> X Y Z | RTSOrderOn <id> TargetId"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSAIStatus | RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));
@@ -1018,6 +1030,18 @@ FString ARTSMatch::Summary() const
         static_cast<double>(Simulation.time())/Simulation.rate(),Simulation.rate(),
         static_cast<unsigned long long>(Simulation.state().size()),
         static_cast<unsigned long long>(Simulation.queued()));
+}
+
+void ARTSCommander::RTSRules()
+{
+    const auto* Match=Diagnostics();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (!Match || !PS) return;
+    const auto& Model=Match->Simulation;
+    if (Model.ruleBook().rules.empty()) return SpatialMessage(TEXT("No catalog rules"));
+    for (const auto& Row:Model.ruleBook().rules)
+        SpatialMessage(FString::Printf(TEXT("Rule %s %s tick=%llu"),UTF8_TO_TCHAR(Row.first.c_str()),
+            Model.meets(PS->GetPlayerId(),Row.first) ? TEXT("pass") : TEXT("fail"),uint64(Model.time())));
 }
 
 void ARTSCommander::RTSType(int32 TypeKey)

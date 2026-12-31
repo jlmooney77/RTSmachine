@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+Run [RuleTrial](../Scripts/RuleTrial.rts) in a fresh [RuleKit match](Rules.md). Use `RTSRules` to inspect conditions on the host.
+
 In OrderKit, pause and step once, then run `RTSRun FieldOrders`. The [order guide](Orders.md) covers `RTSOrders`, `RTSOrder`, `RTSOrderAt` and `RTSOrderOn`.
 
 Run [FortressDuel](../Scripts/FortressDuel.rts), [LastForce](../Scripts/LastForce.rts) or [RidgeCrown](../Scripts/RidgeCrown.rts) with `RTSRun` in the matching fresh [game mode](GameModes.md). Each demonstrates a terminal result.

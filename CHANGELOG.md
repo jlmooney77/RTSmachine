@@ -14,6 +14,12 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.8
+
+- Evaluate bounded, named conditions for production, research and victory in entity catalogs.
+- Include rules in registry compatibility, saves, state hashes and replay. Preserve existing schemas for catalogs without rules.
+- Add RuleKit, the RuleTrial script, authoring instructions, validation tests and editor and package comparisons.
+
 ## v0.9.7
 
 - Share target and capability rules across gameplay orders, controller requests and command panel checks.

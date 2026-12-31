@@ -5,7 +5,7 @@
 #include "RTSTerrain.h"
 #include "RTSAI.h"
 #include "RTSFormation.h"
-#include "RTSResearch.h"
+#include "RTSConditions.h"
 #include "RTSAbility.h"
 #include "RTSVisibility.h"
 #include "RTSGameMode.h"
@@ -193,6 +193,7 @@ class Model {
     friend class CommandHistory;
     friend class SimulationArchive;
     SystemPolicy activeSystems;
+    RuleBook conditions;
     std::map<int,FactionAccess> factions;
     const FactionAccess* accessFor(int player) const {
         auto it=factions.find(player);
@@ -464,7 +465,9 @@ class Model {
     void apply(const ResearchOrder& order) {
         auto& state=factions.at(order.player).research;
         const bool idle=state.active.empty();
-        playerNotices.push_back({order.player,state.apply(ledger,order)});
+        if (!order.cancel && !studyAllowed(order.player,order.id))
+            playerNotices.push_back({order.player,"Research requires "+conditions.studies.at(missionKey(order.id)).rule});
+        else playerNotices.push_back({order.player,state.apply(ledger,order)});
         if (aiSeat>=0 && order.player==aiSeat && !order.cancel) {
             if (idle && !state.active.empty()) ++aiStats.studies;
             else ++aiStats.rejected;
@@ -1134,6 +1137,11 @@ class Model {
             q.rally=goal;
             return Result::RallySet;
         }
+        const auto gate=conditions.production.find(q.product);
+        if (gate!=conditions.production.end() && !meets(c.issuer,gate->second)) {
+            playerNotices.push_back({c.issuer,"Production requires "+gate->second});
+            return Result::Restricted;
+        }
         if (q.orders.size()>=Production::capacity) return Result::QueueFull;
         if (!nextOrder || !ledger.price(q.product)) return Result::Invalid;
         if (!ledger.reserveJob(JobKind::Production,nextOrder,factory.owner,q.product)) return Result::Unaffordable;
@@ -1228,6 +1236,19 @@ class Model {
             ledger.finish();
             for (int player:survivors) events.push_back({tick,Result::Victory,0,player});
             return;
+        }
+        if (!conditions.victory.empty() && survivors.size()>1) {
+            std::set<int> qualified;
+            for (int player:survivors)
+                if (meets(player,conditions.victory)) qualified.insert(player);
+            if (!qualified.empty()) {
+                state.rule=conditions.victory;
+                state.ended=tick;
+                state.winner=qualified.size()==1 ? *qualified.begin() : -1;
+                ledger.finish();
+                events.push_back({tick,state.winner<0 ? Result::Draw : Result::Victory,0,state.winner});
+                return;
+            }
         }
         if (state.players.size()-state.defeated.size()==survivors.size()) return;
         for (int player:state.players) {
@@ -1856,6 +1877,58 @@ public:
         outcomeState.objective=key;
         startRequested=true;
         return true;
+    }
+    const RuleBook& ruleBook() const { return conditions; }
+    std::string bindRules(const RuleBook& book) {
+        if (!ready || tick || !entities.empty() || !pending.empty() || !factions.empty() || !conditions.empty())
+            return "Rules must be bound before play";
+        const auto error=book.validate(types,ledger);
+        if (error.empty()) conditions=book;
+        return error;
+    }
+    bool openCatalogPlayer(int player) {
+        if (conditions.studies.empty()) return ledger.open(player);
+        FactionAccess access;
+        for (const auto& row:types) {
+            access.entities.insert(row.first);
+            if (row.second.buildWork) access.builds.insert(row.first);
+            if (row.second.attributes.productKey) access.products.insert(row.second.attributes.productKey);
+        }
+        for (const auto& row:conditions.studies) {
+            const auto& study=row.second;
+            access.research.tree.emplace(row.first,Technology{row.first,{{study.resource,study.cost}},study.ticks});
+        }
+        return openFaction(player,{},std::move(access));
+    }
+    bool meets(int player,const std::string& id) const {
+        const auto found=conditions.rules.find(missionKey(id));
+        if (found==conditions.rules.end() || player<0) return false;
+        return found->second.evaluate([&](const RuleTest& test)->Id {
+            switch (test.fact) {
+            case MatchFact::Tick: return tick;
+            case MatchFact::Available: {
+                const auto* wallet=ledger.find(player);
+                return wallet ? wallet->available.at(test.key) : 0;
+            }
+            case MatchFact::Owned: {
+                int count=0;
+                for (const auto& pair:entities) {
+                    const auto& e=pair.second;
+                    if (e.owner==player && e.key==test.key && !e.site.builder && ++count>=test.minimum) break;
+                }
+                return count;
+            }
+            case MatchFact::Researched: {
+                const auto* tree=research(player);
+                return tree && tree->completed.count(test.technology);
+            }
+            }
+            return 0;
+        });
+    }
+    bool studyAllowed(int player,const std::string& id) const {
+        const auto row=conditions.studies.find(missionKey(id));
+        return row==conditions.studies.end() || row->second.rule.empty() || meets(player,row->second.rule);
     }
     bool openFaction(int player,const Amounts& resources,FactionAccess access) {
         if (!acceptsInput() || outcomeState.started || factions.count(player) || !ledger.open(player,resources)) return false;

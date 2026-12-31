@@ -10,7 +10,7 @@ RUNTIME = "RTSCoreRuntime"
 EDITOR = "RTSCoreEditor"
 # Closed list so an Unreal include cannot silently reclassify a portable header.
 GROUPS = {
-    "model": "AuthorityLifecycle Runtime Spatial Economy MissionState Navigation Terrain Upgrade Research Ability Status Diplomacy Visibility Territory GameMode Formation AI Model ModelDigest",
+    "model": "AuthorityLifecycle Runtime Spatial Economy MissionState Navigation Terrain Upgrade Research Conditions Ability Status Diplomacy Visibility Territory GameMode Formation AI Model ModelDigest",
     "rules": "Reference Faction Lobby MissionRegions MissionActions MissionTriggers Mission Campaign SharedPlayback CameraRig Balance Intelligence Script PlayerSessions Endpoint",
     "state": "SimulationArchive CommandHistory MatchSave CampaignSave ReplayViewer",
     "view": "Presentation ClientView Selection CommandPanel Gamepad TacticalMap Preferences StrategyMenu",

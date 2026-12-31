@@ -4675,7 +4675,93 @@ static void orderRuleTests() {
     std::puts("RTS shared order rules tests passed");
 }
 
+static void conditionTests() {
+    using namespace rts;
+    using F=MatchFact;
+    RuleBook book;
+    book.rules["ready"]={false,{{F::Tick,0,3},{F::Available,1,100},{F::Owned,4,1}}};
+    book.rules["permit"]={true,{{F::Researched,0,1,"tools"},{F::Owned,4,2}}};
+    book.rules["win"]={false,{{F::Owned,5,1},{F::Researched,0,1,"tools"}}};
+    book.rules["waiting"]={false,{{F::Researched,0,1,"tools",true}}};
+    book.studies["tools"]={1,25,2,"ready"};
+    book.production[5]="permit";
+    book.victory="win";
+    SimulationState state;
+    auto& m=state.model;
+    auto types=prototypeTypes();
+    for (auto& type:types) if (type.key==4) type.productionTicks=2;
+    assert(m.configure(20,types));
+    assert(m.economy().configure({{1,100,500}},{{5,{{1,50}}}}));
+    const auto legacy=SimulationArchive::content(state);
+    const auto reject=[&](RuleBook bad) {
+        assert(!m.bindRules(bad).empty() && m.ruleBook().empty() && SimulationArchive::content(state)==legacy);
+    };
+    auto bad=book;
+    bad.rules["ready"].tests.resize(17);
+    reject(bad);
+    bad=book;
+    bad.rules["ready"].tests[0].fact=static_cast<F>(100);
+    reject(bad);
+    bad=book;
+    bad.production[4]="ready";
+    reject(bad);
+    bad=book;
+    bad.studies["tools"].rule="win";
+    reject(bad);
+    bad=book;
+    bad.rules["ready"].tests[1].minimum=501;
+    reject(bad);
+    assert(m.bindRules(book).empty() && SimulationArchive::content(state)!=legacy);
+    assert(m.openCatalogPlayer(1) && m.openCatalogPlayer(2) && m.setPaused(true));
+    assert(m.submit({Action::Spawn,1,4,0}) && m.submit({Action::SpawnAt,2,4,0,{{3000,0,0},{}}}));
+    assert(m.startMatch(4) && m.step() && m.outcome().started);
+    assert(!m.meets(1,"Ready") && m.meets(1,"waiting") && !m.meets(1,"unknown"));
+    const Command train{Action::Produce,1,0,1};
+    assert(m.requestResearch(1,"Tools") && m.submit(train) && m.step());
+    assert(m.research(1)->active.empty() && m.state().at(1).production.orders.empty());
+    assert(m.economy().find(1)->available.at(1)==100 && m.economy().find(1)->held.at(1)==0);
+    assert(m.step() && m.meets(1,"READY"));
+    assert(m.requestResearch(1,"TOOLS") && m.step() && !m.meets(1,"ready"));
+    assert(m.requestResearch(1,"",true) && m.step() && m.meets(1,"ready"));
+    assert(m.requestResearch(1,"Tools") && m.step());
+    assert(SimulationArchive::versionFor(state)==9);
+    auto resumed=roundTrip(state);
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(state,bytes) && !SimulationArchive::restore(bytes,legacy,resumed));
+    CommandHistory history;
+    assert(history.begin(state,"Trial"));
+    for (int i=0;i<3;++i) {
+        if (i==1) {
+            assert(m.meets(1,"permit") && !m.meets(1,"waiting") && !m.meets(2,"permit"));
+            assert(m.submit(train) && resumed.model.submit(train));
+        }
+        history.beforeTick(m);
+        assert(m.step() && resumed.model.step());
+        history.afterTick(m,state.mission);
+        assert(m.diagnosticHash()==resumed.model.diagnosticHash());
+    }
+    assert(m.outcome().winner==1 && m.outcome().rule=="win" && !m.step());
+    assert(m.economy().find(1)->available.at(1)==25 && history.exportBytes(bytes));
+    const auto verified=CommandHistory::verifyBytes(bytes,"Trial",SimulationArchive::content(state));
+    assert(verified.verified() && verified.actual==m.diagnosticHash());
+
+    SimulationState tie;
+    auto& draw=tie.model;
+    RuleBook clock;
+    clock.rules["time"]={false,{{F::Tick,0,2}}};
+    clock.victory="time";
+    assert(draw.configure(20,types) && draw.bindRules(clock).empty() && draw.setPaused(true));
+    assert(draw.submit({Action::Spawn,1,1,0}) && draw.submit({Action::Spawn,2,1,0}));
+    assert(draw.startMatch(0) && draw.step());
+    auto elimination=draw;
+    assert(draw.step() && draw.outcome().ended==2 && draw.outcome().winner==-1 && draw.outcome().rule=="time");
+    assert(elimination.submit({Action::Destroy,2,0,2}) && elimination.step());
+    assert(elimination.outcome().winner==1 && elimination.outcome().rule.empty());
+    std::puts("RTS condition tests passed");
+}
+
 int main() {
+    conditionTests();
     orderRuleTests();
     compositionTests();
     resourceCatalogTests();

@@ -32,8 +32,8 @@ public:
     // Preserve the original wire layout for all-enabled scenarios.
     static constexpr unsigned policySchema=3,policyTerrainSchema=4;
     static unsigned versionFor(const Model& model) {
-        if (!model.systems().standard()) return model.ground().enabled() ? policyTerrainSchema : policySchema;
-        return model.ground().enabled() ? terrainSchema : schema;
+        const unsigned base=model.systems().standard() ? schema : policySchema;
+        return base+(model.ground().enabled()?1u:0u)+(model.ruleBook().empty()?0u:8u);
     }
     static unsigned versionFor(const SimulationState& state) {
         const bool extended=!state.campaign.definition().resources.empty() ||
@@ -248,6 +248,13 @@ private:
     void io(Cast& x) { fields(x.order,x.finish); }
     void io(FormationRules& x) { fields(x.shape,x.spacing); }
     void io(FormationOrder& x) { fields(x.player,x.members,x.goal,x.shape,x.append,x.request); }
+    void io(RuleTest& x) {
+        enumeration(x.fact,MatchFact::Researched);
+        fields(x.key,x.minimum,x.technology,x.negate);
+    }
+    void io(MatchRule& x) { fields(x.any,x.tests); }
+    void io(Study& x) { fields(x.resource,x.cost,x.ticks,x.rule); }
+    void io(RuleBook& x) { fields(x.rules,x.production,x.studies,x.victory); }
     void io(Technology& x) { fields(x.id,x.costs,x.ticks,x.prerequisites,x.unlocks,x.schema,x.upgrades); }
     void io(ResearchOrder& x) { fields(x.player,x.id,x.cancel); }
     void io(PlayerNotice& x) { fields(x.player,x.text); }
@@ -346,6 +353,7 @@ private:
     static bool valid(const SimulationState& state) {
         const auto& m=state.model;
         const auto& policy=m.systems();
+        if (!m.conditions.empty() && !m.conditions.validate(m.types,m.ledger).empty()) return false;
         if (!policy.valid() || (!policy.ai && (m.aiSeat>=0 || m.aiProfile.enabled())) ||
             (!policy.combat && !m.attackers.empty()) ||
             (!policy.abilities && (!m.casts.empty() || !m.cooldowns.empty() || !m.affected.empty()))) return false;
@@ -472,11 +480,12 @@ private:
     }
     static Id fingerprint(SimulationState& state) {
         SimulationArchive a;
-        a.keyed=versionFor(state)>4;
+        a.keyed=((versionFor(state)-1)&4u)!=0;
         auto& m=state.model;
         a.fields(m.hz,m.world,m.types,m.terrain,m.airTerrain,m.diplomacyState.teams,m.buildingClearance,m.lanes,m.formation,
             m.ledger.initial,m.ledger.limits,m.ledger.prices,m.sightRules,m.modeRules,m.aiProfile,
             state.intelligence,state.mission.data,state.campaign.data,state.pendingCampaign.data);
+        if (!m.conditions.empty()) a.io(m.conditions);
         if (!m.systems().standard()) a.fields(m.activeSystems.combat,m.activeSystems.abilities,m.activeSystems.ai);
         if (m.surface.enabled()) a.io(m.surface);
         for (auto& zone:m.zones) a.io(zone.spec);
@@ -500,8 +509,10 @@ public:
         unsigned magic=0x53535452,version=versionFor(*copy),wire=runtimeVersion.archiveWire();
         Id signature=fingerprint(*copy);
         if (!signature) return false;
-        a.keyed=version>4;
+        const bool rules=version>8;
+        a.keyed=((version-1)&4u)!=0;
         a.fields(magic,version,wire,signature,*copy);
+        if (rules) { a.io(copy->model.conditions); version-=8; }
         if (a.keyed) version-=4;
         auto& policy=copy->model.activeSystems;
         if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
@@ -523,15 +534,17 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema+4) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
+        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema+12) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
-        a.keyed=version>4;
+        const bool rules=version>8;
+        a.keyed=((version-1)&4u)!=0;
         a.io(*draft);
+        if (rules) { a.io(draft->model.conditions); version-=8; }
         if (a.keyed) version-=4;
         auto& policy=draft->model.activeSystems;
         if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
         if (version==terrainSchema || version==policyTerrainSchema) a.io(draft->model.surface);
-        if (version+(a.keyed?4u:0u)!=versionFor(*draft)) return false;
+        if (version+(a.keyed?4u:0u)+(rules?8u:0u)!=versionFor(*draft)) return false;
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;
         auto& m=draft->model;
         for (auto* graph:{&m.navigation,&m.airNavigation})

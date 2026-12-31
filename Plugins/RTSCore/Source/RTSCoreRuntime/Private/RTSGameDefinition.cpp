@@ -314,6 +314,11 @@ struct FScope
                     const URTSEntityCatalog* Catalog=nullptr;
                     Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
                     if (!Error.IsEmpty()) return Error;
+                    rts::RuleBook Book;
+                    Error=Catalog->CompileRules(Book);
+                    if (!Error.IsEmpty()) return Error;
+                    if (!Book.empty())
+                        Records.Add(FString::Printf(TEXT("rules|%s|%016llX"),*Entry.TargetId,uint64(Book.digest())));
                     for (const auto& Row:Catalog->Orders)
                         Records.Add(FString::Printf(TEXT("order|%s|%s|%s|%d"),*Entry.TargetId,*Row.OrderId,
                             *Row.Verb,Row.Building ? Row.Building->Key : 0));
@@ -333,7 +338,7 @@ struct FScope
                             A.productKey,A.damage,A.cooldownTicks,A.rangeCm,D.depositKey,D.stock,int32(D.storage),
                             D.buildWork,D.halfWidth,D.productionTicks));
                     }
-                    if (Composed || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
+                    if (Composed || !Book.empty() || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
                     {
                         rts::Model Model;
                         TMap<int32,FString> Labels;

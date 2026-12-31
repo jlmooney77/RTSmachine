@@ -140,6 +140,34 @@ const FRTSOrderBinding* URTSEntityCatalog::FindOrder(const FString& Id) const
     return Orders.FindByPredicate([&](const auto& Row){return Row.OrderId.Equals(Id,ESearchCase::IgnoreCase);});
 }
 
+FString URTSEntityCatalog::CompileRules(rts::RuleBook& Out) const
+{
+    if (Conditions.Num()>64 || ProductionRules.Num()>64 || Studies.Num()>64)
+        return TEXT("Rules, production gates and studies each allow 64 entries");
+    const auto Key=[](const FString& Id){return rts::missionKey(TCHAR_TO_UTF8(*Id));};
+    rts::RuleBook Book;
+    for (const auto& Row:Conditions)
+    {
+        if (Row.Tests.IsEmpty() || Row.Tests.Num()>16) return TEXT("Expected 1-16 tests for ")+Row.RuleId;
+        rts::MatchRule Rule{Row.bAny,{}};
+        for (const auto& Test:Row.Tests)
+            Rule.tests.push_back({static_cast<rts::MatchFact>(Test.Fact),Test.Key,Test.Minimum,
+                Key(Test.Technology),Test.bNegate});
+        if (!Book.rules.emplace(Key(Row.RuleId),std::move(Rule)).second)
+            return TEXT("Duplicate rule ")+Row.RuleId;
+    }
+    for (const auto& Gate:ProductionRules)
+        if (!Book.production.emplace(Gate.ProductKey,Key(Gate.RuleId)).second)
+            return TEXT("Duplicate product gate");
+    for (const auto& Study:Studies)
+        if (!Book.studies.emplace(Key(Study.TechnologyId),
+            rts::Study{Study.ResourceKey,Study.Cost,Study.Ticks,Key(Study.RuleId)}).second)
+            return TEXT("Duplicate technology ")+Study.TechnologyId;
+    Book.victory=Key(VictoryRule);
+    Out=std::move(Book);
+    return {};
+}
+
 FString URTSEntityCatalog::ValidateCatalog() const
 {
     if (SchemaVersion!=1 || !rts::missionName(TCHAR_TO_UTF8(*CatalogId)) || Types.IsEmpty())
@@ -199,6 +227,11 @@ FString URTSEntityCatalog::ValidateCatalog() const
     }
     TMap<int32,FString> Names;
     if (!RTSConfigureEconomy(this,*Model,Names)) return TEXT("Invalid resources or prices");
+    rts::RuleBook Book;
+    const FString RuleError=CompileRules(Book);
+    if (!RuleError.IsEmpty()) return RuleError;
+    const auto Binding=Model->bindRules(Book);
+    if (!Binding.empty()) return UTF8_TO_TCHAR(Binding.c_str());
     for (const auto& Type:Definitions)
     {
         if ((Type.buildWork && !Model->economy().price(Type.key)) ||

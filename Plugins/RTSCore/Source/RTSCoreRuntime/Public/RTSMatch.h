@@ -634,6 +634,8 @@ public:
     UFUNCTION(Client, Reliable)
     void ClientMissionNotice(const FString& Message);
     UFUNCTION(Exec)
+    void RTSRules();
+    UFUNCTION(Exec)
     void RTSOrders(int32 TypeKey);
     UFUNCTION(Exec)
     void RTSOrder(const FString& Id);

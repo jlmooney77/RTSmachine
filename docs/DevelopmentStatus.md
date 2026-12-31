@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.8 — Rules and Conditions](Rules.md) (v0.9.8).** RuleKit uses tick, available resource, owned entity and completed research checks to control production, study access and victory. Phase 9.9 covers scenario and world composition.
+
+Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-150333-runhmaxi/results.json`. The run covered 62 portable groups, 74 passing framework tests with one platform skip, 88 Unreal tests and 203 definitions with zero errors and three existing optional sequence warnings. Both targets finished RuleTrial at tick 15 with 425 Metal and hash `8E1F0C83813DD731`. A separate packaged save restored Permit at 1/3 progress and completed it at tick 7.
+
 **[Phase 9.7 — Actions and Orders](Orders.md) (v0.9.7).** OrderKit exposes 12 named orders on the composed fleet. Players and scripts submit the same typed requests. The AI and replay use the same simulation rules. Phase 9.8 covers rules and conditions.
 
 Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-141220-wi46u66b/results.json`. The suite covered 61 portable groups and 200 saved definitions with zero errors and three optional sequence warnings. After aligning Win64 floating-point settings, the Unreal rerun passed all 87 tests and the updated framework passed 74 tests with one platform skip (`20261231-142535-l71plhbc`). Native and scripted orders and their replays matched in both builds at tick 13 with hash `1B83E78FEF4EE94E`.

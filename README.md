@@ -18,6 +18,8 @@ Run `bash play.sh manifest AssemblyKit` to train an armed worker from a factory 
 
 Run `bash play.sh manifest OrderKit` to compare named orders with native commands. Follow the [orders walkthrough](docs/Orders.md) to record and verify the example.
 
+Run `bash play.sh manifest RuleKit` and use `RTSRun RuleTrial` to see research unlock production and a worker complete the match. See [rules and conditions](docs/Rules.md).
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

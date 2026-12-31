@@ -57,6 +57,8 @@ With all systems enabled, maps without a terrain profile retain the schema 1 enc
 
 Campaigns with [additional resources](Economy.md#campaign-resources) add 4 to the base schema (5–8). Definitions include the keyed resource rows and each result includes its extra grants. The normal catalog ledger already serializes arbitrary keys, prices and holds and keeps its base schema.
 
+[Catalog rules](Rules.md) add 8 to the otherwise applicable schema (9–16). Rule definitions, studies and bindings follow the common state before optional system and terrain fields. Restore validates the rule book against the saved types and economy and checks the expected content fingerprint. Without catalog rules, schemas 1–8 are unchanged.
+
 The header contains four ASCII bytes `RTSS`, a 32-bit archive schema, the 32-bit [runtime version](Runtime.md#version-contract) and a 64-bit content fingerprint. The payload follows the explicit field order in the archive. The last eight bytes hold FNV-1a over the header and payload. This detects accidental corruption. Only decode trusted authority data. The checksum provides no authentication.
 
 - Integers are little-endian. IDs and indexes use 64 bits on supported targets. Enums and variant selectors use 32 bits. Booleans use a single zero or one byte. Floating-point values use finite IEEE binary64.

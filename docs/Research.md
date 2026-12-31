@@ -2,6 +2,8 @@
 
 [Phase 6](Phase6.md) · [Factions](Factions.md) · [Acceptance checklist](Testing.md#phase-61-research)
 
+For catalog-specific studies and conditional research access, see [RuleKit](Rules.md#research).
+
 ## Play ArmsRace
 
 With UE_ROOT configured, run `bash build.sh` and then `bash play.sh strategy ArmsRace`. For a listen server use `bash play.sh host-strategy ArmsRace` and join from another process with `bash play.sh join`. Both seats use [Academy](../Content/Factions/Academy.uasset). In practice the east seat is passive.
