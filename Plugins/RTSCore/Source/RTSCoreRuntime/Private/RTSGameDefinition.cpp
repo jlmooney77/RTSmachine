@@ -314,7 +314,23 @@ struct FScope
                     const URTSEntityCatalog* Catalog=nullptr;
                     Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
                     if (!Error.IsEmpty()) return Error;
-                    if (!Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
+                    bool Composed=false;
+                    for (const auto& Item:Catalog->Types)
+                    {
+                        const auto* Entity=CastChecked<URTSCatalogEntity>(Item);
+                        if (Entity->Capabilities.IsEmpty()) continue;
+                        Composed=true;
+                        const auto D=Entity->ToDefinition();
+                        const auto& A=D.attributes;
+                        const FString Prefix=Entry.TargetId+TEXT("|")+Entity->EntityId+TEXT("|");
+                        for (const auto& Part:Entity->Capabilities)
+                            Records.Add(FString::Printf(TEXT("part|%s%s|%d"),*Prefix,*Part->CapabilityId,int32(Part->Kind)));
+                        Records.Add(FString::Printf(TEXT("type|%s%d|%d|%.17g|%d|%d|%d|%d|%d|%d|%d|%.17g|%d|%d|%d|%d|%.17g|%d"),
+                            *Prefix,D.key,D.lifetime,D.speed,A.maxHealth,A.cargoCapacity,A.gatherRate,A.buildRate,
+                            A.productKey,A.damage,A.cooldownTicks,A.rangeCm,D.depositKey,D.stock,int32(D.storage),
+                            D.buildWork,D.halfWidth,D.productionTicks));
+                    }
+                    if (Composed || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
                     {
                         rts::Model Model;
                         TMap<int32,FString> Labels;

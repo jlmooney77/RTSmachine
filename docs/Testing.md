@@ -1,5 +1,11 @@
 # Regression and acceptance checklist
 
+## Phase 9.6 Entity composition
+
+- [ ] Run `bash check.sh` and `bash regression.sh architecture` with a current Development archive. Check `RTS.Foundation.Composition` for the key remap and rejection of conflicting or incomplete parts.
+- [ ] Follow the [AssemblyKit walkthrough](EntityComposition.md). Verify the shared damage value of 9, production duration of 8 and restored hash in both AssemblyLab logs under `presentation-compare`.
+- [ ] In a temporary copy of FieldRig, remove Treads. Validate that a stationary worker fails and that restoring Treads clears the error. Check that Workshop still runs using its flat definitions.
+
 ## Phase 9.5 Resources and economy
 
 - [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Check `RTS.Foundation.ResourceCatalogs` for catalog validation and assets.

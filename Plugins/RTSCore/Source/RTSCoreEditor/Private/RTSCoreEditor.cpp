@@ -986,6 +986,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
     if (auto* Sound=Cast<URTSAudioDefinition>(Asset)) return Sound->ValidateAudio();
     if (auto* Effect=Cast<URTSEffectDefinition>(Asset)) return Effect->ValidateEffect();
     if (auto* Motion=Cast<URTSAnimationProfile>(Asset)) return Motion->ValidateAnimation();
+    if (auto* Part=Cast<URTSCapabilityDefinition>(Asset)) return Part->ValidateCapability();
     if (auto* Catalog=Cast<URTSEntityCatalog>(Asset)) return Catalog->ValidateCatalog();
     if (auto* Type=Cast<URTSCatalogEntity>(Asset)) return Type->ValidateEntity();
     if (auto* Library=Cast<URTSAssetLibrary>(Asset)) return Library->ValidateLibrary();

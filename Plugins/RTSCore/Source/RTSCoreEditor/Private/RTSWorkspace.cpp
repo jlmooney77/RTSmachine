@@ -94,6 +94,12 @@ TArray<FString> References(UObject* Object)
         Add(TEXT("World"),Layout->Environment->WorldId);
     if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Terrain)
         Add(TEXT("Terrain"),Layout->Terrain->TerrainId);
+    if (auto* Entity=Cast<URTSCatalogEntity>(Object))
+    {
+        for (const auto& Part:Entity->Capabilities)
+            if (Part) Add(TEXT("Capability"),Part->CapabilityId);
+        if (Entity->Product) Add(TEXT("Entity"),Entity->Product->EntityId);
+    }
     if (auto* Type=Cast<URTSCatalogEntity>(Object); Type && Type->Animation)
         Add(TEXT("Animation"),Type->Animation->AnimationId);
     if (auto* Catalog=Cast<URTSEntityCatalog>(Object))
@@ -201,6 +207,7 @@ FCatalog Scan(FContentReport* Report=nullptr)
     Read(TEXT("AudioDefinitions"),TEXT("Audio"),&URTSAudioDefinition::AudioId);
     Read(TEXT("Effects"),TEXT("Effect"),&URTSEffectDefinition::EffectId);
     Read(TEXT("Animations"),TEXT("Animation"),&URTSAnimationProfile::AnimationId);
+    Read(TEXT("Capabilities"),TEXT("Capability"),&URTSCapabilityDefinition::CapabilityId);
     Read(TEXT("Entities"),TEXT("Entity"),&URTSCatalogEntity::EntityId);
     Read(TEXT("EntityCatalogs"),TEXT("Catalog"),&URTSEntityCatalog::CatalogId);
     Read(TEXT("Themes"),TEXT("Theme"),&URTSThemeDefinition::ThemeId);

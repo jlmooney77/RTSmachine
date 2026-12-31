@@ -140,7 +140,7 @@ public:
     int32 CooldownTicks = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     double RangeCm = 0;
-    rts::Definition ToDefinition() const;
+    virtual rts::Definition ToDefinition() const;
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")

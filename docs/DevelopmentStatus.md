@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.6 — Entity Composition](EntityComposition.md) (v0.9.6).** AssemblyKit combines eight shared capability assets into four types. A factory references its mobile product directly. Phase 9.7 covers actions and orders.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 post-build stages in `Saved/Regression/20261231-133303-bbxwczve/results.json`. The run covered 60 portable groups, 73 passing framework tests with one platform skip, 86 Unreal tests and 197 definitions with zero errors and three optional sequence warnings. AssemblyKit produced FieldRig for 50 Metal. Both targets preserved tick 11 and state hash `ACE4B2E2FEA5B928` across restore.
+
 **[Phase 9.5 — Resources and Economy](Economy.md#resource-catalogs) (v0.9.5).** Four markets reuse one set of entity types with different resource catalogs and prices. ReserveRoute carries a third resource across missions. Phase 9.6 covers entity composition.
 
 Win64 UE 5.9 editor and Development package builds passed. All thirteen post-build architecture stages passed in `Saved/Regression/20261231-093824-3mnc06rg/results.json`. The run covered 59 portable groups, 73 passing framework tests with one POSIX skip, 85 Unreal tests and 182 definitions with zero errors and three existing optional sequence warnings. Standalone save and live owner-only trade tests passed with 1, 2, 6 and 15 resources. ReserveRoute reached 100 Parts after travel and resume. The packaged game restored and refunded the 15-resource reservation. Native macOS and Linux builds were outside this run.

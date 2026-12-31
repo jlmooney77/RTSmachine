@@ -14,6 +14,8 @@ Run `bash play.sh manifest QuietWorkshop` to try a match without combat, abiliti
 
 Try `bash play.sh manifest ExchangeKit Markets Market15` to reserve and refund a 15-resource price. See [resource catalogs](docs/Economy.md#resource-catalogs) for the four examples and campaign carryover.
 
+Run `bash play.sh manifest AssemblyKit` to train an armed worker from a factory that shares its weapon. See [entity composition](docs/EntityComposition.md) for the eight capability definitions.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

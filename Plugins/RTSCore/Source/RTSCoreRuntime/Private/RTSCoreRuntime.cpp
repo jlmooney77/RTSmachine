@@ -1,4 +1,5 @@
 #include "Modules/ModuleManager.h"
+#include "RTSReference.h"
 #include "Misc/NetworkVersion.h"
 #include "RTSRuntime.h"
 #if WITH_DEV_AUTOMATION_TESTS

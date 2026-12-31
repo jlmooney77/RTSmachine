@@ -434,6 +434,21 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        role = target + "-AssemblyLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=AssemblyKit", "-NullRHI", "-seconds=9",
+                         "-ExecCmds=RTSPause,RTSStep,RTSType 301,RTSType 407,RTSSelect 1,RTSProduce,"
+                         + "RTSStep," * 10 + "RTSPosition 2,RTSStateHash,RTSSave Fleet,RTSStep,"
+                         "RTSLoad Fleet,RTSStateHash,RTSSnapshotCheck")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        trace = read(role)
+        validate_log(trace, ["RTS catalog id=ComposedFleet types=4 starter=301",
+                             "Type 301: Produce Attack TrainingTicks=8", "Product=407 Damage=9",
+                             "Type 407: Move Gather Build Attack", "K407 XYZ", "RTS loaded slot=fleet",
+                             "RTS snapshot verified"])
+        states = re.findall(r"RTS state tick=([0-9]+) hash=([0-9A-F]{16})", trace)
+        if len(states) != 2 or states[0] != states[1]:
+            raise ValueError(f"{role}: composition restore mismatch {states}")
         if not editor:
             role = "package-Market15"
             process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExchangeKit?RTSEntry=Market15",

@@ -4,6 +4,49 @@
 #include "RTSMatch.h"
 #include "RTSEntityCatalog.generated.h"
 
+UENUM(BlueprintType)
+enum class ERTSPartKind : uint8
+{
+    Mobility, Harvest, Builder, Weapon, Production, Deposit, Storage, Construction
+};
+
+UCLASS(BlueprintType)
+class RTSCORERUNTIME_API URTSCapabilityDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,Category="Composition",AssetRegistrySearchable)
+    FString CapabilityId;
+    UPROPERTY(EditAnywhere,Category="Composition")
+    ERTSPartKind Kind=ERTSPartKind::Mobility;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Mobility",EditConditionHides))
+    double SpeedCmPerSecond=520.;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Harvest",EditConditionHides))
+    int32 CargoCapacity=45;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Harvest",EditConditionHides))
+    int32 GatherRate=5;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Builder",EditConditionHides))
+    int32 BuildRate=3;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Weapon",EditConditionHides))
+    int32 Damage=9;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Weapon",EditConditionHides))
+    int32 CooldownTicks=10;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Weapon",EditConditionHides))
+    double RangeCm=700.;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Production",EditConditionHides))
+    int32 ProductionTicks=8;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Deposit",EditConditionHides))
+    int32 DepositKey=1;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Deposit",EditConditionHides))
+    int32 InitialStock=400;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Construction",EditConditionHides))
+    int32 BuildWork=60;
+    UPROPERTY(EditAnywhere,Category="Composition",meta=(EditCondition="Kind == ERTSPartKind::Construction",EditConditionHides))
+    double FootprintHalfWidth=170.;
+
+    FString ValidateCapability() const;
+};
+
 // Named definitions extend the existing rules assets without migrating legacy projects.
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSCatalogEntity : public URTSEntityDefinition
@@ -24,6 +67,13 @@ public:
     UPROPERTY(EditAnywhere,Category="RTS|Presentation")
     TObjectPtr<class URTSAnimationProfile> Animation;
 
+    UPROPERTY(EditAnywhere,Category="Composition")
+    TArray<TObjectPtr<URTSCapabilityDefinition>> Capabilities;
+    UPROPERTY(EditAnywhere,Category="Composition")
+    TObjectPtr<URTSCatalogEntity> Product;
+
+    FString Compose(rts::Definition& Out) const;
+    virtual rts::Definition ToDefinition() const override;
     FString ValidateEntity() const;
 };
 

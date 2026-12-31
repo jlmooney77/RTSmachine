@@ -11,6 +11,35 @@ inline std::vector<Barrier> referenceObstacles() {
     return obstacles;
 }
 
+inline std::vector<Definition> prototypeTypes() {
+    Definition worker{3,0};
+    worker.speed=350;
+    worker.attributes={80,50,5,2};
+    Definition factory{4,0};
+    factory.spatial.stationary=true;
+    factory.buildWork=100;
+    factory.halfWidth=180;
+    Definition outpost{11,0};
+    outpost.spatial.stationary=true;
+    outpost.buildWork=60;
+    outpost.halfWidth=130;
+    factory.attributes={600,0,0,0,5};
+    Definition soldier{5,0};
+    soldier.attributes={150,0,0,0,0,15,20,800};
+    Definition metal{6,0};
+    metal.spatial.stationary=true;
+    metal.depositKey=1;
+    metal.stock=125;
+    Definition energy=metal;
+    energy.key=7;
+    energy.depositKey=2;
+    energy.stock=32;
+    Definition depot{8,0};
+    depot.spatial.stationary=true;
+    depot.storage=true;
+    return {{1,0},{2,40},worker,factory,soldier,metal,energy,depot,outpost};
+}
+
 inline std::vector<Definition> referenceTypes() {
     auto types=prototypeTypes();
     for (auto& d:types) {

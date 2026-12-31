@@ -14,6 +14,12 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.6
+
+- Compose catalog entities from reusable capability assets and link products by entity reference. Keep flat definitions and reference gameplay available.
+- Validate capability combinations, discover links in RTS Workspace and include resolved composition in manifest compatibility checks.
+- Add AssemblyKit, portable production tests, Unreal validation and paired editor and packaged save checks.
+
 ## v0.9.5
 
 ### Phase 9.5 — Resources and Economy

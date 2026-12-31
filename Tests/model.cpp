@@ -4593,7 +4593,33 @@ static void systemPolicyTests() {
     std::puts("RTS system policy tests passed");
 }
 
+static void compositionTests() {
+    using namespace rts;
+    Definition rig{407,0};
+    rig.attributes={100,45,5,3,0,9,10,700};
+    Definition forge{301,0};
+    forge.spatial.stationary=true;
+    forge.attributes={600,0,0,0,407,9,10,700};
+    forge.productionTicks=8;
+    Model m;
+    assert(!m.configure(20,{forge}));
+    assert(m.configure(20,{forge,rig}));
+    assert(m.economy().configure({{1,500,2000}},{{407,{{1,50}}}}));
+    assert(m.economy().open(1));
+    m.setPaused(true);
+    assert(m.submit({Action::Spawn,1,301,0}));
+    m.step();
+    assert(m.submit({Action::Produce,1,0,1}));
+    for (int i=0;i<8;++i) m.step();
+    assert(m.state().at(2).key==407 && m.economy().find(1)->available.at(1)==450);
+    for (auto capability:{Capability::Move,Capability::Build,Capability::Gather,Capability::Attack})
+        assert(m.definition(407)->supports(capability));
+    assert(!m.definition(407)->supports(Capability::Produce));
+    std::puts("RTS entity composition tests passed");
+}
+
 int main() {
+    compositionTests();
     resourceCatalogTests();
     systemPolicyTests();
     endpointTests();

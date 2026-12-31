@@ -10,6 +10,8 @@ Use **Validate all** to check the whole project. See [content validation](Conten
 
 [Authoring](Authoring.md) adds **Preview** and **Hide preview** above the supporting asset details. Use **Test saved** on a Game or Preview to start an isolated local session.
 
+Search for RelayForge to follow its [capability and product references](EntityComposition.md).
+
 ## Find and follow an asset
 
 Search by type, authored ID or Unreal object path. For example, enter `ConvoyRoad` or `/Game/Strategies/`. Hover over a result to see its path. An asterisk means the package has unsaved changes.
@@ -37,7 +39,7 @@ Click **Related** again after editing references, changing a picker or creating 
 | Technology | Prerequisites and upgrades |
 | Ability | Status effect |
 
-The browser covers 28 definition types including [game manifests](GameManifests.md). Level actors, sequences and references inside individual mission rules are outside its scope.
+The browser covers 29 definition types including [game manifests](GameManifests.md). Level actors, sequences and references inside individual mission rules are outside its scope.
 
 ## Create a linked campaign
 

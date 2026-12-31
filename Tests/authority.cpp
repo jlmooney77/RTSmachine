@@ -1,5 +1,6 @@
 // This translation unit gets only the simulation include root, even on Windows.
 #include "RTSAuthorityLifecycle.h"
+#include "RTSReference.h"
 #include "RTSCommandHistory.h"
 #include "RTSLobby.h"
 #include <cassert>

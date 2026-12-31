@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.6 update.** Prototype types moved into `RTSReference.h`. [AssemblyKit](EntityComposition.md) supplies its own keys and binds the factory product by reference. The reference mission defaults remain for 9.9.
+
 ## Findings at the Phase 8 boundary
 
 This review covers the runtime plugin, the host module, editor dependencies and the generic scenarios. The baseline is `v0.8.15` merged into `c1cbd75`. A planned disposition identifies the first milestone responsible for the change. Retain existing examples as compatibility fixtures.
