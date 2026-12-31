@@ -3,6 +3,8 @@
 #include "Engine/DataAsset.h"
 #include "RTSGameManifest.generated.h"
 
+namespace rts { struct SystemPolicy; }
+
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSManifestRequirement
 {
@@ -52,6 +54,16 @@ public:
     UPROPERTY(EditAnywhere,Category="Launch")
     FString DefaultEntry;
 
+    // Only the launch root activates systems. Imports export games and bindings.
+    UPROPERTY(EditAnywhere,Category="Systems")
+    bool bEnableCombat=true;
+    UPROPERTY(EditAnywhere,Category="Systems")
+    bool bEnableAbilities=true;
+    UPROPERTY(EditAnywhere,Category="Systems")
+    bool bEnableAI=true;
+
+    rts::SystemPolicy SystemSettings() const;
+
     // Local names refer only to games owned by this manifest.
     UPROPERTY(EditAnywhere,Category="Content",meta=(TitleProperty="LocalId"))
     TArray<FRTSGameBinding> Bindings;
@@ -60,6 +72,6 @@ public:
     FString RegistryId() const;
     static FString Advertise(const FString& Only);
     static bool Compatible(const FString& Required,const FString& Offered);
-    static FString RequiredRegistry(const FString& Id);
+    static FString RequiredRegistry(const FString& Id,rts::SystemPolicy* Policy=nullptr);
     FString SelectGame(FString& GameId,FString& EntryId) const;
 };

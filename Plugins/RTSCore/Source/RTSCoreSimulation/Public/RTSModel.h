@@ -172,6 +172,7 @@ struct FactionAccess {
 class Model {
     friend class CommandHistory;
     friend class SimulationArchive;
+    SystemPolicy activeSystems;
     std::map<int,FactionAccess> factions;
     const FactionAccess* accessFor(int player) const {
         auto it=factions.find(player);
@@ -427,6 +428,7 @@ class Model {
         }
     }
     void afterDamage(Id id,Entity& entity) {
+        if (!activeSystems.abilities) return;
         interrupt(id);
         const auto* access=accessFor(entity.owner);
         if (!access) return;
@@ -583,6 +585,7 @@ class Model {
     }
 
     Result attack(const Command& c,Entity& unit) {
+        if (!activeSystems.combat) return Result::Restricted;
         if (!types.at(unit.key).supports(Capability::Attack) || unit.site.builder || unit.harvest.depositKey)
             return Result::Restricted;
         const auto enemy=entities.find(c.source);
@@ -1382,7 +1385,7 @@ class Model {
                 it=entities.erase(it);
             } else ++it;
         }
-        statusTick();
+        if (activeSystems.abilities) statusTick();
         for (const auto& entry:pending) std::visit([this](const auto& c){ apply(c); },entry.payload);
         applied=sequence;
         pending.clear();
@@ -1390,9 +1393,9 @@ class Model {
         buildTick();
         productionTick();
         harvestTick();
-        combatTick();
+        if (activeSystems.combat) combatTick();
         advanceRoutes();
-        abilityTick();
+        if (activeSystems.abilities) abilityTick();
         resolveOutcome();
         // Resolve destruction and agreed victories before the last hill point.
         if (modeRules.kind==VictoryMode::Hill) territoryTick();
@@ -1407,7 +1410,7 @@ class Model {
                 sightRevision=tick;
         // Decide from the completed visibility frame. Normal orders execute
         // on the following tick with fresh ownership, sight and route checks.
-        planAI();
+        if (activeSystems.ai) planAI();
     }
     void apply(HealthChange change) {
         const auto found=entities.find(change.target);
@@ -1435,6 +1438,7 @@ class Model {
         apply(Command{Action::Destroy,e.owner,0,change.target});
     }
     bool enqueueHealth(HealthChange change) {
+        if (!change.healing && !activeSystems.combat) return false;
         if (!ready || waitingForRoster || outcomeState.ended || !change.target || change.amount<=0 || queued()>=commandLimit) return false;
         return enqueue(change);
     }
@@ -1672,10 +1676,11 @@ class Model {
         report(Result::Removed,c.target);
     }
 public:
+    const SystemPolicy& systems() const { return activeSystems; }
     const AIProfile& computerProfile() const { return aiProfile; }
     const AIStats& computerStats() const { return aiStats; }
     bool bindAI(const AIProfile& profile,int player) {
-        if (!ready || aiSeat>=0 || player<0 || !entities.empty() || !pending.empty() ||
+        if (!activeSystems.ai || !ready || aiSeat>=0 || player<0 || !entities.empty() || !pending.empty() ||
             outcomeState.started || outcomeState.missionControlled || !accessFor(player) ||
             !sight(player) || !profile.valid(world) || !accessFor(player)->entities.count(5) ||
             !types.count(5) || !types.at(5).supports(Capability::Attack) || types.at(5).spatial.stationary) return false;
@@ -1849,7 +1854,8 @@ public:
     Economy& economy() { return ledger; }
     bool configure(int rate,const std::vector<Definition>& defs,Bounds limits={},
                    const std::vector<Barrier>& obstacles={},double clearance=0,
-                   int players=0,int objective=0) {
+                   int players=0,int objective=0,SystemPolicy policy={}) {
+        if (!policy.valid()) return false;
         if (players<0 || players==1 || ready || !limits.valid() || rate<1 || rate>120 || defs.empty()) return false;
         std::map<int,int> proposed;
         std::map<int,Definition> checked;
@@ -1874,6 +1880,7 @@ public:
         world=limits;
         catalog=std::move(proposed);
         hz=rate;
+        activeSystems=policy;
         ready=true; return true;
     }
     const auto& barriers() const { return navigation.barriers(); }
@@ -1913,6 +1920,7 @@ public:
         return enqueue(UpgradeOrder{player,id,enable});
     }
     const AbilityBook* abilities(int player) const {
+        if (!activeSystems.abilities) return nullptr;
         const auto* a=accessFor(player);
         return a ? &a->book : nullptr;
     }
@@ -1944,6 +1952,7 @@ public:
         return enqueue(ResearchOrder{player,id,cancel});
     }
     bool submit(Command c) {
+        if (c.action==Action::Attack && !activeSystems.combat) return false;
         if (!ready || !canPlay(c.issuer) || queued()>=commandLimit) return false;
         return enqueue(c);
     }

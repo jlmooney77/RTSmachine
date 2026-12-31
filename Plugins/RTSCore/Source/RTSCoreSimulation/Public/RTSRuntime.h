@@ -7,6 +7,14 @@
 #include <type_traits>
 
 namespace rts {
+// Frozen when Model::configure succeeds. Core simulation services are always active.
+struct SystemPolicy {
+    bool combat=true, abilities=true, ai=true;
+    bool valid() const { return combat || (!abilities && !ai); }
+    unsigned mask() const { return unsigned(combat) | (unsigned(abilities)<<1) | (unsigned(ai)<<2); }
+    bool standard() const { return mask()==7; }
+};
+
 struct RuntimeVersion {
     int simulation=1, protocol=5, content=1;
     // One byte per component. Keep the sign bit clear for Unreal custom versions.

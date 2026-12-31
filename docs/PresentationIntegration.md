@@ -2,6 +2,8 @@
 
 [Phase 8](Phase8.md) · [Reference scenarios](ReferenceContent.md) · [Manual review](Testing.md#phase-815-integration)
 
+The comparison also runs QuietWorkshop once per target. It checks attack, damage and casting rejection, schema 4 snapshot verification, identical save and load hashes and continued restrictions after load. These [system checks](Systems.md) run separately from the original reference timings.
+
 ## Run on one desktop host
 
 The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge resolves [NorthPack.Arena and SouthPack.Arena](Registries.md) through AllianceKit. Architecture controls launch directly with `RTSGame`.

@@ -29,7 +29,7 @@ The equivalent URL for the second row is `/Engine/Maps/Entry?RTSManifest=Referen
 
 Each launch validates all reachable games, including unselected entries. Broken references, cycles, repeated imports, multiple owners of a game within the same launch and incompatible versions fail validation. A launch supports up to 64 distinct manifests and 64 distinct games. Check the authority log for `RTS manifest id=ReferencePair game=CinderField entry=Ridge`.
 
-See [registries and dependencies](Registries.md) for local bindings, qualified game names and multiplayer admission. All examples cook together. Configurable systems and independent packaging remain later [Track A milestones](Phase9.md).
+See [registries and dependencies](Registries.md) for local bindings, qualified game names and multiplayer admission. All examples cook together. The root sets [system activation](Systems.md). Independent packaging remains a later [Track A milestone](Phase9.md).
 
 ## Verify changes
 

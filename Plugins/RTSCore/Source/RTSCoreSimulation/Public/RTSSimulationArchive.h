@@ -29,7 +29,12 @@ public:
     using Bytes=std::vector<std::uint8_t>;
     static_assert(sizeof(size_t)==8 && sizeof(int)==4 && sizeof(Id)==8);
     static constexpr unsigned schema=1,terrainSchema=2;
-    static unsigned versionFor(const Model& model) { return model.ground().enabled() ? terrainSchema : schema; }
+    // Preserve the original wire layout for all-enabled scenarios.
+    static constexpr unsigned policySchema=3,policyTerrainSchema=4;
+    static unsigned versionFor(const Model& model) {
+        if (!model.systems().standard()) return model.ground().enabled() ? policyTerrainSchema : policySchema;
+        return model.ground().enabled() ? terrainSchema : schema;
+    }
     static constexpr size_t maxBytes=32*1024*1024;
 private:
     Bytes buffer;
@@ -332,6 +337,10 @@ private:
 
     static bool valid(const SimulationState& state) {
         const auto& m=state.model;
+        const auto& policy=m.systems();
+        if (!policy.valid() || (!policy.ai && (m.aiSeat>=0 || m.aiProfile.enabled())) ||
+            (!policy.combat && !m.attackers.empty()) ||
+            (!policy.abilities && (!m.casts.empty() || !m.cooldowns.empty() || !m.affected.empty()))) return false;
         if (!m.ready || m.saving || m.stopped || !m.world.valid() || m.hz<=0 || m.hz>120 || m.debt<0 ||
             !m.next || m.applied>m.sequence || m.types.size()!=m.catalog.size() || m.types.empty()) return false;
         if (m.surface.enabled() && (!m.surface.valid(m.world) || m.lanes.enabled() || m.views.empty() ||
@@ -346,6 +355,8 @@ private:
         }
         for (const auto& row:m.entities) {
             const auto& e=row.second;
+            if ((!policy.combat && (e.attackTarget || e.nextFire)) ||
+                (!policy.abilities && !e.statuses.empty())) return false;
             for (const auto& status:e.statuses)
                 if (!status.effect.valid() || status.stacks<1 || status.stacks>status.effect.maxStacks) return false;
             if (!row.first || row.first>=m.next || !m.types.count(e.key) || !m.world.contains(e.transform.position) ||
@@ -372,6 +383,10 @@ private:
         size_t extra=0;
         Id previous=m.applied;
         for (const auto& entry:m.pending) {
+            const auto* order=std::get_if<Command>(&entry.payload);
+            const auto* health=std::get_if<Model::HealthChange>(&entry.payload);
+            if ((!policy.combat && ((order && order->action==Action::Attack) || (health && !health->healing))) ||
+                (!policy.abilities && std::holds_alternative<AbilityOrder>(entry.payload))) return false;
             const auto& stamp=entry.stamp;
             if (stamp.sequence<=previous || stamp.sequence>m.sequence || stamp.admitted!=m.tick ||
                 stamp.execution!=m.tick+1) return false;
@@ -450,6 +465,7 @@ private:
         a.fields(m.hz,m.world,m.types,m.terrain,m.airTerrain,m.diplomacyState.teams,m.buildingClearance,m.lanes,m.formation,
             m.ledger.initial,m.ledger.limits,m.ledger.prices,m.sightRules,m.modeRules,m.aiProfile,
             state.intelligence,state.mission.data,state.campaign.data,state.pendingCampaign.data);
+        if (!m.systems().standard()) a.fields(m.activeSystems.combat,m.activeSystems.abilities,m.activeSystems.ai);
         if (m.surface.enabled()) a.io(m.surface);
         for (auto& zone:m.zones) a.io(zone.spec);
         for (auto& pair:m.factions) {
@@ -473,7 +489,9 @@ public:
         Id signature=fingerprint(*copy);
         if (!signature) return false;
         a.fields(magic,version,wire,signature,*copy);
-        if (version==terrainSchema) a.io(copy->model.surface);
+        auto& policy=copy->model.activeSystems;
+        if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
+        if (version==terrainSchema || version==policyTerrainSchema) a.io(copy->model.surface);
         Id checksum=digest(a.buffer,a.buffer.size());
         a.io(checksum);
         if (!a.ok) return false;
@@ -491,10 +509,12 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || (version!=schema && version!=terrainSchema) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
+        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
         a.io(*draft);
-        if (version==terrainSchema) a.io(draft->model.surface);
+        auto& policy=draft->model.activeSystems;
+        if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
+        if (version==terrainSchema || version==policyTerrainSchema) a.io(draft->model.surface);
         if (version!=versionFor(draft->model)) return false;
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;
         auto& m=draft->model;

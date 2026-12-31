@@ -2482,6 +2482,13 @@ static void abilityTests() {
         change(bad.book);
         assert(!bad.assign(m,0) && !m.economy().find(0));
     };
+    Model basic;
+    assert(basic.configure(20,referenceTypes(),{}, {},0,0,0,{true,false,true}));
+    assert(configureNativeEconomy(basic.economy()) && side.assign(basic,0) && basic.setPaused(true));
+    assert(basic.submit({Action::Spawn,0,5,0}) && basic.step());
+    assert(!basic.abilities(0) && !basic.requestAbility(0,1,"Shot",1));
+    const int hp=basic.state().at(1).health;
+    assert(basic.damage(1,hp-1) && basic.step() && basic.state().at(1).health==1);
     reject([](auto& b){b.erase("shot");});
     reject([](auto& b){b.at("wind").threshold=101;});
     reject([](auto& b){b.at("wind").costs={{2,1}};});
@@ -3147,6 +3154,13 @@ static void missionAttackTests() {
         {{"West","Post",4,{}},{"East","Raider",5,{600,0,0},true}}};
     d.slots[0].additions.push_back({"Worker",3,{0,500,0}});
     d.outcomes={{"Lost",0,OutcomeWhen::EntityLost,MissionResult::Defeat,"Post"}};
+    d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
+    Model peaceful;
+    assert(peaceful.configure(20,prototypeTypes(),{},{},160,0,0,{false,false,false}));
+    assert(peaceful.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    assert(!validateMission(d,peaceful,d.map).empty());
+    d.triggers.clear();
+    assert(validateMission(d,peaceful,d.map).empty());
     d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
     for (auto action:std::vector<TriggerAction>{{TriggerOp::Attack,"Raider","Raider"},
              {TriggerOp::Attack,"Post","Raider"},{TriggerOp::Attack,"Unknown","Post"},
@@ -4300,6 +4314,10 @@ static void terrainTests() {
     auto& m=state->model;
     assert(m.configure(20,{{1,0}},box) && m.bindSurface(ground,2));
     assert(!m.bindSurface(ground,2));
+    SimulationState quiet;
+    assert(quiet.model.configure(20,{{1,0}},box,{},0,0,0,{false,false,false}));
+    assert(quiet.model.bindSurface(ground,2) && SimulationArchive::versionFor(quiet.model)==4);
+    assert(!roundTrip(quiet).model.systems().combat);
     m.setPaused(true);
     m.submit({Action::SpawnAt,1,1,0,{{0,-1200,200},{}}});
     m.submit({Action::SpawnAt,2,1,0,{{0,1200,0},{}}});
@@ -4468,7 +4486,57 @@ static void endpointTests() {
     std::puts("RTS multiplayer endpoint tests passed");
 }
 
+static void systemPolicyTests() {
+    using namespace rts;
+    SimulationState quiet,legacy;
+    auto& model=quiet.model;
+    const auto types=prototypeTypes();
+    auto start=[&](SystemPolicy policy) { return model.configure(20,types,{}, {},0,0,0,policy); };
+    assert(!start({false,true,false}) && !start({false,false,true}));
+    assert(start({false,false,false}) && !start({}));
+    assert(legacy.model.configure(20,types));
+    assert(model.diagnosticHash()!=legacy.model.diagnosticHash());
+    assert(SimulationArchive::content(quiet)!=SimulationArchive::content(legacy));
+    assert(quiet.participants.assign(1,"West") && model.setPaused(true));
+    assert(model.submit({Action::Spawn,1,5,0}));
+    assert(model.submit({Action::SpawnAt,2,3,0,{{800,0,0},{}}}) && model.step());
+    const auto sequence=model.lastSequence();
+    assert(!model.submit({Action::Attack,1,0,1,{},false,1,2}) && !model.damage(2,10));
+    assert(!model.requestAbility(1,1,"Shot",2));
+    assert(model.lastSequence()==sequence && !model.queued());
+    assert(model.submit({Action::Move,1,0,1,{{0,1200,0},{}}}) && model.step());
+    assert(model.route(1) && !model.state().at(1).attackTarget);
+    auto loaded=roundTrip(quiet);
+    assert(SimulationArchive::versionFor(loaded.model)==3 && !loaded.model.damage(2,5));
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(quiet,bytes));
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(legacy),loaded));
+    CommandHistory journal;
+    assert(journal.begin(quiet,"Entry"));
+    assert(!model.submit({Action::Attack,1,0,1,{},false,1,2}));
+    journal.beforeTick(model);
+    assert(model.step());
+    journal.afterTick(model,quiet.mission);
+    assert(journal.exportBytes(bytes));
+    ReplayViewer viewer;
+    assert(legacy.participants.assign(1,"West"));
+    assert(!viewer.open(bytes,"Entry",legacy,1));
+    assert(viewer.open(bytes,"Entry",quiet,1) && viewer.seek(model.time()));
+
+    Model manual;
+    assert(manual.configure(20,referenceTypes(),{}, {},0,2,headquarters,{true,true,false}));
+    assert(configureNativeEconomy(manual.economy()));
+    Faction side;
+    side.id=side.title="Patrol";
+    side.starters={3,3,5};
+    assert(side.assign(manual,7) && side.assign(manual,2) && manual.bindTeams({"A","B"},7,2,true));
+    assert(manual.bindSight({1400,1000,40,false},7,2));
+    assert(!manual.bindAI({"Sentinel",10,1,5000,{{0,900,0}}},2));
+    std::puts("RTS system policy tests passed");
+}
+
 int main() {
+    systemPolicyTests();
     endpointTests();
     settingsTests();
     tacticalMapTests();

@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.4 Configurable systems
+
+- [ ] Run `bash check.sh` and `bash regression.sh architecture` against a fresh package. Check `RTS.Foundation.Systems` and `quick-systems` for the [three profiles](Systems.md).
+- [ ] In the editor and package QuietWorkshop logs, check that entity 3 stays at 90/90 health, entity 2 has no attack target or cooldown, and the attack is rejected again after loading the saved match.
+- [ ] Verify ManualDefense and BasicBattle both start BastionWatch. Only BasicBattle assigns Sentinel. Both snapshots use schema 3. QuietWorkshop on Ridge uses schema 4.
+- [ ] In a temporary manifest leave AI on with combat off. Confirm validation fails. Restore a valid configuration before cooking.
+
 ## Phase 9.3 Registries and dependencies
 
 - [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.Registries` and content validation for all six manifest examples.

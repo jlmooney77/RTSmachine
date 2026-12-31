@@ -259,6 +259,9 @@ struct FScope
             return FString(TEXT("Incompatible runtime "))+UTF8_TO_TCHAR(Part);
         if (Asset.GameIds.Num()>64 || Asset.Dependencies.Num()>64)
             return TEXT("Maximum 64 games or dependencies per manifest");
+        const auto Policy=Asset.SystemSettings();
+        if (!Policy.valid()) return TEXT("Abilities and AI require combat in ")+Asset.ManifestId;
+        if (!Policy.standard()) Records.Add(FString::Printf(TEXT("systems|%s|%u"),*Key,Policy.mask()));
         if (Asset.Bindings.Num()>64) return TEXT("Maximum 64 bindings per manifest");
         Records.Add(FString::Printf(TEXT("manifest|%s|%d|%d|%d|%d|%d|%s|%s"),*Key,Asset.SchemaVersion,
             Asset.Revision,Asset.SimulationVersion,Asset.ProtocolVersion,Asset.ContentVersion,
@@ -335,11 +338,18 @@ FString URTSGameManifest::RegistryId() const
     return Scope.Fingerprint(ManifestId);
 }
 
-FString URTSGameManifest::RequiredRegistry(const FString& Id)
+rts::SystemPolicy URTSGameManifest::SystemSettings() const
+{
+    return {bEnableCombat,bEnableAbilities,bEnableAI};
+}
+
+FString URTSGameManifest::RequiredRegistry(const FString& Id,rts::SystemPolicy* Policy)
 {
     const URTSGameManifest* Root=nullptr;
     if (!RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,Id,Root).IsEmpty()) return {};
-    return Root->RegistryId();
+    const FString Registry=Root->RegistryId();
+    if (Policy && !Registry.IsEmpty()) *Policy=Root->SystemSettings();
+    return Registry;
 }
 
 FString URTSGameManifest::Advertise(const FString& Only)

@@ -417,6 +417,23 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 raise RuntimeError(f"{role} exited with {process.returncode}")
             validate_log(read(role), ["Script complete", "RTS state tick=23",
                                       f"RTS manifest id=AllianceKit game={game} entry=Ridge"])
+        role = target + "-QuietWorkshop"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=QuietWorkshop", "-NullRHI", "-seconds=8",
+                         "-ExecCmds=RTSPause,RTSStep,RTSSpawnAt 102 -250 -1050 0,RTSSpawnEnemy 102 250 -1050 0,"
+                         "RTSStep,RTSSelect 2,RTSAttack 3,RTSDamage 3 20,RTSCast Shot 3,RTSStep,RTSHealth 3,"
+                         "RTSCombat,RTSSnapshotCheck,RTSSave Quiet,RTSStep,RTSLoad Quiet,RTSSelect 2,"
+                         "RTSAttack 3,RTSStep,RTSCombat")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        evidence = read(role)
+        validate_log(evidence, ["RTS systems combat=0 abilities=0 ai=0", "Abilities disabled by manifest",
+                                "Health #3 HP 90/90", "RTS snapshot verified schema=4 tick=3"])
+        hashes = re.findall(r"RTS (?:saved|loaded) slot=quiet tick=3 hash=([0-9A-F]+)", evidence)
+        if (len(hashes) != 2 or hashes[0] != hashes[1] or
+                evidence.count("Combat disabled by manifest") != 3 or
+                evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
+                not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
+            raise ValueError(f"{role}: disabled combat or policy restore failed")
         return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",

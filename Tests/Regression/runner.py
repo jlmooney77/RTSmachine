@@ -82,7 +82,8 @@ PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/P
                   "Content/Animations/ScoutMotion.uasset", "Content/Effects/Sparks.uasset",
                   "Content/AudioDefinitions/LatchAudio.uasset", "Content/FrontEnds/Showcase.uasset"]
 MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit",
-                                                               "NorthPack", "SouthPack", "AllianceKit")]
+                                                               "NorthPack", "SouthPack", "AllianceKit",
+                                                               "QuietWorkshop", "ManualDefense", "BasicBattle")]
 REFERENCE_FIELD = ["Content/FrontEnds/ReferenceField.uasset", "Content/Games/PolarField.uasset",
                    "Content/Games/CinderField.uasset"]
 FIXTURES = {
@@ -109,6 +110,7 @@ FIXTURES = {
     "quick-entity-catalog": CATALOG_ASSETS + THEME_ASSETS,
     "quick-themes": BROWSER_ASSETS + THEME_ASSETS,
     "quick-game-definitions": GAME_ASSETS + MANIFEST_ASSETS,
+    "quick-systems": MANIFEST_ASSETS + GAME_ASSETS + EFFECT_ASSETS,
     "full-registries": GAME_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD,
     "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-save-load": INTEGRATION_ASSETS,
@@ -260,6 +262,7 @@ def plan(args):
             stages["modules"] = BASE / "modules.sh"
             stages["continuity"] = BASE / "continuity.sh"
             stages["full-mission-view"] = BASE / "full/mission-view.sh"
+            stages["quick-systems"] = BASE / "quick/systems.sh"
             stages["full-registries"] = BASE / "full/registries.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
@@ -387,7 +390,7 @@ def prepare(name, path, args, env):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
         editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
         project = Path("RTSmachine.uproject").resolve()
-        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + MANIFEST_ASSETS + REFERENCE_FIELD
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
         env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
                    RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
         command = [sys.executable, "-B", str(path)]

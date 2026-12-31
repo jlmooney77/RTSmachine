@@ -226,12 +226,13 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
         UE_LOG(LogRTS,Display,TEXT("RTS map=%s world=%s level=%s starts=%d"),*Layout->MapId,
             *Layout->Environment->WorldId,*Expected,Layout->Starts.Num());
     }
+    rts::SystemPolicy Systems;
     if (UGameplayStatics::HasOption(Options,TEXT("RTSManifest")))
     {
         const FString GameId=UGameplayStatics::ParseOption(Effective,TEXT("RTSGame"));
         const FString EntryId=UGameplayStatics::ParseOption(Effective,TEXT("RTSEntry"));
         const FString ManifestId=UGameplayStatics::ParseOption(Options,TEXT("RTSManifest"));
-        RegistryRequirement=URTSGameManifest::RequiredRegistry(ManifestId);
+        RegistryRequirement=URTSGameManifest::RequiredRegistry(ManifestId,&Systems);
         if (RegistryRequirement.IsEmpty())
         {
             ErrorMessage=TEXT("Invalid RTS registry");
@@ -324,7 +325,7 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
         for (const auto& Block:rts::referenceObstacles()) Obstacles.push_back(Block);
     }
     if (!Simulation.configure(Rules ? Rules->Hertz : 20,Types,WorldLimits,Obstacles,
-        Rules ? Rules->NavigationClearance : 160.,Players,Objective))
+        Rules ? Rules->NavigationClearance : 160.,Players,Objective,Systems))
     {
         ErrorMessage=TEXT("Invalid RTS definitions, bounds, speed, spawn positions, product keys, navigation barriers or match settings");
         return;
@@ -333,6 +334,7 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
     if (!Rules && FParse::Param(FCommandLine::Get(),TEXT("RTSPerformance")))
         Performance=MakeShared<FRTSPerformance>();
 #endif
+    UE_LOG(LogRTS,Display,TEXT("RTS systems combat=%d abilities=%d ai=%d"),Systems.combat,Systems.abilities,Systems.ai);
     if (Layout && Layout->Terrain)
     {
         const auto Field=Layout->Terrain->MakeSurface();

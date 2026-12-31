@@ -43,6 +43,7 @@ void ARTSCommander::ServerAbility_Implementation(uint64 Sequence,uint64 Caster,c
     if (!Match || !PS || Id.Len()>64 || Sequence<=LastRequest)
         return ClientTechTree(TEXT("Invalid or stale ability request"));
     LastRequest=Sequence;
+    if (!Match->Simulation.systems().abilities) return ClientTechTree(TEXT("Abilities disabled by manifest"));
     if (!Match->Simulation.requestAbility(PS->GetPlayerId(),Caster,TCHAR_TO_UTF8(*Id),Target))
         ClientTechTree(TEXT("Ability request rejected"));
 }

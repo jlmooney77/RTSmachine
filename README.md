@@ -10,6 +10,8 @@ Run `bash play.sh manifest ReferencePair` for CinderField on Ridge or `bash play
 
 See [registries and dependencies](docs/Registries.md) for scoped game names and multiplayer compatibility. Try `bash play.sh manifest AllianceKit NorthPack.Arena Ridge`.
 
+Run `bash play.sh manifest QuietWorkshop` to try a match without combat, abilities or AI. See [configurable systems](docs/Systems.md) for dependency rules and other examples.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

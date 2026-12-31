@@ -18,7 +18,7 @@ RTSSnapshotCheck
 RTSResume
 ```
 
-Expect `RTS snapshot verified schema=1 tick=… bytes=…` twice on a map without terrain. A terrain map reports schema 2. The two hashes around the first check agree if no orders arrived. The second check reports the next tick. Byte counts vary with state. On failure the host reports `RTS snapshot failed` and keeps playing. The command runs synchronously, copies the match, compares the restored hash and checks for identical bytes after re-encoding. Use it on demand. No file is written or client state replaced.
+With all systems enabled expect `RTS snapshot verified schema=1 tick=… bytes=…` twice on a map without terrain. A terrain map reports schema 2. The two hashes around the first check agree if no orders arrived. The second check reports the next tick. Byte counts vary with state. On failure the host reports `RTS snapshot failed` and keeps playing. The command runs synchronously, copies the match, compares the restored hash and checks for identical bytes after re-encoding. Use it on demand. No file is written or client state replaced.
 
 ## Capture and restore
 
@@ -51,14 +51,16 @@ The archive excludes Unreal objects, connections, replication caches, HUD, local
 
 ## Schemas 1 and 2
 
-Maps without a terrain profile retain the schema 1 encoding. [Terrain maps](Terrain.md) use schema 2. The archive appends grid dimensions, cell size, walk and build grades, sight range, origin and corner heights after the common state and before the checksum. These values participate in the content fingerprint. The same rule applies to save slots and recordings. Older readers cannot open schema 2.
+With all systems enabled, maps without a terrain profile retain the schema 1 encoding. [Terrain maps](Terrain.md) use schema 2. The archive appends grid dimensions, cell size, walk and build grades, sight range, origin and corner heights after the common state and before the checksum. These values participate in the content fingerprint. The same rule applies to save slots and recordings. Older readers cannot open schema 2.
+
+[Restricted system configurations](Systems.md) use schema 3 without terrain or 4 with terrain. The combat, abilities and AI flags follow the common state, before any terrain data. Restore rejects inconsistent flags, incompatible content signatures and active work belonging to disabled systems.
 
 The header contains four ASCII bytes `RTSS`, a 32-bit archive schema, the 32-bit [runtime version](Runtime.md#version-contract) and a 64-bit content fingerprint. The payload follows the explicit field order in the archive. The last eight bytes hold FNV-1a over the header and payload. This detects accidental corruption. Only decode trusted authority data. The checksum provides no authentication.
 
 - Integers are little-endian. IDs and indexes use 64 bits on supported targets. Enums and variant selectors use 32 bits. Booleans use a single zero or one byte. Floating-point values use finite IEEE binary64.
 - Strings and variable collections have 32-bit lengths. The limits are 65,535 bytes per string, one million aggregate collection entries and 32 MiB per archive. Ordered keys preserve deterministic iteration, including equal-time trigger ordering.
 - Restore checks checksum, schema, runtime tuple, expected content, exact consumption and state invariants. It rebuilds navigation in a temporary candidate before replacing the destination. Capture and restore leave their outputs unchanged on failure.
-- Bump the archive schema when field order, enum values, variant order or field semantics change. No older archive migration is provided. The network tuple stays at 1/1/1.
+- Bump the archive schema when field order, enum values, variant order or field semantics change. No older archive migration is provided. The archive compatibility tuple stays at 1/1/1.
 
 ## Automated evidence
 

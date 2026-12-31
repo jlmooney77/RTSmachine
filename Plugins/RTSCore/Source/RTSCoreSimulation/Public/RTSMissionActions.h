@@ -50,6 +50,7 @@ class MissionActions {
                       const std::vector<int>& players,const std::map<std::string,Id>& bindings) const {
         const auto key=missionKey(a.target);
         if (a.op==TriggerOp::Attack) {
+            if (!model.systems().combat) return "combat-disabled";
             // Only authored roster IDs can issue this order. Passive seats never gain client permissions.
             const auto attacker=bindings.find(key),victim=bindings.find(missionKey(a.value));
             if (attacker==bindings.end() || victim==bindings.end() || !model.entities.count(attacker->second) ||
@@ -147,6 +148,7 @@ public:
     bool valid(const TriggerAction& a,const Model& model) const {
         const auto key=missionKey(a.target);
         if (a.op==TriggerOp::Attack) {
+            if (!model.systems().combat) return false;
             const auto victim=missionKey(a.value);
             if (!roster.count(key) || !roster.count(victim) || owners.at(key)==owners.at(victim)) return false;
             const auto* unit=model.definition(roster.at(key));

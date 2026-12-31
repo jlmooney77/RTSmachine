@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.4
+
+### Phase 9.4 — Configurable Systems
+
+- Add manifest settings for combat, abilities and AI with dependency validation and authoritative command checks.
+- Preserve system choices through multiplayer admission, simulation snapshots, saves and replay. Keep legacy all-enabled encodings.
+- Add QuietWorkshop, ManualDefense and BasicBattle with [authoring guidance](docs/Systems.md), portable tests and editor and packaged checks.
+
 ## v0.9.3
 
 ### Phase 9.3 — Registries and Dependencies

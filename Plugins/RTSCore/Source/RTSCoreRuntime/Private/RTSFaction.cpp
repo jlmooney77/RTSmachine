@@ -535,6 +535,7 @@ bool ARTSMatch::ConfigureFactions(const FString& Options,FString& Error)
         rts::FormationRules Pattern;
         Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI,&VictoryRules);
         if (!Error.IsEmpty()) return false;
+        if (!Simulation.systems().ai) EastAI={};
         UE_LOG(LogTemp,Display,TEXT("Strategy configured %s practice=%d"),**Id,bPractice ? 1 : 0);
         if (Lanes.enabled())
         {

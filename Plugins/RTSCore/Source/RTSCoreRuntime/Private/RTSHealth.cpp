@@ -32,6 +32,7 @@ void ARTSCommander::ChangeHealth(int32 EntityNumber,int32 Amount,bool bHealing)
     if (EntityNumber<=0 || Amount<=0)
         return SpatialMessage(TEXT("Health requires a positive entity ID and amount"));
     auto& Model=Match->Simulation;
+    if (!bHealing && !Model.systems().combat) return SpatialMessage(TEXT("Combat disabled by manifest"));
     const bool bQueued=bHealing ? Model.heal(EntityNumber,Amount) : Model.damage(EntityNumber,Amount);
     SpatialMessage(bQueued ? TEXT("Health change queued") : TEXT("Health queue rejected"));
 }

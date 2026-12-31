@@ -2,6 +2,7 @@
 namespace rts {
 inline Id Model::diagnosticHash() const {
     StateDigest hash;
+    if (!activeSystems.standard()) hash.add(activeSystems.mask());
     const auto vector=[&](const Vector3& v){ hash.fields(v.x,v.y,v.z); };
     const auto pose=[&](const Transform& t){
         vector(t.position);
