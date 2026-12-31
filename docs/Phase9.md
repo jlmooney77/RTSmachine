@@ -1,0 +1,30 @@
+# Phase 9 — Engine generalization and extensibility
+
+[Roadmap](Roadmap.md) · [Architecture](EngineArchitecture.md) · [Audit](GeneralizationAudit.md) · [Acceptance](Testing.md#phase-90-architecture-audit-and-generalization-foundation)
+
+Track A starts from `v0.8.15`. The goal is to create and package different games from shared engine capabilities without editing engine code. Use generic fixtures. Production assets, factions, narrative and balancing stay outside this track.
+
+## Sequence
+
+9.0 establishes the baseline. Later milestones are proposals, with the last column describing what would demonstrate completion.
+
+| Milestone | Deliverable | Evidence |
+| --- | --- | --- |
+| 9.0 Architecture audit and generalization foundation | Dependency checks, compatibility fixtures, timing controls and notice synchronization | Reproduce both Phase 8 games and compare state across targets |
+| 9.1 Modular architecture | Ownership, interfaces and lifecycle | Initialize and stop headless systems without UI dependencies |
+| 9.2 Game manifests | Versioned game configuration | Define a game without engine edits and retain legacy launch |
+| 9.3 Registries and dependencies | Scoped IDs and stable resolution | Reorder discovery, detect collisions and reject incompatible peers |
+| 9.4 Configurable systems | Dependency-aware activation | Disable combat and reject combat commands |
+| 9.5 Resources and economy | Resource catalogs and transactions | Verify 1, 2, 6 and 15 resources through save and replication |
+| 9.6 Entity composition | Validated capability combinations | Compose new types without native subclasses |
+| 9.7 Actions and orders | Shared command validation | Compare human, AI, scripted and replayed actions |
+| 9.8 Rules and conditions | Typed, bounded predicates | Reuse conditions in production, research and victory checks |
+| 9.9 Scenario and world composition | Catalog, world, player and mission bindings | Reuse maps across missions and test alternate maps |
+| 9.10 Generalized AI | Capability discovery and legal plans | Use unfamiliar resources and respect fog of war |
+| 9.11 Dynamic interfaces | Definition-driven controls and explanations | Exercise large resource sets and controller navigation |
+| 9.12 Extensions | Versioned interfaces for trusted plugins | Add and remove an optional converter without engine edits |
+| 9.13 Independent packages | Dependency-aware cooking and profile isolation | Install two games without unrelated assets or save collisions |
+| 9.14 Reference games | Minimal, combat and industry examples | Follow the developer guide to create a fourth configuration |
+| 9.15 Integration | Compatibility, scale and platform evidence | Test independent builds on each available target |
+
+Retain Polar Field and Cinder Field as presentation controls. They share gameplay and cannot by themselves prove gameplay independence. Introduce the new configurations incrementally as their systems become available. Version intentional contract changes and preserve the old fixtures or document an explicit migration.

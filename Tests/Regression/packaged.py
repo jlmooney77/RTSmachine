@@ -390,8 +390,19 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         for game in REFERENCE_GAMES:
             url = "/Engine/Maps/Entry?RTSGame=" + game
             role = f"{target}-{game}-Patrol"
-            process = launch(role, url, *video, "-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming")
+            probe = os.getenv("RTS_ARCHITECTURE_PROBE") == "1"
+            flags = ["-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming"]
+            if probe:
+                flags.append("-RTSNoticeProbe")
+            process = launch(role, url, *video, *flags)
             check(role, process, ["RTS Patrol timing", "rule=PassSecured"])
+            if probe:
+                control = role + "-control"
+                args = [arg for arg in video if arg != "-RTSVisualSmoke"]
+                process = launch(control, url, *args, *flags)
+                if process.wait() != 0:
+                    raise RuntimeError(f"{control} exited with {process.returncode}")
+                validate_log(read(control), ["RTS Patrol timing", "rule=PassSecured"])
             role = f"{target}-{game}-Ridge"
             process = launch(role, url + "?RTSEntry=Ridge", "-NullRHI", "-seconds=8",
                              "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")

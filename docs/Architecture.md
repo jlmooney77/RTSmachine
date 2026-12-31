@@ -1,5 +1,7 @@
 # Simulation architecture
 
+See the [engine lifecycle](EngineArchitecture.md) and [portable dependency policy](SubsystemDependencies.md) for Phase 9 boundaries.
+
 ## Local presentation
 
 The [presentation subsystem](Presentation.md) shares optional assets within one game world. Live and replay presenters retain separate permitted views. The authority supplies a game ID through GameState. Clients resolve cosmetic overrides locally. The portable model never reads presentation state.

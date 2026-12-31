@@ -16,6 +16,7 @@ import production
 import performance
 import packaged
 import integration
+import architecture
 import dedicated
 import source_engine
 from test_release import ReleaseTests
@@ -122,6 +123,66 @@ class DeploymentTests(unittest.TestCase):
             server.shutdown(child, self.bundle)
         child.kill.assert_called_once()
         self.assertTrue((self.bundle / "stop.request").exists())
+
+
+class ArchitectureTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {"Public/" + name: "" for name in architecture.LAYERS}
+        self.modules = {"Modules": [{"Name": "RTSCoreEditor", "Type": "Editor"},
+                                    {"Name": "RTSCoreRuntime", "Type": "Runtime"}]}
+        self.build = {"RTSCoreRuntime": '"Engine"', "RTSCoreEditor": '"RTSCoreRuntime"'}
+
+    def errors(self):
+        return architecture.inspect(self.files, self.modules, self.build)["errors"]
+
+    def test_dependency_direction(self):
+        self.files["Public/RTSPresentation.h"] = '#include "RTSModel.h"'
+        self.assertEqual(self.errors(), [])
+        for token in ("CoreMinimal.h", "RTSMatch.h", "RTSPresentation.h", "RTSCampaign.h",
+                      "RTSCommandHistory.h", "Widgets/SWidget.h"):
+            self.files["Public/RTSModel.h"] = f'# include "{token}"'
+            self.assertTrue(any("cannot include" in e for e in self.errors()), token)
+
+    def test_runtime_roles(self):
+        self.build["RTSCoreRuntime"] += ', "UnrealEd"'
+        self.assertTrue(self.errors())
+        self.build["RTSCoreRuntime"] = '"Engine"'
+        self.modules["Modules"][0]["Type"] = "Runtime"
+        self.assertTrue(self.errors())
+
+    def test_runtime_editor_include(self):
+        self.files["Private/New.cpp"] = '// #include "UnrealEd.h"'
+        self.assertEqual(self.errors(), [])
+        self.files["Private/New.cpp"] = '#include "RTSCoreEditor/Private/RTSWorkspace.h"'
+        self.assertTrue(self.errors())
+
+    def test_cycle(self):
+        self.files["Public/RTSModel.h"] = '#include "RTSEconomy.h"'
+        self.files["Public/RTSEconomy.h"] = '#include "RTSModel.h"'
+        self.assertTrue(any("cycle" in e for e in self.errors()))
+
+    def test_model_independence(self):
+        for snippet in ("UObject* Owner;", 'auto x = "/Game/Games/Example";'):
+            self.files["Public/RTSModel.h"] = snippet
+            self.assertTrue(self.errors())
+
+    def test_architecture_plan(self):
+        _, plan, _ = runner.options(["architecture"])
+        self.assertEqual(list(plan), ["portable", "framework", "boundaries", "build", "content",
+                                      "quick-automation", "continuity", "full-mission-view",
+                                      "package-build", "presentation-compare"])
+        _, plan, _ = runner.options(["architecture", "--skip-build"])
+        self.assertNotIn("package-build", plan)
+        self.assertIn("boundaries", plan)
+
+    def test_notice_sequence(self):
+        notices = ["Ridge,] message=Take scout", "Beacon,] message=Ridge clear.",
+                   "Extraction,] message=Beacon active.", "] message=Scout extracted."]
+        log = "\n".join("RTS notice view markers=[" + row for row in notices)
+        self.assertEqual(integration.notice_markers(log), ["Ridge", "Beacon", "Extraction", ""])
+        for broken in ("", log.replace("Beacon,", "Ridge,"), log + "\n" + log):
+            with self.assertRaises(ValueError):
+                integration.notice_markers(broken)
 
 
 class RunnerTests(unittest.TestCase):
@@ -589,7 +650,12 @@ class RunnerTests(unittest.TestCase):
             Image.new("RGB", (1600, 900), (40, 220, 200)).save(path)
             with self.assertRaises(ValueError):
                 integration.coverage(path, "PolarField")
+            # A line through the world outside the tactical panel must not pass.
             image.paste((40, 220, 200), (1200, 0, 1210, 900))
+            image.save(path)
+            with self.assertRaises(ValueError):
+                integration.coverage(path, "PolarField")
+            image.paste((40, 220, 200), (1250, 0, 1260, 900))
             image.save(path)
             self.assertGreater(integration.coverage(path, "PolarField")["map"], 80)
             with self.assertRaises(ValueError):

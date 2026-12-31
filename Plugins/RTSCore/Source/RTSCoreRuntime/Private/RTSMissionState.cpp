@@ -101,6 +101,15 @@ void ARTSCommander::RTSTrigger(const FString& Id)
 
 void ARTSCommander::ClientMissionNotice_Implementation(const FString& Message)
 {
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("RTSNoticeProbe")))
+    {
+        FString Markers;
+        for (const auto& Row:MissionView.Rows)
+            if (Row.bMarker && Row.Phase==1) Markers+=Row.Id+TEXT(",");
+        UE_LOG(LogTemp,Display,TEXT("RTS notice view markers=[%s] message=%s"),*Markers,*Message);
+    }
+#endif
     MissionNotice=Message;
     MissionNoticeUntil=GetWorld()->GetTimeSeconds()+5.;
     SpatialMessage(TEXT("Mission notice ")+Message);
@@ -159,6 +168,19 @@ void ARTSMatch::AdvanceMissionState()
     if (SummaryForTick.triggers)
     {
         LogRegions(SummaryForTick.beforeTriggers,Mission.regions().events().size());
+        // Triggers can change an objective and announce it in the same tick.
+        // Publish the filtered view before local notice delivery instead of
+        // waiting for the periodic timer refresh. Keep balance-only ticks cheap.
+        if (Mission.definition().schema==2)
+        {
+            for (const auto& Message:Mission.actions().messages())
+                if (!Message.text.empty())
+                {
+                    RefreshMissionViews();
+                    ViewDelay=.25f;
+                    break;
+                }
+        }
         for (const auto& Message:Mission.actions().messages())
             for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
             {

@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 9.0 Architecture audit and generalization foundation
+
+- [ ] Run the [architecture suite](Regression.md#architecture). Inspect `results.json` for failures and skipped stages. Confirm the dependency report lists both modules and no errors.
+- [ ] Review `review_sites` with the [audit](GeneralizationAudit.md) before introducing new defaults. Test changes to portable boundaries with deliberately invalid includes.
+- [ ] Verify the SplitOrders host, remote player and observer see only permitted rows. Confirm saved state and replay continuity.
+- [ ] Check all four Patrol pairs. Expected active markers at notice delivery are Ridge, Beacon, Extraction and then none. Inspect the transition screenshot and compare the captured and control intervals.
+- [ ] Confirm both Ridge hashes match the [Phase 8 baseline](EngineArchitecture.md#contracts-frozen-for-90) in both games and both targets. Repeat natively on each available platform.
+
 ## Phase 8.15 Integration
 
 - [ ] Run the [integration suite](PresentationIntegration.md) on the target host. Record the platform, build revision, graphics API and archive path with the report.

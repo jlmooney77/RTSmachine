@@ -55,10 +55,14 @@ def coverage(path, game):
         if png.format != "PNG" or png.size != (1600, 900):
             raise ValueError(f"Wrong capture format or dimensions in {path}")
         image = png.convert("RGB")
-    # Count accents along the top bar, tactical panel and order strip. Exclude
-    # the moving world centre. Different HUD scales place these in broad bands.
-    regions = {"header": (0, 0, 1600, 95), "map": (1050, 95, 1600, 480),
-               "orders": (0, 690, 1600, 900)}
+    # Sample fixed panel interiors at 1600x900. Wider bands include moving
+    # grid lines and pings, which can dominate the accents during camera travel.
+    if game == "PolarField":
+        regions = {"header": (23, 17, 1577, 90), "map": (1234, 104, 1577, 140),
+                   "orders": (23, 696, 1577, 883)}
+    else:
+        regions = {"header": (139, 15, 1461, 78), "map": (1118, 89, 1461, 140),
+                   "orders": (139, 726, 1461, 886)}
     def accent(r, g, b):
         if game == "PolarField":
             return g > 145 and b > 135 and min(g, b) - r > 45
@@ -87,6 +91,17 @@ def compare(rows):
     return deltas
 
 
+def notice_markers(text):
+    events = re.findall(r"RTS notice view markers=\[(.*?)\] message=([^\r\n]*)", text)
+    expected = [("Ridge,", "Take scout"), ("Beacon,", "Ridge clear."),
+                ("Extraction,", "Beacon active."), ("", "Scout extracted.")]
+    if len(events) != len(expected) or any(
+            seen != marker or not message.startswith(prefix)
+            for (seen, message), (marker, prefix) in zip(events, expected)):
+        raise ValueError(f"Stale objective at mission notice: {events}")
+    return [marker.rstrip(",") for marker, _ in events]
+
+
 def report(root):
     rows = {}
     for target in TARGETS:
@@ -102,6 +117,17 @@ def report(root):
                 raise ValueError(f"{key}: expected one fresh capture")
             row["capture"] = shots[0].relative_to(root).as_posix()
             row["accents"] = coverage(shots[0], game)
+            if os.getenv("RTS_ARCHITECTURE_PROBE") == "1":
+                row["notice_markers"] = notice_markers(log(role))
+                control = role + "-control"
+                raw = log(control)
+                if "taken with size:" in raw or list((root / control).glob("Saved/Screenshots/*/*.png")):
+                    raise ValueError(f"{control}: unexpected screenshot")
+                row["no_capture"] = patrol(raw, game)
+                notice_markers(raw)
+                row["capture_minus_control_max_ms"] = round(row["max_ms"] - row["no_capture"]["max_ms"], 3)
+                if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
+                    raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
     data = dict(platform=desktop.HOST, resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
@@ -115,6 +141,8 @@ if __name__ == "__main__":
         import PIL.Image
     except ImportError:
         sys.exit("Install Pillow in the regression Python environment for capture analysis")
+    archive = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve()
+    packaged.validate_archive(archive / desktop.HOST, desktop.HOST)
     for target in TARGETS:
         packaged.main("integration-" + target)
     report(Path(os.environ["RTS_CASE_DIR"]))

@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.
+
 **[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
 
 **[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation.
@@ -209,6 +211,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | [7 Production readiness](Phase7.md) | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 | [8 Engine presentation](Phase8.md) | Filtered views and game definitions | Reusable world presentation, interfaces and generic reference fixtures. |
+| [9 Engine generalization](Phase9.md) | Shared gameplay and presentation fixtures | Independently configurable systems, game content and packaging. 9.0 establishes the baseline. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
 

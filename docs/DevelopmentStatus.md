@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.
+
+Win64 editor and Development packaging succeeded. All eight post-build stages passed in `Saved/Regression/20261230-203553-qecvwjol/results.json`. The audit scanned 130 runtime files including 46 portable headers. The run passed 56 portable groups, 68 framework tests (one additional POSIX skip), 81 Unreal tests, save and replay continuity and multiplayer view filtering. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.
+
+The [12-launch baseline](GeneralizationAudit.md#win64-baseline) records the local notice fix, unchanged Ridge hashes and capture-related timing spikes. Native macOS and Linux comparisons remain pending. Phase 9.1 covers modular architecture.
+
 **[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
 
 Win64 UE 5.9 editor and Development packaging succeeded. All five post-build stages passed in `Saved/Regression/20261230-194424-2twi4svt/results.json`. The run covered 56 portable groups, 61 passing framework tests with one POSIX skip, 81 Unreal tests and 166 definitions with three existing optional sequence warnings and zero validation errors.

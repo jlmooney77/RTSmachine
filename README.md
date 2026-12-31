@@ -2,6 +2,10 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+## Check engine boundaries
+
+Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).
+
 ## Compare the editor and packaged game
 
 The [Phase 8 integration suite](docs/PresentationIntegration.md) compares both reference games across the editor and a Development archive. Run `bash regression.sh integration` with UE 5.9 and Pillow available.

@@ -14,6 +14,15 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.0
+
+### Phase 9.0 — Architecture Audit and Generalization Foundation
+
+- Document [engine ownership](docs/EngineArchitecture.md), portable dependencies and the [migration plan](docs/GeneralizationAudit.md).
+- Check module roles, portable includes, cycles, source version declarations and the Phase 8 Ridge hashes.
+- Refresh filtered mission views before text notices and verify the active checkpoint at local delivery.
+- Compare Patrol timing with and without screenshots on both editor and packaged targets.
+
 ## v0.8.15
 
 ### Phase 8.15 — Integration

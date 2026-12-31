@@ -245,12 +245,17 @@ FIXTURES = {
 
 
 def plan(args):
-    if args.suite == "integration":
+    if args.suite in ("integration", "architecture"):
         stages = {"portable": None, "framework": None}
+        if args.suite == "architecture":
+            stages["boundaries"] = BASE / "architecture.py"
         if not args.skip_build:
             stages["build"] = None
         stages["content"] = BASE / "content.sh"
         stages["quick-automation"] = BASE / "quick/automation.sh"
+        if args.suite == "architecture":
+            stages["continuity"] = BASE / "continuity.sh"
+            stages["full-mission-view"] = BASE / "full/mission-view.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
         stages["presentation-compare"] = BASE / "integration.py"
@@ -321,7 +326,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -357,7 +362,10 @@ def prepare(name, path, args, env):
     tools = []
     if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name == "audit":
+    if name == "boundaries":
+        files.append(path)
+        command = [sys.executable, "-B", str(path)]
+    elif name == "audit":
         files += [path, BASE / "scale.py"]
         command = [sys.executable, "-B", str(path)]
     elif name == "portable":
@@ -375,7 +383,8 @@ def prepare(name, path, args, env):
         editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
         project = Path("RTSmachine.uproject").resolve()
         files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + REFERENCE_FIELD
-        env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix())
+        env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
+                   RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
         command = [sys.executable, "-B", str(path)]
     elif name == "package-build":
         files.append(path)
