@@ -99,12 +99,12 @@ Panel describe(const std::map<Id,Entity>& visible,const SelectionIds& selected,
         b[8]=q.hasRally?Button{Action::ClearRally,first}:Button{};
     }
     if (!type || type->key!=unit.key) return panel;
-    if (!q.product && type->supports(Capability::Move)) b[4]={Action::Move,first};
-    if (!q.product && type->supports(Capability::Build)) {
+    if (!q.product && supportsOrder(*type,rts::Action::Move)) b[4]={Action::Move,first};
+    if (!q.product && supportsOrder(*type,rts::Action::Build)) {
         b[5]={confirm?Action::Confirm:Action::Preview,first};
         if (placing) b[6]={Action::Dismiss,first};
     }
-    const bool gather=type->supports(Capability::Gather),attack=type->supports(Capability::Attack);
+    const bool gather=supportsOrder(*type,rts::Action::Gather),attack=supportsOrder(*type,rts::Action::Attack);
     if (!attack && !gather) return panel;
     std::vector<Id> targets;
     for (const auto& [id,other]:visible) {

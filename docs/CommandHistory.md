@@ -48,6 +48,10 @@ Only a local Development authority can issue these diagnostics. A listen host sh
 
 The simulation uses fixed ticks regardless of frame rate. Running frames with several catch-up ticks record each tick separately. The journal records simulation inputs, not mouse movements, network packets, frame-time debt, presentation, script text or profile changes. Initial player setup, roster changes during recording and out-of-band model mutations are outside the command stream. A change to a monitored value can surface as a divergence.
 
+## Win64 order comparison
+
+The runtime module uses precise floating-point arithmetic for Win64 editor and game targets. The [OrderKit comparison](Orders.md) includes a diagonal move because a one-bit difference in rotation can change a replay hash even when positions match. Recheck old recordings on the build that created them if they diverge after upgrading. The archive format is unchanged.
+
 ## Reading a result
 
 - `RTS history verified` reports the last tick, external input count and resulting model hash. Equality covers the compared fingerprints for this build and scenario. It does not establish identical rendering or universal cross-platform determinism.

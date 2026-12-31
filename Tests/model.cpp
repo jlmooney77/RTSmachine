@@ -4618,7 +4618,65 @@ static void compositionTests() {
     std::puts("RTS entity composition tests passed");
 }
 
+static void orderRuleTests() {
+    using namespace rts;
+    std::set<Action> verbs;
+    for (const auto& rule:orderRules) {
+        assert(verbs.insert(rule.action).second && orderRule(rule.verb)==&rule && orderRule(rule.action)==&rule);
+        const bool needsId=rule.target==OrderTarget::Entity || rule.target==OrderTarget::QueueItem;
+        Command c{rule.action,1,rule.action==Action::Build ? 11 : 0,1};
+        c.source=needsId ? 2 : 0;
+        assert(rule.valid(c));
+        c.source=needsId ? 0 : 2;
+        assert(!rule.valid(c));
+        assert(!rule.validInput(needsId ? 2 : 0,{NAN,0,0}));
+    }
+    assert(verbs.size()==12 && !orderRule("Spawn") && !orderRule(Action::Destroy));
+    std::vector<ScriptLine> code;
+    assert(compileScript("RTSOrders 301\nRTSOrder Deploy\nRTSOrderAt Advance 900 400 0\nRTSOrderOn Engage 3",code).empty());
+    assert(code.size()==4 && code[2].args[1]==400 && code[3].message=="Engage");
+    for (auto text:{"RTSOrder Bad Id","RTSOrderAt Advance nan 0 0","RTSOrderOn Engage 0",
+                    "RTSOrderOn Engage 1.2","RTSOrderAt Advance 1 2","RTSOrderOn Engage 1 extra"})
+        assert(!compileScript(text,code).empty() && code.empty());
+
+    // Feed the same goal through a planner decision and a direct order.
+    AIPlanner planner;
+    AIProfile patrol{"Patrol",10,1,5000,{{900,400,0}}};
+    const auto intents=planner.decide(patrol,{{{1,{},false,false}},{}});
+    assert(intents.size()==1 && !intents.front().target);
+    const auto& intent=intents.front();
+    Command ai{intent.target ? Action::Attack : Action::Move,1,0,intent.unit,{intent.destination,{}},false,0,intent.target};
+    Command player{Action::Move,1,0,1,{{900,400,0},{}}};
+    for (int key:{3,4}) {
+        SimulationState source;
+        auto& m=source.model;
+        assert(m.configure(20,prototypeTypes()) && m.setPaused(true));
+        assert(m.submit({Action::Spawn,1,key,0}) && m.step());
+        m.drain();
+        auto direct=m;
+        CommandHistory history;
+        assert(history.begin(source,"Field"));
+        assert(m.submit(ai) && direct.submit(player));
+        history.beforeTick(m);
+        assert(m.step() && direct.step());
+        history.afterTick(m,source.mission);
+        const auto events=m.drain();
+        assert(!events.empty() && events.front().result==(key==3 ? Result::Moving : Result::Restricted));
+        assert(direct.drain().front().result==events.front().result && direct.diagnosticHash()==m.diagnosticHash());
+        if (key==4) assert(!m.route(1) && m.state().at(1).transform.position.x==0);
+        SimulationArchive::Bytes bytes;
+        assert(history.exportBytes(bytes));
+        auto replay=CommandHistory::verifyBytes(bytes,"Field",SimulationArchive::content(source));
+        assert(replay.verified() && replay.actual==m.diagnosticHash());
+        player.issuer=2;
+        assert(direct.submit(player) && direct.step() && direct.drain().front().result==Result::Forbidden);
+        player.issuer=1;
+    }
+    std::puts("RTS shared order rules tests passed");
+}
+
 int main() {
+    orderRuleTests();
     compositionTests();
     resourceCatalogTests();
     systemPolicyTests();

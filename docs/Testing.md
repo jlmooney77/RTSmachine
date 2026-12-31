@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.7 Actions and orders
+
+- [ ] Run `bash check.sh`. Check the shared order group for matching planner and player outcomes, including a restricted factory move, foreign ownership and replay.
+- [ ] Run `bash regression.sh architecture` with a fresh package. Check `RTS.Foundation.Orders` and both OrderLab runs per target in `presentation-compare`.
+- [ ] Follow the [OrderKit walkthrough](Orders.md). Verify three inputs through tick 13 and compare the native and scripted state hashes.
+- [ ] Try `RTSOrderOn Deploy 1` and `RTSOrder Advance`. Both should reject the target form without queuing an order.
+
 ## Phase 9.6 Entity composition
 
 - [ ] Run `bash check.sh` and `bash regression.sh architecture` with a current Development archive. Check `RTS.Foundation.Composition` for the key remap and rejection of conflicting or incomplete parts.

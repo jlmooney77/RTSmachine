@@ -102,6 +102,19 @@ def notice_markers(text):
     return [marker.rstrip(",") for marker, _ in events]
 
 
+def order_parity(logs):
+    hashes = set()
+    for trace in logs:
+        state = re.findall(r"RTS state tick=13 hash=([0-9A-F]{16})\b", trace)
+        replay = re.findall(r"RTS history verified tick=13 inputs=3 hash=([0-9A-F]{16})\b", trace)
+        if len(state) != 1 or state != replay:
+            raise ValueError("OrderLab replay differs from live orders or evidence is incomplete")
+        hashes.add(state[0])
+    if len(hashes) != 1:
+        raise ValueError("OrderLab editor and package states differ")
+    return hashes.pop()
+
+
 def report(root):
     rows = {}
     for target in TARGETS:
@@ -131,6 +144,10 @@ def report(root):
             rows[key] = row
     data = dict(platform=desktop.HOST, resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
+    if desktop.HOST == "Windows":
+        data["order_hash"] = order_parity(
+            (root / f"{target}-OrderLab-{source}.log").read_text(encoding="utf8", errors="replace")
+            for target in TARGETS for source in ("native", "script"))
     result = json.dumps(data, indent=2)
     (root / "comparison.json").write_text(result + "\n", encoding="utf8")
     print(result)

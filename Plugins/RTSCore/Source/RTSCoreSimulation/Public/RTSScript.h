@@ -60,7 +60,15 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
         ScriptLine op;
         op.line=line;
         if (!(input>>op.name) || op.name.front()=='#') continue;
-        if (op.name=="RTSFormation") {
+        if (op.name=="RTSOrder" || op.name=="RTSOrderOn" || op.name=="RTSOrderAt") {
+            std::string token;
+            if (!(input>>op.message) || !missionName(op.message)) return error("Expected order ID");
+            const int count=op.name=="RTSOrderAt" ? 3 : op.name=="RTSOrderOn" ? 1 : 0;
+            for (int i=0;i<count;++i)
+                if (!(input>>token) || !scriptNumber(token,count==1 ? 'i' : 'd',op.args[i]))
+                    return error("Invalid order target");
+            if ((count==1 && op.args[0]<=0) || (input>>token)) return error("Unexpected order arguments");
+        } else if (op.name=="RTSFormation") {
             std::string extra;
             Shape mode;
             if (!(input>>op.message) || !parseShape(op.message,mode) || (input>>extra))
@@ -84,7 +92,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSResetCamera",""},
                 {"RTSEdgeScroll",""},
                 {"RTSGrid",""},
-                {"RTSHelp",""},
+                {"RTSHelp",""},{"RTSOrders","i"},
                 {"RTSMove","ddd"},
                 {"RTSQueueMove","ddd"},
                 {"RTSStop",""},

@@ -199,7 +199,9 @@ void ARTSCommander::ServerOrder_Implementation(uint64 Sequence,uint8 Kind,const 
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto* PS=GetPlayerState<APlayerState>();
     const auto Action=static_cast<rts::Action>(Kind);
-    if (!Match || !PS || Pattern>static_cast<uint8>(rts::Shape::Free) || (Action==rts::Action::Gather || Action==rts::Action::Deliver || Action==rts::Action::Attack)!=(SourceId!=0) || !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()))
+    if (!Match || !PS || Pattern>static_cast<uint8>(rts::Shape::Free) ||
+        !rts::validOrder(Action,{Goal.X,Goal.Y,Goal.Z},Sequence,LastRequest,Targets.Num()) ||
+        !rts::orderRule(Action)->validInput(SourceId,{Goal.X,Goal.Y,Goal.Z}))
     {
         ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
         return;

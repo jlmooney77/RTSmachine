@@ -314,6 +314,9 @@ struct FScope
                     const URTSEntityCatalog* Catalog=nullptr;
                     Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
                     if (!Error.IsEmpty()) return Error;
+                    for (const auto& Row:Catalog->Orders)
+                        Records.Add(FString::Printf(TEXT("order|%s|%s|%s|%d"),*Entry.TargetId,*Row.OrderId,
+                            *Row.Verb,Row.Building ? Row.Building->Key : 0));
                     bool Composed=false;
                     for (const auto& Item:Catalog->Types)
                     {

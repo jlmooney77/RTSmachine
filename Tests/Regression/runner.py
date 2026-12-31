@@ -84,6 +84,8 @@ PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/P
 MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit",
                                                                "NorthPack", "SouthPack", "AllianceKit",
                                                                "QuietWorkshop", "ManualDefense", "BasicBattle")]
+ORDER_ASSETS = ["Content/Games/OrderLab.uasset", "Content/Manifests/OrderKit.uasset",
+                "Content/EntityCatalogs/FieldOrders.uasset", "Scripts/FieldOrders.rts"]
 COMPOSITION_ASSETS = ["Content/Games/AssemblyLab.uasset", "Content/Manifests/AssemblyKit.uasset",
                       "Content/EntityCatalogs/ComposedFleet.uasset"]
 COMPOSITION_ASSETS += [f"Content/Entities/{name}.uasset" for name in
@@ -227,7 +229,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -404,7 +406,7 @@ def prepare(name, path, args, env):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
         editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
         project = Path("RTSmachine.uproject").resolve()
-        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
         env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
                    RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
         command = [sys.executable, "-B", str(path)]

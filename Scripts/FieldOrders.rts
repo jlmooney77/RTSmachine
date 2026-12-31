@@ -1,0 +1,16 @@
+# OrderKit, fresh standalone match. Pause and step once before starting this script.
+RTSOrders 301
+RTSOrders 407
+RTSSelect 1
+RTSOrder Deploy
+RTSRepeat 10
+RTSStep
+RTSEnd
+RTSPosition 2
+RTSSelect 2
+RTSOrderAt Advance 900 400 0
+RTSStep
+RTSOrder Halt
+RTSStep
+RTSPosition 2
+RTSResources

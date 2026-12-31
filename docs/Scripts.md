@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+In OrderKit, pause and step once, then run `RTSRun FieldOrders`. The [order guide](Orders.md) covers `RTSOrders`, `RTSOrder`, `RTSOrderAt` and `RTSOrderOn`.
+
 Run [FortressDuel](../Scripts/FortressDuel.rts), [LastForce](../Scripts/LastForce.rts) or [RidgeCrown](../Scripts/RidgeCrown.rts) with `RTSRun` in the matching fresh [game mode](GameModes.md). Each demonstrates a terminal result.
 
 Run [FirstStrike](../Scripts/FirstStrike.rts) or [TwinSpear](../Scripts/TwinSpear.rts) in the matching [strategic AI](StrategicAI.md) game to sample East's opening and attack.

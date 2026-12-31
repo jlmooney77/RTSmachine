@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.7 — Actions and Orders](Orders.md) (v0.9.7).** OrderKit exposes 12 named orders on the composed fleet. Players and scripts submit the same typed requests. The AI and replay use the same simulation rules. Phase 9.8 covers rules and conditions.
+
+Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-141220-wi46u66b/results.json`. The suite covered 61 portable groups and 200 saved definitions with zero errors and three optional sequence warnings. After aligning Win64 floating-point settings, the Unreal rerun passed all 87 tests and the updated framework passed 74 tests with one platform skip (`20261231-142535-l71plhbc`). Native and scripted orders and their replays matched in both builds at tick 13 with hash `1B83E78FEF4EE94E`.
+
 **[Phase 9.6 — Entity Composition](EntityComposition.md) (v0.9.6).** AssemblyKit combines eight shared capability assets into four types. A factory references its mobile product directly. Phase 9.7 covers actions and orders.
 
 Win64 UE 5.9 editor and Development package builds passed all 13 post-build stages in `Saved/Regression/20261231-133303-bbxwczve/results.json`. The run covered 60 portable groups, 73 passing framework tests with one platform skip, 86 Unreal tests and 197 definitions with zero errors and three optional sequence warnings. AssemblyKit produced FieldRig for 50 Metal. Both targets preserved tick 11 and state hash `ACE4B2E2FEA5B928` across restore.

@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.7 update.** [Order rules](Orders.md) cover 12 typed actions. Portable tests compare direct and planner moves, including a restricted move that leaves the factory in place. Command history verifies replay. Dynamic conditions remain scheduled for 9.8.
+
 **9.6 update.** Prototype types moved into `RTSReference.h`. [AssemblyKit](EntityComposition.md) supplies its own keys and binds the factory product by reference. The reference mission defaults remain for 9.9.
 
 ## Findings at the Phase 8 boundary

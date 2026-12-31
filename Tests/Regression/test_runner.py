@@ -664,6 +664,15 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 integration.patrol(text.replace(a, b), "PolarField")
 
+    def test_order_parity(self):
+        trace = ("RTS state tick=13 hash=0123456789ABCDEF\n"
+                 "RTS history verified tick=13 inputs=3 hash=0123456789ABCDEF\n")
+        self.assertEqual(integration.order_parity([trace] * 4), "0123456789ABCDEF")
+        for bad in ("", trace + trace, trace.replace("inputs=3", "inputs=2"),
+                    trace.replace("ABCDEF", "ABCDE0", 1), trace.replace("ABCDEF", "ABCDE0")):
+            with self.assertRaises(ValueError):
+                integration.order_parity([trace, bad])
+
     def test_ridge_evidence(self):
         text = ("RTS game selected id=CinderField host=0\nRTS presentation game=CinderField overrides=0\n"
                 "RTS theme id=Ember library=BasicForms models=1\nRTS map=Ridge world=RelayWorld level=/Game/Levels/RelayDeck\n"
@@ -957,7 +966,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

@@ -971,6 +971,7 @@ void ARTSCommander::RTSHelp()
     ClientMessage(TEXT("V Outpost | Shift+V Factory | B Confirm | RTSPreview key X Y Z | RTSBuild key X Y Z | RTSCancelBuild | RTSSites"));
     ClientMessage(TEXT("RTSGather depositID | RTSDeliver depotID | RTSHarvest | Right-click a deposit or depot"));
     ClientMessage(TEXT("RTSResources | RTSCost key | RTSBuy key | RTSRefund key"));
+    ClientMessage(TEXT("RTSOrders <key> | RTSOrder <id> | RTSOrderAt <id> X Y Z | RTSOrderOn <id> TargetId"));
     ClientMessage(TEXT("RTSType <key> | 1 vehicle 2 beacon 3 worker 4 factory 5 soldier (native)"));
     ClientMessage(TEXT("RTSAIStatus | RTSTerritory | RTSIntelligence | RTSNetStats | RTSNetEntities | RTSNetCompare | RTSNetOverlay | RTSNetReset"));
     ClientMessage(TEXT("RTSScripts | RTSRun <name> | RTSCancelScript"));

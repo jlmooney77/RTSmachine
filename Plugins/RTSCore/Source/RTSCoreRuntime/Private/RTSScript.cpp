@@ -91,6 +91,10 @@ void ARTSCommander::PumpScript(bool AfterTick)
         else if (Op.name=="RTSEdgeScroll") RTSEdgeScroll();
         else if (Op.name=="RTSGrid") RTSGrid();
         else if (Op.name=="RTSHelp") RTSHelp();
+        else if (Op.name=="RTSOrders") RTSOrders(static_cast<int32>(A[0]));
+        else if (Op.name=="RTSOrder") RTSOrder(UTF8_TO_TCHAR(Op.message.c_str()));
+        else if (Op.name=="RTSOrderOn") RTSOrderOn(UTF8_TO_TCHAR(Op.message.c_str()),static_cast<int32>(A[0]));
+        else if (Op.name=="RTSOrderAt") RTSOrderAt(UTF8_TO_TCHAR(Op.message.c_str()),A[0],A[1],A[2]);
         else if (Op.name=="RTSMove") RTSMove(A[0],A[1],A[2]);
         else if (Op.name=="RTSQueueMove") RTSQueueMove(A[0],A[1],A[2]);
         else if (Op.name=="RTSDeliver") RTSDeliver(static_cast<int32>(A[0]));

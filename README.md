@@ -16,6 +16,8 @@ Try `bash play.sh manifest ExchangeKit Markets Market15` to reserve and refund a
 
 Run `bash play.sh manifest AssemblyKit` to train an armed worker from a factory that shares its weapon. See [entity composition](docs/EntityComposition.md) for the eight capability definitions.
 
+Run `bash play.sh manifest OrderKit` to compare named orders with native commands. Follow the [orders walkthrough](docs/Orders.md) to record and verify the example.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

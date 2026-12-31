@@ -135,6 +135,11 @@ FString URTSCatalogEntity::ValidateEntity() const
     return {};
 }
 
+const FRTSOrderBinding* URTSEntityCatalog::FindOrder(const FString& Id) const
+{
+    return Orders.FindByPredicate([&](const auto& Row){return Row.OrderId.Equals(Id,ESearchCase::IgnoreCase);});
+}
+
 FString URTSEntityCatalog::ValidateCatalog() const
 {
     if (SchemaVersion!=1 || !rts::missionName(TCHAR_TO_UTF8(*CatalogId)) || Types.IsEmpty())
@@ -162,6 +167,19 @@ FString URTSEntityCatalog::ValidateCatalog() const
         Keys.Add(Type->Key);
         Ids.Add(Type->EntityId.ToLower());
         Definitions.push_back(Type->ToDefinition());
+    }
+    TSet<FString> OrderIds;
+    for (const auto& Row:Orders)
+    {
+        const auto* Rule=Row.Rule();
+        if (!Rule || !rts::missionName(TCHAR_TO_UTF8(*Row.OrderId)) || OrderIds.Contains(Row.OrderId.ToLower()))
+            return TEXT("Invalid order ID, duplicate or unknown verb for ")+Row.OrderId;
+        OrderIds.Add(Row.OrderId.ToLower());
+        if (Rule->action==rts::Action::Build ?
+            (!Row.Building || !Types.Contains(Row.Building.Get()) || !Row.Building->ToDefinition().buildWork) :
+            Row.Building!=nullptr) return TEXT("Expected a local building only for Build on ")+Row.OrderId;
+        if (std::none_of(Definitions.begin(),Definitions.end(),[Rule](const auto& D){return Rule->allows(D);}))
+            return TEXT("No capable type for ")+Row.OrderId;
     }
     std::vector<rts::Barrier> Barriers;
     for (const auto& Area:BlockedAreas)

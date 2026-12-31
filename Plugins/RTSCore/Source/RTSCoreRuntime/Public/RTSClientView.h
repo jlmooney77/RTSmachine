@@ -74,7 +74,8 @@ struct ClientView {
 };
 
 inline bool validOrder(Action action,const Vector3& goal,Id sequence,Id last,size_t count) {
-    return (action==Action::Move || action==Action::AppendMove || action==Action::Stop || action==Action::Gather || action==Action::Deliver || action==Action::Attack) &&
+    const auto* rule=orderRule(action);
+    return rule && rule->channel==OrderChannel::Group &&
         goal.valid() && sequence>last && count>0 && count<=Model::commandLimit;
 }
 }

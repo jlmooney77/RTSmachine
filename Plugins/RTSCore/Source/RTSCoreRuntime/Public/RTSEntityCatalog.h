@@ -87,6 +87,20 @@ struct RTSCORERUNTIME_API FRTSCatalogPrice
     TArray<FRTSCost> Costs;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSOrderBinding
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Orders")
+    FString OrderId;
+    UPROPERTY(EditAnywhere,Category="Orders")
+    FString Verb;
+    UPROPERTY(EditAnywhere,Category="Orders")
+    TObjectPtr<URTSCatalogEntity> Building;
+
+    const rts::OrderRule* Rule() const { return rts::orderRule(std::string(TCHAR_TO_UTF8(*Verb))); }
+};
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSEntityCatalog : public URTSmachineDefinition
 {
@@ -101,6 +115,9 @@ public:
     UPROPERTY(EditAnywhere,Category="RTS|Economy",meta=(TitleProperty="TypeKey"))
     TArray<FRTSCatalogPrice> PriceOverrides;
 
+    UPROPERTY(EditAnywhere,Category="Orders",meta=(TitleProperty="OrderId"))
+    TArray<FRTSOrderBinding> Orders;
+    const FRTSOrderBinding* FindOrder(const FString& Id) const;
     FString ValidateCatalog() const;
     static FString Resolve(const FString& Id,const URTSEntityCatalog*& Found);
 };

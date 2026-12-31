@@ -634,6 +634,16 @@ public:
     UFUNCTION(Client, Reliable)
     void ClientMissionNotice(const FString& Message);
     UFUNCTION(Exec)
+    void RTSOrders(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSOrder(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSOrderAt(const FString& Id,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSOrderOn(const FString& Id,int32 TargetId);
+    const class URTSEntityCatalog* OrderCatalog() const;
+    void DispatchOrder(const FString& Id,FVector Point,int32 TargetId,bool AtPoint);
+    UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
     void RTSIntelligence();

@@ -14,6 +14,12 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.7
+
+- Share target and capability rules across gameplay orders, controller requests and command panel checks.
+- Bind 12 actions by catalog-local ID, validate building references and include bindings in manifest compatibility.
+- Add OrderKit, a packaged FieldOrders script, replay comparisons, automated validation and an authoring guide.
+
 ## v0.9.6
 
 - Compose catalog entities from reusable capability assets and link products by entity reference. Keep flat definitions and reference gameplay available.

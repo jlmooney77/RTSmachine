@@ -108,6 +108,54 @@ struct Entity { int owner, key; Id age; int lifetime; Transform transform{}; Id 
 };
 enum class Action { Spawn, Destroy, SpawnAt, Teleport, Rotate, Move, AppendMove, Stop, Gather, Deliver, Build, CancelBuild, Produce, CancelProduction, Rally, ClearRally, Attack };
 struct Command { Action action; int issuer; int key; Id target; Transform transform{}; bool keepAltitude=false; Id request=0; Id source=0; };
+// Gameplay orders only. Lifecycle and diagnostic commands cannot be bound by a catalog.
+enum class OrderTarget { None, Point, Entity, QueueItem };
+enum class OrderChannel { Group, Construction, Production };
+struct OrderRule {
+    Action action;
+    const char* verb;
+    OrderTarget target;
+    OrderChannel channel;
+    Capability capability;
+
+    bool allows(const Definition& type) const {
+        return type.supports(capability) || (action==Action::Stop && type.supports(Capability::Attack));
+    }
+    bool validInput(Id source,Vector3 goal) const {
+        return goal.valid() && ((target==OrderTarget::Entity || target==OrderTarget::QueueItem)==(source!=0));
+    }
+    bool valid(const Command& c) const {
+        return c.action==action && c.target && validInput(c.source,c.transform.position) &&
+            (action==Action::Build ? c.key>0 : c.key==0);
+    }
+};
+inline constexpr OrderRule orderRules[]={
+    {Action::Move,"Move",OrderTarget::Point,OrderChannel::Group,Capability::Move},
+    {Action::AppendMove,"AppendMove",OrderTarget::Point,OrderChannel::Group,Capability::Move},
+    {Action::Stop,"Stop",OrderTarget::None,OrderChannel::Group,Capability::Move},
+    {Action::Gather,"Gather",OrderTarget::Entity,OrderChannel::Group,Capability::Gather},
+    {Action::Deliver,"Deliver",OrderTarget::Entity,OrderChannel::Group,Capability::Gather},
+    {Action::Attack,"Attack",OrderTarget::Entity,OrderChannel::Group,Capability::Attack},
+    {Action::Build,"Build",OrderTarget::Point,OrderChannel::Construction,Capability::Build},
+    {Action::CancelBuild,"CancelBuild",OrderTarget::None,OrderChannel::Construction,Capability::Build},
+    {Action::Produce,"Produce",OrderTarget::None,OrderChannel::Production,Capability::Produce},
+    {Action::CancelProduction,"CancelProduction",OrderTarget::QueueItem,OrderChannel::Production,Capability::Produce},
+    {Action::Rally,"Rally",OrderTarget::Point,OrderChannel::Production,Capability::Produce},
+    {Action::ClearRally,"ClearRally",OrderTarget::None,OrderChannel::Production,Capability::Produce}
+};
+inline const OrderRule* orderRule(Action action) {
+    for (const auto& rule:orderRules) if (rule.action==action) return &rule;
+    return nullptr;
+}
+inline const OrderRule* orderRule(const std::string& verb) {
+    for (const auto& rule:orderRules) if (rule.verb==verb) return &rule;
+    return nullptr;
+}
+inline bool supportsOrder(const Definition& type,Action action) {
+    const auto* rule=orderRule(action);
+    return rule && rule->allows(type);
+}
+
 enum class Result { Created, Removed, Expired, Invalid, Missing, Forbidden, Teleported, Rotated, OutsideBounds, Restricted,
     Moving, Queued, Stopped, Arrived, Blocked, RouteFull, Moved, Gathering, StockChanged, CargoFull, Depleted, SourceLost, WrongResource,
     Delivering, Delivered, StorageFull, StorageLost, EmptyCargo, Returning,
@@ -558,7 +606,7 @@ class Model {
 
     Result attack(const Command& c,Entity& unit) {
         if (!activeSystems.combat) return Result::Restricted;
-        if (!types.at(unit.key).supports(Capability::Attack) || unit.site.builder || unit.harvest.depositKey)
+        if (!supportsOrder(types.at(unit.key),Action::Attack) || unit.site.builder || unit.harvest.depositKey)
             return Result::Restricted;
         const auto enemy=entities.find(c.source);
         if (enemy==entities.end() || !targetVisible(unit.owner,enemy->second)) return Result::Missing;
@@ -906,7 +954,7 @@ class Model {
         if (!spec || !spec->buildWork || !ledger.price(key) || !point.valid()) return Result::Invalid;
         if (const auto* access=accessFor(player); access && !access->builds.count(key)) return Result::Restricted;
         const auto& builder=types.at(unit.key);
-        if (!builder.supports(Capability::Build) || !builder.spatial.allows(point) ||
+        if (!supportsOrder(builder,Action::Build) || !builder.spatial.allows(point) ||
             !spec->spatial.allows(point)) return Result::Restricted;
         if (jobs.count(worker)) return Result::Busy;
         if (surface.enabled() && !world.contains(point)) return Result::OutsideBounds;
@@ -1053,7 +1101,7 @@ class Model {
     }
     Result productionCommand(const Command& c,Entity& factory) {
         auto& q=factory.production;
-        if (!q.product) return Result::Restricted;
+        if (!q.product || !supportsOrder(types.at(factory.key),c.action)) return Result::Restricted;
         if (const auto* access=accessFor(factory.owner); access && c.action==Action::Produce &&
             (!access->products.count(q.product) || access->research.locked(q.product))) return Result::Restricted;
         if (c.action==Action::CancelProduction) {
@@ -1504,6 +1552,8 @@ class Model {
             activate(entities.at(id));
             return report(Result::Created,id);
         }
+        const auto* rule=orderRule(c.action);
+        if (rule && !rule->valid(c)) return report(Result::Invalid,c.target);
         if (c.action==Action::Build) {
             Route path;
             const auto result=placement(c.issuer,c.target,c.key,c.transform.position,path);
@@ -1518,17 +1568,14 @@ class Model {
                 {c.target,0,types.at(c.key).buildWork}});
             return report(Result::Started,id);
         }
-        const bool production=c.action==Action::Produce || c.action==Action::CancelProduction ||
-            c.action==Action::Rally || c.action==Action::ClearRally;
-        if (c.key || !c.target || (!production && c.action!=Action::Attack && c.action!=Action::Destroy &&
-            c.action!=Action::Teleport && c.action!=Action::Rotate && c.action!=Action::Move &&
-            c.action!=Action::AppendMove && c.action!=Action::Stop && c.action!=Action::Gather && c.action!=Action::Deliver && c.action!=Action::CancelBuild))
+        if (!rule && (c.key || !c.target || (c.action!=Action::Destroy &&
+            c.action!=Action::Teleport && c.action!=Action::Rotate)))
             return report(Result::Invalid,c.target);
         auto it=entities.find(c.target);
         if (it==entities.end()) return report(Result::Missing,c.target);
         auto& entity=it->second;
         if (entity.owner!=c.issuer) return report(Result::Forbidden,c.target);
-        if (production) return report(productionCommand(c,entity),c.target);
+        if (rule && rule->channel==OrderChannel::Production) return report(productionCommand(c,entity),c.target);
         if (c.action==Action::CancelBuild) {
             if (!jobs.count(c.target)) return report(Result::NoSite,c.target);
             abandon(c.target);
@@ -1551,7 +1598,7 @@ class Model {
         if (c.action!=Action::Destroy && !types.at(entity.key).supports(Capability::Move)) return report(Result::Restricted,c.target);
         if (c.action==Action::Gather || c.action==Action::Deliver) {
             const auto& type=types.at(entity.key);
-            if (!type.supports(Capability::Gather)) return report(Result::Restricted,c.target);
+            if (!supportsOrder(type,c.action)) return report(Result::Restricted,c.target);
             const auto node=entities.find(c.source);
             if (node==entities.end() || !targetVisible(c.issuer,node->second)) return report(Result::Missing,c.target);
             const auto& stock=node->second.harvest;

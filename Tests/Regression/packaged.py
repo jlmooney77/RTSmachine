@@ -13,7 +13,7 @@ import time
 
 import desktop
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects", "FieldOrders")
 REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
@@ -434,6 +434,32 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        order_hashes = []
+        native = ("RTSSelect 1,RTSProduce," + "RTSStep," * 10 +
+                  "RTSSelect 2,RTSMove 900 400 0,RTSStep,RTSStop,RTSStep,RTSPosition 2")
+        for name, commands in (("native", native), ("script", "RTSRun FieldOrders")):
+            role = f"{target}-OrderLab-{name}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=OrderKit", "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSPause,RTSStep,RTSHistoryStart,RTSOrder Unknown,"
+                             "RTSOrderOn Deploy 1,RTSOrder Advance," + commands +
+                             ",RTSHistoryStop,RTSHistoryVerify,RTSStateHash")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, ["Unknown catalog order Unknown", "Wrong target for order Deploy",
+                                 "Wrong target for order Advance", "Production completed | Metal 450/2000",
+                                 "K407 XYZ", "RTS history verified tick=13 inputs=3"])
+            if name == "script":
+                validate_log(trace, ["Script complete", "Type 301 order RTSOrder Deploy -> Produce",
+                                     "Type 407 order RTSOrderAt Advance X Y Z -> Move"])
+                if "Type 407 order RTSOrder Deploy" in trace:
+                    raise ValueError("Factory action listed for a worker")
+            hashes = re.findall(r"RTS state tick=13 hash=([0-9A-F]{16})", trace)
+            if len(hashes) != 1:
+                raise ValueError(f"{role}: missing final state")
+            order_hashes.append(hashes[0])
+        if order_hashes[0] != order_hashes[1]:
+            raise ValueError(f"{target}: native and scripted order states differ")
         role = target + "-AssemblyLab"
         process = launch(role, "/Engine/Maps/Entry?RTSManifest=AssemblyKit", "-NullRHI", "-seconds=9",
                          "-ExecCmds=RTSPause,RTSStep,RTSType 301,RTSType 407,RTSSelect 1,RTSProduce,"
