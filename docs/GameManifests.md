@@ -29,8 +29,8 @@ The equivalent URL for the second row is `/Engine/Maps/Entry?RTSManifest=Referen
 
 Each launch validates all reachable games, including unselected entries. Broken references, cycles, repeated imports, multiple owners of a game within the same launch and incompatible versions fail validation. A launch supports up to 64 distinct manifests and 64 distinct games. Check the authority log for `RTS manifest id=ReferencePair game=CinderField entry=Ridge`.
 
-This scope controls explicit launch selection. It does not isolate installed content, profiles or network peers. All examples cook together. Scoped registries, configurable systems and independent packaging are later [Track A milestones](Phase9.md).
+See [registries and dependencies](Registries.md) for local bindings, qualified game names and multiplayer admission. All examples cook together. Configurable systems and independent packaging remain later [Track A milestones](Phase9.md).
 
 ## Verify changes
 
-Run `bash regression.sh architecture` against a current archive. [Acceptance checks](Testing.md#phase-92-game-manifests-and-configuration) cover default selection, dependency errors and editor versus packaged behavior. The three example assets are tracked. The editor automation flag `-RTSCreateManifests` with `RTS.Foundation.GameManifests` creates missing examples only.
+Run `bash regression.sh architecture` against a current archive. [Acceptance checks](Testing.md#phase-92-game-manifests-and-configuration) cover default selection, dependency errors and editor versus packaged behavior. The three original example assets are tracked. The editor automation flag `-RTSCreateManifests` with `RTS.Foundation.GameManifests` creates missing examples only.

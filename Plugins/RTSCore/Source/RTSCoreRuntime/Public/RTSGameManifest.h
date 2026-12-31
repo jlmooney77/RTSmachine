@@ -13,6 +13,16 @@ struct RTSCORERUNTIME_API FRTSManifestRequirement
     int32 MinimumRevision=1;
 };
 
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSGameBinding
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Registry")
+    FString LocalId;
+    UPROPERTY(EditAnywhere,Category="Registry")
+    FString GameId;
+};
+
 // An explicit launch scope. Gameplay assets remain owned by their definitions.
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSGameManifest : public UDataAsset
@@ -42,6 +52,14 @@ public:
     UPROPERTY(EditAnywhere,Category="Launch")
     FString DefaultEntry;
 
+    // Local names refer only to games owned by this manifest.
+    UPROPERTY(EditAnywhere,Category="Content",meta=(TitleProperty="LocalId"))
+    TArray<FRTSGameBinding> Bindings;
+
     FString ValidateManifest() const;
+    FString RegistryId() const;
+    static FString Advertise(const FString& Only);
+    static bool Compatible(const FString& Required,const FString& Offered);
+    static FString RequiredRegistry(const FString& Id);
     FString SelectGame(FString& GameId,FString& EntryId) const;
 };

@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.3 — Registries and Dependencies](Registries.md) (v0.9.3).** Scoped game names and deterministic registry fingerprints support versioned imports and pre-login compatibility checks. Phase 9.4 covers configurable systems.
+
+Win64 UE 5.9 editor and Development package builds passed. All ten post-build architecture stages passed in `Saved/Regression/20261231-075704-2fhy9_vd/results.json` with 57 portable groups, 73 passing framework tests and one POSIX skip, 83 Unreal tests and 172 validated definitions. Three existing optional sequence warnings remain. The host rejected a child-only offer before admitting a matching client. Twelve reference launches preserved the Ridge state hashes. Native macOS and Linux builds were outside this run.
+
 **[Phase 9.2 — Game Manifests and Configuration](GameManifests.md) (v0.9.2).** Three examples demonstrate inherited defaults, entry overrides, versioned imports and host access. Existing game URLs remain supported. Phase 9.3 covers scoped registries and dependencies.
 
 Win64 UE 5.9 editor and Development packaging passed. All nine architecture stages passed in `Saved/Regression/20261231-012443-a3dea4y2/results.json`. This includes 57 portable groups, 73 passing framework tests with one POSIX skip, 82 Unreal tests and 12 reference launches. Validation found zero errors across 169 definitions and three existing optional sequence warnings. The separate game definition checks verified campaign retry and host restrictions. Native macOS and Linux builds were outside this run.

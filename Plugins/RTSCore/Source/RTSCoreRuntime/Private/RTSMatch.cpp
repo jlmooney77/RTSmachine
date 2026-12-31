@@ -1,5 +1,6 @@
 #include "RTSMatch.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSMultiplayerDefinition.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
@@ -181,6 +182,19 @@ void ARTSMatch::InitGame(const FString& MapName, const FString& Options, FString
     UE_LOG(LogRTS,Display,TEXT("RTS authority lifecycle=%s"),UTF8_TO_TCHAR(MatchLifecycle.label()));
 }
 
+void ARTSMatch::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
+{
+    Super::PreLogin(Options,Address,UniqueId,ErrorMessage);
+    if (!ErrorMessage.IsEmpty() || RegistryRequirement.IsEmpty()) return;
+    if (!URTSGameManifest::Compatible(RegistryRequirement,UGameplayStatics::ParseOption(Options,TEXT("RTSRegistries"))))
+    {
+        ErrorMessage=TEXT("Incompatible RTS registry");
+        UE_LOG(LogRTS,Warning,TEXT("RTS registry rejected incompatible peer"));
+        return;
+    }
+    UE_LOG(LogRTS,Display,TEXT("RTS registry accepted peer"));
+}
+
 void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
 {
     if (GetNetMode()==NM_DedicatedServer)
@@ -216,7 +230,17 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
     {
         const FString GameId=UGameplayStatics::ParseOption(Effective,TEXT("RTSGame"));
         const FString EntryId=UGameplayStatics::ParseOption(Effective,TEXT("RTSEntry"));
-        if (!UGameplayStatics::HasOption(OptionsString,TEXT("RTSGame"))) OptionsString+=TEXT("?RTSGame=")+GameId;
+        const FString ManifestId=UGameplayStatics::ParseOption(Options,TEXT("RTSManifest"));
+        RegistryRequirement=URTSGameManifest::RequiredRegistry(ManifestId);
+        if (RegistryRequirement.IsEmpty())
+        {
+            ErrorMessage=TEXT("Invalid RTS registry");
+            return;
+        }
+        UE_LOG(LogRTS,Display,TEXT("RTS registry root=%s id=%s"),*ManifestId,*RegistryRequirement);
+        const FString Original=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSGame"));
+        if (Original.IsEmpty()) OptionsString+=TEXT("?RTSGame=")+GameId;
+        else if (Original!=GameId) OptionsString.ReplaceInline(*(TEXT("?RTSGame=")+Original),*(TEXT("?RTSGame=")+GameId));
         if (!UGameplayStatics::HasOption(OptionsString,TEXT("RTSEntry"))) OptionsString+=TEXT("?RTSEntry=")+EntryId;
         UE_LOG(LogRTS,Display,TEXT("RTS manifest id=%s game=%s entry=%s"),
             *UGameplayStatics::ParseOption(Options,TEXT("RTSManifest")),*GameId,*EntryId);

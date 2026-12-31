@@ -1,5 +1,6 @@
 #include "RTSGameEngine.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSWorldDefinition.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -15,6 +16,15 @@ void URTSGameEngine::HandleNetworkFailure(UWorld* World,UNetDriver* Driver,ENetw
 
 EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FString& Error)
 {
+    if (URL.IsInternal() && !URL.IsLocalInternal())
+    {
+        const FString Only=URL.GetOption(TEXT("RTSJoinManifest="),TEXT(""));
+        URL.Op.RemoveAll([](const FString& Part){
+            return Part.StartsWith(TEXT("RTSRegistries=")) || Part.StartsWith(TEXT("RTSJoinManifest="));
+        });
+        const FString Ids=URTSGameManifest::Advertise(Only);
+        if (!Ids.IsEmpty()) URL.AddOption(*(TEXT("RTSRegistries=")+Ids));
+    }
     const bool Manifest=URL.HasOption(TEXT("RTSManifest")) || URL.GetOption(TEXT("RTSManifest="),nullptr);
     if (!SessionMenu.IsEmpty() && (URL.HasOption(TEXT("closed")) || URL.HasOption(TEXT("failed")) ||
         (URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry") && !URL.HasOption(TEXT("listen")) &&

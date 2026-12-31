@@ -912,6 +912,8 @@ public:
     virtual void InitGameState() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,
+        FString& ErrorMessage) override;
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void Logout(AController* Exiting) override;
@@ -954,6 +956,7 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     FString DeploymentStopFile;
     double NextDeploymentCheck=0;
+    FString RegistryRequirement;
     rts::AuthorityLifecycle MatchLifecycle;
     void ConfigureAuthority(const FString& Options,FString& ErrorMessage);
     rts::MissionRuntime Mission;

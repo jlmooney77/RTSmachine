@@ -4,7 +4,7 @@
 
 ## Run on one desktop host
 
-The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge checks the imported PolarField game and the CinderField override. Architecture controls launch directly with `RTSGame`.
+The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge resolves [NorthPack.Arena and SouthPack.Arena](Registries.md) through AllianceKit. Architecture controls launch directly with `RTSGame`.
 
 Use the UE 5.9 installation and native compiler for that host. Set `UE_ROOT` as described in [packaging](Packaging.md). Run from the repository root with Bash, Python 3.9+ and Pillow installed in the interpreter used by the regression runner. Pillow is required only for this comparison. Use a new archive directory to keep previous builds intact.
 

@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.3 Registries and dependencies
+
+- [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.Registries` and content validation for all six manifest examples.
+- [ ] Launch [both Arena bindings](Registries.md#try-the-examples). Confirm the NorthPack and SouthPack choices resolve to PolarField and CinderField respectively. Compare the four Ridge hashes at ticks 22 and 23.
+- [ ] Inspect `full-registries/host/output.txt` for rejection followed by admission. Check `child/output.txt` for the incompatibility message and `client/output.txt` for East and a matching snapshot.
+- [ ] Verify direct game launches still work without a manifest. Review the [versioning rules](Registries.md#multiplayer-compatibility) before publishing changed assets.
+
 ## Phase 9.2 Game manifests and configuration
 
 - [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.GameManifests` for version, dependency, access and launch cases and `EditorTools` for links.

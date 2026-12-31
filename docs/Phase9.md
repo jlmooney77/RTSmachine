@@ -6,14 +6,14 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 
 ## Sequence
 
-9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration. Later milestones are proposals, with the last column describing what would demonstrate completion.
+9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration and 9.3 resolves scoped game names and checks peers. Later milestones are proposals, with the last column describing what would demonstrate completion.
 
 | Milestone | Deliverable | Evidence |
 | --- | --- | --- |
 | 9.0 Architecture audit and generalization foundation | Dependency checks, compatibility fixtures, timing controls and notice synchronization | Reproduce both Phase 8 games and compare state across targets |
 | [9.1 Modular architecture](Modules.md) | Ownership, interfaces and lifecycle | Initialize and stop headless systems without UI dependencies |
 | [9.2 Game manifests](GameManifests.md) | Versioned game configuration | Define a game without engine edits and retain legacy launch |
-| 9.3 Registries and dependencies | Scoped IDs and stable resolution | Reorder discovery, detect collisions and reject incompatible peers |
+| [9.3 Registries and dependencies](Registries.md) | Scoped IDs and stable resolution | Reorder discovery, detect collisions and reject incompatible peers |
 | 9.4 Configurable systems | Dependency-aware activation | Disable combat and reject combat commands |
 | 9.5 Resources and economy | Resource catalogs and transactions | Verify 1, 2, 6 and 15 resources through save and replication |
 | 9.6 Entity composition | Validated capability combinations | Compose new types without native subclasses |

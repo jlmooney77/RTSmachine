@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.3
+
+### Phase 9.3 — Registries and Dependencies
+
+- Resolve qualified game names across versioned imports and reject conflicting local bindings.
+- Compare registry fingerprints during multiplayer admission while keeping direct game launches compatible.
+- Add NorthPack, SouthPack and AllianceKit, [authoring instructions](docs/Registries.md) and automated editor, network and package checks.
+
 ## v0.9.2
 
 ### Phase 9.2 — Game Manifests and Configuration

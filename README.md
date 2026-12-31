@@ -8,6 +8,8 @@ The [module guide](docs/Modules.md) describes how to build the portable simulati
 
 Run `bash play.sh manifest ReferencePair` for CinderField on Ridge or `bash play.sh manifest ReferencePair PolarField` for Patrol. See [game manifests](docs/GameManifests.md) for dependencies, configuration and hosting.
 
+See [registries and dependencies](docs/Registries.md) for scoped game names and multiplayer compatibility. Try `bash play.sh manifest AllianceKit NorthPack.Arena Ridge`.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

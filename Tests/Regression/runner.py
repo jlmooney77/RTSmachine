@@ -81,7 +81,8 @@ PREVIEW_ASSETS = ["Content/Editor/Previews/PatrolWide.uasset", "Content/Editor/P
                   "Content/Terrains/HighRidge.uasset", "Content/Themes/Glacier.uasset",
                   "Content/Animations/ScoutMotion.uasset", "Content/Effects/Sparks.uasset",
                   "Content/AudioDefinitions/LatchAudio.uasset", "Content/FrontEnds/Showcase.uasset"]
-MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit")]
+MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCore", "ReferencePair", "StrategyKit",
+                                                               "NorthPack", "SouthPack", "AllianceKit")]
 REFERENCE_FIELD = ["Content/FrontEnds/ReferenceField.uasset", "Content/Games/PolarField.uasset",
                    "Content/Games/CinderField.uasset"]
 FIXTURES = {
@@ -108,6 +109,7 @@ FIXTURES = {
     "quick-entity-catalog": CATALOG_ASSETS + THEME_ASSETS,
     "quick-themes": BROWSER_ASSETS + THEME_ASSETS,
     "quick-game-definitions": GAME_ASSETS + MANIFEST_ASSETS,
+    "full-registries": GAME_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD,
     "full-game-definitions": GAME_ASSETS + ["Tests/Regression/full/factions.sh"],
     "quick-save-load": INTEGRATION_ASSETS,
     "quick-strategy-integration": INTEGRATION_ASSETS + ["Scripts/SummitOpening.rts"],
@@ -258,6 +260,7 @@ def plan(args):
             stages["modules"] = BASE / "modules.sh"
             stages["continuity"] = BASE / "continuity.sh"
             stages["full-mission-view"] = BASE / "full/mission-view.sh"
+            stages["full-registries"] = BASE / "full/registries.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
         stages["presentation-compare"] = BASE / "integration.py"

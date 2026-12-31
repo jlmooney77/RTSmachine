@@ -409,15 +409,14 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                     raise RuntimeError(f"{control} exited with {process.returncode}")
                 validate_log(read(control), ["RTS Patrol timing", "rule=PassSecured"])
             role = f"{target}-{game}-Ridge"
-            url = "/Engine/Maps/Entry?RTSManifest=ReferencePair"
-            if game == "PolarField":
-                url += "?RTSGame=PolarField?RTSEntry=Ridge"
+            pack = "NorthPack" if game == "PolarField" else "SouthPack"
+            url = f"/Engine/Maps/Entry?RTSManifest=AllianceKit?RTSGame={pack}.Arena?RTSEntry=Ridge"
             process = launch(role, url, "-NullRHI", "-seconds=8",
                              "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")
             if process.wait() != 0:
                 raise RuntimeError(f"{role} exited with {process.returncode}")
             validate_log(read(role), ["Script complete", "RTS state tick=23",
-                                      f"RTS manifest id=ReferencePair game={game} entry=Ridge"])
+                                      f"RTS manifest id=AllianceKit game={game} entry=Ridge"])
         return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",
