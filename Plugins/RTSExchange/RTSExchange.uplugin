@@ -1,0 +1,11 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "1.0",
+    "FriendlyName": "RTS Exchange",
+    "Description": "Optional batch conversion provider for RTSCore catalogs.",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Plugins": [{ "Name": "RTSCore", "Enabled": true }],
+    "Modules": [{ "Name": "RTSExchange", "Type": "Runtime", "LoadingPhase": "PostDefault" }]
+}

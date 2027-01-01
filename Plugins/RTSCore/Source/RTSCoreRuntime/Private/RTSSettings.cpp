@@ -1,4 +1,5 @@
 #include "RTSSettingsDefinition.h"
+#include "RTSPackageProfile.h"
 #include "RTSMatch.h"
 #include "Engine/Canvas.h"
 #include "EnhancedPlayerInput.h"
@@ -39,7 +40,7 @@ FString URTSSettingsDefinition::ValidateSettings() const
 void ARTSCommander::LoadPreferences()
 {
     FString Saved;
-    if (GConfig->GetString(RTSOptions::Section,TEXT("Preferences"),Saved,GGameUserSettingsIni) &&
+    if (GConfig->GetString(*RTSPackage::Section(RTSOptions::Section),TEXT("Preferences"),Saved,GGameUserSettingsIni) &&
         !Preferences.decode(TCHAR_TO_UTF8(*Saved)))
         UE_LOG(LogTemp,Display,TEXT("RTS settings invalid, using defaults"));
     UE_LOG(LogTemp,Display,TEXT("RTS settings loaded %s"),UTF8_TO_TCHAR(Preferences.encode().c_str()));
@@ -49,7 +50,7 @@ void ARTSCommander::SavePreferences()
 {
     if (!IsLocalController() || !Preferences.valid()) return;
     const FString Encoded=UTF8_TO_TCHAR(Preferences.encode().c_str());
-    GConfig->SetString(RTSOptions::Section,TEXT("Preferences"),*Encoded,GGameUserSettingsIni);
+    GConfig->SetString(*RTSPackage::Section(RTSOptions::Section),TEXT("Preferences"),*Encoded,GGameUserSettingsIni);
     GConfig->Flush(false,GGameUserSettingsIni);
     UE_LOG(LogTemp,Display,TEXT("RTS settings saved %s"),*Encoded);
 }

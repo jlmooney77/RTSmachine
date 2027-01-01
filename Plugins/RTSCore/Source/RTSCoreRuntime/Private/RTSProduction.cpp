@@ -38,9 +38,9 @@ void ARTSCommander::ServerProduction_Implementation(uint64 Sequence,uint64 Facto
     const auto* PS=GetPlayerState<APlayerState>();
     using A=rts::Action;
     const auto Action=static_cast<A>(Mode);
-    if (!Match || !PS || Sequence<=LastRequest || Point.ContainsNaN() ||
-        (Action!=A::Produce && Action!=A::CancelProduction && Action!=A::Rally && Action!=A::ClearRally) ||
-        (Action==A::CancelProduction)!=(OrderId!=0))
+    const auto* Rule=rts::orderRule(Action);
+    if (!Match || !PS || Sequence<=LastRequest || !Rule || Rule->channel!=rts::OrderChannel::Production ||
+        !Rule->validInput(OrderId,{Point.X,Point.Y,Point.Z}))
         return ClientOrderResult(Sequence,TEXT("Invalid or stale request"));
     LastRequest=Sequence;
     auto& Model=Match->Simulation;

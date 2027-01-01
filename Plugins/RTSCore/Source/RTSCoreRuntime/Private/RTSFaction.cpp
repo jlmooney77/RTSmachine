@@ -318,6 +318,11 @@ FString InspectFaction(const FString& Id,const FString& Field)
 }
 }
 
+rts::AIProfile URTSAIProfileDefinition::ToProfile() const
+{
+    return ReadProfile(this);
+}
+
 bool URTSAIProfileDefinition::IsValidProfile() const
 {
     return SchemaVersion==1 && ReadProfile(this).valid({});
@@ -535,6 +540,7 @@ bool ARTSMatch::ConfigureFactions(const FString& Options,FString& Error)
         rts::FormationRules Pattern;
         Error=Library.Strategy(*Id,West,East,&TeamRules,&SightRules,&IntelRules,&TerritoryRules,&Lanes,&Pattern,&EastAI,&VictoryRules);
         if (!Error.IsEmpty()) return false;
+        if (!Simulation.systems().ai) EastAI={};
         UE_LOG(LogTemp,Display,TEXT("Strategy configured %s practice=%d"),**Id,bPractice ? 1 : 0);
         if (Lanes.enabled())
         {
@@ -663,6 +669,15 @@ void ARTSCommander::ServerResearch_Implementation(uint8 Mode,const FString& Id)
         for (const auto& Dep:Tech.prerequisites) Deps.Add(UTF8_TO_TCHAR(Dep.c_str()));
         const bool Active=State->active==Pair.first;
         const bool Done=State->completed.count(Pair.first)!=0;
+        if (const auto Study=Model.ruleBook().studies.find(Pair.first); Study!=Model.ruleBook().studies.end())
+        {
+            const auto& Spec=Study->second;
+            ClientTechTree(FString::Printf(TEXT("Tech %s %s %d/%d resource=%d cost=%d rule=%s"),
+                UTF8_TO_TCHAR(Tech.id.c_str()),Done?TEXT("Complete"):Active?TEXT("Active"):
+                Model.studyAllowed(OwnerId,Pair.first)?TEXT("Available"):TEXT("Locked"),
+                Done?Tech.ticks:Active?State->progress:0,Tech.ticks,Spec.resource,Spec.cost,UTF8_TO_TCHAR(Spec.rule.c_str())));
+            continue;
+        }
         const auto Cost=[&](int Key){return Tech.costs.count(Key)?Tech.costs.at(Key):0;};
         ClientTechTree(FString::Printf(TEXT("Tech %s %s %d/%d Metal=%d Energy=%d requires=[%s] unlocks=[%s]"),
             UTF8_TO_TCHAR(Tech.id.c_str()),Done?TEXT("Complete"):Active?TEXT("Active"):

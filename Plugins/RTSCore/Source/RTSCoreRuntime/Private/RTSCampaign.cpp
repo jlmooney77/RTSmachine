@@ -1,4 +1,5 @@
 #include "RTSCampaign.h"
+#include "RTSPackageProfile.h"
 #include "RTSCampaignSave.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -25,6 +26,8 @@ rts::CampaignDefinition URTSCampaignDefinition::ToCampaign() const
     Data.revision=ProgressRevision;
     Data.metalCap=MetalCarryLimit;
     Data.energyCap=EnergyCarryLimit;
+    for (const auto& Row:AdditionalResources)
+        Data.resources.emplace(Row.Key,rts::CampaignResource{TCHAR_TO_UTF8(*Row.Label),Row.Initial,Row.Limit,Row.CarryLimit});
     Data.id=TCHAR_TO_UTF8(*CampaignId);
     Data.title=TCHAR_TO_UTF8(*DisplayName.ToString());
     Data.description=TCHAR_TO_UTF8(*Description.ToString());
@@ -94,9 +97,12 @@ FString ReadCampaign(const FString& Id,rts::CampaignRuntime& Candidate,rts::Miss
 FString URTSCampaignDefinition::BuildRuntime(rts::CampaignRuntime& Candidate,rts::MissionDefinition* Entry) const
 {
     auto Data=ToCampaign();
+    if (Data.resources.size()!=static_cast<size_t>(AdditionalResources.Num())) return TEXT("Duplicate campaign resource key");
+    std::vector<rts::Resource> Resources{{1,500,2000},{2,250,1000}};
+    for (const auto& Row:Data.resources) Resources.push_back({Row.first,Row.second.initial,Row.second.limit});
     rts::Model Catalog;
     if (!Catalog.configure(20,rts::prototypeTypes(),{},{},160) ||
-        !Catalog.economy().configure({{1,500,2000},{2,250,1000}},{}))
+        !Catalog.economy().configure(Resources,{}))
         return TEXT("Invalid default campaign catalog");
     rts::MissionDefinition First;
     if (Data.missions.empty()) return TEXT("Empty campaign");
@@ -151,7 +157,7 @@ namespace
 {
 FString CheckpointFolder()
 {
-    return FPaths::ProjectSavedDir()/TEXT("SaveGames/Campaigns");
+    return RTSPackage::Saved()/TEXT("SaveGames/Campaigns");
 }
 
 FString CheckpointFile(const FString& Slot)
@@ -230,7 +236,7 @@ void ARTSCommander::RTSCampaignSave(const FString& Slot)
     if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
         return SpatialMessage(TEXT("Campaign save requires standalone authority"));
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
-    if (!Match->bSimulationReady || !Match->bCampaignWorld || !SoloMission(Match->Mission.definition()))
+    if (!Match->MatchLifecycle.ready() || !Match->bCampaignWorld || !SoloMission(Match->Mission.definition()))
         return SpatialMessage(TEXT("No standalone campaign to save"));
     if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
     if (Slot.Equals(TEXT("Auto"),ESearchCase::IgnoreCase)) return SpatialMessage(TEXT("Auto is reserved"));
@@ -265,7 +271,7 @@ void ARTSCommander::RTSCampaignResume(const FString& Slot)
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
     if (Store->Traveling.IsSet()) return SpatialMessage(TEXT("Campaign travel pending"));
     const FString Args=FCommandLine::Get();
-    if (!Match->bSimulationReady || !PadCanTravel() || Match->Rules || Args.Contains(TEXT("-RTSMission=")) ||
+    if (!Match->MatchLifecycle.ready() || !PadCanTravel() || Match->Rules || Args.Contains(TEXT("-RTSMission=")) ||
         Args.Contains(TEXT("-RTSMatchPlayers=")) || Args.Contains(TEXT("-RTSObjective=")))
         return SpatialMessage(TEXT("Resume from a default standalone game"));
     rts::CampaignCheckpoint Saved;
@@ -384,7 +390,7 @@ void ARTSMatch::CaptureCampaignOutcome()
                 const auto* Wallet=Simulation.economy().find(Mission.owner(J));
                 if (!Wallet) return;
                 Grants.emplace(rts::missionKey(Seat.id),rts::campaignGrant(Run.definition(),
-                    Wallet->available.at(1),Wallet->available.at(2)));
+                    Wallet->available));
             }
         }
         if (Run.finish(Definition.id,Result.rule,Result.ended,Result.winner,Mission.owner(I),Grants))
@@ -442,7 +448,7 @@ void ARTSCommander::RTSCampaignStart(const FString& Id)
     auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     if (!Match || !IsLocalController() || GetNetMode()!=NM_Standalone)
         return SpatialMessage(TEXT("Campaign start requires standalone authority"));
-    if (!Match->bSimulationReady || !PadCanTravel() || Match->Rules ||
+    if (!Match->MatchLifecycle.ready() || !PadCanTravel() || Match->Rules ||
         FString(FCommandLine::Get()).Contains(TEXT("-RTSMission=")) ||
         FString(FCommandLine::Get()).Contains(TEXT("-RTSCampaign=")))
         return SpatialMessage(TEXT("Start campaigns from an unpinned default session"));
@@ -494,7 +500,7 @@ void ARTSCommander::TravelCampaign(bool Retry)
 
 FString ARTSMatch::BeginCampaignTravel(bool Retry)
 {
-    if (!bCampaignWorld || !bSimulationReady || Mission.waiting()) return TEXT("No running campaign");
+    if (!bCampaignWorld || !MatchLifecycle.ready() || Mission.waiting()) return TEXT("No running campaign");
     auto* Store=GetGameInstance()->GetSubsystem<URTSCampaignSubsystem>();
     if (Store->Traveling.IsSet()) return TEXT("Campaign travel pending");
     auto Candidate=Store->Session;
@@ -512,6 +518,8 @@ FString ARTSMatch::BeginCampaignTravel(bool Retry)
     if (!GameId.IsEmpty())
     {
         Options=TEXT("RTSGame=")+GameId;
+        const FString Manifest=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSManifest"));
+        if (!Manifest.IsEmpty()) Options+=TEXT("?RTSManifest=")+Manifest;
         const FString EntryId=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSEntry"));
         if (!EntryId.IsEmpty()) Options+=TEXT("?RTSEntry=")+EntryId;
         const FString Menu=UGameplayStatics::ParseOption(OptionsString,TEXT("RTSReturnMenu"));
@@ -561,10 +569,15 @@ bool ARTSMatch::ApplyCampaignGrants(rts::MissionDefinition& Input,FString& Error
             return false;
         }
         const auto& Grant=Found->second;
-        for (const int Key:{1,2})
+        auto Values=Grant.extra;
+        Values.emplace(1,Grant.metal);
+        Values.emplace(2,Grant.energy);
+        for (const auto& Row:Values)
         {
+            const int Key=Row.first;
+            if (!Ledger.caps().count(Key)) { ErrorMessage=TEXT("Missing carryover resource"); return false; }
             const int Opening=Slot.resources.count(Key)?Slot.resources.at(Key):Ledger.opening().at(Key);
-            Slot.resources[Key]=rts::campaignOpening(Opening,Key==1?Grant.metal:Grant.energy,Ledger.caps().at(Key));
+            Slot.resources[Key]=rts::campaignOpening(Opening,Row.second,Ledger.caps().at(Key));
         }
         UE_LOG(LogTemp,Display,TEXT("Campaign opening seat=%s metal=%d energy=%d"),
             UTF8_TO_TCHAR(Slot.id.c_str()),Slot.resources.at(1),Slot.resources.at(2));

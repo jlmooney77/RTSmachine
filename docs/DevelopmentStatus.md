@@ -2,6 +2,72 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
+**[Phase 9.14 — Reference Games](ReferenceGames.md) (v0.9.14).** Courier, Intercept and Rolling Mill demonstrate movement, combat and production. Permit demonstrates a fourth package using existing rules. Phase 9.15 covers integration.
+
+UE 5.9 Win64 passed 16 of 17 architecture stages in `Saved/Regression/20270101-095409-hagukrbc/results.json`. The package verifier assumed all games started at tick zero. Intercept starts at tick one. After correcting that check, all three focused stages passed in `Saved/Regression/20270101-104354-qsm_hdik/results.json`, including the previously failing reference games stage. Each game matched its editor hash. Coverage included 66 portable groups, 85 passing framework tests with one POSIX skip, 94 Unreal tests and 228 definitions with three existing optional sequence warnings.
+
+**[Phase 9.13 — Independent Packages](IndependentPackages.md) (v0.9.13).** Build Desk and Field separately from shared native code with isolated player profiles. Phase 9.14 covers reference games.
+
+The UE 5.9 Win64 architecture run passed all 16 stages in `Saved/Regression/20270101-081242-n6chgqi3/results.json`. It covered 66 portable groups, 81 passing framework tests with one POSIX skip, 93 Unreal tests and 218 definitions with three existing optional sequence warnings. Desk cooked 10 project assets and Field cooked 15. Both restored the same slot name with distinct state and audio preferences. Separate top-level launcher checks verified Desk conversion and the FieldOrders script.
+
+**[Phase 9.12 — Extensions](Extensions.md) (v0.9.12).** ExchangeDesk uses a versioned plugin to convert resources. Phase 9.13 covers independent packages.
+
+Win64 UE 5.9 passed all 15 architecture stages including the editor and Development builds. See `Saved/Regression/20261231-235623-57eib15q/results.json`. The suite passed 66 portable groups, 78 framework tests and 92 Unreal tests. One POSIX permissions test was skipped. Validation covered 218 definitions with three existing optional sequence warnings. Both targets reproduced `ABE69A9E89E12C96` after exchange and reload. Disabling RTSExchange in the editor preserved starting balances and schema 1.
+
+**[Phase 9.11 — Dynamic Interfaces](DynamicInterfaces.md) (v0.9.11).** Ledger adapts to catalog orders, production requirements and resource prices. Phase 9.12 covers extensions.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-221801-d4nc3kcn/results.json`. The run covered 65 portable groups, 77 passing framework tests with one skip, 91 Unreal tests and 215 definitions with zero errors and three existing optional sequence warnings. Exchange and Research passed rendered checks on both targets. Controller tests used the menu handler. Physical controller testing remains separate.
+
+**[Phase 9.10 — Generalized AI](GeneralizedAI.md) (v0.9.10).** PlannerKit demonstrates a strategic opening and a patrol with catalog-defined units and resources. Phase 9.11 covers dynamic interfaces.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-205313-2b3u3a37/results.json`. The run covered 64 portable groups, 76 passing framework tests with one skip, 90 Unreal tests and 212 definitions with zero errors and three existing optional sequence warnings. Both targets matched before and after restore at tick 161 for Harvest (`5298FD181EE48C14`) and Patrol (`955B722541A95AF4`).
+
+**[Phase 9.9 — Scenario and World Composition](Scenarios.md) (v0.9.9).** ScenarioKit combines three missions, two layouts and two catalogs in four entries. Phase 9.10 covers generalized AI.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-191232-6430ntja/results.json`. The suite covered 63 portable groups, 75 passing framework tests with one skip, 89 Unreal tests and 205 definitions with zero errors and three existing optional sequence warnings. All four scenarios restored matching state across both targets.
+
+**[Phase 9.8 — Rules and Conditions](Rules.md) (v0.9.8).** RuleKit uses tick, available resource, owned entity and completed research checks to control production, study access and victory. Phase 9.9 covers scenario and world composition.
+
+Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-150333-runhmaxi/results.json`. The run covered 62 portable groups, 74 passing framework tests with one platform skip, 88 Unreal tests and 203 definitions with zero errors and three existing optional sequence warnings. Both targets finished RuleTrial at tick 15 with 425 Metal and hash `8E1F0C83813DD731`. A separate packaged save restored Permit at 1/3 progress and completed it at tick 7.
+
+**[Phase 9.7 — Actions and Orders](Orders.md) (v0.9.7).** OrderKit exposes 12 named orders on the composed fleet. Players and scripts submit the same typed requests. The AI and replay use the same simulation rules. Phase 9.8 covers rules and conditions.
+
+Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-141220-wi46u66b/results.json`. The suite covered 61 portable groups and 200 saved definitions with zero errors and three optional sequence warnings. After aligning Win64 floating-point settings, the Unreal rerun passed all 87 tests and the updated framework passed 74 tests with one platform skip (`20261231-142535-l71plhbc`). Native and scripted orders and their replays matched in both builds at tick 13 with hash `1B83E78FEF4EE94E`.
+
+**[Phase 9.6 — Entity Composition](EntityComposition.md) (v0.9.6).** AssemblyKit combines eight shared capability assets into four types. A factory references its mobile product directly. Phase 9.7 covers actions and orders.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 post-build stages in `Saved/Regression/20261231-133303-bbxwczve/results.json`. The run covered 60 portable groups, 73 passing framework tests with one platform skip, 86 Unreal tests and 197 definitions with zero errors and three optional sequence warnings. AssemblyKit produced FieldRig for 50 Metal. Both targets preserved tick 11 and state hash `ACE4B2E2FEA5B928` across restore.
+
+**[Phase 9.5 — Resources and Economy](Economy.md#resource-catalogs) (v0.9.5).** Four markets reuse one set of entity types with different resource catalogs and prices. ReserveRoute carries a third resource across missions. Phase 9.6 covers entity composition.
+
+Win64 UE 5.9 editor and Development package builds passed. All thirteen post-build architecture stages passed in `Saved/Regression/20261231-093824-3mnc06rg/results.json`. The run covered 59 portable groups, 73 passing framework tests with one POSIX skip, 85 Unreal tests and 182 definitions with zero errors and three existing optional sequence warnings. Standalone save and live owner-only trade tests passed with 1, 2, 6 and 15 resources. ReserveRoute reached 100 Parts after travel and resume. The packaged game restored and refunded the 15-resource reservation. Native macOS and Linux builds were outside this run.
+
+**[Phase 9.4 — Configurable Systems](Systems.md) (v0.9.4).** A launch manifest selects a fixed combat, ability and AI policy. Three examples cover a peaceful workshop, passive opposition and AI with abilities disabled. Phase 9.5 covers resources and economy.
+
+Win64 UE 5.9 editor and Development package builds passed. All eleven post-build architecture stages passed in `Saved/Regression/20261231-082250-oit_p3vd/results.json` with 58 portable groups, 73 passing framework tests and one POSIX skip, 84 Unreal tests and 175 validated definitions. Three existing optional sequence warnings remain. Both QuietWorkshop runs rejected attacks after loading. ManualDefense deployed without AI and BasicBattle assigned Sentinel. All twelve original reference launches passed. Native macOS and Linux builds were outside this run.
+
+**[Phase 9.3 — Registries and Dependencies](Registries.md) (v0.9.3).** Scoped game names and deterministic registry fingerprints support versioned imports and pre-login compatibility checks. Phase 9.4 covers configurable systems.
+
+Win64 UE 5.9 editor and Development package builds passed. All ten post-build architecture stages passed in `Saved/Regression/20261231-075704-2fhy9_vd/results.json` with 57 portable groups, 73 passing framework tests and one POSIX skip, 83 Unreal tests and 172 validated definitions. Three existing optional sequence warnings remain. The host rejected a child-only offer before admitting a matching client. Twelve reference launches preserved the Ridge state hashes. Native macOS and Linux builds were outside this run.
+
+**[Phase 9.2 — Game Manifests and Configuration](GameManifests.md) (v0.9.2).** Three examples demonstrate inherited defaults, entry overrides, versioned imports and host access. Existing game URLs remain supported. Phase 9.3 covers scoped registries and dependencies.
+
+Win64 UE 5.9 editor and Development packaging passed. All nine architecture stages passed in `Saved/Regression/20261231-012443-a3dea4y2/results.json`. This includes 57 portable groups, 73 passing framework tests with one POSIX skip, 82 Unreal tests and 12 reference launches. Validation found zero errors across 169 definitions and three existing optional sequence warnings. The separate game definition checks verified campaign retry and host restrictions. Native macOS and Linux builds were outside this run.
+
+**[Phase 9.1 — Modular Engine Architecture](Modules.md) (v0.9.1).** RTSCoreSimulation provides the portable authority code. RTSCoreRuntime owns Unreal world integration and RTSCoreEditor owns authoring.
+
+Win64 UE 5.9 editor and fresh Development package builds succeeded. All nine post-build architecture stages passed in `Saved/Regression/20261230-212216-l1tnc8w6/results.json`. The run covered 57 portable test groups, 73 passing framework tests with one POSIX skip, 81 Unreal tests, 166 definitions with zero errors and three existing optional sequence warnings, and 12 reference launches with unchanged Ridge hashes.
+
+The [module checks](Modules.md) found no dependency violations across 39 simulation headers and eight portable view headers. Scale and dedicated-editor multiplayer suites also passed. This verifies headless editor behavior and independent C++ compilation. Native dedicated binaries, macOS and Linux were outside this run.
+
+**[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.
+
+Win64 editor and Development packaging succeeded. All eight post-build stages passed in `Saved/Regression/20261230-203553-qecvwjol/results.json`. The audit scanned 130 runtime files including 46 portable headers. The run passed 56 portable groups, 68 framework tests (one additional POSIX skip), 81 Unreal tests, save and replay continuity and multiplayer view filtering. Validation covered 166 definitions with zero errors and three existing optional sequence warnings.
+
+The [12-launch baseline](GeneralizationAudit.md#win64-baseline) records the local notice fix, unchanged Ridge hashes and capture-related timing spikes. Native macOS and Linux comparisons remain pending. Phase 9.1 covers modular architecture.
+
 **[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
 
 Win64 UE 5.9 editor and Development packaging succeeded. All five post-build stages passed in `Saved/Regression/20261230-194424-2twi4svt/results.json`. The run covered 56 portable groups, 61 passing framework tests with one POSIX skip, 81 Unreal tests and 166 definitions with three existing optional sequence warnings and zero validation errors.

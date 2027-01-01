@@ -1,4 +1,5 @@
 #include "RTSMatchSave.h"
+#include "RTSPackageProfile.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -11,7 +12,7 @@ namespace
 {
 FString MatchFolder()
 {
-    return FPaths::ProjectSavedDir()/TEXT("SaveGames/Matches");
+    return RTSPackage::Saved()/TEXT("SaveGames/Matches");
 }
 
 FString MatchPath(const FString& Slot)
@@ -169,7 +170,7 @@ void ARTSMatch::StartPlay()
 {
     Super::StartPlay();
 #if !UE_BUILD_SHIPPING
-    if (!bSimulationReady || GetNetMode()!=NM_Standalone) return;
+    if (!MatchLifecycle.ready() || GetNetMode()!=NM_Standalone) return;
     int32 Seconds=300;
     FParse::Value(FCommandLine::Get(),TEXT("RTSAutoSaveSeconds="),Seconds);
     AutoInterval=uint64(FMath::Clamp(Seconds,0,86400))*Simulation.rate();

@@ -58,7 +58,7 @@ For multiplayer, run `bash play.sh host-game TerrainLab Ridge` and `bash play.sh
 
 ## Simulation contract
 
-- The [portable grid](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSTerrain.h) splits each cell from its low XY corner to its high XY corner. Ground units travel at horizontal speed and sample Z at every movement step. The renderer builds a collision-free mesh once from the same triangles. Dedicated servers skip rendering.
+- The [portable grid](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSTerrain.h) splits each cell from its low XY corner to its high XY corner. Ground units travel at horizontal speed and sample Z at every movement step. The renderer builds a collision-free mesh once from the same triangles. Dedicated servers skip rendering.
 - Impassable cells merge into horizontal runs. Identical runs in adjacent rows join into rectangles. They share the 32-barrier navigation budget with catalog obstacles and completed buildings. Reserve capacity for construction. A building must satisfy the grade limit across its entire footprint.
 - Sight uses 3D range and a line 100 cm above the ground at both ends. Terrain touching or crossing that line blocks sight. The simulation checks grid and diagonal crossings. Movement and sight can disagree on a low, steep obstacle. The profile uses individual sight with no shared vision or remembered contacts.
 - [Schema 2 snapshots](Serialization.md) include the ground data in the content fingerprint. Changing the samples or grade limits invalidates earlier saves and recordings for that map. Maps with **Terrain** unset keep schema 1, free XYZ movement and cursor targeting on the focus plane.

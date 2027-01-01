@@ -1,0 +1,14 @@
+# Fresh PlannerKit game. Inspect the first decisions before advancing to tick 161.
+RTSPause
+RTSRepeat 8
+RTSStep
+RTSEnd
+RTSAIStatus
+RTSRepeat 76
+RTSStep
+RTSEnd
+RTSRepeat 76
+RTSStep
+RTSEnd
+RTSAIStatus
+RTSOutcome

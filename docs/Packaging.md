@@ -1,5 +1,9 @@
 # Windows executables and multiplayer builds
 
+For one manifest and its dependencies, use [independent packages](IndependentPackages.md). Run `bash package-game.sh Desk Field` for the Win64 examples. The instructions below build the full library.
+
+On Windows, [development firewall setup](DevelopmentFirewall.md) reuses fixed test paths for packaged regression runs. Check the current policy with `bash firewall.sh status`.
+
 Use the [release workflow](ReleaseEngineering.md) for versioned ZIPs from annotated tags. The commands below operate on the working copy.
 
 [Authoring previews](Authoring.md) live under `/Game/Editor/Previews`. Keep this folder in **Directories to never cook**. The referenced game and settings assets retain their normal runtime cooking rules.

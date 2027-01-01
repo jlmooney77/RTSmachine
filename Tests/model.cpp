@@ -2482,6 +2482,13 @@ static void abilityTests() {
         change(bad.book);
         assert(!bad.assign(m,0) && !m.economy().find(0));
     };
+    Model basic;
+    assert(basic.configure(20,referenceTypes(),{}, {},0,0,0,{true,false,true}));
+    assert(configureNativeEconomy(basic.economy()) && side.assign(basic,0) && basic.setPaused(true));
+    assert(basic.submit({Action::Spawn,0,5,0}) && basic.step());
+    assert(!basic.abilities(0) && !basic.requestAbility(0,1,"Shot",1));
+    const int hp=basic.state().at(1).health;
+    assert(basic.damage(1,hp-1) && basic.step() && basic.state().at(1).health==1);
     reject([](auto& b){b.erase("shot");});
     reject([](auto& b){b.at("wind").threshold=101;});
     reject([](auto& b){b.at("wind").costs={{2,1}};});
@@ -3147,6 +3154,13 @@ static void missionAttackTests() {
         {{"West","Post",4,{}},{"East","Raider",5,{600,0,0},true}}};
     d.slots[0].additions.push_back({"Worker",3,{0,500,0}});
     d.outcomes={{"Lost",0,OutcomeWhen::EntityLost,MissionResult::Defeat,"Post"}};
+    d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
+    Model peaceful;
+    assert(peaceful.configure(20,prototypeTypes(),{},{},160,0,0,{false,false,false}));
+    assert(peaceful.economy().configure({{1,500,2000},{2,250,1000}},{}));
+    assert(!validateMission(d,peaceful,d.map).empty());
+    d.triggers.clear();
+    assert(validateMission(d,peaceful,d.map).empty());
     d.triggers={{"Raid",TriggerEvent::Start,"",true,0,{},{{TriggerOp::Attack,"raider","POST"}}}};
     for (auto action:std::vector<TriggerAction>{{TriggerOp::Attack,"Raider","Raider"},
              {TriggerOp::Attack,"Post","Raider"},{TriggerOp::Attack,"Unknown","Post"},
@@ -3965,6 +3979,28 @@ static void checkpointTests() {
     assert(savedTrip.campaign.advance() && savedTrip.campaign.incoming()->at("west").metal==87);
     CampaignCheckpoint carry;
     assert(decodeCheckpoint(encodeCheckpoint(trip),carry).empty() && carry.transfers);
+    auto expanded=convoy;
+    expanded.resources[17]={"Parts",80,100,30};
+    CampaignRuntime migrated;
+    assert(migrated.load(expanded,resolve).empty() && restoreCheckpoint(carry,migrated,rule).empty());
+    assert(migrated.advance() && migrated.incoming()->at("west").extra.at(17)==0);
+    assert(migrated.incoming()->at("west").metal==87);
+    CampaignRuntime freight;
+    assert(freight.load(expanded,resolve).empty() && freight.start("A"));
+    auto shipment=campaignGrant(expanded,{{1,90},{2,70},{17,80}});
+    assert(shipment.extra.at(17)==30 && campaignOpening(80,30,100)==100);
+    assert(freight.finish("A","Captured",2,7,7,{{"west",shipment}}));
+    auto bytes4=encodeCheckpoint(freight);
+    CampaignCheckpoint keyed;
+    assert(bytes4.find("RTSCampaign 4 ")==0 && decodeCheckpoint(bytes4,keyed).empty());
+    CampaignRuntime fresh;
+    assert(fresh.load(expanded,resolve).empty() && restoreCheckpoint(keyed,fresh,rule).empty() && fresh.advance());
+    assert(fresh.incoming()->at("west").extra.at(17)==30);
+    travel.campaign=fresh;
+    assert(SimulationArchive::versionFor(travel)==5);
+    assert(::roundTrip(travel).campaign.incoming()->at("west").extra.at(17)==30);
+    keyed.history[0].grants.at("west").extra[17]=31;
+    rejected(keyed,expanded);
     auto forged=carry;
     forged.history.front().grants.at("west").energy=61;
     rejected(forged,convoy);
@@ -4300,6 +4336,10 @@ static void terrainTests() {
     auto& m=state->model;
     assert(m.configure(20,{{1,0}},box) && m.bindSurface(ground,2));
     assert(!m.bindSurface(ground,2));
+    SimulationState quiet;
+    assert(quiet.model.configure(20,{{1,0}},box,{},0,0,0,{false,false,false}));
+    assert(quiet.model.bindSurface(ground,2) && SimulationArchive::versionFor(quiet.model)==4);
+    assert(!roundTrip(quiet).model.systems().combat);
     m.setPaused(true);
     m.submit({Action::SpawnAt,1,1,0,{{0,-1200,200},{}}});
     m.submit({Action::SpawnAt,2,1,0,{{0,1200,0},{}}});
@@ -4332,7 +4372,42 @@ static void terrainTests() {
     std::puts("RTS terrain tests passed");
 }
 
+static void interfaceTests() {
+    using namespace rts::hud;
+    for (int total:{0,1,2,3,4,6,14,15}) {
+        const ResourcePage first(total,0),last(total,-1);
+        assert(first.first==0 && last.end==total && ResourcePage(total,last.index+1).index==0);
+        int visited=0;
+        for (int i=0;i<first.count;++i) {
+            ResourcePage page(total,i);
+            assert(page.first==visited && page.end-page.first<=3);
+            visited=page.end;
+        }
+        assert(visited==total);
+    }
+    for (bool compact:{true,false}) {
+        const Layout layout(1024,768,compact);
+        const auto hit=[&](int x,int y){return ResourcePage::hit(layout,layout.left+x*layout.scale,layout.top+y*layout.scale);};
+        assert(hit(312,25)==-1 && hit(1055,25)==1 && hit(500,25)==0 && hit(312,50)==0);
+    }
+    Panel panel;
+    panel.locked=false;
+    panel.selection={11};
+    panel.buttons[1]={Action::Next,11,22};
+    panel.buttons[4]={Action::Train,11};
+    panel.buttons[9]={Action::Clear};
+    assert(panel.slotForRow(0)==1 && panel.slotForRow(1)==4 && panel.slotForRow(2)==9);
+    assert(panel.slotForRow(3)==-1 && panel.slotForRow(-1)==-1);
+    auto changed=panel;
+    changed.buttons[4].enabled=false;
+    assert(!changed.allows(4,panel) && !panel.allows(4,changed) && !changed.allows(4,changed));
+    changed.locked=true;
+    assert(changed.slotForRow(0)==-1);
+    std::puts("RTS dynamic interface tests passed");
+}
+
 static void commandPanelTests() {
+    interfaceTests();
     using namespace rts;
     using A=hud::Action;
     for (auto [w,h]:std::array<std::pair<int,int>,4>{{{960,540},{1280,720},{1024,768},{2560,1080}}}) {
@@ -4468,7 +4543,399 @@ static void endpointTests() {
     std::puts("RTS multiplayer endpoint tests passed");
 }
 
+static void resourceCatalogTests() {
+    using namespace rts;
+    for (int count:{1,2,6,15}) {
+        std::vector<Resource> rows;
+        Price price{102,{}};
+        for (int i=1;i<=count;++i) {
+            rows.push_back({i,i==count?i:500,1000});
+            price.costs.push_back({i,i});
+        }
+        SimulationState source;
+        auto& game=source.model;
+        assert(game.configure(20,{{102,0}}) && game.setPaused(true));
+        assert(game.economy().configure(rows,{price}) && game.economy().open(7) && game.economy().open(8));
+        assert(game.submitTrade(7,102,1,false) && !game.submitTrade(7,102,1,false));
+        auto pending=roundTrip(source);
+        assert(pending.model.step() && game.step());
+        assert(game.diagnosticHash()==pending.model.diagnosticHash());
+        const auto wallet=*game.economy().find(7);
+        assert(game.submitTrade(7,102,2,false) && game.step());
+        assert(game.economy().find(7)->available==wallet.available && game.economy().find(7)->held==wallet.held);
+        auto restored=roundTrip(source);
+        for (int i=1;i<=count;++i) {
+            assert(restored.model.economy().find(7)->held.at(i)==i);
+            assert(restored.model.economy().find(8)->held.at(i)==0);
+        }
+        assert(restored.model.submitTrade(7,102,3,true) && restored.model.step());
+        assert(restored.model.economy().find(7)->available==game.economy().opening());
+        std::reverse(rows.begin(),rows.end());
+        std::reverse(price.costs.begin(),price.costs.end());
+        SimulationState reordered;
+        assert(reordered.model.configure(20,{{102,0}}) && reordered.model.economy().configure(rows,{price}));
+        assert(SimulationArchive::content(source)==SimulationArchive::content(reordered));
+    }
+    std::puts("RTS resource catalog tests passed");
+}
+
+static void systemPolicyTests() {
+    using namespace rts;
+    SimulationState quiet,legacy;
+    auto& model=quiet.model;
+    const auto types=prototypeTypes();
+    auto start=[&](SystemPolicy policy) { return model.configure(20,types,{}, {},0,0,0,policy); };
+    assert(!start({false,true,false}) && !start({false,false,true}));
+    assert(start({false,false,false}) && !start({}));
+    assert(legacy.model.configure(20,types));
+    assert(model.diagnosticHash()!=legacy.model.diagnosticHash());
+    assert(SimulationArchive::content(quiet)!=SimulationArchive::content(legacy));
+    assert(quiet.participants.assign(1,"West") && model.setPaused(true));
+    assert(model.submit({Action::Spawn,1,5,0}));
+    assert(model.submit({Action::SpawnAt,2,3,0,{{800,0,0},{}}}) && model.step());
+    const auto sequence=model.lastSequence();
+    assert(!model.submit({Action::Attack,1,0,1,{},false,1,2}) && !model.damage(2,10));
+    assert(!model.requestAbility(1,1,"Shot",2));
+    assert(model.lastSequence()==sequence && !model.queued());
+    assert(model.submit({Action::Move,1,0,1,{{0,1200,0},{}}}) && model.step());
+    assert(model.route(1) && !model.state().at(1).attackTarget);
+    auto loaded=roundTrip(quiet);
+    assert(SimulationArchive::versionFor(loaded.model)==3 && !loaded.model.damage(2,5));
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(quiet,bytes));
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(legacy),loaded));
+    CommandHistory journal;
+    assert(journal.begin(quiet,"Entry"));
+    assert(!model.submit({Action::Attack,1,0,1,{},false,1,2}));
+    journal.beforeTick(model);
+    assert(model.step());
+    journal.afterTick(model,quiet.mission);
+    assert(journal.exportBytes(bytes));
+    ReplayViewer viewer;
+    assert(legacy.participants.assign(1,"West"));
+    assert(!viewer.open(bytes,"Entry",legacy,1));
+    assert(viewer.open(bytes,"Entry",quiet,1) && viewer.seek(model.time()));
+
+    Model manual;
+    assert(manual.configure(20,referenceTypes(),{}, {},0,2,headquarters,{true,true,false}));
+    assert(configureNativeEconomy(manual.economy()));
+    Faction side;
+    side.id=side.title="Patrol";
+    side.starters={3,3,5};
+    assert(side.assign(manual,7) && side.assign(manual,2) && manual.bindTeams({"A","B"},7,2,true));
+    assert(manual.bindSight({1400,1000,40,false},7,2));
+    assert(!manual.bindAI({"Sentinel",10,1,5000,{{0,900,0}}},2));
+    std::puts("RTS system policy tests passed");
+}
+
+static void compositionTests() {
+    using namespace rts;
+    Definition rig{407,0};
+    rig.attributes={100,45,5,3,0,9,10,700};
+    Definition forge{301,0};
+    forge.spatial.stationary=true;
+    forge.attributes={600,0,0,0,407,9,10,700};
+    forge.productionTicks=8;
+    Model m;
+    assert(!m.configure(20,{forge}));
+    assert(m.configure(20,{forge,rig}));
+    assert(m.economy().configure({{1,500,2000}},{{407,{{1,50}}}}));
+    assert(m.economy().open(1));
+    m.setPaused(true);
+    assert(m.submit({Action::Spawn,1,301,0}));
+    m.step();
+    assert(m.submit({Action::Produce,1,0,1}));
+    for (int i=0;i<8;++i) m.step();
+    assert(m.state().at(2).key==407 && m.economy().find(1)->available.at(1)==450);
+    for (auto capability:{Capability::Move,Capability::Build,Capability::Gather,Capability::Attack})
+        assert(m.definition(407)->supports(capability));
+    assert(!m.definition(407)->supports(Capability::Produce));
+    std::puts("RTS entity composition tests passed");
+}
+
+static void orderRuleTests() {
+    using namespace rts;
+    std::set<Action> verbs;
+    for (const auto& rule:orderRules) {
+        assert(verbs.insert(rule.action).second && orderRule(rule.verb)==&rule && orderRule(rule.action)==&rule);
+        const bool needsId=rule.target==OrderTarget::Entity || rule.target==OrderTarget::QueueItem;
+        Command c{rule.action,1,rule.action==Action::Build ? 11 : 0,1};
+        c.source=needsId ? 2 : 0;
+        assert(rule.valid(c));
+        c.source=needsId ? 0 : 2;
+        assert(!rule.valid(c));
+        assert(!rule.validInput(needsId ? 2 : 0,{NAN,0,0}));
+    }
+    assert(verbs.size()==12 && !orderRule("Spawn") && !orderRule(Action::Destroy));
+    std::vector<ScriptLine> code;
+    assert(compileScript("RTSOrders 301\nRTSOrder Deploy\nRTSOrderAt Advance 900 400 0\nRTSOrderOn Engage 3",code).empty());
+    assert(code.size()==4 && code[2].args[1]==400 && code[3].message=="Engage");
+    for (auto text:{"RTSOrder Bad Id","RTSOrderAt Advance nan 0 0","RTSOrderOn Engage 0",
+                    "RTSOrderOn Engage 1.2","RTSOrderAt Advance 1 2","RTSOrderOn Engage 1 extra"})
+        assert(!compileScript(text,code).empty() && code.empty());
+
+    // Feed the same goal through a planner decision and a direct order.
+    AIPlanner planner;
+    AIProfile patrol{"Patrol",10,1,5000,{{900,400,0}}};
+    const auto intents=planner.decide(patrol,{{{1,{},false,false}},{}});
+    assert(intents.size()==1 && !intents.front().target);
+    const auto& intent=intents.front();
+    Command ai{intent.target ? Action::Attack : Action::Move,1,0,intent.unit,{intent.destination,{}},false,0,intent.target};
+    Command player{Action::Move,1,0,1,{{900,400,0},{}}};
+    for (int key:{3,4}) {
+        SimulationState source;
+        auto& m=source.model;
+        assert(m.configure(20,prototypeTypes()) && m.setPaused(true));
+        assert(m.submit({Action::Spawn,1,key,0}) && m.step());
+        m.drain();
+        auto direct=m;
+        CommandHistory history;
+        assert(history.begin(source,"Field"));
+        assert(m.submit(ai) && direct.submit(player));
+        history.beforeTick(m);
+        assert(m.step() && direct.step());
+        history.afterTick(m,source.mission);
+        const auto events=m.drain();
+        assert(!events.empty() && events.front().result==(key==3 ? Result::Moving : Result::Restricted));
+        assert(direct.drain().front().result==events.front().result && direct.diagnosticHash()==m.diagnosticHash());
+        if (key==4) assert(!m.route(1) && m.state().at(1).transform.position.x==0);
+        SimulationArchive::Bytes bytes;
+        assert(history.exportBytes(bytes));
+        auto replay=CommandHistory::verifyBytes(bytes,"Field",SimulationArchive::content(source));
+        assert(replay.verified() && replay.actual==m.diagnosticHash());
+        player.issuer=2;
+        assert(direct.submit(player) && direct.step() && direct.drain().front().result==Result::Forbidden);
+        player.issuer=1;
+    }
+    std::puts("RTS shared order rules tests passed");
+}
+
+static void conditionTests() {
+    using namespace rts;
+    using F=MatchFact;
+    RuleBook book;
+    book.rules["ready"]={false,{{F::Tick,0,3},{F::Available,1,100},{F::Owned,4,1}}};
+    book.rules["permit"]={true,{{F::Researched,0,1,"tools"},{F::Owned,4,2}}};
+    book.rules["win"]={false,{{F::Owned,5,1},{F::Researched,0,1,"tools"}}};
+    book.rules["waiting"]={false,{{F::Researched,0,1,"tools",true}}};
+    book.studies["tools"]={1,25,2,"ready"};
+    book.production[5]="permit";
+    book.victory="win";
+    SimulationState state;
+    auto& m=state.model;
+    auto types=prototypeTypes();
+    for (auto& type:types) if (type.key==4) type.productionTicks=2;
+    assert(m.configure(20,types));
+    assert(m.economy().configure({{1,100,500}},{{5,{{1,50}}}}));
+    const auto legacy=SimulationArchive::content(state);
+    const auto reject=[&](RuleBook bad) {
+        assert(!m.bindRules(bad).empty() && m.ruleBook().empty() && SimulationArchive::content(state)==legacy);
+    };
+    auto bad=book;
+    bad.rules["ready"].tests.resize(17);
+    reject(bad);
+    bad=book;
+    bad.rules["ready"].tests[0].fact=static_cast<F>(100);
+    reject(bad);
+    bad=book;
+    bad.production[4]="ready";
+    reject(bad);
+    bad=book;
+    bad.studies["tools"].rule="win";
+    reject(bad);
+    bad=book;
+    bad.rules["ready"].tests[1].minimum=501;
+    reject(bad);
+    assert(m.bindRules(book).empty() && SimulationArchive::content(state)!=legacy);
+    assert(m.openCatalogPlayer(1) && m.openCatalogPlayer(2) && m.setPaused(true));
+    assert(m.submit({Action::Spawn,1,4,0}) && m.submit({Action::SpawnAt,2,4,0,{{3000,0,0},{}}}));
+    assert(m.startMatch(4) && m.step() && m.outcome().started);
+    assert(!m.meets(1,"Ready") && m.meets(1,"waiting") && !m.meets(1,"unknown"));
+    const Command train{Action::Produce,1,0,1};
+    assert(m.requestResearch(1,"Tools") && m.submit(train) && m.step());
+    assert(m.research(1)->active.empty() && m.state().at(1).production.orders.empty());
+    assert(m.economy().find(1)->available.at(1)==100 && m.economy().find(1)->held.at(1)==0);
+    assert(m.step() && m.meets(1,"READY"));
+    assert(m.requestResearch(1,"TOOLS") && m.step() && !m.meets(1,"ready"));
+    assert(m.requestResearch(1,"",true) && m.step() && m.meets(1,"ready"));
+    assert(m.requestResearch(1,"Tools") && m.step());
+    assert(SimulationArchive::versionFor(state)==9);
+    auto resumed=roundTrip(state);
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(state,bytes) && !SimulationArchive::restore(bytes,legacy,resumed));
+    CommandHistory history;
+    assert(history.begin(state,"Trial"));
+    for (int i=0;i<3;++i) {
+        if (i==1) {
+            assert(m.meets(1,"permit") && !m.meets(1,"waiting") && !m.meets(2,"permit"));
+            assert(m.submit(train) && resumed.model.submit(train));
+        }
+        history.beforeTick(m);
+        assert(m.step() && resumed.model.step());
+        history.afterTick(m,state.mission);
+        assert(m.diagnosticHash()==resumed.model.diagnosticHash());
+    }
+    assert(m.outcome().winner==1 && m.outcome().rule=="win" && !m.step());
+    assert(m.economy().find(1)->available.at(1)==25 && history.exportBytes(bytes));
+    const auto verified=CommandHistory::verifyBytes(bytes,"Trial",SimulationArchive::content(state));
+    assert(verified.verified() && verified.actual==m.diagnosticHash());
+
+    SimulationState tie;
+    auto& draw=tie.model;
+    RuleBook clock;
+    clock.rules["time"]={false,{{F::Tick,0,2}}};
+    clock.victory="time";
+    assert(draw.configure(20,types) && draw.bindRules(clock).empty() && draw.setPaused(true));
+    assert(draw.submit({Action::Spawn,1,1,0}) && draw.submit({Action::Spawn,2,1,0}));
+    assert(draw.startMatch(0) && draw.step());
+    auto elimination=draw;
+    assert(draw.step() && draw.outcome().ended==2 && draw.outcome().winner==-1 && draw.outcome().rule=="time");
+    assert(elimination.submit({Action::Destroy,2,0,2}) && elimination.step());
+    assert(elimination.outcome().winner==1 && elimination.outcome().rule.empty());
+    std::puts("RTS condition tests passed");
+}
+
+static void scenarioTests() {
+    using namespace rts;
+    MissionDefinition source{"Outpost","Outpost","","/Engine/Maps/Entry",2,{
+        {"West","Home",12,{0,500,0},false,{},{{1,250}},{{"Ore",6,{400,500,0},77}}},
+        {"East","Enemy",12,{0,-500,0}}},true};
+    std::vector<ScenarioSeat> seats{
+        {"EAST","North",{2500,0,0},{2250,0,0},true},
+        {"west","South",{-2500,0,0},{-2250,0,0},false}};
+    MissionDefinition bound;
+    assert(composeScenario(source,"/Deck",seats,{{12,4}},bound).empty());
+    assert(bound.slots[0].camera.x==-2250 && bound.slots[1].passive && bound.slots[0].type==4);
+    assert(bound.slots[0].additions[0].position.x==-2100 && source.slots[0].type==12);
+    SimulationState state;
+    auto& m=state.model;
+    assert(m.configure(20,prototypeTypes()) && configureNativeEconomy(m.economy()));
+    assert(state.mission.initialize(bound,m,bound.map).empty());
+    assert(state.mission.admit(1,m) && !state.mission.waiting() && m.state().size()==3);
+    assert(roundTrip(state).model.state().size()==3);
+    auto bad=seats;
+    bad[1].start="north";
+    assert(!composeScenario(source,"/Bad",bad,{},bound).empty());
+    bad[1]=seats[1];
+    bad[1].slot="Unknown";
+    assert(!composeScenario(source,"/Bad",bad,{},bound).empty());
+    assert(!composeScenario(source,"/Bad",seats,{{9,1}},bound).empty() && bound.map=="/Deck");
+    source.objectives={{"Ore","Metal","West",ObjectiveKind::Deliver,6},
+                       {"Build","Build","West",ObjectiveKind::Construct,12}};
+    seats[1].position={1,2,3};
+    assert(composeScenario(source,"/Hill",seats,{{6,509},{12,301}},bound).empty());
+    const auto& ore=bound.slots[0].additions[0];
+    assert(ore.position.x==401 && ore.position.y==2 && ore.position.z==3 && ore.type==509);
+    assert(bound.objectives[0].key==6 && bound.objectives[1].key==301);
+    std::puts("RTS scenario composition tests passed");
+}
+
+static void catalogAITests() {
+    using namespace rts;
+    auto types=prototypeTypes();
+    for (auto& type:types) {
+        type.key+=800;
+        if (type.attributes.productKey) {
+            type.attributes.productKey+=800;
+            type.productionTicks=4;
+        }
+        if (type.depositKey) type.depositKey+=36;
+    }
+    AIProfile profile{"Survey",2,4,5000,{{-1400,0,0}}};
+    profile.wave=2;
+    profile.factory={1800,900,0};
+    profile.outpost={2300,900,0};
+    profile.rally={1000,0,0};
+    profile.research={"license"};
+    MissionDefinition mission{"Bot","Bot","","/Map",2,{
+        {"Home","WestBase",804,{-2000,0,0}},
+        {"Opponent","EastBase",804,{2000,0,0},true,{}, {},
+            {{"Miner",803,{1400,500,0}},{"Seam",806,{950,500,0}},
+             {"Store",808,{1400,1000,0}},{"Guard",805,{1000,0,0}},{"Other",807,{1800,500,0}}}}},true};
+    RuleBook book;
+    book.rules["opening"]={false,{{MatchFact::Tick,0,8}}};
+    book.rules["licensed"]={false,{{MatchFact::Researched,0,1,"license"}}};
+    book.studies["license"]={37,5,3,"opening"};
+    book.production[805]="licensed";
+    SimulationState state;
+    auto& m=state.model;
+    assert(m.configure(20,types));
+    assert(m.economy().configure({{37,0,200},{38,0,200}},{{805,{{37,30}}},{804,{{38,100}}}}));
+    assert(m.bindRules(book).empty());
+    auto invalid=profile;
+    invalid.research={"missing"};
+    assert(!m.bindCatalogAI(invalid,{600,600,0,false}));
+    assert(!m.bindCatalogAI(profile,{0,600,0,false}));
+    Model disabled;
+    assert(disabled.configure(20,types,{}, {},160,0,0,{true,true,false}));
+    invalid.research.clear();
+    assert(!disabled.bindCatalogAI(invalid,{600,600,0,false}));
+    assert(m.bindCatalogAI(profile,{600,600,10,false}));
+    assert(state.mission.initialize(mission,m,mission.map).empty());
+    assert(state.mission.admit(1,m) && m.setPaused(true));
+    const auto bot=state.mission.owner(1);
+    assert(!m.sight(bot)->live.count(1) && !m.sight(1)->live.count(2));
+    assert(SimulationArchive::versionFor(state)==25);
+    for (int i=0;i<4;++i) assert(m.step());
+    assert(m.computerStats().attacks==0 && m.computerStats().training==0 && m.computerStats().studies==0);
+    assert(m.state().at(3).harvest.source==4);
+    auto restored=roundTrip(state);
+    for (int i=0;i<160;++i) {
+        assert(m.step() && restored.model.step());
+        assert(m.diagnosticHash()==restored.model.diagnosticHash());
+        if (!m.sight(bot)->live.count(1) && m.time()<50) assert(!m.computerStats().attacks);
+    }
+    const auto& stats=m.computerStats();
+    assert(stats.gathers && stats.studies==1 && stats.training && stats.moves && stats.attacks && !stats.rejected);
+    assert(m.research(bot)->completed.count("license"));
+    std::puts("RTS catalog AI tests passed");
+}
+
+static void conversionTests() {
+    using namespace rts;
+    const std::vector<Resource> resources{{1,70,100},{2,80,100}};
+    Conversions rates{{-41,{1,40,2,14,"exchange",1}}};
+    SimulationState state;
+    auto& game=state.model;
+    assert(game.configure(20,{{102,0}}) && game.setPaused(true));
+    auto& bank=game.economy();
+    for (const Conversion& bad:std::vector<Conversion>{{1,1,3,1,"x",1},{1,101,2,1,"x",1},
+              {1,1,1,1,"x",1},{1,1,2,0,"x",1},{1,1,2,1,"x",0}})
+        assert(!bank.configure(resources,{},{{-41,bad}}));
+    assert(bank.configure(resources,{{102,{{2,20}}}},rates));
+    assert(bank.open(1) && bank.open(2,{{2,90}}));
+    assert(!game.submitTrade(1,-40,1,false) && !game.submitTrade(1,-41,1,true));
+    assert(game.submitTrade(1,-41,1,false) && !game.submitTrade(1,-41,1,false));
+    assert(game.submitTrade(1,-41,2,false));
+    assert(game.submitTrade(2,102,1,false) && game.submitTrade(2,-41,2,false));
+    auto restored=roundTrip(state);
+    assert(game.step() && restored.model.step());
+    assert(game.diagnosticHash()==restored.model.diagnosticHash());
+    const auto results=bank.drain();
+    assert(results.size()==4 && results[0].result==TradeResult::Converted &&
+           results[1].result==TradeResult::Insufficient && results[3].result==TradeResult::StorageFull);
+    assert((bank.find(1)->available==Amounts{{1,30},{2,94}}));
+    assert((bank.find(2)->available==Amounts{{1,70},{2,70}}) && bank.find(2)->held.at(2)==20);
+    auto saved=roundTrip(state);
+    assert(saved.model.economy().rates().at(-41).provider=="exchange");
+    SimulationState changed;
+    rates.at(-41).revision++;
+    assert(changed.model.configure(20,{{102,0}}) && changed.model.economy().configure(resources,{{102,{{2,20}}}},rates));
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(state,bytes));
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(changed),changed));
+    std::puts("RTS extension conversion tests passed");
+}
+
 int main() {
+    conversionTests();
+    catalogAITests();
+    scenarioTests();
+    conditionTests();
+    orderRuleTests();
+    compositionTests();
+    resourceCatalogTests();
+    systemPolicyTests();
     endpointTests();
     settingsTests();
     tacticalMapTests();

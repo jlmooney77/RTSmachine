@@ -287,6 +287,8 @@ struct FRTSFormationDefinition
     int32 SlotSpacingCm=300;
 };
 
+namespace rts { struct AIProfile; }
+
 UCLASS(BlueprintType)
 class RTSCORERUNTIME_API URTSAIProfileDefinition : public UDataAsset
 {
@@ -297,6 +299,7 @@ public:
     UPROPERTY(EditAnywhere,Category="AI",AssetRegistrySearchable)
     FString ProfileId;
     bool IsValidProfile() const;
+    rts::AIProfile ToProfile() const;
     UPROPERTY(EditAnywhere,Category="AI")
     int32 DecisionTicks=10;
     UPROPERTY(EditAnywhere,Category="AI")

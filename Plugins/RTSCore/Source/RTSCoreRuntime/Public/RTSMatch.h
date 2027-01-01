@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "RTSModel.h"
+#include "RTSAuthorityLifecycle.h"
 #include "RTSPlayerSessions.h"
 #include "RTSLobby.h"
 #include "RTSSnapshot.h"
@@ -139,7 +140,7 @@ public:
     int32 CooldownTicks = 0;
     UPROPERTY(EditAnywhere, Category="RTS|Gameplay", meta=(ClampMin="0"))
     double RangeCm = 0;
-    rts::Definition ToDefinition() const;
+    virtual rts::Definition ToDefinition() const;
     UPROPERTY(EditAnywhere, Category="RTS|Selection")
     bool bSelectable=true;
     UPROPERTY(EditAnywhere, Category="RTS|Presentation")
@@ -623,6 +624,8 @@ public:
     UFUNCTION(Exec)
     void RTSBuy(int32 TypeKey);
     UFUNCTION(Exec)
+    void RTSConvert(int32 CommandId);
+    UFUNCTION(Exec)
     void RTSRefund(int32 TypeKey);
     UFUNCTION(Server, Reliable)
     void ServerTrade(uint64 Sequence,int32 TypeKey,bool bRefund);
@@ -632,6 +635,18 @@ public:
     void ClientFunds(const FString& Balance,const FString& Notice);
     UFUNCTION(Client, Reliable)
     void ClientMissionNotice(const FString& Message);
+    UFUNCTION(Exec)
+    void RTSRules();
+    UFUNCTION(Exec)
+    void RTSOrders(int32 TypeKey);
+    UFUNCTION(Exec)
+    void RTSOrder(const FString& Id);
+    UFUNCTION(Exec)
+    void RTSOrderAt(const FString& Id,double X,double Y,double Z);
+    UFUNCTION(Exec)
+    void RTSOrderOn(const FString& Id,int32 TargetId);
+    const class URTSEntityCatalog* OrderCatalog() const;
+    void DispatchOrder(const FString& Id,FVector Point,int32 TargetId,bool AtPoint);
     UFUNCTION(Exec)
     void RTSType(int32 TypeKey);
     UFUNCTION(Exec)
@@ -790,6 +805,14 @@ private:
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
     const class URTSHUDDefinition* CommandProfile() const;
     rts::hud::Panel CommandPanel() const;
+    bool DynamicHUD() const;
+    int32 BuildType() const;
+    FString ControlText(const rts::hud::Button& Button,bool Help=false) const;
+    FString ControlBlock(const rts::hud::Button& Button) const;
+    bool ActivatePanel(int32 Slot,bool Controller);
+    int32 ResourceIndex=0;
+    void CycleResources(int32 Direction);
+    void InterfaceSmoke();
     rts::hud::Panel PaintedPanel;
     uint64 PanelTarget=0,PanelWorker=0;
     rts::hud::Action PanelTool=rts::hud::Action::None;
@@ -911,6 +934,8 @@ public:
     virtual void InitGameState() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,
+        FString& ErrorMessage) override;
     virtual APlayerController* Login(UPlayer* NewPlayer,ENetRole InRemoteRole,const FString& Portal,
         const FString& Options,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual void Logout(AController* Exiting) override;
@@ -953,7 +978,9 @@ private:
     // Unreal can still call PostLogin and Tick after InitGame reports an error.
     FString DeploymentStopFile;
     double NextDeploymentCheck=0;
-    bool bSimulationReady=false;
+    FString RegistryRequirement;
+    rts::AuthorityLifecycle MatchLifecycle;
+    void ConfigureAuthority(const FString& Options,FString& ErrorMessage);
     rts::MissionRuntime Mission;
     rts::CampaignRuntime PendingCampaign;
     bool bCampaignWorld=false;

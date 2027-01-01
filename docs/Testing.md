@@ -1,5 +1,119 @@
 # Regression and acceptance checklist
 
+## Phase 9.15 Integration
+
+1. From a native desktop session, set `UE_ROOT` to the writable UE 5.9 installation. Use a Python environment with Pillow. Follow the [integration guide](Phase9Integration.md) to run `bash regression.sh phase9`.
+2. Check `results.json` for a passing suite with every stage present. Inspect `phase9-evidence/integration.json` and compare its contracts, reference hashes and movement checkpoints across hosts.
+3. On Windows check all four `rejected` entries. Inspect the corresponding `foreign-*.log` files for both rejections and identical state before, between and after the attempts. The original slots should still be in the archive's shared profile directory.
+4. Run `bash regression.sh selftest` after changes to the gate. The negative tests reject skipped stages, changed game or movement results, registry drift, missing rejection messages and state changes.
+
+## Phase 9.14 Reference games
+
+- [ ] Follow the [reference games guide](ReferenceGames.md) and start each demonstration in a fresh game.
+- [ ] Courier visits (260, 0) before (260, 260). Intercept records both moves and attacks with zero rejected AI orders.
+- [ ] Rolling Mill rejects the opening order. Two conversions fund one cart and leave 50 Scrap and zero Plate.
+- [ ] Create a fourth package with a fresh profile from RuleKit. Confirm victory by `firstrig` with 425 Metal.
+- [ ] Run `bash regression.sh architecture` on Windows. Check `RTS.Foundation.ReferenceGames` and the four matching editor and package results in `reference-games/games.json`.
+
+## Phase 9.13 Independent packages
+
+- [ ] Run `bash package-game.sh Desk Field` and wait for verification. Compare each `Windows/Package.json` with the [package guide](IndependentPackages.md).
+- [ ] Copy each Windows folder to a different location. Start each root executable with no options. Check the default game and run the example commands.
+- [ ] Save `RTSSave Shared` in each game and choose different master volumes. Restart, run `RTSLoad Shared` and `RTSAudio` in each and verify the expected game state and volume.
+- [ ] Run the full Windows architecture suite and check `RTS.Foundation.IndependentPackages` and `independent-packages`.
+
+## Phase 9.12 Extensions
+
+- [ ] Start `bash play.sh manifest ExtensionKit` and follow the [conversion walkthrough](Extensions.md). Verify 460 Ore and 514 Water.
+- [ ] Repeat in a fresh editor process with `-DisablePlugins=RTSExchange`. Verify rejection, 500 of each resource and a working base game.
+- [ ] Run `bash regression.sh architecture` with a fresh Development package. Check `RTS.Foundation.Extensions` and the editor and package ExtensionLab logs for history verification and matching save and reload hashes.
+
+## Phase 9.11 Dynamic interfaces
+
+- [ ] Launch `bash play.sh manifest InterfaceKit` and select the Assembly Bay. Use the arrow buttons or square brackets to cycle through five pages and wrap back to the first. Check held balances and prices.
+- [ ] Hover over Recruit Surveyor. Check the explanation and confirm that recruiting spends 1 Ore and 15 Ink. Repeat with compact mode and high contrast enabled.
+- [ ] With an Xbox controller, open Orders with D-pad Up, page with LB / RB and highlight Recruit with the D-pad. Confirm with A. Reopen and back out with B. Verify that no extra unit is queued.
+- [ ] Try [Field and Research](DynamicInterfaces.md#compare-the-other-catalogs). Preview a Relay Forge site, cancel it, then confirm a valid site. In Research verify that the disabled Recruit action explains the rule and cannot reserve funds through mouse or gamepad input.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.DynamicInterfaces` and the editor and package InterfaceLab logs.
+
+## Phase 9.10 Generalized AI
+
+- [ ] Launch `bash play.sh manifest PlannerKit` and enter `RTSRun PlannerTrial`. Check that Prospector gathers before training. The script leaves the simulation paused.
+- [ ] Run `RTSAIStatus` and `RTSSnapshotCheck`. Expect a strategic report and schema 17. Save with `RTSSave Planner`, advance with `RTSStep` and restore with `RTSLoad Planner`. Compare `RTSStateHash` before saving and after loading.
+- [ ] Exit and launch `bash play.sh manifest PlannerKit PlannerLab Patrol`. Repeat the script and verify DeckPatrol moves before engaging. Check that it has no strategic report.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.CatalogAI` and matching `planner_hashes` on both targets. See the [authoring guide](GeneralizedAI.md) for profile limits.
+
+## Phase 9.9 Scenario and world composition
+
+- [ ] Run `bash play.sh manifest ScenarioKit`. Pause with `RTSPause`. Use `RTSMissionValidate`, `RTSMap` and `RTSPosition 1`. Expect SupplyLine on CrossDeck with type 407 at (0, −1500, 0).
+- [ ] Run `RTSSave Route`, `RTSStep` and `RTSLoad Route`. Compare `RTSStateHash` before saving and after loading.
+- [ ] Exit and repeat with `bash play.sh manifest ScenarioKit ScenarioLab LongSupply`. Check the same mission on LongDeck with the starter at (−2500, 0, 0) and `RTSPosition 2` at (−2100, 0, 0).
+- [ ] Try [CrossRush and SplitWatch](Scenarios.md#try-the-examples). Check the timed Stockpile goal with `RTSObjectives` and the passive East seat with `RTSMissionRoster` respectively.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.Scenarios` and four matching editor/package results in `scenario_hashes`.
+
+## Phase 9.8 Rules and conditions
+
+- [ ] Run `bash check.sh`. Check rejection without spending, cancellation after the rule changes, restoration, replay, simultaneous qualification and elimination priority.
+- [ ] Run `bash regression.sh architecture` with a fresh Development archive. Check `RTS.Foundation.Conditions` and the editor and packaged RuleLab logs under `presentation-compare`.
+- [ ] Follow the [RuleKit walkthrough](Rules.md) from tick zero. Expect two early rejections, no hold, Permit at tick 7, FirstRig at tick 15, 425 Metal and a schema 9 snapshot. Check `rule_hash` in `comparison.json`.
+- [ ] In a temporary catalog draft, assign an unknown study ID or 17 tests to one rule. Validation must fail.
+
+## Phase 9.7 Actions and orders
+
+- [ ] Run `bash check.sh`. Check the shared order group for matching planner and player outcomes, including a restricted factory move, foreign ownership and replay.
+- [ ] Run `bash regression.sh architecture` with a fresh package. Check `RTS.Foundation.Orders` and both OrderLab runs per target in `presentation-compare`.
+- [ ] Follow the [OrderKit walkthrough](Orders.md). Verify three inputs through tick 13 and compare the native and scripted state hashes.
+- [ ] Try `RTSOrderOn Deploy 1` and `RTSOrder Advance`. Both should reject the target form without queuing an order.
+
+## Phase 9.6 Entity composition
+
+- [ ] Run `bash check.sh` and `bash regression.sh architecture` with a current Development archive. Check `RTS.Foundation.Composition` for the key remap and rejection of conflicting or incomplete parts.
+- [ ] Follow the [AssemblyKit walkthrough](EntityComposition.md). Verify the shared damage value of 9, production duration of 8 and restored hash in both AssemblyLab logs under `presentation-compare`.
+- [ ] In a temporary copy of FieldRig, remove Treads. Validate that a stationary worker fails and that restoring Treads clears the error. Check that Workshop still runs using its flat definitions.
+
+## Phase 9.5 Resources and economy
+
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Check `RTS.Foundation.ResourceCatalogs` for catalog validation and assets.
+- [ ] Follow the [market instructions](Economy.md#resource-catalogs) at sizes 1, 2, 6 and 15. Confirm that quotes, held amounts and refunds match across a standalone save and restore.
+- [ ] Under `full-markets` compare each host and client log. The client reserves and refunds every price component. The host must receive no client receipt.
+- [ ] Check ReserveRoute travel and resume for 100/100 Parts. Inspect the packaged Market15 log for the last resource after restoring and refunding.
+
+## Phase 9.4 Configurable systems
+
+- [ ] Run `bash check.sh` and `bash regression.sh architecture` against a fresh package. Check `RTS.Foundation.Systems` and `quick-systems` for the [three profiles](Systems.md).
+- [ ] In the editor and package QuietWorkshop logs, check that entity 3 stays at 90/90 health, entity 2 has no attack target or cooldown, and the attack is rejected again after loading the saved match.
+- [ ] Verify ManualDefense and BasicBattle both start BastionWatch. Only BasicBattle assigns Sentinel. Both snapshots use schema 3. QuietWorkshop on Ridge uses schema 4.
+- [ ] In a temporary manifest leave AI on with combat off. Confirm validation fails. Restore a valid configuration before cooking.
+
+## Phase 9.3 Registries and dependencies
+
+- [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.Registries` and content validation for all six manifest examples.
+- [ ] Launch [both Arena bindings](Registries.md#try-the-examples). Confirm the NorthPack and SouthPack choices resolve to PolarField and CinderField respectively. Compare the four Ridge hashes at ticks 22 and 23.
+- [ ] Inspect `full-registries/host/output.txt` for rejection followed by admission. Check `child/output.txt` for the incompatibility message and `client/output.txt` for East and a matching snapshot.
+- [ ] Verify direct game launches still work without a manifest. Review the [versioning rules](Registries.md#multiplayer-compatibility) before publishing changed assets.
+
+## Phase 9.2 Game manifests and configuration
+
+- [ ] Run `bash regression.sh architecture` with a fresh archive. Check `RTS.Foundation.GameManifests` for version, dependency, access and launch cases and `EditorTools` for links.
+- [ ] Confirm the [three manifests](GameManifests.md) pass content validation. Select ReferencePair in the editor workspace and launch its saved default. Check CinderField on Ridge.
+- [ ] Check editor and package logs for both Patrol and Ridge selections. Verify that the direct game controls win Patrol and that Ridge hashes match the baseline.
+- [ ] Host `bash play.sh host-manifest StrategyKit IronFront Duel` and join from another instance. Check that a standalone Duel launch fails.
+
+## Phase 9.1 Modular engine architecture
+
+- [ ] Run `bash check.sh`. Confirm that the independent authority executable succeeds before the model tests. Run `bash regression.sh scale` for the two deterministic scale passes.
+- [ ] Run the [architecture suite](Regression.md#architecture). Verify the module dependency report and inspect `modules/server/engine.log` for a ready dedicated authority without local presentation.
+- [ ] In `modules/travel/engine.log` check local presentation startup and shutdown, one authority match and return to the reference menu.
+- [ ] Confirm save recovery, replay, multiplayer filtering, the four capture controls and both Phase 8 reference hashes remain valid.
+
+## Phase 9.0 Architecture audit and generalization foundation
+
+- [ ] Run the [architecture suite](Regression.md#architecture). Inspect `results.json` for failures and skipped stages. Confirm the dependency report lists both modules and no errors.
+- [ ] Review `review_sites` with the [audit](GeneralizationAudit.md) before introducing new defaults. Test changes to portable boundaries with deliberately invalid includes.
+- [ ] Verify the SplitOrders host, remote player and observer see only permitted rows. Confirm saved state and replay continuity.
+- [ ] Check all four Patrol pairs. Expected active markers at notice delivery are Ridge, Beacon, Extraction and then none. Inspect the transition screenshot and compare the captured and control intervals.
+- [ ] Confirm both Ridge hashes match the [Phase 8 baseline](EngineArchitecture.md#contracts-frozen-for-90) in both games and both targets. Repeat natively on each available platform.
+
 ## Phase 8.15 Integration
 
 - [ ] Run the [integration suite](PresentationIntegration.md) on the target host. Record the platform, build revision, graphics API and archive path with the report.

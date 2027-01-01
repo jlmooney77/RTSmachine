@@ -29,6 +29,8 @@ The server requires the participating players to be connected before travel. Ret
 
 In a [campaign definition](Campaigns.md#author-a-campaign), set **Metal Carry Limit** from 0 to 2,000 and **Energy Carry Limit** from 0 to 1,000. A zero limit disables that resource. Keep the same human slot IDs in the same order across missions. Passive slots may differ. Validate with `RTSCampaignValidate ID`.
 
+For [additional resources](Economy.md#campaign-resources), add up to 13 rows under **Carryover → Additional Resources**. Each needs a unique key above 2, a distinct ASCII identifier as label, an opening amount from zero to its limit and a positive carry limit no larger than capacity. Keys 1 and 2 remain Metal and Energy for native campaigns. Additional rows define campaign balances independently of the standalone entity catalogs.
+
 For each resource and human seat the game computes the following amounts.
 
 ```text
@@ -38,6 +40,6 @@ opening = min(destination starting amount + grant, resource storage limit)
 
 Held funds, cargo, passive accounts, entities, production queues, timers and mission variables stay in the old mission. A routed loss can still transfer resources. Only the immediately preceding result supplies the grant. Retrying discards the current attempt and restores the same opening. Unspent supplies can contribute to a later grant, subject to the same cap.
 
-Campaigns with [decisions](CampaignDecisions.md) use format 3. Dedicated servers select the first authored option. Other carryover campaigns use format 2 for [standalone checkpoints](CampaignPersistence.md). Changes to resource limits or human seat IDs invalidate those saves. Campaigns without decisions or carryover use format 1. All formats allow up to 24 KiB and 64 results.
+Campaigns with additional resources use [format 4](CampaignPersistence.md#compatibility-for-authors). Otherwise campaigns with [decisions](CampaignDecisions.md) use format 3. Dedicated servers select the first authored option. Other carryover campaigns use format 2 for [standalone checkpoints](CampaignPersistence.md). Changes to resource limits or human seat IDs invalidate those saves. Campaigns without decisions or carryover use format 1. All formats allow up to 48 KiB and 64 results.
 
 [Acceptance tests](Testing.md#phase-53-mission-transitions) · [Regression coverage](Regression.md) · [Phase 5 roadmap](Phase5.md)

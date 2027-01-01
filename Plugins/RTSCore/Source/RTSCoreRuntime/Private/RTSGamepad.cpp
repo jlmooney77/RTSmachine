@@ -1,4 +1,6 @@
 #include "RTSGamepad.h"
+#include "RTSPackageProfile.h"
+#include "RTSHUDDefinition.h"
 #include "RTSMatch.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSReference.h"
@@ -34,11 +36,11 @@ void ARTSCommander::PadSettings(bool Save)
 {
     if (PadInjecting) return;
     auto& P=Pad.prefs;
-    const TCHAR* Section=TEXT("RTSmachine.Gamepad");
+    const FString Section=RTSPackage::Section(TEXT("RTSmachine.Gamepad"));
     auto Value=[&](const TCHAR* Key,int& V,int Min,int Max)
     {
-        if (Save) GConfig->SetInt(Section,Key,V,GGameUserSettingsIni);
-        else if (GConfig->GetInt(Section,Key,V,GGameUserSettingsIni)) V=FMath::Clamp(V,Min,Max);
+        if (Save) GConfig->SetInt(*Section,Key,V,GGameUserSettingsIni);
+        else if (GConfig->GetInt(*Section,Key,V,GGameUserSettingsIni)) V=FMath::Clamp(V,Min,Max);
     };
     Value(TEXT("DeadZone"),P.dead,5,45);
     Value(TEXT("Sensitivity"),P.speed,50,150);
@@ -226,6 +228,15 @@ TArray<FString> ARTSCommander::PadItems() const
         for (int I=0;I<gp::PanX;++I) Rows.Add(FString(Actions[I])+TEXT("     ")+PadLabel(I));
         break;
     case gp::Page::Wheel:
+        if (DynamicHUD())
+        {
+            const auto Panel=CommandPanel();
+            for (const auto& Button:Panel.buttons)
+                if (Button.action!=rts::hud::Action::None)
+                    Rows.Add((Button.enabled ? FString() : FString(TEXT("-  ")))+ControlText(Button));
+            if (!Rows.Num()) Rows.Add(TEXT("No available orders"));
+            break;
+        }
         if (const auto* Unit=Picked.ids().size()==1 ? PadUnit(*Picked.ids().begin()) : nullptr)
         {
             const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
@@ -310,7 +321,14 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
         const FString Id=Restart ? MissionView.MissionId : Item;
         FString Options=Restart && FString(FCommandLine::Get()).Contains(TEXT("-RTSMission="))
             ? FString() : TEXT("RTSMission=")+Id;
-        if (Restart && LibraryUI)
+        if (Restart && GetWorld()->URL.GetOption(TEXT("RTSManifest="),nullptr))
+        {
+            const auto& URL=GetWorld()->URL;
+            Options=FString(TEXT("RTSManifest="))+URL.GetOption(TEXT("RTSManifest="),TEXT(""))+
+                TEXT("?RTSGame=")+URL.GetOption(TEXT("RTSGame="),TEXT(""))+
+                TEXT("?RTSEntry=")+URL.GetOption(TEXT("RTSEntry="),TEXT(""));
+        }
+        else if (Restart && LibraryUI)
         {
             const auto& URL=GetWorld()->URL;
             const FString Menu=URL.GetOption(TEXT("RTSReturnMenu="),TEXT(""));
@@ -326,6 +344,12 @@ void ARTSCommander::PadMenu(int Direction,bool Accept)
 #endif
         UE_LOG(LogTemp,Display,TEXT("Gamepad mission %s"),*Id);
         UGameplayStatics::OpenLevel(this,FName(TEXT("/Engine/Maps/Entry")),true,Options);
+        return;
+    }
+    if (Pad.page==gp::Page::Wheel && DynamicHUD())
+    {
+        const int Slot=PaintedPanel.slotForRow(I);
+        if (Slot>=0 && CommandPanel().slotForRow(I)==Slot) ActivatePanel(Slot,true);
         return;
     }
     Open(gp::Page::Field);
@@ -353,6 +377,8 @@ bool ARTSCommander::ProcessPad(float Delta)
         EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine};
     bool Desktop=false;
     for (const auto& Key:DesktopKeys) if (IsInputKeyDown(Key)) { Desktop=true; break; }
+    if (DynamicHUD() && (WasInputKeyJustPressed(EKeys::LeftBracket) || WasInputKeyJustPressed(EKeys::RightBracket)))
+        Desktop=true;
     if (!PadInjecting && (Desktop || WasInputKeyJustPressed(EKeys::LeftMouseButton) ||
         WasInputKeyJustPressed(EKeys::RightMouseButton) || IsInputKeyDown(EKeys::MiddleMouseButton) ||
         GetInputAnalogKeyState(EKeys::MouseWheelAxis)!=0 || IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S) ||
@@ -423,8 +449,13 @@ bool ARTSCommander::ProcessPad(float Delta)
         int Change=Hit(gp::Alert)-Hit(gp::Previous);
         if (Pad.page==gp::Page::Wheel)
         {
+            if (DynamicHUD())
+            {
+                if (Hit(gp::All) || Hit(gp::Visible)) CycleResources(Hit(gp::Visible)-Hit(gp::All));
+                if (!Pad.tilted && FMath::Abs(Y)>.55) Step=Y>0?-1:1;
+            }
             Step+=Change;
-            if (X*X+Y*Y>.36)
+            if (!DynamicHUD() && X*X+Y*Y>.36)
                 Pad.row=(FMath::RoundToInt(FMath::Atan2(X,Y)*Count/(2.*PI))+Count)%Count;
         }
         else if (!Pad.tilted)
@@ -447,7 +478,9 @@ bool ARTSCommander::ProcessPad(float Delta)
     const auto& Point=Rig.focus;
     if (Pad.tool!=gp::Tool::None)
     {
-        if (Picked.ids().size()!=1 || !PadUnit(*Picked.ids().begin()))
+        const bool Moving=Pad.tool==gp::Tool::Move;
+        if ((DynamicHUD() && ToolSelection!=Picked.ids()) || Picked.ids().empty() ||
+            (!Moving && Picked.ids().size()!=1) || !PadUnit(*Picked.ids().begin()))
         {
             Pad.tool=gp::Tool::None;
             PreviewRequest=0;
@@ -457,11 +490,16 @@ bool ARTSCommander::ProcessPad(float Delta)
         }
         if (Hit(gp::Select))
         {
-            if (Pad.tool==gp::Tool::Rally) { RTSRally(Point.x,Point.y,Point.z); Pad.tool=gp::Tool::None; }
+            if (Moving)
+            {
+                IssueOrder(rts::Action::Move,FVector(Point.x,Point.y,Point.z),true);
+                Pad.tool=gp::Tool::None;
+            }
+            else if (Pad.tool==gp::Tool::Rally) { RTSRally(Point.x,Point.y,Point.z); Pad.tool=gp::Tool::None; }
             else if (Pad.tool==gp::Tool::Site)
             {
                 bPreviewValid=false;
-                RTSPreview(4,Point.x,Point.y,Point.z);
+                RTSPreview(DynamicHUD()?BuildType():4,Point.x,Point.y,Point.z);
                 Pad.tool=gp::Tool::Confirm;
             }
             else if (PreviewWidth>0)
@@ -562,9 +600,34 @@ void ARTSDebugHUD::DrawPad(const ARTSCommander& PC)
     auto Key=[&](int I){return TEXT("[")+PC.PadLabel(I)+TEXT("] ");};
     if (Pad.page!=gp::Page::Field)
     {
-        DrawRect(FLinearColor(0,0,0,.62f),0,0,2*X,2*Y);
         const auto Rows=PC.PadItems();
         const bool Wheel=Pad.page==gp::Page::Wheel;
+        if (Wheel && PC.DynamicHUD())
+        {
+            const auto& Panel=PC.PaintedPanel;
+            const int Slot=Panel.slotForRow(Pad.row);
+            const FLinearColor Accent=PC.HighContrast()?FLinearColor(0,1,1):PC.CommandProfile()->Accent;
+            const float HalfHeight=Rows.Num()*14.f+82.f;
+            const float Top=Y-HalfHeight*S,Bottom=Y+HalfHeight*S;
+            const rts::hud::Layout Layout(X*2,Y*2,PC.CompactHUD(PC.CommandProfile()->bCompact));
+            const float StripEnd=Layout.top+52*Layout.scale;
+            DrawRect(FLinearColor(0,0,0,.62f),0,StripEnd,2*X,2*Y-StripEnd);
+            DrawRect(PC.HighContrast()?FLinearColor::Black:Ink,X-290*S,Top,580*S,2*HalfHeight*S);
+            DrawRect(Accent,X-290*S,Top,580*S,3*S);
+            Label(TEXT("ORDERS"),X,Top+27*S,Accent,500,1.3f);
+            for (int I=0;I<Rows.Num();++I)
+            {
+                const float CY=Y+(I-(Rows.Num()-1)*.5f)*28*S-20*S;
+                const bool Selected=Pad.row==I;
+                DrawRect(Selected?Accent:FLinearColor(.03f,.075f,.12f),X-250*S,CY-12*S,500*S,24*S);
+                Label(Rows[I],X,CY,Selected?Ink:White,480);
+            }
+            if (Slot>=0) Label(PC.ControlText(Panel.buttons[Slot],true),X,Bottom-61*S,PC.HighContrast()?FLinearColor::White:Gold,550);
+            Label(Key(gp::All)+Key(gp::Visible)+TEXT("Resources    ")+Key(gp::Select)+TEXT("Confirm    ")+
+                Key(gp::Back)+TEXT("Back"),X,Bottom-24*S,White,550);
+            return;
+        }
+        DrawRect(FLinearColor(0,0,0,.62f),0,0,2*X,2*Y);
         const float Half=(Wheel?225.f:Rows.Num()*15.f+64.f)*S;
         const float Wide=(Wheel?316.f:224.f)*S;
         DrawRect(Ink,X-Wide,Y-Half,Wide*2,Half*2);
@@ -620,9 +683,9 @@ void ARTSDebugHUD::DrawPad(const ARTSCommander& PC)
         Verbs[static_cast<int>(PC.PadIntent())]+TEXT("     ")+Key(gp::Commands)+TEXT("Commands     ")+Key(gp::Menu)+TEXT("Menu");
     if (Pad.tool!=gp::Tool::None)
     {
-        const TCHAR* Tool=Pad.tool==gp::Tool::Site ? TEXT("Preview factory") :
+        const TCHAR* Tool=Pad.tool==gp::Tool::Move ? TEXT("Move here") : Pad.tool==gp::Tool::Site ? TEXT("Preview site") :
             Pad.tool==gp::Tool::Rally ? TEXT("Set rally") : PC.PreviewWidth<=0 ? TEXT("Checking site...") :
-            PC.bPreviewValid ? TEXT("Confirm factory") : TEXT("Invalid site / retry");
+            PC.bPreviewValid ? TEXT("Confirm site") : TEXT("Invalid site / retry");
         Prompt=Key(gp::Select)+Tool+TEXT("     ")+Key(gp::Back)+TEXT("Cancel");
     }
     DrawRect(Ink,X-308*S,2*Y-70*S,616*S,58*S);

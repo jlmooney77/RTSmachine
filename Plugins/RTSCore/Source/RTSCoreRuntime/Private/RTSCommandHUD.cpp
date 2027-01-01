@@ -12,6 +12,16 @@ FString URTSHUDDefinition::ValidateHUD() const
     if (!rts::missionName(TCHAR_TO_UTF8(*HudId))) return TEXT("Invalid HUD ID");
     if (!FMath::IsFinite(Accent.GetLuminance()) || Accent.A!=1 || Accent.GetMin()<0 ||
         Accent.GetMax()>1 || Accent.GetLuminance()<.25f) return TEXT("Use a light opaque HUD accent");
+    TSet<FString> Seen;
+    for (const auto& Item:Controls)
+    {
+        const auto* Rule=rts::orderRule(std::string(TCHAR_TO_UTF8(*Item.Verb)));
+        if (!Rule || Rule->action==rts::Action::AppendMove || Seen.Contains(Item.Verb) ||
+            Item.Caption.IsEmptyOrWhitespace() || Item.Help.IsEmptyOrWhitespace() ||
+            Item.Caption.ToString().Len()>24 || Item.Help.ToString().Len()>96)
+            return TEXT("Expected a unique panel verb, caption (1-24) and help (1-96)");
+        Seen.Add(Item.Verb);
+    }
     return ConstructionKey>0 ? FString() : TEXT("Construction type must be positive");
 }
 
@@ -77,6 +87,126 @@ FString TypeName(int32 Key,const URTSmachineDefinition* Catalog)
     }
     return FString::Printf(TEXT("Type %d"),Key);
 }
+const TCHAR* Verb(Action Value)
+{
+    switch (Value)
+    {
+    case Action::Train: return TEXT("Produce");
+    case Action::Refund: return TEXT("CancelProduction");
+    case Action::Preview: return TEXT("Build");
+    case Action::CancelSite: return TEXT("CancelBuild");
+    case Action::Rally: return TEXT("Rally");
+    case Action::ClearRally: return TEXT("ClearRally");
+    case Action::Gather: return TEXT("Gather");
+    case Action::Deliver: return TEXT("Deliver");
+    case Action::Attack: return TEXT("Attack");
+    case Action::Move: return TEXT("Move");
+    case Action::Stop: return TEXT("Stop");
+    default: return TEXT("");
+    }
+}
+
+TArray<int32> Keys(const URTSEntityCatalog* Catalog)
+{
+    TArray<int32> Result;
+    if (Catalog) for (const auto& Row:Catalog->Resources) Result.Add(Row.Key);
+    if (Result.IsEmpty()) Result={1,2};
+    Result.Sort();
+    return Result;
+}
+
+int32 Price(const URTSEntityCatalog* Catalog,int32 Product,int32 Resource)
+{
+    if (!Catalog || !Product) return 0;
+    auto Amount=[Resource](const auto& Costs){
+        for (const auto& Cost:Costs) if (Cost.ResourceKey==Resource) return Cost.Amount;
+        return 0;
+    };
+    for (const auto& Row:Catalog->PriceOverrides) if (Row.TypeKey==Product) return Amount(Row.Costs);
+    for (const auto& Item:Catalog->Types) if (Item && Item->Key==Product) return Amount(Item->Costs);
+    return 0;
+}
+}
+
+bool ARTSCommander::DynamicHUD() const
+{
+    const auto* Profile=CommandProfile();
+    return Profile && Profile->bDynamic && OrderCatalog();
+}
+
+int32 ARTSCommander::BuildType() const
+{
+    const auto* Profile=CommandProfile();
+    if (DynamicHUD())
+        for (const auto& Binding:OrderCatalog()->Orders)
+            if (Binding.Building && Binding.Verb==TEXT("Build")) return Binding.Building->Key;
+    return Profile ? Profile->ConstructionKey : 4;
+}
+
+void ARTSCommander::CycleResources(int32 Direction)
+{
+    if (!DynamicHUD()) return;
+    ResourceIndex=rts::hud::ResourcePage(RTSPanel::Keys(OrderCatalog()).Num(),ResourceIndex+Direction).index;
+}
+
+FString ARTSCommander::ControlBlock(const rts::hud::Button& Button) const
+{
+    using A=rts::hud::Action;
+    const auto* Unit=PadUnit(Button.subject);
+    if (!Unit) return {};
+    const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
+    const auto* PS=GetPlayerState<APlayerState>();
+    if (Button.action==A::Attack && Match && !Match->Simulation.systems().combat) return TEXT("Combat disabled");
+    if (Button.action!=A::Train && Button.action!=A::Preview && Button.action!=A::Confirm) return {};
+    const int32 Product=Button.action==A::Train ? Unit->production.product : BuildType();
+    if (Button.action==A::Train && Unit->production.orders.size()>=rts::Production::capacity)
+        return TEXT("Queue full. Finish or refund an order.");
+    if (!PS || !Match) return {};
+    const auto& Model=Match->Simulation;
+    const int AccountId=PS->GetPlayerId();
+    if (Button.action==A::Train)
+    {
+        const auto& Gates=Model.ruleBook().production;
+        const auto Gate=Gates.find(Product);
+        if (Gate!=Gates.end() && !Model.meets(AccountId,Gate->second))
+            return TEXT("Requires rule ")+FString(UTF8_TO_TCHAR(Gate->second.c_str()));
+    }
+    const auto& Bank=Model.economy();
+    const auto* Account=Bank.find(AccountId);
+    if (Account)
+        if (const auto* Costs=Bank.price(Product))
+            for (const auto& Cost:*Costs)
+            {
+                const int Short=Cost.second-Account->available.at(Cost.first);
+                if (Short>0) return FString::Printf(TEXT("Need %d more %s"),Short,*Match->ResourceNames.FindRef(Cost.first));
+            }
+    return {};
+}
+
+FString ARTSCommander::ControlText(const rts::hud::Button& Button,bool Help) const
+{
+    using A=rts::hud::Action;
+    const auto* Catalog=OrderCatalog();
+    const FString Verb=RTSPanel::Verb(Button.action);
+    FString Result=RTSPanel::Caption(Button.action);
+    if (DynamicHUD())
+    {
+        if (Help && !Button.enabled) return ControlBlock(Button);
+        for (const auto& Binding:Catalog->Orders)
+            if (Binding.Verb==Verb) { Result=FName::NameToDisplayString(Binding.OrderId,false); break; }
+        for (const auto& Control:CommandProfile()->Controls)
+            if (Control.Verb==Verb)
+            {
+                if (Help) return Control.Help.ToString();
+                Result=Control.Caption.ToString();
+                break;
+            }
+    }
+    if (Button.action==A::Preview) Result+=TEXT(" ")+RTSPanel::TypeName(BuildType(),Catalog);
+    if (Button.action==A::Train && DynamicHUD())
+        if (const auto* Unit=PadUnit(Button.subject))
+            Result+=TEXT(" ")+RTSPanel::TypeName(Unit->production.product,Catalog);
+    return Result;
 }
 
 rts::hud::Panel ARTSCommander::CommandPanel() const
@@ -88,7 +218,7 @@ rts::hud::Panel ARTSCommander::CommandPanel() const
     if (!Profile || !PS || !Row || Row->EndedAt || Row->DefeatedPlayers.Contains(PS->GetPlayerId()) ||
         (Row->StartedAt && !Row->Participants.Contains(PS->GetPlayerId())) ||
         bAwaitingStart || bReportOpen || bLibraryConfirm || bStrategyOpen || LobbyView.Revision ||
-        ViewerSession || Cinematic.active() || Pad.page!=rts::pad::Page::Field ||
+        ViewerSession || Cinematic.active() || (Pad.page!=rts::pad::Page::Field && !(DynamicHUD() && Pad.page==rts::pad::Page::Wheel)) ||
         MissionView.Status==TEXT("WAITING") || MissionView.Status==TEXT("FINISHED")) return {};
     const auto* Match=GetWorld()->GetAuthGameMode<ARTSMatch>();
     const auto& Units=LocalEntities();
@@ -112,14 +242,14 @@ rts::hud::Panel ARTSCommander::CommandPanel() const
             for (const auto& Item:Native) if (Item.key==Key) Type=&Item;
         }
     }
-    const bool Preview=Id && Id==PreviewWorker && PreviewKey==Profile->ConstructionKey && PreviewWidth>0;
+    const bool Preview=Id && Id==PreviewWorker && PreviewKey==BuildType() && PreviewWidth>0;
     auto Panel=rts::hud::describe(Units,Selection,Type,PanelWorker==Id ? PanelTarget : 0,true,
         Preview && bPreviewValid,Preview || PanelTool==rts::hud::Action::Preview,
         [this](const auto& Unit){return CanSelect(Unit);},
         [Match](int A,int B){return !Match || Match->Simulation.diplomacy().between(A,B)==rts::Relation::Hostile;});
     if (Panel.buttons[5].action==rts::hud::Action::Preview)
     {
-        const int Key=Profile->ConstructionKey;
+        const int Key=BuildType();
         if (Match)
         {
             const auto* Build=Match->Simulation.definition(Key);
@@ -127,6 +257,14 @@ rts::hud::Panel ARTSCommander::CommandPanel() const
         }
         else if (RemoteRules && !RemoteRules->Types.ContainsByPredicate([Key](const auto& Item){
             return Item && Item->Key==Key && Item->ToDefinition().buildWork>0;})) Panel.buttons[5]={};
+    }
+    if (DynamicHUD())
+    {
+        if (It!=Units.end() && Type && It->second.production.product && !It->second.site.builder &&
+            Panel.buttons[4].action==rts::hud::Action::None)
+            Panel.buttons[4]={rts::hud::Action::Train,Id};
+        for (auto& Button:Panel.buttons)
+            if (Button.action!=rts::hud::Action::None) Button.enabled=ControlBlock(Button).IsEmpty();
     }
     return Panel;
 }
@@ -141,6 +279,11 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
     const rts::hud::Layout Layout(W,H,CompactHUD(Profile->bCompact));
     const int Slot=Layout.hit(Cursor.X,Cursor.Y);
     if (ToolSelection!=Picked.ids()) PanelTool=A::None;
+    if (DynamicHUD() && Left)
+    {
+        const int Direction=rts::hud::ResourcePage::hit(Layout,Cursor.X,Cursor.Y);
+        if (Direction) { CycleResources(Direction); bPicking=false; return true; }
+    }
     if (TacticalInput(Cursor,Left,Right)) return true;
     const int Rows=FMath::Clamp(MissionView.Rows.Num()-MissionPage*5,0,5);
     if (MissionPage>=0 && Rows>0 && Cursor.X>=Layout.left && Cursor.X<Layout.left+264*Layout.scale &&
@@ -172,9 +315,9 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
         bPicking=false;
         const auto Current=CommandPanel();
         for (const auto& Button:Current.buttons)
-            if (Button.action==Tool)
+            if (Button.action==Tool && Button.enabled)
             {
-                if (Tool==A::Preview) PreviewAtCursor(Cursor,Profile->ConstructionKey);
+                if (Tool==A::Preview) PreviewAtCursor(Cursor,BuildType());
                 else PanelPoint(Cursor,Tool);
                 return true;
             }
@@ -183,8 +326,20 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
     }
     bPicking=false;
     if (!Left || Slot==rts::hud::Layout::count) return true;
+    return ActivatePanel(Slot,false);
+}
+
+bool ARTSCommander::ActivatePanel(int32 Slot,bool Controller)
+{
+    using A=rts::hud::Action;
     const auto Current=CommandPanel();
-    if (!Current.allows(Slot,PaintedPanel)) return true;
+    if (!Current.allows(Slot,PaintedPanel))
+    {
+        if (Slot>=0 && Slot<rts::hud::Layout::count && !Current.buttons[Slot].enabled)
+            NotifyPlayer(ControlBlock(Current.buttons[Slot]));
+        return true;
+    }
+    if (Controller) { Pad.page=rts::pad::Page::Field; Pad.row=0; }
     const auto Button=Current.buttons[Slot];
     PanelTool=A::None;
     Feedback.Reset();
@@ -205,6 +360,13 @@ bool ARTSCommander::PanelInput(const FVector2D& Cursor,bool Left,bool Right)
     case A::Move: case A::Rally: case A::Preview:
         PreviewRequest=0;
         PreviewWidth=0;
+        if (Controller)
+        {
+            using T=rts::pad::Tool;
+            Pad.tool=Button.action==A::Move ? T::Move : Button.action==A::Rally ? T::Rally : T::Site;
+            ToolSelection=Picked.ids();
+            break;
+        }
         PanelTool=Button.action;
         ToolSelection=Picked.ids();
         break;
@@ -323,9 +485,40 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
     }
     Box(0,T,1088,52,Ink);
     Box(0,T,4,52,Accent);
-    Text(FName::NameToDisplayString(Mission.MissionId.IsEmpty()?Profile.HudId:Mission.MissionId,false),17,T+26*S,268,1.38f,White);
-    Text(Mission.Status.IsEmpty()?Row->ModeName:Mission.Status,296,T+26*S,126,1.07f,Accent);
-    Text(PC.Funds,625,T+26*S,446,1.08f,Soft);
+    if (PC.DynamicHUD())
+    {
+        const auto* Library=PC.OrderCatalog();
+        const auto Keys=RTSPanel::Keys(Library);
+        const rts::hud::ResourcePage Page(Keys.Num(),PC.ResourceIndex);
+        TArray<FString> Lines;
+        PC.Funds.ParseIntoArray(Lines,TEXT(" | "),true);
+        const auto* Unit=Commands.selection.size()==1 ? PC.PadUnit(*Commands.selection.begin()) : nullptr;
+        const int Product=Unit && Unit->production.product ? Unit->production.product :
+            Commands.buttons[5].action==A::Preview || Commands.buttons[5].action==A::Confirm ? PC.BuildType() : 0;
+        Text(Mission.MissionId.IsEmpty()?Profile.HudId:Mission.MissionId,14,T+16*S,265,1.15f,White);
+        const FString Status=Mission.Status.IsEmpty()?TEXT("Resources"):Mission.Status;
+        Text(FString::Printf(TEXT("%s    %d / %d"),*Status,Page.index+1,Page.count),14,T+37*S,264,1,Accent);
+        for (int X:{300,1039})
+        {
+            Box(X,T+6*S,39,40,Tile);
+            Text(X==300?TEXT("<"):TEXT(">"),X,T+26*S,39,1.4f,Accent,true);
+        }
+        for (int I=Page.first;I<Page.end;++I)
+        {
+            const int X=348+230*(I-Page.first);
+            const int Amount=RTSPanel::Price(Library,Product,Keys[I]);
+            const FString Balance=Lines.IsValidIndex(I) ? Lines[I] : TEXT("Awaiting balance");
+            Box(X,T+5*S,222,42,Tile);
+            Text(Balance,X+6,T+(Amount?17:26)*S,210,1.05f,White,true);
+            if (Amount) Text(FString::Printf(TEXT("Cost   %d"),Amount),X+6,T+36*S,210,.95f,Accent,true);
+        }
+    }
+    else
+    {
+        Text(FName::NameToDisplayString(Mission.MissionId.IsEmpty()?Profile.HudId:Mission.MissionId,false),17,T+26*S,268,1.38f,White);
+        Text(Mission.Status.IsEmpty()?Row->ModeName:Mission.Status,296,T+26*S,126,1.07f,Accent);
+        Text(PC.Funds,625,T+26*S,446,1.08f,Soft);
+    }
     if (PC.MissionPage>=0 && !Mission.Rows.IsEmpty())
     {
         constexpr int PageSize=5;
@@ -358,7 +551,14 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
         Text(State->View().OutcomeText(PS->GetPlayerId()),20,B+44*S,1048,1.6f,White,true);
         return;
     }
-    if (PC.Pad.active) { PC.PaintedPanel={}; return; }
+    if (PC.Pad.active)
+    {
+        if (!PC.DynamicHUD() || PC.Pad.page!=rts::pad::Page::Wheel) PC.PaintedPanel={};
+#if WITH_DEV_AUTOMATION_TESTS
+        else if (FParse::Param(FCommandLine::Get(),TEXT("RTSInterfaceSmoke"))) PC.InterfaceSmoke();
+#endif
+        return;
+    }
     const auto Id=Commands.selection.size()==1?*Commands.selection.begin():0;
     const auto Selected=Units.find(Id);
     const auto Target=Units.find(Commands.target);
@@ -369,7 +569,9 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
     Text(TEXT("SELECTION"),14,B+17*S,240,.97f,Accent);
     Text(TEXT("TARGET"),282,B+17*S,275,.97f,Accent);
     Text(TEXT("ORDERS"),600,B+17*S,100,.97f,Accent);
-    if (Match && Selected!=Units.end())
+    if (PC.DynamicHUD())
+        Text(TEXT("Resource pages    [  /  ]"),706,B+17*S,363,.96f,Soft);
+    else if (Match && Selected!=Units.end())
     {
         const int32 Key=Commands.buttons[4].action==A::Train ? Selected->second.production.product :
             (Commands.buttons[5].action==A::Preview || Commands.buttons[5].action==A::Confirm) ? Profile.ConstructionKey : 0;
@@ -424,15 +626,17 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
         const auto Action=Commands.buttons[I].action;
         if (Action==A::None) continue;
         const auto R=Layout.button(I);
-        const bool Hot=Hover==I || I==3 || Action==A::Confirm || Action==A::Train;
+        const auto& Button=Commands.buttons[I];
+        const bool Hot=Button.enabled && (Hover==I || I==3 || Action==A::Confirm || Action==A::Train);
         Box(R.x,B+R.y*S,R.w,R.h,Hot?Accent:Tile);
-        FString Label=RTSPanel::Caption(Action);
-        if (Action==A::Preview) Label+=TEXT(" ")+RTSPanel::TypeName(Profile.ConstructionKey,Catalog);
-        Text(Label,R.x+5,B+(R.y+R.h*.5)*S,R.w-10,1.13f,Hot?Ink:White,true);
+        const FString Label=PC.ControlText(Button);
+        Text(Label,R.x+5,B+(R.y+R.h*.5)*S,R.w-10,1.13f,!Button.enabled?Alert:Hot?Ink:White,true);
     }
     FString Note;
     if (PC.PanelTool!=A::None && PC.ToolSelection==Commands.selection)
         Note=RTSPanel::Caption(PC.PanelTool)+TEXT("    /    Click ground     â€¢     Right-click to cancel");
+    else if (PC.DynamicHUD() && Hover>=0 && Hover<Layout.count)
+        Note=PC.ControlText(Commands.buttons[Hover],true);
     else if (GetWorld()->GetTimeSeconds()<PC.FeedbackUntil) Note=PC.Feedback;
     else if (GetWorld()->GetTimeSeconds()<PC.MissionNoticeUntil) Note=PC.MissionNotice;
     if (!Note.IsEmpty())
@@ -441,11 +645,55 @@ void ARTSDebugHUD::DrawCommandPanel(ARTSCommander& PC,const URTSHUDDefinition& P
         Text(Note,274,B-23*S,540,1.12f,Accent,true);
     }
 #if WITH_DEV_AUTOMATION_TESTS
+    if (PC.DynamicHUD() && FParse::Param(FCommandLine::Get(),TEXT("RTSInterfaceSmoke"))) PC.InterfaceSmoke();
     if (FParse::Param(FCommandLine::Get(),TEXT("RTSHUDSmoke"))) PC.PanelSmoke();
 #endif
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
+void ARTSCommander::InterfaceSmoke()
+{
+    if (PaintedPanel.locked || GetWorld()->GetTimeSeconds()<.5f || PanelStep>=3) return;
+    if (PanelStep==0)
+    {
+        if (!PadUnit(1)) return;
+        RTSSelect(1);
+        ++PanelStep;
+        return;
+    }
+    const auto& Button=PaintedPanel.buttons[4];
+    if (Button.action!=rts::hud::Action::Train) return;
+    if (PanelStep==1)
+    {
+        int32 W,H;
+        GetViewportSize(W,H);
+        const rts::hud::Layout Layout(W,H,CompactHUD(CommandProfile()->bCompact));
+        const auto Keys=RTSPanel::Keys(OrderCatalog());
+        const rts::hud::ResourcePage Page(Keys.Num(),0);
+        for (int I=1;I<Page.count;++I)
+            PanelInput({Layout.left+1055*Layout.scale,Layout.top+24*Layout.scale},true,false);
+        UE_LOG(LogTemp,Display,TEXT("RTS interface resources=%d page=%d lastCost=%d order=%s enabled=%d hint=%s"),
+            Keys.Num(),ResourceIndex+1,RTSPanel::Price(OrderCatalog(),PadUnit(1)->production.product,Keys.Last()),
+            *ControlText(Button),Button.enabled,*ControlText(Button,true));
+        ++PanelStep;
+        return;
+    }
+    if (GetWorld()->GetTimeSeconds()<3.f) return;
+    // Inject the wheel selection and confirmation together. An unfocused test
+    // viewport clears controller state between frames during desktop automation.
+    Pad.active=true;
+    Pad.page=rts::pad::Page::Wheel;
+    Pad.row=INDEX_NONE;
+    for (int I=0;I<rts::hud::Layout::count;++I)
+        if (PaintedPanel.slotForRow(I)==4) Pad.row=I;
+    const auto Items=PadItems();
+    if (!Items.IsValidIndex(Pad.row)) return;
+    UE_LOG(LogTemp,Display,TEXT("RTS interface controller row=%d label=%s"),Pad.row,*Items[Pad.row]);
+    PadMenu(0,true);
+    ResetPad();
+    ++PanelStep;
+}
+
 void ARTSCommander::PanelSmoke()
 {
     using A=rts::hud::Action;

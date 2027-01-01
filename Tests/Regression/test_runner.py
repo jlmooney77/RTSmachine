@@ -16,6 +16,12 @@ import production
 import performance
 import packaged
 import integration
+import independent
+import reference_games
+import windows_firewall as fw
+import architecture
+import phase9
+import modules
 import dedicated
 import source_engine
 from test_release import ReleaseTests
@@ -25,6 +31,96 @@ import server
 sys.path.pop(0)
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class FirewallTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve() / "private"
+        self.base.mkdir()
+        self.rows = []
+        for name, (app, profiles, protocol, action, remote, port) in fw.rules(self.base).items():
+            self.rows.append({"Rule Name": name, "Description": fw.OWNER, "Program": str(app),
+                              "Direction": "In", "Enabled": "Yes", "Action": action.title(),
+                              "Profiles": "Domain,Private,Public" if profiles == "any" else profiles,
+                              "Protocol": protocol.upper(), "RemoteIP": remote, "LocalPort": port,
+                              "Edge traversal": "No"})
+
+    def test_private_only(self):
+        self.assertEqual(len(fw.inspect(self.rows, self.base)), 4)
+        allows = [row for row in self.rows if row["Action"] == "Allow"]
+        self.assertEqual(len(allows), 1)
+        allow = allows[0]
+        self.assertEqual((allow["Profiles"], allow["RemoteIP"], allow["Protocol"], allow["LocalPort"]),
+                         ("private", "localsubnet", "UDP", "17860"))
+        self.assertEqual(Path(allow["Program"]), self.base / "LanHost" / fw.BINARY)
+        for key, value in (("Profiles", "Domain,Private,Public"), ("RemoteIP", "Any"),
+                           ("LocalPort", "Any"), ("Edge traversal", "Yes"), ("Program", "other.exe")):
+            with self.assertRaises(RuntimeError):
+                fw.inspect(self.rows[:-1] + [{**allow, key: value}], self.base)
+        with self.assertRaises(RuntimeError):
+            fw.inspect(self.rows + [allow], self.base)
+        with self.assertRaises(RuntimeError):
+            fw.inspect(self.rows + [{**allow, "Rule Name": "other"}], self.base)
+
+    @unittest.skipUnless(os.name == "nt", "Windows application paths")
+    def test_prune_is_scoped(self):
+        exe = self.base / "game" / "Windows" / fw.BINARY
+        rows = [{"Rule Name": "UnrealGame", "Description": "UnrealGame", "Rule source": "Local Setting",
+                 "Enabled": "Yes", "Direction": "In", "Action": "Allow", "Grouping": "",
+                 "Profiles": "Private,Public", "LocalIP": "Any", "RemoteIP": "Any",
+                 "LocalPort": "Any", "RemotePort": "Any", "Edge traversal": "Defer to user",
+                 "Protocol": proto, "Program": str(exe)} for proto in ("TCP", "UDP")]
+        self.assertEqual(list(fw.obsolete(rows, self.base)), [exe])
+        for invalid in (rows[:1], rows + rows, [rows[0], dict(rows[1], Action="Block")]):
+            self.assertFalse(list(fw.obsolete(invalid, self.base)))
+        self.assertFalse(list(fw.obsolete(rows, self.base / "other")))
+        exe.parent.mkdir(parents=True)
+        exe.touch()
+        self.assertFalse(list(fw.obsolete(rows, self.base)))
+
+    @unittest.skipUnless(os.name == "nt", "Windows staging paths")
+    def test_stage_cleanup_and_conflict(self):
+        source = self.base.parent / "package"
+        (source / fw.BINARY).parent.mkdir(parents=True)
+        (source / fw.BINARY).write_bytes(b"test")
+        (source / "RTSmachine.exe").touch()
+        marker = self.base / "active"
+        with patch.object(fw, "BASE", self.base), patch.object(fw, "MARK", marker), patch.object(
+                fw, "show", return_value=self.rows):
+            with fw.stage(source) as game:
+                self.assertEqual(game, source)
+            marker.touch()
+            with self.assertRaises(ValueError):
+                with fw.stage(source, True, 7777):
+                    self.fail()
+            with self.assertRaisesRegex(RuntimeError, "simulated"):
+                with fw.stage(source) as game:
+                    self.assertEqual(game, self.base / "Local")
+                    self.assertEqual((game / fw.BINARY).read_bytes(), b"test")
+                    with self.assertRaises(FileExistsError):
+                        with fw.stage(source):
+                            self.fail()
+                    raise RuntimeError("simulated failure")
+            self.assertFalse(game.exists())
+            self.assertTrue((source / fw.BINARY).exists())
+            with patch.object(fw.time, "sleep") as delay:
+                rename = Path.rename
+                attempts = []
+
+                def transient(path, destination):
+                    if path == game:
+                        attempts.append(path)
+                        if len(attempts) == 1:
+                            raise PermissionError("image in use")
+                    return rename(path, destination)
+
+                with patch.object(Path, "rename", transient), fw.stage(source):
+                    self.assertTrue(game.exists())
+                self.assertEqual(len(attempts), 2)
+                delay.assert_called_once_with(1)
+                self.assertFalse(game.exists())
 
 
 class DeploymentTests(unittest.TestCase):
@@ -124,6 +220,107 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue((self.bundle / "stop.request").exists())
 
 
+class ArchitectureTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {"Public/" + name: "" for name in architecture.LAYERS}
+        self.modules = {"Modules": [{"Name": "RTSCoreEditor", "Type": "Editor"},
+                                    {"Name": "RTSCoreRuntime", "Type": "Runtime"}]}
+        self.build = {"RTSCoreRuntime": 'PublicDependencyModuleNames.AddRange(new[] { "Engine", "RTSCoreSimulation" });', "RTSCoreEditor": '"RTSCoreRuntime"',
+                      "RTSCoreSimulation": 'Type = ModuleType.External; PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "Public"));'}
+
+    def errors(self):
+        files = {}
+        for key, value in self.files.items():
+            layer = architecture.LAYERS.get(Path(key).name)
+            owner = architecture.SIMULATION if layer and layer != "view" else architecture.RUNTIME
+            files[owner + "/" + key] = value
+        return architecture.inspect(files, self.modules, self.build)["errors"]
+
+    def test_private_simulation_dependency(self):
+        self.build[architecture.RUNTIME] = 'PrivateDependencyModuleNames.Add("RTSCoreSimulation");'
+        self.assertTrue(any("non-loadable" in error for error in self.errors()))
+
+    def test_wrong_module_root(self):
+        files = {"RTSCoreRuntime/Public/RTSModel.h": "", "RTSCoreSimulation/Public/RTSSelection.h": ""}
+        errors = architecture.inspect(files, self.modules, self.build)["errors"]
+        self.assertTrue(any("expected RTSCoreSimulation/Public/RTSModel.h" in error for error in errors))
+        self.assertTrue(any("expected RTSCoreRuntime/Public/RTSSelection.h" in error for error in errors))
+
+    def test_simulation_is_header_only(self):
+        self.build["RTSCoreSimulation"] += ' PublicDependencyModuleNames.Add("Engine");'
+        self.assertTrue(any("no module dependencies" in error for error in self.errors()))
+
+    def test_simulation_cannot_be_loadable(self):
+        self.modules["Modules"].append({"Name": "RTSCoreSimulation", "Type": "Runtime"})
+        self.assertTrue(any("non-loadable" in error for error in self.errors()))
+
+    def test_dependency_direction(self):
+        self.files["Public/RTSPresentation.h"] = '#include "RTSModel.h"'
+        self.assertEqual(self.errors(), [])
+        for token in ("CoreMinimal.h", "RTSMatch.h", "RTSPresentation.h", "RTSCampaign.h",
+                      "RTSCommandHistory.h", "Widgets/SWidget.h"):
+            self.files["Public/RTSModel.h"] = f'# include "{token}"'
+            self.assertTrue(any("cannot include" in e for e in self.errors()), token)
+
+    def test_runtime_roles(self):
+        self.build["RTSCoreRuntime"] += ', "UnrealEd"'
+        self.assertTrue(self.errors())
+        self.build["RTSCoreRuntime"] = 'PublicDependencyModuleNames.AddRange(new[] { "Engine", "RTSCoreSimulation" });'
+        self.modules["Modules"][0]["Type"] = "Runtime"
+        self.assertTrue(self.errors())
+
+    def test_runtime_editor_include(self):
+        self.files["Private/New.cpp"] = '// #include "UnrealEd.h"'
+        self.assertEqual(self.errors(), [])
+        self.files["Private/New.cpp"] = '#include "RTSCoreEditor/Private/RTSWorkspace.h"'
+        self.assertTrue(self.errors())
+
+    def test_cycle(self):
+        self.files["Public/RTSModel.h"] = '#include "RTSEconomy.h"'
+        self.files["Public/RTSEconomy.h"] = '#include "RTSModel.h"'
+        self.assertTrue(any("cycle" in e for e in self.errors()))
+
+    def test_model_independence(self):
+        for snippet in ("UObject* Owner;", 'auto x = "/Game/Games/Example";'):
+            self.files["Public/RTSModel.h"] = snippet
+            self.assertTrue(self.errors())
+
+    def test_architecture_plan(self):
+        _, plan, _ = runner.options(["architecture"])
+        self.assertEqual(list(plan), ["portable", "framework", "boundaries", "build", "content",
+                                      "quick-automation", "modules", "continuity", "full-mission-view", "quick-systems", "full-registries", "quick-markets", "full-markets",
+                                      "package-build"] + (["independent-packages", "reference-games"] if desktop.HOST == "Windows" else [])
+                         + ["presentation-compare"])
+        _, plan, _ = runner.options(["architecture", "--skip-build"])
+        self.assertNotIn("package-build", plan)
+        self.assertNotIn("independent-packages", plan)
+        self.assertNotIn("reference-games", plan)
+        self.assertIn("boundaries", plan)
+
+    def test_adapter_lifetimes(self):
+        run = "RTS authority lifecycle=ready\nRTS authority lifecycle=stopped\n"
+        server = "Dedicated authority ready\n" + run
+        local = "RTS presentation lifecycle=started\nRTS presentation lifecycle=stopped\n"
+        travel = local + run + "RTS presentation game=PolarField\nRTS library return RTSMenu=ReferenceField\n" + local
+        modules.verify(server, travel)
+        reversed_pair = "RTS presentation lifecycle=stopped\nRTS presentation lifecycle=started\n"
+        for s, t in ((server + local, travel), (server, travel + run),
+                     (server, travel.replace(local, reversed_pair)),
+                     (server, travel + "RTS presentation lifecycle=started"),
+                     (server.replace("ready", "failed"), travel)):
+            with self.assertRaises(ValueError):
+                modules.verify(s, t)
+
+    def test_notice_sequence(self):
+        notices = ["Ridge,] message=Take scout", "Beacon,] message=Ridge clear.",
+                   "Extraction,] message=Beacon active.", "] message=Scout extracted."]
+        log = "\n".join("RTS notice view markers=[" + row for row in notices)
+        self.assertEqual(integration.notice_markers(log), ["Ridge", "Beacon", "Extraction", ""])
+        for broken in ("", log.replace("Beacon,", "Ridge,"), log + "\n" + log):
+            with self.assertRaises(ValueError):
+                integration.notice_markers(broken)
+
+
 class RunnerTests(unittest.TestCase):
     def test_campaign_chain_rejects_partial_and_divergent_runs(self):
         missions = ["LastScout", "CrossingGuard", "RidgeGuard"]
@@ -164,6 +361,7 @@ class RunnerTests(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
         self.write("Tests/model.cpp", "")
+        self.write("Tests/authority.cpp", "")
         self.write("check.sh", "echo portable")
         self.write("Tests/Regression/ue.sh", "")
         self.write("RTSmachine.uproject", "")
@@ -367,7 +565,11 @@ class RunnerTests(unittest.TestCase):
                                         capture_output=True)
                 if failure:
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Content validation failed", result.stderr)
+                    if script == "play.sh":
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn("manifest", result.stderr)
+                    else:
+                        self.assertIn("Content validation failed", result.stderr)
                     self.assertNotIn("BuildCookRun", result.stdout)
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -404,6 +606,15 @@ class RunnerTests(unittest.TestCase):
             invoke("package.sh", failure=True)
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Library", invoke("play.sh", "menu"))
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Showcase", invoke("play.sh", "menu", "Showcase"))
+            self.assertIn("/Engine/Maps/Entry?RTSManifest=ReferencePair",
+                          invoke("play.sh", "manifest", "ReferencePair"))
+            self.assertIn("/Engine/Maps/Entry?listen?RTSManifest=StrategyKit?RTSGame=IronFront?RTSEntry=Duel",
+                          invoke("play.sh", "host-manifest", "StrategyKit", "IronFront", "Duel"))
+            self.assertIn("/Engine/Maps/Entry?RTSManifest=AllianceKit?RTSGame=NorthPack.Arena",
+                          invoke("play.sh", "manifest", "AllianceKit", "NorthPack.Arena"))
+            self.assertIn("127.0.0.1?RTSJoinManifest=AllianceKit", invoke("play.sh", "join-manifest", "AllianceKit"))
+            for args in ((), ("../Pair",), ("Kit", "A..B"), ("Kit", ".B"), ("Kit", ""), ("Kit", "Game", "A?listen"), ("A", "B", "C", "D")):
+                invoke("play.sh", "manifest", *args, failure=True)
             self.assertIn("/Engine/Maps/Entry?RTSGame=IronFront", invoke("play.sh", "game", "IronFront"))
             self.assertIn("/Engine/Maps/Entry?listen?RTSGame=IronFront?RTSEntry=Duel",
                           invoke("play.sh", "host-game", "IronFront", "Duel"))
@@ -550,6 +761,142 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 integration.patrol(text.replace(a, b), "PolarField")
 
+    def test_interface_evidence(self):
+        trace = ("RTS interface controller row=2 label=Recruit Surveyor\n"
+                 "resources=15 page=5 lastCost=15 order=Recruit Surveyor enabled=1\n"
+                 "RTS HUD action=Train unit=1\nProduction completed | Ore 499/1000 | Ink 485/1000")
+        packaged.check_interface(trace, "Exchange")
+        blocked = ("RTS interface controller row=2\n"
+                   "order=Recruit Field Rig enabled=0 hint=Requires rule licensed")
+        packaged.check_interface(blocked, "Research")
+        for entry, broken in (("Exchange", trace.replace("page=5", "page=1")),
+                              ("Research", blocked + "\nProduction reserved")):
+            with self.assertRaises(ValueError):
+                packaged.check_interface(broken, entry)
+
+    def test_planner_evidence(self):
+        trace = ("AI East=Prospector decisions=2 moves=1 attacks=0 rejected=0\n"
+                 "Strategy East=Prospector research=0 builds=0 training=0 gathers=2\n"
+                 "AI East=Prospector decisions=40 moves=4 attacks=1 rejected=0\n"
+                 "Strategy East=Prospector research=0 builds=0 training=3 gathers=2\n")
+        packaged.check_planner(trace, "Prospector")
+        for bad in ("", trace + trace, trace.replace("training=3", "training=0"),
+                    trace.replace("attacks=0", "attacks=1"), trace.replace("rejected=0", "rejected=1")):
+            with self.assertRaises(ValueError):
+                packaged.check_planner(bad, "Prospector")
+
+    def test_reference_suite(self):
+        with patch.object(desktop, "HOST", "Windows"):
+            _, plan, _ = runner.options(["reference-games", "--skip-build"])
+            self.assertEqual(list(plan), ["framework", "independent-packages", "reference-games"])
+            _, plan, _ = runner.options(["reference-games"])
+            self.assertEqual(list(plan), ["framework", "build", "package-build", "independent-packages", "reference-games"])
+
+    def test_package_checkpoint(self):
+        for start in (0, 1):
+            state = f"tick={start+1} hash=123456789ABCDEF0"
+            saved = f"RTS history recording tick={start}\nRTS saved slot=shared {state}"
+            loaded = (f"RTS loaded slot=shared {state}\n"
+                      f"RTS history verified tick={start+1} inputs=0 hash=123456789ABCDEF0")
+            independent.checkpoint(saved, loaded)
+            for bad in ("", loaded + "\n" + loaded, loaded.replace("ABC", "FFF", 1),
+                        loaded.replace("inputs=0", "inputs=1"), loaded.replace("tick=", "tick=9")):
+                with self.assertRaises(ValueError):
+                    independent.checkpoint(saved, bad)
+            with self.assertRaises(ValueError):
+                independent.checkpoint(saved.replace("shared tick=", "shared tick=8"))
+
+    def test_reference_game_evidence(self):
+        trace = ("RTS manifest id=CourierKit game=Courier entry=Route\n"
+                 "RTS systems combat=0 abilities=0 ai=0\nRunning script CartRoute\n"
+                 "K801 XYZ (260.000, 0.000, 0.000)\nK801 XYZ (260.000, 260.000, 0.000)\n"
+                 "Script complete\nRTS state tick=23 hash=AA55EF671EA5905C\n")
+        self.assertEqual(reference_games.validate("Courier", trace), "AA55EF671EA5905C")
+        for bad in (trace + trace, trace.replace("tick=23", "tick=24"), trace.replace("combat=0", "combat=1"),
+                    trace.replace("260.000", "259.000"), trace + "LogTemp: Error: broken"):
+            with self.assertRaises(ValueError):
+                reference_games.validate("Courier", bad)
+
+    def test_reference_game_profiles(self):
+        configs = []
+        for name, (root, _, _, script, _, _) in reference_games.CASES.items():
+            spec = json.loads((independent.ROOT / "Packages" / (name + ".json")).read_text())
+            self.assertEqual((spec["manifest"], spec["scripts"]), (root, [script]))
+            self.assertTrue((independent.ROOT / "Scripts" / (script + ".rts")).is_file())
+            configs.append(spec)
+        self.assertEqual(len(independent.profiles(configs)), 4)
+
+    def test_independent_definitions(self):
+        spec = {"schema": 1, "manifest": "Sample", "profile": "Desk", "scripts": ["Demo"]}
+        self.assertEqual(independent.profiles([spec]), {"desk": spec})
+        for change in ({"schema": True}, {"schema": 2}, {"extra": 0}, {"profile": "../Desk"},
+                       {"manifest": ""}, {"scripts": ["Test", "test"]}, {"scripts": ["Bad/Path"]}):
+            with self.assertRaises(ValueError):
+                independent.definition(dict(spec, **change))
+        with self.assertRaises(ValueError):
+            independent.profiles([spec, dict(spec, profile="DESK", manifest="Other")])
+
+    def test_independent_package_plan(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "One.uasset").touch()
+            key = "1" * 32
+            self.assertEqual(independent.plan([key, "/Game/One"], folder),
+                             (key, {"/Game/One": Path("One.uasset")}))
+            for rows in ([], [key], ["abc", "/Game/One"], [key, "/Game/../One"],
+                         [key, "/Game/Missing"], [key, "/Game/One", "/Game/One"]):
+                with self.assertRaises(ValueError):
+                    independent.plan(rows, folder)
+
+    def test_package_container_audit(self):
+        entry = 'LogIoStore: Display: "../../../RTSmachine/Content/Worlds/A.umap" offset: 7'
+        assets = {"A": Path("Worlds/A.umap")}
+        independent.audit(entry, assets, ["One.rts"], ["One"])
+        for listing, scripts in (("", ["One.rts"]), (entry, []), (entry, ["One.rts", "Extra.rts"]),
+                                 (entry + entry.replace("A.umap", "Other.uasset"), ["One.rts"])):
+            with self.assertRaises(ValueError):
+                independent.audit(listing, assets, scripts, ["One"])
+
+    def test_extension_parity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            row = "RTS state tick=1 hash=123456789ABCDEF0\n"
+            for target in integration.TARGETS:
+                (root / f"{target}-ExtensionLab.log").write_text(row * 2)
+            self.assertEqual(integration.extension_parity(root), "123456789ABCDEF0")
+            other = row.replace("ABC", "DEF")
+            for broken in ("", row, row * 3, row + other, other * 2):
+                (root / "package-ExtensionLab.log").write_text(broken)
+                with self.assertRaises(ValueError):
+                    integration.extension_parity(root)
+
+    def test_scenario_parity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def state(value):
+                return f"RTS state tick=1 hash={value:016X}\n"
+            for index, entry in enumerate(("CrossSupply", "LongSupply", "CrossRush", "SplitWatch")):
+                for target in integration.TARGETS:
+                    (root / f"{target}-ScenarioLab-{entry}.log").write_text(state(index) * 2)
+            self.assertEqual(len(integration.scenario_parity(root)), 4)
+            for broken in ("", state(0), state(0) + state(1), state(2) * 2):
+                (root / "package-ScenarioLab-CrossSupply.log").write_text(broken)
+                with self.assertRaises(ValueError):
+                    integration.scenario_parity(root)
+            for target in integration.TARGETS:
+                (root / f"{target}-ScenarioLab-CrossSupply.log").write_text(state(1) * 2)
+            with self.assertRaises(ValueError):
+                integration.scenario_parity(root)
+
+    def test_order_parity(self):
+        trace = ("RTS state tick=13 hash=0123456789ABCDEF\n"
+                 "RTS history verified tick=13 inputs=3 hash=0123456789ABCDEF\n")
+        self.assertEqual(integration.order_parity([trace] * 4), "0123456789ABCDEF")
+        for bad in ("", trace + trace, trace.replace("inputs=3", "inputs=2"),
+                    trace.replace("ABCDEF", "ABCDE0", 1), trace.replace("ABCDEF", "ABCDE0")):
+            with self.assertRaises(ValueError):
+                integration.order_parity([trace, bad])
+
     def test_ridge_evidence(self):
         text = ("RTS game selected id=CinderField host=0\nRTS presentation game=CinderField overrides=0\n"
                 "RTS theme id=Ember library=BasicForms models=1\nRTS map=Ridge world=RelayWorld level=/Game/Levels/RelayDeck\n"
@@ -589,7 +936,12 @@ class RunnerTests(unittest.TestCase):
             Image.new("RGB", (1600, 900), (40, 220, 200)).save(path)
             with self.assertRaises(ValueError):
                 integration.coverage(path, "PolarField")
+            # A line through the world outside the tactical panel must not pass.
             image.paste((40, 220, 200), (1200, 0, 1210, 900))
+            image.save(path)
+            with self.assertRaises(ValueError):
+                integration.coverage(path, "PolarField")
+            image.paste((40, 220, 200), (1250, 0, 1260, 900))
             image.save(path)
             self.assertGreater(integration.coverage(path, "PolarField")["map"], 80)
             with self.assertRaises(ValueError):
@@ -838,7 +1190,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces Extensions IndependentPackages ReferenceGames".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"
@@ -851,6 +1203,86 @@ run_editor() {
         self.assertFalse(passes(lines, len(names)+1))
         self.assertFalse(passes(lines + lines[:1], len(names)+1))
         self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], len(names)))
+
+
+class PhaseNineTests(unittest.TestCase):
+    def test_native_plans(self):
+        for host in ("Mac", "Linux", "Windows"):
+            with patch.object(desktop, "HOST", host):
+                _, plan, _ = runner.options(["phase9"])
+            report = dict(platform=host, suite="phase9", planned=list(plan),
+                          stages=[dict(stage=k, result="PASS") for k in list(plan)[:-1]])
+            self.assertIn("scale", phase9.stages(report, host))
+            self.assertEqual("reference-games" in plan, host == "Windows")
+            report["stages"][0]["result"] = "SKIP"
+            with self.assertRaises(ValueError):
+                phase9.stages(report, host)
+            report["stages"].pop(0)
+            with self.assertRaises(ValueError):
+                phase9.stages(report, host)
+        with self.assertRaises(SystemExit):
+            runner.options(["phase9", "--skip-build"])
+
+    def test_outcome_drift(self):
+        data = dict(platform="Windows", runs={k: dict(hashes=v) for k, v in phase9.BASELINE["fields"].items()},
+                    **phase9.BASELINE["controls"])
+        phase9.controls(data, "Windows")
+        data["rule_hash"] = "0" * 16
+        with self.assertRaisesRegex(ValueError, "rule_hash"):
+            phase9.controls(data, "Windows")
+        with self.assertRaisesRegex(ValueError, "reference outcomes"):
+            phase9.packages(dict(hashes={}), None)
+
+    def test_repeatable_but_changed_simulation(self):
+        with self.assertRaisesRegex(ValueError, "scale checkpoints"):
+            phase9.checkpoints({"runs": [[dict(scenario="march", units=4096, checkpoints="0"*16)]] * 2})
+
+    def test_native_fingerprints_stay_scoped(self):
+        windows = phase9.reference_hashes("Windows")
+        mac = phase9.reference_hashes("Mac")
+        self.assertEqual([k for k in windows if mac[k] != windows[k]], ["Courier"])
+        self.assertEqual(windows, phase9.BASELINE["hashes"])
+        data = dict(platform="Mac", runs={k: dict(hashes=v) for k, v in phase9.BASELINE["fields"].items()},
+                    **phase9.BASELINE["controls"])
+        with self.assertRaisesRegex(ValueError, "planner_hashes"):
+            phase9.controls(data, "Mac")
+        data["planner_hashes"] = dict(data["planner_hashes"], Harvest="970A92101830F30B")
+        phase9.controls(data, "Mac")
+        data["platform"] = "Windows"
+        with self.assertRaisesRegex(ValueError, "planner_hashes"):
+            phase9.controls(data, "Windows")
+
+    def test_recheck_cannot_skip_runtime_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = dict(status="FAIL", failures=1, stages=[dict(stage="quick-markets", result="FAIL")])
+            (root / "results.json").write_text(json.dumps(report), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "analysis failure"):
+                phase9.collect(root / "phase9-evidence", "Mac", True)
+            with self.assertRaisesRegex(ValueError, "non-Windows"):
+                phase9.collect(root / "phase9-evidence", "Windows", True)
+
+    def test_receipt_drift(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name, receipt in phase9.BASELINE["packages"].items():
+                path = root / name.lower() / "Windows/Package.json"
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(dict(receipt, registry="0"*32)), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Courier"):
+                phase9.packages(dict(archive=temp, hashes=phase9.BASELINE["hashes"]), root)
+
+    def test_foreign_state(self):
+        receipt = phase9.BASELINE["packages"]["Courier"]
+        line = "RTS state tick=1 hash=0123456789ABCDEF"
+        trace = "\n".join(["RTS package root=CourierKit profile=game_courier registry=" + receipt["registry"],
+                           line, "RTS load rejected: corrupt or incompatible match", line,
+                           "RTS history rejected: invalid or incompatible recording", line])
+        self.assertEqual(phase9.rejection(trace, receipt)["tick"], 1)
+        for invalid in (trace.replace("corrupt", "missing"), trace.replace("tick=1", "tick=2", 1),
+                        trace[:-1], trace + "\nRTS history verified", trace.replace("CourierKit", "Other")):
+            with self.assertRaises(ValueError):
+                phase9.rejection(invalid, receipt)
 
 
 if __name__ == "__main__":

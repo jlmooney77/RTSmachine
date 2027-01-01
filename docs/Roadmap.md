@@ -2,6 +2,38 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
+**[Phase 9.14 — Reference Games](ReferenceGames.md) (v0.9.14).** Courier, Intercept and Rolling Mill demonstrate movement, combat and production. Permit demonstrates a fourth package using existing rules. Phase 9.15 covers integration.
+
+**[Phase 9.13 — Independent Packages](IndependentPackages.md) (v0.9.13).** Build Desk and Field separately from shared native code with isolated player profiles. Phase 9.14 covers reference games.
+
+**[Phase 9.12 — Extensions](Extensions.md) (v0.9.12).** ExchangeDesk uses a versioned plugin to convert resources. Phase 9.13 covers independent packages.
+
+**[Phase 9.11 — Dynamic Interfaces](DynamicInterfaces.md) (v0.9.11).** Ledger adapts to catalog orders, production requirements and resource prices. Phase 9.12 covers extensions.
+
+**[Phase 9.10 — Generalized AI](GeneralizedAI.md) (v0.9.10).** PlannerKit demonstrates a strategic opening and a patrol with catalog-defined units and resources. Phase 9.11 covers dynamic interfaces.
+
+**[Phase 9.9 — Scenario and World Composition](Scenarios.md) (v0.9.9).** ScenarioKit combines three missions, two layouts and two catalogs in four entries. Phase 9.10 covers generalized AI.
+
+**[Phase 9.8 — Rules and Conditions](Rules.md) (v0.9.8).** RuleKit uses tick, available resource, owned entity and completed research checks to control production, study access and victory. Phase 9.9 covers scenario and world composition.
+
+**[Phase 9.7 — Actions and Orders](Orders.md) (v0.9.7).** OrderKit exposes 12 named orders on the composed fleet. Players and scripts submit the same typed requests. The AI and replay use the same simulation rules. Phase 9.8 covers rules and conditions.
+
+**[Phase 9.6 — Entity Composition](EntityComposition.md) (v0.9.6).** AssemblyKit combines eight shared capability assets into four types. A factory references its mobile product directly. Phase 9.7 covers actions and orders.
+
+**[Phase 9.5 — Resources and Economy](Economy.md#resource-catalogs) (v0.9.5).** Four markets reuse one set of entity types with different resource catalogs and prices. ReserveRoute carries a third resource across missions. Phase 9.6 covers entity composition.
+
+**[Phase 9.4 — Configurable Systems](Systems.md) (v0.9.4).** A launch manifest selects a fixed combat, ability and AI policy. Three examples cover a peaceful workshop, passive opposition and AI with abilities disabled. Phase 9.5 covers resources and economy.
+
+**[Phase 9.3 — Registries and Dependencies](Registries.md) (v0.9.3).** Scoped game names and deterministic registry fingerprints support versioned imports and pre-login compatibility checks. Phase 9.4 covers configurable systems.
+
+**[Phase 9.2 — Game Manifests and Configuration](GameManifests.md) (v0.9.2).** Three examples demonstrate inherited defaults, entry overrides, versioned imports and host access. Existing game URLs remain supported. Phase 9.3 covers scoped registries and dependencies.
+
+**[Phase 9.1 — Modular Engine Architecture](Modules.md) (v0.9.1).** RTSCoreSimulation provides the portable authority code. RTSCoreRuntime owns Unreal world integration and RTSCoreEditor owns authoring.
+
+**[Phase 9.0 — Architecture Audit and Generalization Foundation](Phase9.md) (v0.9.0).** Track A establishes [dependency checks](SubsystemDependencies.md), a compatibility baseline and a list of [game-specific assumptions](GeneralizationAudit.md) for later milestones.
+
 **[Phase 8.15 — Integration](PresentationIntegration.md) (v0.8.15).** The Track A integration suite compares editor and packaged gameplay, HUD captures and timing for both reference games.
 
 **[Phase 8.14 — Reference Content and Validation](ReferenceContent.md) (v0.8.14).** ReferenceField pairs two standalone game definitions for repeatable comparisons of presentation and simulation.
@@ -209,6 +241,7 @@ The runner and packaging helper are part of `v0.2.6`. The milestone numbers belo
 | [6 Advanced strategy](Phase6.md) | Gameplay rules and visibility | Different configurations exercise technology, abilities, status effects, diplomacy, fog of war, territory, AI and formations. |
 | [7 Production readiness](Phase7.md) | All prior systems | Validate persistence, replay, dedicated deployment, reconnection, late join, scale, editor tooling and content checks. |
 | [8 Engine presentation](Phase8.md) | Filtered views and game definitions | Reusable world presentation, interfaces and generic reference fixtures. |
+| [9 Engine generalization](Phase9.md) | Shared gameplay and presentation fixtures | Independently configurable systems, game content and packaging. 9.0 establishes the baseline. |
 
 Persistence, replay and performance affect earlier choices. Record decisions about command order, identity and snapshot formats as they arise. See [design decisions](DesignDecisions.md) for the current trade-offs.
 

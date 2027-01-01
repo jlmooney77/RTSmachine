@@ -1,0 +1,17 @@
+# Rolling Mill. Verify the opening shortfall, refine two lots and make one cart.
+RTSPause
+RTSStep
+RTSSelect 1
+RTSOrder Roll
+RTSStep
+RTSResources
+RTSConvert 71
+RTSConvert 71
+RTSStep
+RTSResources
+RTSOrder Roll
+RTSRepeat 9
+RTSStep
+RTSEnd
+RTSResources
+RTSPosition 2

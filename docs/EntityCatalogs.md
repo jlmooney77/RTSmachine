@@ -4,6 +4,14 @@
 
 A catalog gives a game entry its own entity types, economy and starting positions. It uses the existing simulation capabilities. Adding another scout with different attributes and a different static mesh requires only data assets. A new behavior still needs engine support.
 
+Use [rules and conditions](Rules.md) to define studies, production requirements and a victory condition.
+
+Use [catalog orders](Orders.md) to name gameplay actions and associate a building with a construction order.
+
+For reusable behavior, follow [entity composition](EntityComposition.md). The instructions below describe the original flat fields.
+
+See [resource catalogs](Economy.md#resource-catalogs) to override prices without duplicating entity assets.
+
 ## Try FoundryLab
 
 Run `bash play.sh game FoundryLab` from the project root after building the editor. One Assembly Bay appears at the origin. In the Development console, enter `RTSType 102` for the Surveyor's name, description and attributes. Then enter `RTSRun Workshop` to place the other four examples and pause. The [script](../Scripts/Workshop.rts) toggles the diagnostic panel. Use `RTSHUD` to toggle it back and `RTSResume` to continue.
@@ -34,5 +42,7 @@ For a listen server run `bash play.sh host-game FoundryLab Workshop` and use `ba
 4. Duplicate [Workshop](../Content/EntityCatalogs/Workshop.uasset) in `/Game/EntityCatalogs`. Set schema 1 and a new **Catalog Id**. Append the new asset to **Types**. The first item supplies the starter and its spawn position. Keep keys unique within the catalog. Check world bounds, blocked areas, resources and additional player starts. For a fixed multiplayer match provide enough starts and select **Host** access on the game entry.
 5. Duplicate [FoundryLab](../Content/Games/FoundryLab.uasset) under `/Game/Games`. Change **Game Id** to `MyLab`. Set the entry's **Target** to **Catalog** and **Target Id** to the new catalog ID. Save all three assets. Use **Window → RTS Workspace → Related** to follow the links and **Validate all** to check them.
 6. Run `bash validate-content.sh` on saved content. Launch `bash play.sh game MyLab`, inspect `RTSType 106` and try `RTSSpawnAt 106 700 0 0` in a running game with space at that position.
+
+A [scenario](Scenarios.md) can use this catalog for a mission. Bind source type keys to entity IDs and check opening resources and delivery goals against the catalog economy.
 
 Catalog entries are independent of existing mission, campaign and strategy entries. They do not replace the native roster globally. Keep keys and gameplay definitions stable for saves and recordings. The gameplay state records simulation data while clients resolve visual assets locally. Protocol 5 is unchanged. Use the optional [animation profile](Animation.md) to animate a static model.

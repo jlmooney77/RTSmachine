@@ -1,4 +1,6 @@
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
+#include "Misc/SecureHash.h"
 #include "RTSMultiplayerDefinition.h"
 #include "RTSFrontEndDefinition.h"
 #include "RTSEntityCatalog.h"
@@ -54,6 +56,12 @@ FString Find(const TCHAR* Path,FString T::*Key,const FString& Id,const T*& Found
 
 FString CheckTarget(const FRTSGameEntry& Entry)
 {
+    if (Entry.HasScenario())
+    {
+        rts::MissionDefinition Mission;
+        uint64 Signature=0;
+        return Entry.ComposeScenario(Mission,Signature);
+    }
     if (Entry.Target==ERTSGameTarget::Catalog)
     {
         const URTSEntityCatalog* Catalog=nullptr;
@@ -100,7 +108,7 @@ FString CheckTarget(const FRTSGameEntry& Entry)
     return {};
 }
 
-FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options,const URTSMapDefinition** SelectedMap=nullptr)
+FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options,const URTSMapDefinition** SelectedMap,FRTSGameEntry* SelectedEntry)
 {
     const FString& Id=Requested.IsEmpty() ? Game.DefaultEntry : Requested;
     for (const auto& Entry:Game.Entries)
@@ -114,6 +122,8 @@ FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host
             if (!Problem.IsEmpty()) return Problem;
         }
         if (Entry.Target==ERTSGameTarget::Strategy) Options+=Host ? TEXT("?RTSReference") : TEXT("?RTSPractice");
+        if (SelectedEntry) *SelectedEntry=Entry;
+        if (Entry.HasScenario()) Options+=TEXT("?RTSCatalog=")+Entry.ScenarioCatalog;
         Options+=TEXT("?RTS")+Entry.Kind()+TEXT("=")+Entry.TargetId;
         return {};
     }
@@ -131,6 +141,20 @@ FString FRTSGameEntry::Kind() const
         case ERTSGameTarget::Strategy: return TEXT("Strategy");
         default: return {};
     }
+}
+
+FString FRTSGameEntry::BindScenarioAI(rts::Model& Model,rts::SightRules& Vision) const
+{
+    if (ScenarioAI.IsEmpty()) return {};
+    const URTSAIProfileDefinition* Profile=nullptr;
+    const FString Error=RTSGameCatalog::Find(TEXT("/Game/AI"),&URTSAIProfileDefinition::ProfileId,ScenarioAI,Profile);
+    if (!Error.IsEmpty()) return Error;
+    const int32 Radius=Model.ground().enabled() ? Model.ground().vision : VisionCm;
+    const rts::SightRules Rules{Radius,Radius,0,false};
+    if (Profile->SchemaVersion!=1 || !Model.bindCatalogAI(Profile->ToProfile(),Rules))
+        return TEXT("Check scenario AI capabilities, vision, posts, studies and system policy for ")+ScenarioAI;
+    Vision=Rules;
+    return {};
 }
 
 FString URTSMapDefinition::Resolve(const FString& Id,const URTSMapDefinition*& Found)
@@ -223,14 +247,270 @@ FString URTSGameDefinition::ValidateGame() const
     return {};
 }
 
-FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap)
+namespace RTSManifest
 {
+    constexpr int32 MaxAdvertisedRoots=20;
+struct FScope
+{
+    TSet<FString> Visiting,Done;
+    TMap<FString,const URTSGameDefinition*> Games;
+
+    TMap<FString,FString> Qualified;
+    TArray<FString> Records;
+
+    // Sort logical records, independent of package paths and discovery order.
+    FString Fingerprint(const FString& Root)
+    {
+        Records.Add(TEXT("registry1|")+Root);
+        for (auto& Row:Records) Row.ToLowerInline();
+        Records.Sort();
+        const FString Canonical=FString::Join(Records,TEXT("\n"));
+        const FTCHARToUTF8 Data(*Canonical);
+        return FMD5::HashBytes(reinterpret_cast<const uint8*>(Data.Get()),Data.Length());
+    }
+
+    FString Visit(const URTSGameManifest& Asset)
+    {
+        const FString Key=Asset.ManifestId.ToLower();
+        if (Visiting.Contains(Key)) return TEXT("Manifest cycle at ")+Asset.ManifestId;
+        if (Done.Contains(Key)) return {};
+        if (Visiting.Num()+Done.Num()>=64) return TEXT("Maximum 64 manifests per launch");
+        if (!RTSGameCatalog::ValidId(Asset.ManifestId) || Asset.Title.IsEmptyOrWhitespace() ||
+            Asset.SchemaVersion!=1 || Asset.Revision<1) return TEXT("Invalid manifest identity, schema or revision");
+        const rts::RuntimeVersion Required{Asset.SimulationVersion,Asset.ProtocolVersion,Asset.ContentVersion};
+        if (const char* Part=rts::runtimeVersion.mismatch(Required))
+            return FString(TEXT("Incompatible runtime "))+UTF8_TO_TCHAR(Part);
+        if (Asset.GameIds.Num()>64 || Asset.Dependencies.Num()>64)
+            return TEXT("Maximum 64 games or dependencies per manifest");
+        const auto Policy=Asset.SystemSettings();
+        if (!Policy.valid()) return TEXT("Abilities and AI require combat in ")+Asset.ManifestId;
+        if (!Policy.standard()) Records.Add(FString::Printf(TEXT("systems|%s|%u"),*Key,Policy.mask()));
+        if (Asset.Bindings.Num()>64) return TEXT("Maximum 64 bindings per manifest");
+        Records.Add(FString::Printf(TEXT("manifest|%s|%d|%d|%d|%d|%d|%s|%s"),*Key,Asset.SchemaVersion,
+            Asset.Revision,Asset.SimulationVersion,Asset.ProtocolVersion,Asset.ContentVersion,
+            *Asset.DefaultGame,*Asset.DefaultEntry));
+        Visiting.Add(Key);
+        TSet<FString> Imports;
+        for (const auto& Link:Asset.Dependencies)
+        {
+            const FString Id=Link.ManifestId.ToLower();
+            if (!RTSGameCatalog::ValidId(Id) || Imports.Contains(Id) || Link.MinimumRevision<1)
+                return TEXT("Invalid or duplicate manifest dependency ")+Link.ManifestId;
+            Imports.Add(Id);
+            Records.Add(FString::Printf(TEXT("import|%s|%s|%d"),*Key,*Id,Link.MinimumRevision));
+            if (Visiting.Contains(Id)) return TEXT("Manifest cycle at ")+Link.ManifestId;
+            const URTSGameManifest* Parent=nullptr;
+            FString Error=RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,Link.ManifestId,Parent);
+            if (!Error.IsEmpty()) return TEXT("Manifest dependency ")+Error;
+            if (Parent->Revision<Link.MinimumRevision)
+                return FString::Printf(TEXT("%s requires revision %d of %s"),*Asset.ManifestId,Link.MinimumRevision,*Link.ManifestId);
+            Error=Visit(*Parent);
+            if (!Error.IsEmpty()) return Link.ManifestId+TEXT(" / ")+Error;
+        }
+        const URTSGameDefinition* Default=nullptr;
+        for (const FString& Id:Asset.GameIds)
+        {
+            if (!RTSGameCatalog::ValidId(Id) || Games.Contains(Id.ToLower()))
+                return TEXT("Invalid or multiply owned game ")+Id;
+            if (Games.Num()>=64) return TEXT("Maximum 64 games per launch");
+            const URTSGameDefinition* Game=nullptr;
+            FString Error=RTSGameCatalog::Find(TEXT("/Game/Games"),&URTSGameDefinition::GameId,Id,Game);
+            if (Error.IsEmpty()) Error=Game->ValidateGame();
+            if (!Error.IsEmpty()) return Id+TEXT(" / ")+Error;
+            Games.Add(Id.ToLower(),Game);
+            Qualified.Add(Key+TEXT(".")+Id.ToLower(),Id.ToLower());
+            Records.Add(FString::Printf(TEXT("game|%s|%s|%d|%s|%s"),*Key,*Id,Game->SchemaVersion,
+                *Game->DefaultEntry,*Game->ThemeId));
+            for (const auto& Entry:Game->Entries)
+            {
+                if (!Policy.ai && !Entry.ScenarioAI.IsEmpty()) return TEXT("Scenario AI disabled by manifest ")+Asset.ManifestId;
+                if (Entry.HasScenario())
+                {
+                    rts::MissionDefinition Bound;
+                    uint64 Signature=0;
+                    Error=Entry.ComposeScenario(Bound,Signature);
+                    if (!Error.IsEmpty()) return Error;
+                    Records.Add(FString::Printf(TEXT("scenario|%s|%s|%s|%016llX"),
+                        *Id,*Entry.EntryId,*Entry.ScenarioCatalog,Signature));
+                }
+                if (Entry.Target==ERTSGameTarget::Campaign)
+                {
+                    const URTSCampaignDefinition* Campaign=nullptr;
+                    Error=RTSGameCatalog::Find(TEXT("/Game/Campaigns"),&URTSCampaignDefinition::CampaignId,Entry.TargetId,Campaign);
+                    if (!Error.IsEmpty()) return Error;
+                    for (const auto& Row:Campaign->AdditionalResources)
+                        Records.Add(FString::Printf(TEXT("carry|%s|%d|%s|%d|%d|%d"),*Entry.TargetId,Row.Key,
+                            *Row.Label,Row.Initial,Row.Limit,Row.CarryLimit));
+                }
+                if (Entry.Target==ERTSGameTarget::Catalog || Entry.HasScenario())
+                {
+                    const URTSEntityCatalog* Catalog=nullptr;
+                    Error=URTSEntityCatalog::Resolve(Entry.HasScenario() ? Entry.ScenarioCatalog : Entry.TargetId,Catalog);
+                    if (!Error.IsEmpty()) return Error;
+                    rts::RuleBook Book;
+                    Error=Catalog->CompileRules(Book);
+                    if (!Error.IsEmpty()) return Error;
+                    if (!Book.empty())
+                        Records.Add(FString::Printf(TEXT("rules|%s|%016llX"),*Entry.TargetId,uint64(Book.digest())));
+                    for (const auto& Row:Catalog->Orders)
+                        Records.Add(FString::Printf(TEXT("order|%s|%s|%s|%d"),*Entry.TargetId,*Row.OrderId,
+                            *Row.Verb,Row.Building ? Row.Building->Key : 0));
+                    bool Composed=false;
+                    for (const auto& Item:Catalog->Types)
+                    {
+                        const auto* Entity=CastChecked<URTSCatalogEntity>(Item);
+                        if (Entity->Capabilities.IsEmpty()) continue;
+                        Composed=true;
+                        const auto D=Entity->ToDefinition();
+                        const auto& A=D.attributes;
+                        const FString Prefix=Entry.TargetId+TEXT("|")+Entity->EntityId+TEXT("|");
+                        for (const auto& Part:Entity->Capabilities)
+                            Records.Add(FString::Printf(TEXT("part|%s%s|%d"),*Prefix,*Part->CapabilityId,int32(Part->Kind)));
+                        Records.Add(FString::Printf(TEXT("type|%s%d|%d|%.17g|%d|%d|%d|%d|%d|%d|%d|%.17g|%d|%d|%d|%d|%.17g|%d"),
+                            *Prefix,D.key,D.lifetime,D.speed,A.maxHealth,A.cargoCapacity,A.gatherRate,A.buildRate,
+                            A.productKey,A.damage,A.cooldownTicks,A.rangeCm,D.depositKey,D.stock,int32(D.storage),
+                            D.buildWork,D.halfWidth,D.productionTicks));
+                    }
+                    if (Composed || !Book.empty() || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty() || !Catalog->Extensions.IsEmpty())
+                    {
+                        rts::Model Model;
+                        TMap<int32,FString> Labels;
+                        if (!RTSConfigureEconomy(Catalog,Model,Labels)) return TEXT("Invalid economy ")+Entry.TargetId;
+                        const auto& Bank=Model.economy();
+                        for (const auto& Row:Bank.rates())
+                        {
+                            const auto& R=Row.second;
+                            Records.Add(FString::Printf(TEXT("conversion|%s|%d|%s|%d|%d|%d|%d|%d"),*Entry.TargetId,
+                                Row.first,UTF8_TO_TCHAR(R.provider.c_str()),R.revision,R.input,R.units,R.output,R.yield));
+                        }
+                        for (const auto& Row:Bank.caps())
+                            Records.Add(FString::Printf(TEXT("resource|%s|%d|%s|%d|%d"),*Entry.TargetId,Row.first,
+                                *Labels.FindChecked(Row.first),Bank.opening().at(Row.first),Row.second));
+                        for (const auto& Type:Catalog->Types)
+                            if (const auto* Cost=Bank.price(Type->Key))
+                                for (const auto& Row:*Cost)
+                                    Records.Add(FString::Printf(TEXT("cost|%s|%d|%d|%d"),*Entry.TargetId,
+                                        Type->Key,Row.first,Row.second));
+                    }
+                }
+                Records.Add(FString::Printf(TEXT("entry|%s|%s|%s|%s|%s|%d"),*Id,*Entry.EntryId,
+                    *Entry.Kind(),*Entry.TargetId,*Entry.MapId,static_cast<int32>(Entry.Access)));
+            }
+            if (Id.Equals(Asset.DefaultGame,ESearchCase::IgnoreCase)) Default=Game;
+        }
+        for (const auto& Binding:Asset.Bindings)
+        {
+            const FString Name=Key+TEXT(".")+Binding.LocalId.ToLower();
+            if (!RTSGameCatalog::ValidId(Binding.LocalId) || Qualified.Contains(Name))
+                return TEXT("Invalid or duplicate scoped game ")+Name;
+            if (!Asset.GameIds.ContainsByPredicate([&](const FString& Game){
+                return Game.Equals(Binding.GameId,ESearchCase::IgnoreCase); }))
+                return TEXT("Binding must target an owned game ")+Name;
+            Qualified.Add(Name,Binding.GameId.ToLower());
+            Records.Add(TEXT("binding|")+Name+TEXT("|")+Binding.GameId);
+        }
+        if (!Default) return TEXT("Default game must be owned by this manifest");
+        if (!Asset.DefaultEntry.IsEmpty() && !Default->Entries.ContainsByPredicate([&](const auto& Entry){
+            return Entry.EntryId.Equals(Asset.DefaultEntry,ESearchCase::IgnoreCase); }))
+            return TEXT("Unknown default entry ")+Asset.DefaultEntry;
+        Visiting.Remove(Key);
+        Done.Add(Key);
+        return {};
+    }
+};
+}
+
+FString URTSGameManifest::ValidateManifest() const
+{
+    RTSManifest::FScope Scope;
+    return Scope.Visit(*this);
+}
+
+FString URTSGameManifest::RegistryId() const
+{
+    RTSManifest::FScope Scope;
+    if (!Scope.Visit(*this).IsEmpty()) return {};
+    return Scope.Fingerprint(ManifestId);
+}
+
+rts::SystemPolicy URTSGameManifest::SystemSettings() const
+{
+    return {bEnableCombat,bEnableAbilities,bEnableAI};
+}
+
+FString URTSGameManifest::RequiredRegistry(const FString& Id,rts::SystemPolicy* Policy)
+{
+    const URTSGameManifest* Root=nullptr;
+    if (!RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,Id,Root).IsEmpty()) return {};
+    const FString Registry=Root->RegistryId();
+    if (Policy && !Registry.IsEmpty()) *Policy=Root->SystemSettings();
+    return Registry;
+}
+
+FString URTSGameManifest::Advertise(const FString& Only)
+{
+    if (!Only.IsEmpty()) return RequiredRegistry(Only);
+    TSet<FString> Roots;
+    for (const auto& Row:RTSGameCatalog::Assets<URTSGameManifest>(TEXT("/Game/Manifests")))
+    {
+        const auto* Asset=Cast<URTSGameManifest>(Row.GetAsset());
+        if (Asset) Roots.Add(Asset->ManifestId.ToLower());
+    }
+    // Bound the login URL. Larger installations select one root explicitly.
+    if (Roots.Num()>RTSManifest::MaxAdvertisedRoots) return {};
+    TArray<FString> Ids;
+    for (const auto& Root:Roots)
+    {
+        const FString Id=RequiredRegistry(Root);
+        if (!Id.IsEmpty()) Ids.Add(Id);
+    }
+    Ids.Sort();
+    return FString::Join(Ids,TEXT("_"));
+}
+
+bool URTSGameManifest::Compatible(const FString& Required,const FString& Offered)
+{
+    if (Required.Len()!=32 || Offered.IsEmpty() || Offered.Len()>RTSManifest::MaxAdvertisedRoots*33-1) return false;
+    TArray<FString> Tokens;
+    Offered.ParseIntoArray(Tokens,TEXT("_"),false);
+    bool Found=false;
+    for (const FString& Token:Tokens)
+    {
+        if (Token.Len()!=32) return false;
+        for (TCHAR C:Token) if (!FChar::IsHexDigit(C)) return false;
+        Found|=Token.Equals(Required,ESearchCase::IgnoreCase);
+    }
+    return Found;
+}
+
+FString URTSGameManifest::SelectGame(FString& GameId,FString& EntryId) const
+{
+    RTSManifest::FScope Scope;
+    const FString Error=Scope.Visit(*this);
+    if (!Error.IsEmpty()) return Error;
+    const FString Name=(GameId.IsEmpty()?DefaultGame:GameId).ToLower();
+    const auto* Game=Scope.Games.FindRef(Name.Contains(TEXT(".")) ? Scope.Qualified.FindRef(Name) : Name);
+    if (!Game) return TEXT("Game outside manifest ")+ManifestId+TEXT(": ")+GameId;
+    const bool Override=Game->GameId.Equals(DefaultGame,ESearchCase::IgnoreCase) && !DefaultEntry.IsEmpty();
+    const FString& Requested=EntryId.IsEmpty() ? (Override?DefaultEntry:Game->DefaultEntry) : EntryId;
+    const auto* Selected=Game->Entries.FindByPredicate([&](const auto& Entry){
+        return Entry.EntryId.Equals(Requested,ESearchCase::IgnoreCase); });
+    if (!Selected) return TEXT("Unknown game entry ")+Requested;
+    GameId=Game->GameId;
+    EntryId=Selected->EntryId;
+    return {};
+}
+
+FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap,FRTSGameEntry* SelectedEntry)
+{
+    if (SelectedEntry) *SelectedEntry=FRTSGameEntry{};
     if (SelectedMap) *SelectedMap=nullptr;
     Effective=Options;
     TArray<FString> Parts;
     Options.ParseIntoArray(Parts,TEXT("?"),true);
-    FString GameId,EntryId;
-    int32 Games=0,EntriesRequested=0;
+    FString GameId,EntryId,ManifestId;
+    int32 Games=0,EntriesRequested=0,Manifests=0;
+    bool Menu=false;
     const TSet<FString> Modes={TEXT("rtsmap"),TEXT("rtsworld"),TEXT("rtscatalog"),TEXT("rtsstrategy"),TEXT("rtsmission"),TEXT("rtscampaign"),TEXT("rtspractice"),
         TEXT("rtsreference"),TEXT("rtslobby"),TEXT("rtswestfaction"),TEXT("rtseastfaction"),TEXT("rtsworkers"),
         TEXT("rtsdepots"),TEXT("rtsmatchplayers"),TEXT("rtsobjective")};
@@ -244,12 +524,35 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
         const FString Name=Key(Part);
         if (Name==TEXT("rtsgame")) { ++Games; GameId=Part.Mid(8); }
         else if (Name==TEXT("rtsentry")) { ++EntriesRequested; EntryId=Part.Mid(9); }
+        else if (Name==TEXT("rtsmanifest")) { ++Manifests; ManifestId=Part.Mid(12); }
+        else if (Name==TEXT("rtsmenu") || Name==TEXT("rtsroom")) Menu=true;
         else if (Modes.Contains(Name)) Conflict=true;
     }
-    if (!Games && !EntriesRequested) return {};
+    if (!Games && !EntriesRequested && !Manifests) return {};
     FString Token;
     while (FParse::Token(Arguments,Token,false))
         if (Token.StartsWith(TEXT("-")) && Modes.Contains(Key(Token.Mid(1)))) Conflict=true;
+    if (Manifests)
+    {
+        if (Manifests!=1 || Menu || Conflict || !RTSGameCatalog::ValidId(ManifestId) || Games>1 ||
+            EntriesRequested>1 || (Games && (GameId.IsEmpty() || GameId.Len()>129)) ||
+            (EntriesRequested && !RTSGameCatalog::ValidId(EntryId)))
+            return TEXT("Specify one manifest with optional game and entry and no other startup mode");
+        const URTSGameManifest* Manifest=nullptr;
+        FString Problem=RTSGameCatalog::Find(TEXT("/Game/Manifests"),&URTSGameManifest::ManifestId,ManifestId,Manifest);
+        if (!Problem.IsEmpty()) return TEXT("Manifest ")+Problem;
+        Problem=Manifest->SelectGame(GameId,EntryId);
+        if (!Problem.IsEmpty()) return ManifestId+TEXT(" / ")+Problem;
+        if (Games)
+        {
+            for (auto& Part:Parts)
+                if (Key(Part)==TEXT("rtsgame")) Part=TEXT("RTSGame=")+GameId;
+            Effective=(Options.StartsWith(TEXT("?"))?FString(TEXT("?")):FString())+FString::Join(Parts,TEXT("?"));
+        }
+        else Effective+=TEXT("?RTSGame=")+GameId;
+        if (!EntriesRequested) Effective+=TEXT("?RTSEntry=")+EntryId;
+        Games=1;
+    }
     if (Conflict || Games!=1 || EntriesRequested>1 || !RTSGameCatalog::ValidId(GameId) ||
         (EntriesRequested && !RTSGameCatalog::ValidId(EntryId)))
         return TEXT("Specify one valid game and optional entry without other startup modes");
@@ -258,7 +561,7 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
     if (!Error.IsEmpty()) return Error;
     Error=Game->ValidateGame();
     if (!Error.IsEmpty()) return Error;
-    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap);
+    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap,SelectedEntry);
 }
 
 FString URTSFrontEndDefinition::Resolve(const FString& Id,const URTSFrontEndDefinition*& Menu)

@@ -8,6 +8,8 @@ The command HUD is an optional presentation asset. It displays a player's missio
 
 Use [F7 settings](Settings.md) to override compact sizing and increase contrast. The same layout controls tactical map input and drawing.
 
+[Ledger](DynamicInterfaces.md) enables the dynamic layout for catalog games. It shows three resources per page and uses authored labels and hints for desktop and controller orders.
+
 ## Start a game
 
 From the project root with `UE_ROOT` set to Unreal Engine 5.9, run

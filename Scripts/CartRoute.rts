@@ -1,0 +1,14 @@
+# Courier. Drive to the first stop, then finish the second leg.
+RTSPause
+RTSStep
+RTSSelect 1
+RTSOrderAt Go 260 0 0
+RTSOrderAt Next 260 260 0
+RTSRepeat 10
+RTSStep
+RTSEnd
+RTSPosition 1
+RTSRepeat 12
+RTSStep
+RTSEnd
+RTSPosition 1

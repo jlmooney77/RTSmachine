@@ -37,7 +37,7 @@ Close the editor and game before the external editor build if Live Coding is act
 
 ## Follow the existing code boundaries
 
-- Keep simulation code in portable C++17 under `Plugins/RTSCore/Source/RTSCoreRuntime/Public`. Use the existing `rts` namespace and standard types. Put Unreal conversion and presentation logic in the runtime adapter.
+- Keep simulation code in portable C++17 under `Plugins/RTSCore/Source/RTSCoreSimulation/Public`. See [module boundaries](docs/Modules.md) and register new headers in the architecture scanner. Use the existing `rts` namespace and standard types. Put Unreal conversion and presentation logic in the runtime adapter.
 - Follow nearby formatting and naming. Use Unreal reflection conventions for editor-facing types. Keep the generated header last among includes in a reflected header.
 - Submit gameplay changes through the model's command path. Derive ownership on the server. Keep local controls responsive during simulation pause.
 - Cover new behavior in `Tests/model.cpp` or an Unreal automation test as appropriate. Use a unique test name beginning with `RTS.`. Keep foundation checks under `RTS.Foundation` and use a subsystem prefix for new areas. Update the [required test list](Tests/Regression/automation.awk) when a case becomes part of the baseline.

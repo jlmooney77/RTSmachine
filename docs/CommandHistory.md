@@ -48,6 +48,10 @@ Only a local Development authority can issue these diagnostics. A listen host sh
 
 The simulation uses fixed ticks regardless of frame rate. Running frames with several catch-up ticks record each tick separately. The journal records simulation inputs, not mouse movements, network packets, frame-time debt, presentation, script text or profile changes. Initial player setup, roster changes during recording and out-of-band model mutations are outside the command stream. A change to a monitored value can surface as a divergence.
 
+## Win64 order comparison
+
+The runtime module uses precise floating-point arithmetic for Win64 editor and game targets. The [OrderKit comparison](Orders.md) includes a diagonal move because a one-bit difference in rotation can change a replay hash even when positions match. Recheck old recordings on the build that created them if they diverge after upgrading. The archive format is unchanged.
+
 ## Reading a result
 
 - `RTS history verified` reports the last tick, external input count and resulting model hash. Equality covers the compared fingerprints for this build and scenario. It does not establish identical rendering or universal cross-platform determinism.
@@ -59,6 +63,6 @@ The simulation uses fixed ticks regardless of frame rate. Running frames with se
 
 Files live under the Unreal profile's `Saved/CommandHistory/history_trial.rtsh`. Names follow the [match slot](SaveLoad.md) grammar and are case-insensitive. History has its own directory. Each overwrite rotates the old file to `.bak`. Preserve a copy before overwriting evidence.
 
-The [schema 1 codec](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSCommandHistory.h) uses RTSH magic, schema, runtime tuple, map name, a length-prefixed seed, consecutive tick records and a trailing 64-bit FNV-1a checksum. The file limit is 32 MiB, with up to 1,024 explicit mission edits per tick. Verification is synchronous and can stall a long-running game. Pause before inspecting long recordings. Keep recordings private. They contain the full authority state, including hidden enemy information. The checksum detects damage and provides no authentication. Only open trusted files.
+The [schema 1 codec](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSCommandHistory.h) uses RTSH magic, schema, runtime tuple, map name, a length-prefixed seed, consecutive tick records and a trailing 64-bit FNV-1a checksum. The file limit is 32 MiB, with up to 1,024 explicit mission edits per tick. Verification is synchronous and can stall a long-running game. Pause before inspecting long recordings. Keep recordings private. They contain the full authority state, including hidden enemy information. The checksum detects damage and provides no authentication. Only open trusted files.
 
 [Automated tests](Regression.md) cover interleaved command types, rejected orders, catch-up frames, mission edits, strategic AI, corruption, cross-process verification and a deliberately injected first divergence.

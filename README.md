@@ -2,6 +2,42 @@
 
 RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the [Phase 2 multiplayer prototype](docs/Multiplayer.md), two players can select their own vehicles, issue orders and see both vehicles move. Start two PIE windows using Play As Listen Server.
 
+The [module guide](docs/Modules.md) describes how to build the portable simulation without an Unreal include path and how the runtime starts and stops an authority world.
+
+**[Phase 9.15 — Integration](docs/Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
+## Launch a game manifest
+
+Run `bash play.sh manifest ReferencePair` for CinderField on Ridge or `bash play.sh manifest ReferencePair PolarField` for Patrol. See [game manifests](docs/GameManifests.md) for dependencies, configuration and hosting.
+
+See [registries and dependencies](docs/Registries.md) for scoped game names and multiplayer compatibility. Try `bash play.sh manifest AllianceKit NorthPack.Arena Ridge`.
+
+Run `bash play.sh manifest QuietWorkshop` to try a match without combat, abilities or AI. See [configurable systems](docs/Systems.md) for dependency rules and other examples.
+
+Try `bash play.sh manifest ExchangeKit Markets Market15` to reserve and refund a 15-resource price. See [resource catalogs](docs/Economy.md#resource-catalogs) for the four examples and campaign carryover.
+
+Run `bash play.sh manifest AssemblyKit` to train an armed worker from a factory that shares its weapon. See [entity composition](docs/EntityComposition.md) for the eight capability definitions.
+
+Run `bash play.sh manifest OrderKit` to compare named orders with native commands. Follow the [orders walkthrough](docs/Orders.md) to record and verify the example.
+
+Run `bash play.sh manifest RuleKit` and use `RTSRun RuleTrial` to see research unlock production and a worker complete the match. See [rules and conditions](docs/Rules.md).
+
+Run `bash play.sh manifest ScenarioKit` to play SupplyLine on CrossDeck. Compare it with `bash play.sh manifest ScenarioKit ScenarioLab LongSupply` on LongDeck. See [scenario and world composition](docs/Scenarios.md) for roster and type bindings.
+
+Run `bash play.sh manifest PlannerKit` to face an opponent that mines Crystal and trains FieldRigs. See [generalized AI](docs/GeneralizedAI.md) for the patrol alternative and profile settings.
+
+Try the [reference games](docs/ReferenceGames.md) with `bash play.sh manifest CourierKit` or build the four Windows examples with `bash package-game.sh Courier Intercept Mill Permit`.
+
+Run `bash package-game.sh Desk Field` on Windows to build [two independently installable games](docs/IndependentPackages.md) with separate content and player profiles.
+
+Run `bash play.sh manifest ExtensionKit` to try the [optional conversion plugin](docs/Extensions.md). Use `RTSConvert 41` to exchange 40 Ore for 14 Water.
+
+Run `bash play.sh manifest InterfaceKit` to try the [dynamic interface](docs/DynamicInterfaces.md). Select the Assembly Bay and use the top arrows to inspect all 15 Surveyor costs.
+
+## Check engine boundaries
+
+Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).
+
 ## Compare the editor and packaged game
 
 The [Phase 8 integration suite](docs/PresentationIntegration.md) compares both reference games across the editor and a Development archive. Run `bash regression.sh integration` with UE 5.9 and Pillow available.

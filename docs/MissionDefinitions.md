@@ -36,7 +36,7 @@ For complete examples combining several arrays, see [Mission integration](Missio
 ## Implementation
 
 - [Unreal fields](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMissionDefinition.h) use `UPrimaryDataAsset`, text fields, a soft world reference and an ordered slot array.
-- [Portable runtime](../Plugins/RTSCore/Source/RTSCoreRuntime/Public/RTSMission.h) validates before storing the definition. Each runtime accepts one successful initialization.
+- [Portable runtime](../Plugins/RTSCore/Source/RTSCoreSimulation/Public/RTSMission.h) validates before storing the definition. Each runtime accepts one successful initialization.
 - [Unreal adapter](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMission.cpp) discovers saved assets under `/Game/Missions`, resolves the requested ID, rejects ambiguous matches and exposes diagnostics.
 - [Game mode](../Plugins/RTSCore/Source/RTSCoreRuntime/Private/RTSMatch.cpp) initializes the runtime after the catalog and economy are configured. A failed initialization blocks starter creation and simulation updates.
 

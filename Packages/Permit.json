@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "profile": "Permit",
+  "manifest": "RuleKit",
+  "scripts": [
+    "RuleTrial"
+  ]
+}

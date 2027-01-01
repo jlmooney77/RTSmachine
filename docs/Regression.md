@@ -2,6 +2,32 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
+Run `bash regression.sh reference-games` for the Windows packaging tests alone. With current editor and Development binaries, `bash regression.sh reference-games --skip-build` still cooks the individual packages. It runs framework checks, Desk and Field isolation and all four reference games.
+
+The Windows `reference-games` stage builds [four games](ReferenceGames.md), checks script and game isolation and compares final simulation hashes between the editor and each package. It has a 3,600 second timeout. `--skip-build` omits this stage.
+
+On Windows, the architecture suite adds [independent-packages](IndependentPackages.md) after package-build. It checks both archive inventories and shared-user profile isolation. Its timeout is 3,600 seconds. `--skip-build` skips this stage.
+
+[Extension checks](Extensions.md) compare editor and package hashes after conversion and reload. An editor run disables RTSExchange and checks unchanged balances and the legacy snapshot schema.
+
+On Windows, [development firewall setup](DevelopmentFirewall.md) reuses fixed test paths for packaged regression runs. Check the current policy with `bash firewall.sh status`.
+
+## Architecture
+
+The [dynamic interface](DynamicInterfaces.md) checks render Exchange and Research with `-RTSInterfaceSmoke` in the editor and Development package. The checks exercise resource paging, controller dispatch, a completed 15-resource purchase and an unmet production rule.
+
+The [PlannerKit](GeneralizedAI.md) launches test Harvest and Patrol on both targets. The suite checks decision counts, spending and combat evidence, then records `planner_hashes` from tick 161 across a save and restore.
+
+The [ScenarioKit](Scenarios.md) checks launch four entries on both targets. `comparison.json` records `scenario_hashes`. Each entry must restore the same state on both builds, and the two SupplyLine layouts must differ. The default `presentation-compare` timeout is 960 seconds.
+
+The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge resolves [NorthPack.Arena and SouthPack.Arena](Registries.md) through AllianceKit. Architecture controls launch directly with `RTSGame`.
+
+Use the [integration prerequisites](PresentationIntegration.md#run-on-one-desktop-host), including Pillow. Run `RTS_ARCHIVE="$PWD/.out/Phase90" bash regression.sh architecture`. With matching editor and Development builds already verified, add `--skip-build` to reuse them. The suite runs portable, framework, [boundary](SubsystemDependencies.md), validation, Unreal automation, [module lifecycles](Modules.md), save and replay continuity, multiplayer mission visibility, [system activation](Systems.md), [registry admission](Registries.md), [market save and campaign checks](../Tests/Regression/quick/markets.sh), [owner-only market updates](../Tests/Regression/full/markets.sh) and paired presentation checks. Both targets run [RuleTrial](Rules.md) and compare the final state in `rule_hash`. Both targets compare direct and [scripted orders](Orders.md) and verify each recorded history. On Windows, `comparison.json` also records `order_hash` and requires all four OrderLab logs to agree. Both targets run [AssemblyKit](EntityComposition.md), train FieldRig and compare state hashes across a save and restore. The package also restores and refunds a 15-resource reservation.
+
+Inspect `boundaries/architecture.json` and `presentation-compare/comparison.json` under the run directory. In addition to the eight integration launches, the architecture suite runs four rendered Patrol controls without screenshot capture. Each row records `notice_markers`, `no_capture` intervals and the difference in peak milliseconds. Each Ridge run must match the two hashes from `v0.8.15`. Keep the general integration suite available for comparisons across intentional simulation revisions.
+
 ## Editor and package comparison
 
 `bash regression.sh integration` builds the editor, validates saved assets, runs automation, packages the game and compares eight reference launches. Set `RTS_ARCHIVE` to a separate output root for a clean archive. `--skip-build` reuses both binaries. See [integration](PresentationIntegration.md) for prerequisites and report interpretation. Keep running `presentation` for the broader editor and multiplayer checks.

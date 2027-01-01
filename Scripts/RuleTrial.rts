@@ -1,0 +1,27 @@
+# Start a fresh RuleKit match. The first two orders are deliberately too early.
+RTSPause
+RTSStep
+RTSSelect 1
+RTSRules
+RTSSpawnEnemy 301 2000 0 0
+RTSStartMatch 301
+RTSResearch Permit
+RTSOrder Deploy
+RTSStep
+RTSResources
+RTSStep
+RTSStep
+RTSRules
+RTSResearch Permit
+RTSRepeat 3
+RTSStep
+RTSEnd
+RTSTechTree
+RTSRules
+RTSOrder Deploy
+RTSRepeat 8
+RTSStep
+RTSEnd
+RTSResources
+RTSRules
+RTSOutcome

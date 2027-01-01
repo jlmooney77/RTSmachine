@@ -6,9 +6,9 @@ reserved=
 if [[ ${1:-} == reserved ]]; then
   shift
   case "${1:-}" in
-    lobby|host|host-mission|host-strategy|host-game) reserved=-RTSProfiles ;;
-    join) reserved=-RTSUseProfile ;;
-    *) echo "Use reserved with lobby, host, host-mission, host-strategy, host-game or join." >&2; exit 2 ;;
+    lobby|host|host-mission|host-strategy|host-game|host-manifest) reserved=-RTSProfiles ;;
+    join|join-manifest) reserved=-RTSUseProfile ;;
+    *) echo "Use reserved with lobby, host, host-mission, host-strategy, host-game, host-manifest, join or join-manifest." >&2; exit 2 ;;
   esac
 fi
 match_slot=
@@ -21,7 +21,7 @@ if [[ ${1:-} == load ]]; then
   shift 2
   case "${1:-}" in
     sandbox|practice) [[ $# == 1 ]] || exit 2 ;;
-    strategy|mission|campaign|game) ;;
+    strategy|mission|campaign|game|manifest) ;;
     *) echo 'Choose the same standalone scenario used to save the match.' >&2; exit 2 ;;
   esac
 fi
@@ -32,6 +32,27 @@ case "${1:-}" in
       exit 2
     fi
     mode=("/Engine/Maps/Entry?RTSMenu=${2-Library}")
+    ;;
+  manifest|host-manifest)
+    if (( $# < 2 || $# > 4 )); then
+      echo 'Supply a manifest ID and optionally a game and entry.' >&2
+      exit 2
+    fi
+    if [[ ! $2 =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ||
+          ( $# == 4 && ! $4 =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ) ]]; then
+      echo 'Invalid manifest or entry ID.' >&2
+      exit 2
+    fi
+    if (( $# >= 3 )) && [[ ! $3 =~ ^[A-Za-z][A-Za-z0-9_]{0,63}([.][A-Za-z][A-Za-z0-9_]{0,63})?$ ]]; then
+      echo 'Invalid manifest game ID.' >&2
+      exit 2
+    fi
+    map=/Engine/Maps/Entry
+    if [[ $1 == host-manifest ]]; then map+='?listen'; fi
+    map+="?RTSManifest=$2"
+    if (( $# >= 3 )); then map+="?RTSGame=$3"; fi
+    if (( $# == 4 )); then map+="?RTSEntry=$4"; fi
+    mode=("$map")
     ;;
   game|host-game)
     if [[ $# -lt 2 || $# -gt 3 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ||
@@ -77,8 +98,15 @@ case "${1:-}" in
   lobby) mode=('/Engine/Maps/Entry?listen' -RTSLobby) ;;
   observe) mode=("${2:-127.0.0.1}?RTSObserve") ;;
   host) mode=('/Engine/Maps/Entry?listen' -RTSReference) ;;
+  join-manifest)
+    if (( $# < 2 || $# > 3 )) || [[ ! $2 =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ]]; then
+      echo 'Supply a manifest ID and optional host address.' >&2
+      exit 2
+    fi
+    mode=("${3:-127.0.0.1}?RTSJoinManifest=$2")
+    ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | menu [ID] | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | menu [ID] | manifest ID [GAME [ENTRY]] | host-manifest ID [GAME [ENTRY]] | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | join-manifest ID [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi

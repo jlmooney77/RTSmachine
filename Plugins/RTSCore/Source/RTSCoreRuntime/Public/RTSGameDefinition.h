@@ -11,6 +11,20 @@ enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy, Catalog };
 UENUM(BlueprintType)
 enum class ERTSGameAccess : uint8 { Standalone, Host, Either };
 
+namespace rts { struct MissionDefinition; class Model; struct SightRules; }
+
+USTRUCT(BlueprintType)
+struct RTSCORERUNTIME_API FRTSScenarioSeat
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    FString SlotId;
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    FString StartId;
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    bool bPassive=false;
+};
+
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSGameEntry
 {
@@ -28,6 +42,21 @@ struct RTSCORERUNTIME_API FRTSGameEntry
     UPROPERTY(EditAnywhere,Category="Entry")
     FString MapId;
 
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    FString ScenarioCatalog;
+    UPROPERTY(EditAnywhere,Category="Scenario",meta=(TitleProperty="SlotId"))
+    TArray<FRTSScenarioSeat> Seats;
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    TMap<int32,FString> TypeBindings;
+
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    FString ScenarioAI;
+    UPROPERTY(EditAnywhere,Category="Scenario",meta=(ClampMin="1",ClampMax="100000"))
+    int32 VisionCm=1200;
+
+    FString BindScenarioAI(rts::Model& Model,rts::SightRules& Vision) const;
+    bool HasScenario() const { return !ScenarioAI.IsEmpty() || !ScenarioCatalog.IsEmpty() || !Seats.IsEmpty() || !TypeBindings.IsEmpty(); }
+    FString ComposeScenario(rts::MissionDefinition& Out,uint64& Signature) const;
     FString Kind() const;
 };
 
@@ -54,5 +83,5 @@ public:
 
     FString ValidateGame() const;
     static FString ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,
-        const class URTSMapDefinition** SelectedMap=nullptr);
+        const class URTSMapDefinition** SelectedMap=nullptr,FRTSGameEntry* SelectedEntry=nullptr);
 };

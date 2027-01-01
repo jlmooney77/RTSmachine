@@ -1,4 +1,5 @@
 #include "RTSAudioDefinition.h"
+#include "RTSPackageProfile.h"
 #include "RTSVisuals.h"
 #include "RTSMatch.h"
 #include "Components/AudioComponent.h"
@@ -31,9 +32,9 @@ void FRTSAudioMix::Load()
     {
         const FString Key=RTSAudioSettings::Names[I];
         int32 Value=100;
-        if (GConfig->GetInt(RTSAudioSettings::Section,*(Key+TEXT("Volume")),Value,GGameUserSettingsIni))
+        if (GConfig->GetInt(*RTSPackage::Section(RTSAudioSettings::Section),*(Key+TEXT("Volume")),Value,GGameUserSettingsIni))
             Volume[I]=FMath::Clamp(Value,0,100);
-        GConfig->GetBool(RTSAudioSettings::Section,*(Key+TEXT("Muted")),Muted[I],GGameUserSettingsIni);
+        GConfig->GetBool(*RTSPackage::Section(RTSAudioSettings::Section),*(Key+TEXT("Muted")),Muted[I],GGameUserSettingsIni);
     }
 }
 
@@ -48,8 +49,8 @@ bool FRTSAudioMix::Set(const FString& Channel,int32 Value,bool Mute,bool Save)
         else Volume[I]=Value;
         if (Save)
         {
-            if (Mute) GConfig->SetBool(RTSAudioSettings::Section,*(Key+TEXT("Muted")),Muted[I],GGameUserSettingsIni);
-            else GConfig->SetInt(RTSAudioSettings::Section,*(Key+TEXT("Volume")),Value,GGameUserSettingsIni);
+            if (Mute) GConfig->SetBool(*RTSPackage::Section(RTSAudioSettings::Section),*(Key+TEXT("Muted")),Muted[I],GGameUserSettingsIni);
+            else GConfig->SetInt(*RTSPackage::Section(RTSAudioSettings::Section),*(Key+TEXT("Volume")),Value,GGameUserSettingsIni);
             GConfig->Flush(false,GGameUserSettingsIni);
         }
         return true;
@@ -74,6 +75,7 @@ FString FRTSAudioMix::Describe() const
 void URTSPresentationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    UE_LOG(LogTemp,Verbose,TEXT("RTS presentation lifecycle=started"));
     Mix.Load();
 }
 

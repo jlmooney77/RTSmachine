@@ -4,6 +4,8 @@ A game asset groups existing scenarios under one title. Each entry points to a s
 
 Set **Theme Id** to select a [reusable theme](Themes.md) or leave it empty for base visuals. Optional [presentation overrides](Presentation.md) style each type across all entries. Campaign advances and retries retain the selected game and entry. Direct scenario launches use the base visuals.
 
+Use a [game manifest](GameManifests.md) to publish a set of games with shared launch defaults and version requirements.
+
 ## Play the examples
 
 Set `UE_ROOT` for a built Development Editor or `RTS_ARCHIVE` for a fresh [desktop package](Packaging.md). Run one command at a time from the repository root.
@@ -48,6 +50,8 @@ The URL applies to the initial world. Normal campaign travel, mission restarts a
 
 - Use schema 1 and a nonblank title. IDs use 1–64 ASCII letters, digits or underscores and start with a letter. Lookup ignores case. Game IDs are unique under `/Game/Games`. Entry IDs are unique within their game.
 - Define 1–64 entries. The default must name an entry. Each row has an entry ID, target type, target ID and access policy. Target IDs resolve in the corresponding content folder. A broken alternative prevents launch even when the default is valid.
+- For a schema 2 Mission entry, set **Scenario Catalog**, **Map Id**, **Seats** and any **Type Bindings** to [compose a scenario](Scenarios.md). Leaving these fields empty preserves direct mission behavior.
+
 - An optional **Map Id** on a Catalog entry selects a [world and starting layout](Worlds.md). Leave it blank to keep the catalog defaults.
 - **Standalone** allows local play. **Host** requires a listen or dedicated server. **Either** permits both. Strategies use practice locally and reference mode on a server. Missions and campaigns with multiple human seats require Host. Direct mission entries use the Entry world.
 - Avoid combining game selection with another startup mode, faction override or objective override. Invalid requests stop initialization. A game definition groups launch choices and does not restrict access to separately installed scenarios.

@@ -12,8 +12,9 @@ import tempfile
 import time
 
 import desktop
+import windows_firewall
 
-EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects")
+EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects", "FieldOrders", "RuleTrial")
 REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
 ASSETS = "RTS package assets loaded: Cube Cylinder Tint"
 FAILURES = ("Fatal error:", "Assertion failed:", "Ensure condition failed", ": Error:",
@@ -46,6 +47,31 @@ def validate_capture(folder, platform="Windows"):
                 len(header) == 24 and struct.unpack(">II", header[16:]) == (1600, 900)):
             return
     raise ValueError(f"Missing 1600 x 900 PNG under {folder}")
+
+
+def check_interface(trace, entry):
+    common = ["RTS interface controller row="]
+    if entry == "Exchange":
+        validate_log(trace, common + ["resources=15 page=5 lastCost=15 order=Recruit Surveyor enabled=1",
+                                     "label=Recruit Surveyor", "RTS HUD action=Train unit=1",
+                                     "Production completed | Ore 499/1000", "Ink 485/1000"])
+    else:
+        validate_log(trace, common + ["order=Recruit Field Rig enabled=0 hint=Requires rule licensed"])
+        if "RTS HUD action=Train" in trace or "Production reserved" in trace:
+            raise ValueError("Locked controller action reached production")
+
+
+def check_planner(trace, profile):
+    decisions = re.findall(rf"AI East={profile} decisions=(\d+) moves=(\d+) attacks=(\d+) rejected=(\d+)", trace)
+    if (len(decisions) != 2 or decisions[0][0] != "2" or decisions[0][2:] != ("0", "0")
+            or decisions[1][0] != "40" or int(decisions[1][1]) < 1 or decisions[1][3] != "0"):
+        raise ValueError(f"{profile}: unexpected decisions, premature attack or rejected order {decisions}")
+    if profile == "Prospector":
+        economy = re.findall(r"Strategy East=Prospector .*?training=(\d+) gathers=(\d+)", trace)
+        if len(economy) != 2 or economy[0][0] != "0" or not all(map(int, economy[1])):
+            raise ValueError(f"Invalid Crystal opening {economy}")
+    elif int(decisions[1][2]) == 0:
+        raise ValueError("Patrol never engaged")
 
 
 def validate_log(text, markers):
@@ -343,6 +369,9 @@ def main(mode="package"):
                     destination = logs / path.relative_to(runtime)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(path, destination)
+    elif desktop.HOST == "Windows" and not editor:
+        with windows_firewall.stage(folder, lan=mode == "lan-host", port=port) as staged:
+            run_checks(mode, staged, staged / launcher.name, logs, logs, address, port)
     else:
         run_checks(mode, folder, launcher, logs, logs, address, port)
 
@@ -387,17 +416,183 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-dx11")
     if mode in ("integration-editor", "integration-package"):
         target = "editor" if editor else "package"
+        if desktop.HOST != "Windows" and os.getenv("RTS_ARCHITECTURE_PROBE") == "1":
+            # Independent cooks are Win64 only. Exercise the same manifests in the native library.
+            import reference_games
+            for name, (manifest, _, _, script, _, _) in reference_games.CASES.items():
+                role = f"{target}-Reference-{name}"
+                process = launch(role, "/Engine/Maps/Entry?RTSManifest=" + manifest, "-NullRHI",
+                                 "-seconds=9", f"-ExecCmds=RTSRun {script},RTSStateHash")
+                if process.wait() != 0:
+                    raise RuntimeError(f"{role} exited with {process.returncode}")
+                reference_games.validate(name, read(role))
         for game in REFERENCE_GAMES:
-            url = "/Engine/Maps/Entry?RTSGame=" + game
+            legacy = "/Engine/Maps/Entry?RTSGame=" + game
+            manifest = "ReferenceCore" if game == "PolarField" else "ReferencePair"
+            url = "/Engine/Maps/Entry?RTSManifest=" + manifest
+            if game == "CinderField":
+                url += "?RTSEntry=Patrol"
             role = f"{target}-{game}-Patrol"
-            process = launch(role, url, *video, "-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming")
-            check(role, process, ["RTS Patrol timing", "rule=PassSecured"])
+            probe = os.getenv("RTS_ARCHITECTURE_PROBE") == "1"
+            flags = ["-seconds=21", "-RTSTacticalSmoke", "-RTSPatrolTiming"]
+            if probe:
+                flags.append("-RTSNoticeProbe")
+            process = launch(role, url, *video, *flags)
+            check(role, process, ["RTS Patrol timing", "rule=PassSecured",
+                                  f"RTS manifest id={manifest} game={game} entry=Patrol"])
+            if probe:
+                control = role + "-control"
+                args = [arg for arg in video if arg != "-RTSVisualSmoke"]
+                process = launch(control, legacy, *args, *flags)
+                if process.wait() != 0:
+                    raise RuntimeError(f"{control} exited with {process.returncode}")
+                validate_log(read(control), ["RTS Patrol timing", "rule=PassSecured"])
             role = f"{target}-{game}-Ridge"
-            process = launch(role, url + "?RTSEntry=Ridge", "-NullRHI", "-seconds=8",
+            pack = "NorthPack" if game == "PolarField" else "SouthPack"
+            url = f"/Engine/Maps/Entry?RTSManifest=AllianceKit?RTSGame={pack}.Arena?RTSEntry=Ridge"
+            process = launch(role, url, "-NullRHI", "-seconds=8",
                              "-ExecCmds=RTSRun Effects,RTSStateHash,RTSStep,RTSStateHash")
             if process.wait() != 0:
                 raise RuntimeError(f"{role} exited with {process.returncode}")
-            validate_log(read(role), ["Script complete", "RTS state tick=23"])
+            validate_log(read(role), ["Script complete", "RTS state tick=23",
+                                      f"RTS manifest id=AllianceKit game={game} entry=Ridge"])
+        role = target + "-QuietWorkshop"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=QuietWorkshop", "-NullRHI", "-seconds=8",
+                         "-ExecCmds=RTSPause,RTSStep,RTSSpawnAt 102 -250 -1050 0,RTSSpawnEnemy 102 250 -1050 0,"
+                         "RTSStep,RTSSelect 2,RTSAttack 3,RTSDamage 3 20,RTSCast Shot 3,RTSStep,RTSHealth 3,"
+                         "RTSCombat,RTSSnapshotCheck,RTSSave Quiet,RTSStep,RTSLoad Quiet,RTSSelect 2,"
+                         "RTSAttack 3,RTSStep,RTSCombat")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        evidence = read(role)
+        validate_log(evidence, ["RTS systems combat=0 abilities=0 ai=0", "Abilities disabled by manifest",
+                                "Health #3 HP 90/90", "RTS snapshot verified schema=4 tick=3"])
+        hashes = re.findall(r"RTS (?:saved|loaded) slot=quiet tick=3 hash=([0-9A-F]+)", evidence)
+        if (len(hashes) != 2 or hashes[0] != hashes[1] or
+                evidence.count("Combat disabled by manifest") != 3 or
+                evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
+                not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
+            raise ValueError(f"{role}: disabled combat or policy restore failed")
+        role = f"{target}-ExtensionLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExtensionKit",
+                         "-NullRHI", "-seconds=8", "-ExecCmds=RTSPause,RTSHistoryStart,RTSConvert 41,RTSStep,"
+                         "RTSHistoryStop,RTSHistoryVerify,RTSStateHash,RTSSave Exchange,RTSStep,RTSLoad Exchange,"
+                         "RTSStateHash,RTSSnapshotCheck,RTSResources")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        validate_log(read(role), ["Trade 1 type -41: Converted | Ore 460/1000 (0 held) | Water 514/1000 (0 held)",
+                                  "RTS history verified tick=1 inputs=1", "RTS saved slot=exchange tick=1",
+                                  "RTS loaded slot=exchange tick=1", "RTS snapshot verified schema=33 tick=1"])
+        if editor:
+            role = "editor-ExtensionAbsent"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExtensionKit", "-DisablePlugins=RTSExchange",
+                             "-NullRHI", "-seconds=7", "-ExecCmds=RTSPause,RTSConvert 41,RTSStep,RTSResources,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["Trade rejected: unavailable type, stale request or queue full | Ore 500/1000 (0 held) | Water 500/1000",
+                                      "RTS snapshot verified schema=1 tick=1"])
+        for entry in ("Exchange", "Research"):
+            role = f"{target}-InterfaceLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=InterfaceKit?RTSEntry=" + entry,
+                             *video, "-RTSInterfaceSmoke", "-seconds=12")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            check_interface(read(role), entry)
+        for entry, profile in (("Harvest", "Prospector"), ("Patrol", "DeckPatrol")):
+            role = f"{target}-PlannerLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=PlannerKit?RTSEntry=" + entry,
+                             "-NullRHI", "-seconds=9", "-ExecCmds=RTSRun PlannerTrial,RTSStateHash,"
+                             "RTSSave Planner,RTSStep,RTSLoad Planner,RTSStateHash,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, [f"RTS scenario AI={profile} sight=1200", "Script complete",
+                                 "RTS saved slot=planner tick=161", "RTS loaded slot=planner tick=161",
+                                 "RTS snapshot verified schema=17 tick=161"])
+            check_planner(trace, profile)
+        for entry, mission, catalog, layout, first, second in (
+            ("CrossSupply", "SupplyLine", "FieldOrders", "CrossDeck", (407, 0, -1500), (509, 400, -1500)),
+            ("LongSupply", "SupplyLine", "FieldOrders", "LongDeck", (407, -2500, 0), (509, -2100, 0)),
+            ("CrossRush", "RushOrder", "Workshop", "CrossDeck", (103, 0, -1500), (104, 400, -1500)),
+            ("SplitWatch", "SplitOrders", "FieldOrders", "LongDeck", (407, -2500, 0), (407, 2500, 0)),
+        ):
+            role = f"{target}-ScenarioLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ScenarioKit?RTSEntry=" + entry,
+                             "-NullRHI", "-seconds=7", "-ExecCmds=RTSPause,RTSMissionValidate,RTSPosition 1,"
+                             "RTSPosition 2,RTSStateHash,RTSSave Route,RTSStep,RTSLoad Route,RTSStateHash,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, [f"RTS scenario entry={entry} mission={mission} catalog={catalog} map={layout}",
+                                 "Mission validation passed", "RTS saved slot=route", "RTS loaded slot=route",
+                                 "RTS snapshot verified"])
+            for index, (key, x, y) in enumerate((first, second), 1):
+                owner = 2147483646 if entry == "SplitWatch" and index == 2 else 1
+                if f"#{index} P{owner} K{key} XYZ ({x:.3f}, {y:.3f}, 0.000)" not in trace:
+                    raise ValueError(f"{role}: wrong placement for #{index}")
+        role = target + "-RuleLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=RuleKit", "-NullRHI", "-seconds=8",
+                         "-ExecCmds=RTSPause,RTSRun RuleTrial,RTSOutcome,RTSStateHash,RTSSnapshotCheck")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        trial = read(role)
+        validate_log(trial, ["Rule opening fail tick=1", "Research requires opening", "Production requires licensed",
+                             "Rule opening pass tick=4", "Research completed permit", "Rule licensed pass tick=7",
+                             "Production completed | Metal 425/2000", "Rule firstrig pass tick=15",
+                             "Victory | Match ended winner=P1 tick=15 objective=301 rule=firstrig",
+                             "RTS snapshot verified schema=9 tick=15", "Script complete"])
+        order_hashes = []
+        native = ("RTSSelect 1,RTSProduce," + "RTSStep," * 10 +
+                  "RTSSelect 2,RTSMove 900 400 0,RTSStep,RTSStop,RTSStep,RTSPosition 2")
+        for name, commands in (("native", native), ("script", "RTSRun FieldOrders")):
+            role = f"{target}-OrderLab-{name}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=OrderKit", "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSPause,RTSStep,RTSHistoryStart,RTSOrder Unknown,"
+                             "RTSOrderOn Deploy 1,RTSOrder Advance," + commands +
+                             ",RTSHistoryStop,RTSHistoryVerify,RTSStateHash")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, ["Unknown catalog order Unknown", "Wrong target for order Deploy",
+                                 "Wrong target for order Advance", "Production completed | Metal 450/2000",
+                                 "K407 XYZ", "RTS history verified tick=13 inputs=3"])
+            if name == "script":
+                validate_log(trace, ["Script complete", "Type 301 order RTSOrder Deploy -> Produce",
+                                     "Type 407 order RTSOrderAt Advance X Y Z -> Move"])
+                if "Type 407 order RTSOrder Deploy" in trace:
+                    raise ValueError("Factory action listed for a worker")
+            hashes = re.findall(r"RTS state tick=13 hash=([0-9A-F]{16})", trace)
+            if len(hashes) != 1:
+                raise ValueError(f"{role}: missing final state")
+            order_hashes.append(hashes[0])
+        if order_hashes[0] != order_hashes[1]:
+            raise ValueError(f"{target}: native and scripted order states differ")
+        role = target + "-AssemblyLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=AssemblyKit", "-NullRHI", "-seconds=9",
+                         "-ExecCmds=RTSPause,RTSStep,RTSType 301,RTSType 407,RTSSelect 1,RTSProduce,"
+                         + "RTSStep," * 10 + "RTSPosition 2,RTSStateHash,RTSSave Fleet,RTSStep,"
+                         "RTSLoad Fleet,RTSStateHash,RTSSnapshotCheck")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        trace = read(role)
+        validate_log(trace, ["RTS catalog id=ComposedFleet types=4 starter=301",
+                             "Type 301: Produce Attack TrainingTicks=8", "Product=407 Damage=9",
+                             "Type 407: Move Gather Build Attack", "K407 XYZ", "RTS loaded slot=fleet",
+                             "RTS snapshot verified"])
+        states = re.findall(r"RTS state tick=([0-9]+) hash=([0-9A-F]{16})", trace)
+        if len(states) != 2 or states[0] != states[1]:
+            raise ValueError(f"{role}: composition restore mismatch {states}")
+        if not editor:
+            role = "package-Market15"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExchangeKit?RTSEntry=Market15",
+                             "-NullRHI", "-seconds=8",
+                             "-ExecCmds=RTSPause,RTSStep,RTSBuy 102,RTSStep,RTSSave Ledger,RTSStep,"
+                             "RTSLoad Ledger,RTSCost 102,RTSRefund 102,RTSStep")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["RTS loaded slot=ledger tick=2", "Reserved=1 | Ore 499/1000 (1 held)",
+                                      "Ink 485/1000 (15 held)", "Trade 2 type 102: Refunded",
+                                      "Ink 500/1000 (0 held)"])
         return
     if mode in ("package", "runtime"):
         game = launch("runtime", *video, "-seconds=12", "-RTSPractice", "-RTSStrategy=SummitRush",

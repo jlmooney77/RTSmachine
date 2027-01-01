@@ -14,6 +14,131 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.15
+
+### Phase 9.15 — Integration
+
+- Add the [Track A integration suite](docs/Phase9Integration.md) and a native report for compatibility, package contents and repeatable simulation checkpoints.
+- Exercise four foreign save and replay pairs in isolated Windows profiles. Compare the four configurations in the shared library on other desktop hosts.
+- Support the stock macOS Bash compiler invocation for movement benchmarks. Keep simulated controller selection and confirmation in one frame when a test window loses focus.
+- Retry Windows test directory cleanup while handles close. Preserve directory identity checks and existing firewall rules.
+
+## v0.9.14
+
+### Phase 9.14 — Reference Games
+
+- Add Courier, Intercept and Rolling Mill as independently packaged examples of movement, AI combat and industrial production.
+- Document [a fourth configuration](docs/ReferenceGames.md) that packages RuleKit with its research trial.
+- Check launch scopes, script outcomes, isolated contents and editor versus packaged simulation hashes.
+
+## v0.9.13
+
+### Phase 9.13 — Independent Packages
+
+- Resolve manifest imports, logical IDs and Unreal references into per-game cook plans.
+- Build [Desk and Field](docs/IndependentPackages.md) with dedicated launch defaults and isolated RTS data.
+- Compare archived assets and scripts with the plan and verify same-name saves, histories and audio settings across restarts.
+
+## v0.9.12
+
+### Phase 9.12 — Extensions
+
+- Register trusted, versioned conversion providers and validate catalog recipes before play.
+- Settle exchanges on the authority and preserve rates in saves, history and compatibility checks.
+- Raise the automatic registry offer to 20 roots so clients can advertise all 17 installed manifests.
+- Add [ExtensionKit](docs/Extensions.md), the optional RTSExchange plugin and enabled and disabled regression cases.
+
+## v0.9.11
+
+### Phase 9.11 — Dynamic Interfaces
+
+- Add configurable command captions and explanations, catalog-aware building selection and paged balances and prices.
+- Share command slots between mouse and controller input and reject unavailable actions.
+- Add [InterfaceKit](docs/DynamicInterfaces.md), Ledger, three example entries and automated interface checks.
+
+## v0.9.10
+
+### Phase 9.10 — Generalized AI
+
+- Assign a tactical or strategic AI profile to the second seat in a two-player headquarters scenario.
+- Discover capabilities, prices and visible deposits from the catalog. Check research and production rules and use the authority command queue.
+- Add [PlannerKit](docs/GeneralizedAI.md), two AI profiles, CrystalFleet, a demonstration script and save and restore comparisons across targets.
+
+## v0.9.9
+
+### Phase 9.9 — Scenario and World Composition
+
+- Bind schema 2 missions to named map starts and catalog entities, including passive seats, camera homes and relative placements.
+- Validate the composed roster in a temporary simulation and include resolved content in manifest compatibility checks.
+- Add [ScenarioKit](docs/Scenarios.md), four example entries, portable and Unreal tests, and editor/package comparisons across save and load.
+
+## v0.9.8
+
+- Evaluate bounded, named conditions for production, research and victory in entity catalogs.
+- Include rules in registry compatibility, saves, state hashes and replay. Preserve existing schemas for catalogs without rules.
+- Add RuleKit, the RuleTrial script, authoring instructions, validation tests and editor and package comparisons.
+
+## v0.9.7
+
+- Share target and capability rules across gameplay orders, controller requests and command panel checks.
+- Bind 12 actions by catalog-local ID, validate building references and include bindings in manifest compatibility.
+- Add OrderKit, a packaged FieldOrders script, replay comparisons, automated validation and an authoring guide.
+
+## v0.9.6
+
+- Compose catalog entities from reusable capability assets and link products by entity reference. Keep flat definitions and reference gameplay available.
+- Validate capability combinations, discover links in RTS Workspace and include resolved composition in manifest compatibility checks.
+- Add AssemblyKit, portable production tests, Unreal validation and paired editor and packaged save checks.
+
+## v0.9.5
+
+### Phase 9.5 — Resources and Economy
+
+- Support catalog-specific prices for shared entities, include effective prices and resource metadata in manifest compatibility checks and wrap the sandbox balance display across rows.
+- Add keyed campaign grants, bounded checkpoint migration and extended simulation archives for additional resources.
+- Add [ExchangeKit and ReserveRoute](docs/Economy.md#resource-catalogs) with automated checks of reservations, refunds, private updates, restoration and travel.
+
+## v0.9.4
+
+### Phase 9.4 — Configurable Systems
+
+- Add manifest settings for combat, abilities and AI with dependency validation and authoritative command checks.
+- Preserve system choices through multiplayer admission, simulation snapshots, saves and replay. Keep legacy all-enabled encodings.
+- Add QuietWorkshop, ManualDefense and BasicBattle with [authoring guidance](docs/Systems.md), portable tests and editor and packaged checks.
+
+## v0.9.3
+
+### Phase 9.3 — Registries and Dependencies
+
+- Resolve qualified game names across versioned imports and reject conflicting local bindings.
+- Compare registry fingerprints during multiplayer admission while keeping direct game launches compatible.
+- Add NorthPack, SouthPack and AllianceKit, [authoring instructions](docs/Registries.md) and automated editor, network and package checks.
+
+## v0.9.2
+
+### Phase 9.2 — Game Manifests and Configuration
+
+- Add [versioned manifests](docs/GameManifests.md) with default selection, runtime compatibility and minimum dependency revisions.
+- Integrate manifest launches with authority setup, map travel, editor validation, saved preview and cooking.
+- Add three example assets and test invalid configurations, editor and packaged launches and legacy controls.
+
+## v0.9.1
+
+### Phase 9.1 — Modular Engine Architecture
+
+- Extract the portable model, rules and persistence headers into [RTSCoreSimulation](docs/Modules.md). Preserve Unreal consumer include names.
+- Separate runtime version registration from match startup. Gate authority snapshots, ticking and admission on explicit lifecycle transitions.
+- Compile an isolated C++17 authority test, check module dependencies and exercise dedicated startup and local world travel.
+
+## v0.9.0
+
+### Phase 9.0 — Architecture Audit and Generalization Foundation
+
+- Document [engine ownership](docs/EngineArchitecture.md), portable dependencies and the [migration plan](docs/GeneralizationAudit.md).
+- Check module roles, portable includes, cycles, source version declarations and the Phase 8 Ridge hashes.
+- Refresh filtered mission views before text notices and verify the active checkpoint at local delivery.
+- Compare Patrol timing with and without screenshots on both editor and packaged targets.
+
 ## v0.8.15
 
 ### Phase 8.15 — Integration

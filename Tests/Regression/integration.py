@@ -55,10 +55,14 @@ def coverage(path, game):
         if png.format != "PNG" or png.size != (1600, 900):
             raise ValueError(f"Wrong capture format or dimensions in {path}")
         image = png.convert("RGB")
-    # Count accents along the top bar, tactical panel and order strip. Exclude
-    # the moving world centre. Different HUD scales place these in broad bands.
-    regions = {"header": (0, 0, 1600, 95), "map": (1050, 95, 1600, 480),
-               "orders": (0, 690, 1600, 900)}
+    # Sample fixed panel interiors at 1600x900. Wider bands include moving
+    # grid lines and pings, which can dominate the accents during camera travel.
+    if game == "PolarField":
+        regions = {"header": (23, 17, 1577, 90), "map": (1234, 104, 1577, 140),
+                   "orders": (23, 696, 1577, 883)}
+    else:
+        regions = {"header": (139, 15, 1461, 78), "map": (1118, 89, 1461, 140),
+                   "orders": (139, 726, 1461, 886)}
     def accent(r, g, b):
         if game == "PolarField":
             return g > 145 and b > 135 and min(g, b) - r > 45
@@ -87,6 +91,56 @@ def compare(rows):
     return deltas
 
 
+def notice_markers(text):
+    events = re.findall(r"RTS notice view markers=\[(.*?)\] message=([^\r\n]*)", text)
+    expected = [("Ridge,", "Take scout"), ("Beacon,", "Ridge clear."),
+                ("Extraction,", "Beacon active."), ("", "Scout extracted.")]
+    if len(events) != len(expected) or any(
+            seen != marker or not message.startswith(prefix)
+            for (seen, message), (marker, prefix) in zip(events, expected)):
+        raise ValueError(f"Stale objective at mission notice: {events}")
+    return [marker.rstrip(",") for marker, _ in events]
+
+
+def order_parity(logs):
+    hashes = set()
+    for trace in logs:
+        state = re.findall(r"RTS state tick=13 hash=([0-9A-F]{16})\b", trace)
+        replay = re.findall(r"RTS history verified tick=13 inputs=3 hash=([0-9A-F]{16})\b", trace)
+        if len(state) != 1 or state != replay:
+            raise ValueError("OrderLab replay differs from live orders or evidence is incomplete")
+        hashes.add(state[0])
+    if len(hashes) != 1:
+        raise ValueError("OrderLab editor and package states differ")
+    return hashes.pop()
+
+
+def scenario_parity(root):
+    scenario_hashes = {}
+    for entry in ("CrossSupply", "LongSupply", "CrossRush", "SplitWatch"):
+        for target in TARGETS:
+            trace = (root / f"{target}-ScenarioLab-{entry}.log").read_text(encoding="utf8", errors="replace")
+            states = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})\b", trace)
+            if len(states) != 2 or states[0] != states[1]:
+                raise ValueError(f"{target}: {entry} restore evidence missing or inconsistent")
+            if scenario_hashes.setdefault(entry, states[0]) != states[0]:
+                raise ValueError(f"{target}: {entry} state mismatch across restore or builds")
+    if scenario_hashes["CrossSupply"] == scenario_hashes["LongSupply"]:
+        raise ValueError("SupplyLine layouts produced identical state")
+    return scenario_hashes
+
+
+def extension_parity(root):
+    extension_hash = None
+    for target in TARGETS:
+        trace = (root / f"{target}-ExtensionLab.log").read_text(encoding="utf8", errors="replace")
+        states = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})\b", trace)
+        if len(states) != 2 or states[0] != states[1] or extension_hash not in (None, states[0]):
+            raise ValueError(f"{target}: extension restore or cross-build mismatch")
+        extension_hash = states[0]
+    return extension_hash
+
+
 def report(root):
     rows = {}
     for target in TARGETS:
@@ -102,9 +156,43 @@ def report(root):
                 raise ValueError(f"{key}: expected one fresh capture")
             row["capture"] = shots[0].relative_to(root).as_posix()
             row["accents"] = coverage(shots[0], game)
+            if os.getenv("RTS_ARCHITECTURE_PROBE") == "1":
+                row["notice_markers"] = notice_markers(log(role))
+                control = role + "-control"
+                raw = log(control)
+                if "taken with size:" in raw or list((root / control).glob("Saved/Screenshots/*/*.png")):
+                    raise ValueError(f"{control}: unexpected screenshot")
+                row["no_capture"] = patrol(raw, game)
+                notice_markers(raw)
+                row["capture_minus_control_max_ms"] = round(row["max_ms"] - row["no_capture"]["max_ms"], 3)
+                if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
+                    raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
-    data = dict(platform=desktop.HOST, resolution=[1600, 900], runs=rows,
+    extension_hash = extension_parity(root)
+    planner_hashes = {}
+    for entry in ("Harvest", "Patrol"):
+        for target in TARGETS:
+            trace = (root / f"{target}-PlannerLab-{entry}.log").read_text(encoding="utf8", errors="replace")
+            states = re.findall(r"RTS state tick=161 hash=([0-9A-F]{16})\b", trace)
+            if len(states) != 2 or states[0] != states[1] or planner_hashes.setdefault(entry, states[0]) != states[0]:
+                raise ValueError(f"{target}: {entry} AI restore or cross-build mismatch")
+    scenario_hashes = scenario_parity(root)
+    trial_hashes = []
+    for target in TARGETS:
+        trace = (root / f"{target}-RuleLab.log").read_text(encoding="utf8", errors="replace")
+        hashes = re.findall(r"RTS state tick=15 hash=([0-9A-F]{16})", trace)
+        if len(hashes) != 1:
+            raise ValueError(f"{target}: missing terminal RuleLab state")
+        trial_hashes.append(hashes[0])
+    if trial_hashes[0] != trial_hashes[1]:
+        raise ValueError("RuleLab editor and package outcomes diverged")
+    data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], scenario_hashes=scenario_hashes,
+                extension_hash=extension_hash, planner_hashes=planner_hashes, resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
+    if desktop.HOST == "Windows":
+        data["order_hash"] = order_parity(
+            (root / f"{target}-OrderLab-{source}.log").read_text(encoding="utf8", errors="replace")
+            for target in TARGETS for source in ("native", "script"))
     result = json.dumps(data, indent=2)
     (root / "comparison.json").write_text(result + "\n", encoding="utf8")
     print(result)
@@ -115,6 +203,8 @@ if __name__ == "__main__":
         import PIL.Image
     except ImportError:
         sys.exit("Install Pillow in the regression Python environment for capture analysis")
+    archive = Path(os.environ.get("RTS_ARCHIVE") or ".out/Packages").resolve()
+    packaged.validate_archive(archive / desktop.HOST, desktop.HOST)
     for target in TARGETS:
         packaged.main("integration-" + target)
     report(Path(os.environ["RTS_CASE_DIR"]))

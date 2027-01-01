@@ -4,6 +4,7 @@
 #include "RTSPreviewDefinition.h"
 #include "RTSCampaignDefinition.h"
 #include "RTSGameDefinition.h"
+#include "RTSGameManifest.h"
 #include "RTSEntityCatalog.h"
 #include "RTSWorldDefinition.h"
 #include "RTSTerrainDefinition.h"
@@ -985,6 +986,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
     if (auto* Sound=Cast<URTSAudioDefinition>(Asset)) return Sound->ValidateAudio();
     if (auto* Effect=Cast<URTSEffectDefinition>(Asset)) return Effect->ValidateEffect();
     if (auto* Motion=Cast<URTSAnimationProfile>(Asset)) return Motion->ValidateAnimation();
+    if (auto* Part=Cast<URTSCapabilityDefinition>(Asset)) return Part->ValidateCapability();
     if (auto* Catalog=Cast<URTSEntityCatalog>(Asset)) return Catalog->ValidateCatalog();
     if (auto* Type=Cast<URTSCatalogEntity>(Asset)) return Type->ValidateEntity();
     if (auto* Library=Cast<URTSAssetLibrary>(Asset)) return Library->ValidateLibrary();
@@ -993,6 +995,7 @@ FString RTSWorkspace::ValidateDefinition(UObject* Asset)
         const URTSAssetLibrary* Library=nullptr;
         return Theme->ResolveLibrary(Library);
     }
+    if (auto* Manifest=Cast<URTSGameManifest>(Asset)) return Manifest->ValidateManifest();
     if (auto* Game=Cast<URTSGameDefinition>(Asset)) return Game->ValidateGame();
     if (auto* Mission=Cast<URTSMissionDefinition>(Asset)) return ValidateDraft(*Mission);
     if (auto* Campaign=Cast<URTSCampaignDefinition>(Asset))

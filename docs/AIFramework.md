@@ -2,6 +2,8 @@
 
 [Phase 6 roadmap](Phase6.md) · [Intelligence](Intelligence.md) · [Acceptance tests](Testing.md#phase-611-ai-framework)
 
+For scenarios with custom entity types and resources, use [generalized AI](GeneralizedAI.md). The reference strategies below retain their original loadouts.
+
 ## Play against East
 
 From the repository root, use `UE_ROOT` with a built UE 5.9 editor or set `RTS_ARCHIVE` to the root of a Development package. Launch a fresh game for each example. You control West. The AI starts automatically when both bases deploy. The console scripts are optional demonstrations.

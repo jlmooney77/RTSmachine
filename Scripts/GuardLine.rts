@@ -1,0 +1,14 @@
+# Intercept. Leave West in position and observe the North patrol close and fire.
+RTSPause
+RTSRepeat 8
+RTSStep
+RTSEnd
+RTSAIStatus
+RTSRepeat 76
+RTSStep
+RTSEnd
+RTSRepeat 76
+RTSStep
+RTSEnd
+RTSAIStatus
+RTSOutcome

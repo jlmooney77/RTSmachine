@@ -1,4 +1,5 @@
 #include "RTSPlayerSessions.h"
+#include "RTSPackageProfile.h"
 #include "RTSMatch.h"
 #include "RTSReference.h"
 #include "Engine/World.h"
@@ -20,7 +21,7 @@ namespace
 {
 FString ProfilePath(const TCHAR* Name)
 {
-    return FPaths::ProjectSavedDir()/TEXT("Identity")/Name;
+    return RTSPackage::Saved()/TEXT("Identity")/Name;
 }
 
 bool ProfileSign(const TArray<uint8>& Seed,const FString& Challenge,FString& Key,FString& Proof)
@@ -173,7 +174,7 @@ void ARTSCommander::ServerProfileProof_Implementation(const FString& Key,const F
 bool ARTSMatch::BindProfile(ARTSCommander* PC,const FString& Key)
 {
     auto* PS=PC->GetPlayerState<APlayerState>();
-    if (!PS || !bProfilesRequired || !bSimulationReady) return false;
+    if (!PS || !bProfilesRequired || !MatchLifecycle.ready()) return false;
     const FString Binding=FGuid::NewGuid().ToString();
     const std::string Profile=TCHAR_TO_UTF8(*Key);
     const auto* Previous=PlayerSessions.lookup(Profile);
@@ -199,7 +200,8 @@ void ARTSMatch::RejectProfile(ARTSCommander* PC)
     UE_LOG(LogTemp,Warning,TEXT("RTS profile admission denied"));
     if (PC->IsLocalController())
     {
-        bSimulationReady=false;
+        MatchLifecycle.fail(Simulation);
+        UE_LOG(LogTemp,Warning,TEXT("RTS authority lifecycle=failed reason=profile"));
         PC->ClientMessage(TEXT("RTS profile admission denied. Check the local key and server roster."));
         return;
     }
@@ -237,7 +239,7 @@ void ARTSMatch::RestoreParticipant(ARTSCommander* PC,int32 Id)
                 UTF8_TO_TCHAR(Seat.Data.id.c_str()),Seat.Accent);
         }
     }
-    else if (Mission.active() && Mission.definition().headquartersMatch)
+    else if (Mission.active() && !Rules && Mission.definition().headquartersMatch)
         SetupCommandPanel(PC,Home);
     if (Simulation.economy().find(Id)) PC->ClientFunds(BalanceFor(Id),TEXT("Account restored"));
     if (SightRules.mobile) PC->PrivateView.ProjectFor(Simulation,Id,IntelRules,{},true);
