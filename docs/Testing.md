@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 9.14 Reference games
+
+- [ ] Follow the [reference games guide](ReferenceGames.md) and start each demonstration in a fresh game.
+- [ ] Courier visits (260, 0) before (260, 260). Intercept records both moves and attacks with zero rejected AI orders.
+- [ ] Rolling Mill rejects the opening order. Two conversions fund one cart and leave 50 Scrap and zero Plate.
+- [ ] Create a fourth package with a fresh profile from RuleKit. Confirm victory by `firstrig` with 425 Metal.
+- [ ] Run `bash regression.sh architecture` on Windows. Check `RTS.Foundation.ReferenceGames` and the four matching editor and package results in `reference-games/games.json`.
+
 ## Phase 9.13 Independent packages
 
 - [ ] Run `bash package-game.sh Desk Field` and wait for verification. Compare each `Windows/Package.json` with the [package guide](IndependentPackages.md).

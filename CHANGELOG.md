@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.14
+
+### Phase 9.14 — Reference Games
+
+- Add Courier, Intercept and Rolling Mill as independently packaged examples of movement, AI combat and industrial production.
+- Document [a fourth configuration](docs/ReferenceGames.md) that packages RuleKit with its research trial.
+- Check launch scopes, script outcomes, isolated contents and editor versus packaged simulation hashes.
+
 ## v0.9.13
 
 ### Phase 9.13 — Independent Packages

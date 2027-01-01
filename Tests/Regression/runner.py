@@ -86,6 +86,10 @@ MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCor
                                                                "QuietWorkshop", "ManualDefense", "BasicBattle")]
 SCENARIO_ASSETS = WORLD_ASSETS + ["Content/Games/ScenarioLab.uasset", "Content/Manifests/ScenarioKit.uasset"] + [
     f"Content/Missions/{name}.uasset" for name in ("SupplyLine", "RushOrder", "SplitOrders")]
+REFERENCE_GAME_ASSETS = ["Content/" + path + ".uasset" for path in (
+    "Entities/Cart", "Entities/Press", "EntityCatalogs/SoloRoute", "EntityCatalogs/AssemblyShift",
+    "Games/Courier", "Games/Intercept", "Games/RollingMill", "Manifests/CourierKit",
+    "Manifests/InterceptKit", "Manifests/MillKit")]
 EXTENSION_ASSETS = ["Content/EntityCatalogs/ExchangeDesk.uasset", "Content/Games/ExtensionLab.uasset",
                     "Content/Manifests/ExtensionKit.uasset"]
 INTERFACE_ASSETS = ["Content/HUDs/Ledger.uasset", "Content/Games/InterfaceLab.uasset",
@@ -241,7 +245,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": EXTENSION_ASSETS + INTERFACE_ASSETS + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": REFERENCE_GAME_ASSETS + EXTENSION_ASSETS + INTERFACE_ASSETS + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -276,6 +280,14 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "reference-games":
+        stages = {"framework": None}
+        if not args.skip_build:
+            stages["build"] = None
+            stages["package-build"] = Path("package.sh")
+        stages["independent-packages"] = BASE / "independent.py"
+        stages["reference-games"] = BASE / "reference_games.py"
+        return stages
     if args.suite in ("integration", "architecture"):
         stages = {"portable": None, "framework": None}
         if args.suite == "architecture":
@@ -296,6 +308,7 @@ def plan(args):
             stages["package-build"] = Path("package.sh")
         if args.suite == "architecture" and desktop.HOST == "Windows" and not args.skip_build:
             stages["independent-packages"] = BASE / "independent.py"
+            stages["reference-games"] = BASE / "reference_games.py"
         stages["presentation-compare"] = BASE / "integration.py"
         return stages
     if args.suite == "presentation":
@@ -364,7 +377,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -372,6 +385,8 @@ def options(argv):
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--timeout", action="append", default=[], metavar="[STAGE=]SECONDS")
     args = parser.parse_args(argv)
+    if args.suite == "reference-games" and desktop.HOST != "Windows":
+        parser.error("Reference game package verification requires Win64")
     if args.suite == "production" and args.skip_build:
         parser.error("production requires an editor build")
     stages = plan(args)
@@ -387,7 +402,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"reference-games": 3600, "independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -418,6 +433,11 @@ def prepare(name, path, args, env):
     elif name == "independent-packages":
         files += [path, "Packages/Desk.json", "Packages/Field.json", "Scripts/FieldOrders.rts"]
         command = [sys.executable, "-B", str(path), "--skip-build", "Desk", "Field"]
+    elif name == "reference-games":
+        files += [path, BASE / "independent.py"]
+        files += ["Packages/" + profile + ".json" for profile in ("Courier", "Intercept", "Mill", "Permit")]
+        files += ["Scripts/" + script + ".rts" for script in ("CartRoute", "GuardLine", "RollCart", "RuleTrial")]
+        command = [sys.executable, "-B", str(path)]
     elif name == "presentation-compare":
         if not env.get("UE_ROOT"):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")

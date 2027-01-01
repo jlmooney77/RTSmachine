@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "profile": "Mill",
+  "manifest": "MillKit",
+  "scripts": [
+    "RollCart"
+  ]
+}

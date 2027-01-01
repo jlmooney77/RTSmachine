@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+The [reference game scripts](ReferenceGames.md) are `CartRoute` for Courier, `GuardLine` for Intercept, `RollCart` for Rolling Mill and `RuleTrial` for Permit. Run the matching script in a fresh game.
+
 `RTSConvert 41` queues one [ExchangeDesk conversion](Extensions.md) in ExtensionKit. While paused, follow it with `RTSStep` and `RTSResources`.
 
 Run `RTSRun PlannerTrial` in a fresh [PlannerKit match](GeneralizedAI.md) to advance 160 ticks and inspect decisions with [PlannerTrial](../Scripts/PlannerTrial.rts).

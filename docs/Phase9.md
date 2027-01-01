@@ -6,7 +6,7 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 
 ## Sequence
 
-9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration and 9.3 resolves scoped game names and checks peers. Phase 9.4 configures combat, abilities and AI. Phase 9.5 adds catalog pricing and keyed carryover. Phase 9.6 composes entity types from shared capability definitions. Phase 9.7 adds shared order rules and catalog bindings. Phase 9.8 adds shared, bounded conditions. Phase 9.9 binds mission rosters to maps and catalogs. Phase 9.10 adds capability discovery and sight-limited decisions for scenario opponents. Phase 9.11 adds configurable command explanations and resource pages for mouse and controller. Phase 9.12 adds trusted conversion providers. Phase 9.13 cooks scoped Win64 packages with isolated profiles. Later milestones are proposals, with the last column describing what would demonstrate completion.
+9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration and 9.3 resolves scoped game names and checks peers. Phase 9.4 configures combat, abilities and AI. Phase 9.5 adds catalog pricing and keyed carryover. Phase 9.6 composes entity types from shared capability definitions. Phase 9.7 adds shared order rules and catalog bindings. Phase 9.8 adds shared, bounded conditions. Phase 9.9 binds mission rosters to maps and catalogs. Phase 9.10 adds capability discovery and sight-limited decisions for scenario opponents. Phase 9.11 adds configurable command explanations and resource pages for mouse and controller. Phase 9.12 adds trusted conversion providers. Phase 9.13 cooks scoped Win64 packages with isolated profiles. Phase 9.14 adds three reference games and a fourth package walkthrough. The final milestone is proposed, with the last column describing what would demonstrate completion.
 
 | Milestone | Deliverable | Evidence |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 | [9.11 Dynamic interfaces](DynamicInterfaces.md) | Definition-driven controls and explanations | Exercise large resource sets and controller navigation |
 | [9.12 Extensions](Extensions.md) | Versioned interfaces for trusted plugins | Add and remove an optional converter without engine edits |
 | [9.13 Independent packages](IndependentPackages.md) | Dependency-aware cooking and profile isolation | Install two games without unrelated assets or save collisions |
-| 9.14 Reference games | Minimal, combat and industry examples | Follow the developer guide to create a fourth configuration |
+| [9.14 Reference games](ReferenceGames.md) | Minimal, combat and industry examples | Follow the developer guide to create a fourth configuration |
 | 9.15 Integration | Compatibility, scale and platform evidence | Test independent builds on each available target |
 
 Retain Polar Field and Cinder Field as presentation controls. They share gameplay and cannot by themselves prove gameplay independence. Introduce the new configurations incrementally as their systems become available. Version intentional contract changes and preserve the old fixtures or document an explicit migration.

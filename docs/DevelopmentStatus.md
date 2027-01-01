@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.14 — Reference Games](ReferenceGames.md) (v0.9.14).** Courier, Intercept and Rolling Mill demonstrate movement, combat and production. Permit demonstrates a fourth package using existing rules. Phase 9.15 covers integration.
+
+UE 5.9 Win64 passed 16 of 17 architecture stages in `Saved/Regression/20270101-095409-hagukrbc/results.json`. The package verifier assumed all games started at tick zero. Intercept starts at tick one. After correcting that check, all three focused stages passed in `Saved/Regression/20270101-104354-qsm_hdik/results.json`, including the previously failing reference games stage. Each game matched its editor hash. Coverage included 66 portable groups, 85 passing framework tests with one POSIX skip, 94 Unreal tests and 228 definitions with three existing optional sequence warnings.
+
 **[Phase 9.13 — Independent Packages](IndependentPackages.md) (v0.9.13).** Build Desk and Field separately from shared native code with isolated player profiles. Phase 9.14 covers reference games.
 
 The UE 5.9 Win64 architecture run passed all 16 stages in `Saved/Regression/20270101-081242-n6chgqi3/results.json`. It covered 66 portable groups, 81 passing framework tests with one POSIX skip, 93 Unreal tests and 218 definitions with three existing optional sequence warnings. Desk cooked 10 project assets and Field cooked 15. Both restored the same slot name with distinct state and audio preferences. Separate top-level launcher checks verified Desk conversion and the FieldOrders script.

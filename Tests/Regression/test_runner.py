@@ -17,6 +17,7 @@ import performance
 import packaged
 import integration
 import independent
+import reference_games
 import architecture
 import modules
 import dedicated
@@ -196,11 +197,12 @@ class ArchitectureTests(unittest.TestCase):
         _, plan, _ = runner.options(["architecture"])
         self.assertEqual(list(plan), ["portable", "framework", "boundaries", "build", "content",
                                       "quick-automation", "modules", "continuity", "full-mission-view", "quick-systems", "full-registries", "quick-markets", "full-markets",
-                                      "package-build"] + (["independent-packages"] if desktop.HOST == "Windows" else [])
+                                      "package-build"] + (["independent-packages", "reference-games"] if desktop.HOST == "Windows" else [])
                          + ["presentation-compare"])
         _, plan, _ = runner.options(["architecture", "--skip-build"])
         self.assertNotIn("package-build", plan)
         self.assertNotIn("independent-packages", plan)
+        self.assertNotIn("reference-games", plan)
         self.assertIn("boundaries", plan)
 
     def test_adapter_lifetimes(self):
@@ -691,6 +693,47 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packaged.check_planner(bad, "Prospector")
 
+    def test_reference_suite(self):
+        with patch.object(desktop, "HOST", "Windows"):
+            _, plan, _ = runner.options(["reference-games", "--skip-build"])
+            self.assertEqual(list(plan), ["framework", "independent-packages", "reference-games"])
+            _, plan, _ = runner.options(["reference-games"])
+            self.assertEqual(list(plan), ["framework", "build", "package-build", "independent-packages", "reference-games"])
+
+    def test_package_checkpoint(self):
+        for start in (0, 1):
+            state = f"tick={start+1} hash=123456789ABCDEF0"
+            saved = f"RTS history recording tick={start}\nRTS saved slot=shared {state}"
+            loaded = (f"RTS loaded slot=shared {state}\n"
+                      f"RTS history verified tick={start+1} inputs=0 hash=123456789ABCDEF0")
+            independent.checkpoint(saved, loaded)
+            for bad in ("", loaded + "\n" + loaded, loaded.replace("ABC", "FFF", 1),
+                        loaded.replace("inputs=0", "inputs=1"), loaded.replace("tick=", "tick=9")):
+                with self.assertRaises(ValueError):
+                    independent.checkpoint(saved, bad)
+            with self.assertRaises(ValueError):
+                independent.checkpoint(saved.replace("shared tick=", "shared tick=8"))
+
+    def test_reference_game_evidence(self):
+        trace = ("RTS manifest id=CourierKit game=Courier entry=Route\n"
+                 "RTS systems combat=0 abilities=0 ai=0\nRunning script CartRoute\n"
+                 "K801 XYZ (260.000, 0.000, 0.000)\nK801 XYZ (260.000, 260.000, 0.000)\n"
+                 "Script complete\nRTS state tick=23 hash=AA55EF671EA5905C\n")
+        self.assertEqual(reference_games.validate("Courier", trace), "AA55EF671EA5905C")
+        for bad in (trace + trace, trace.replace("tick=23", "tick=24"), trace.replace("combat=0", "combat=1"),
+                    trace.replace("260.000", "259.000"), trace + "LogTemp: Error: broken"):
+            with self.assertRaises(ValueError):
+                reference_games.validate("Courier", bad)
+
+    def test_reference_game_profiles(self):
+        configs = []
+        for name, (root, _, _, script, _, _) in reference_games.CASES.items():
+            spec = json.loads((independent.ROOT / "Packages" / (name + ".json")).read_text())
+            self.assertEqual((spec["manifest"], spec["scripts"]), (root, [script]))
+            self.assertTrue((independent.ROOT / "Scripts" / (script + ".rts")).is_file())
+            configs.append(spec)
+        self.assertEqual(len(independent.profiles(configs)), 4)
+
     def test_independent_definitions(self):
         spec = {"schema": 1, "manifest": "Sample", "profile": "Desk", "scripts": ["Demo"]}
         self.assertEqual(independent.profiles([spec]), {"desk": spec})
@@ -1055,7 +1098,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces Extensions IndependentPackages".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces Extensions IndependentPackages ReferenceGames".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

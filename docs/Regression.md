@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+Run `bash regression.sh reference-games` for the Windows packaging tests alone. With current editor and Development binaries, `bash regression.sh reference-games --skip-build` still cooks the individual packages. It runs framework checks, Desk and Field isolation and all four reference games.
+
+The Windows `reference-games` stage builds [four games](ReferenceGames.md), checks script and game isolation and compares final simulation hashes between the editor and each package. It has a 3,600 second timeout. `--skip-build` omits this stage.
+
 On Windows, the architecture suite adds [independent-packages](IndependentPackages.md) after package-build. It checks both archive inventories and shared-user profile isolation. Its timeout is 3,600 seconds. `--skip-build` skips this stage.
 
 [Extension checks](Extensions.md) compare editor and package hashes after conversion and reload. An editor run disables RTSExchange and checks unchanged balances and the legacy snapshot schema.

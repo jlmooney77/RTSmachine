@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.14 update.** [Courier and Rolling Mill](ReferenceGames.md) share the same mobile type with different orders and costs. Intercept reuses existing AI and scenario assets. Permit changes the package configuration without new runtime code.
+
 **9.13 update.** [Independent packages](IndependentPackages.md) resolve string references alongside Unreal dependencies. New types that use logical IDs require planner coverage. The full library remains available for development.
 
 **9.12 update.** The [conversion provider](Extensions.md) separates recipe parsing from settlement. The core still owns the fixed two-resource transaction and archive format. More complex transaction shapes require a future contract.

@@ -140,6 +140,25 @@ def cook(engine, spec, work, output):
     return report
 
 
+def checkpoint(saved, loaded=None):
+    def single(pattern, text):
+        hits = re.findall(pattern, text)
+        if len(hits) != 1:
+            raise ValueError(f"Expected one match for {pattern}, got {hits}")
+        return hits[0]
+
+    start = single(r"RTS history recording tick=(\d+)\b", saved)
+    state = r"tick=(\d+) hash=([0-9A-F]{16})\b"
+    expected = single("RTS saved slot=shared " + state, saved)
+    if int(expected[0]) != int(start) + 1:
+        raise ValueError("Expected one simulation step before saving")
+    if loaded is not None:
+        restored = single("RTS loaded slot=shared " + state, loaded)
+        replay = single(r"RTS history verified tick=(\d+) inputs=0 hash=([0-9A-F]{16})\b", loaded)
+        if restored != expected or replay != expected:
+            raise ValueError(f"Save {expected}, restore {restored} and replay {replay} disagree")
+
+
 def smoke(game, report, shared, logs, load, volume):
     profile = report["profile"].lower()
     log = logs / (profile + ("-load.log" if load else "-save.log"))
@@ -154,8 +173,11 @@ def smoke(game, report, shared, logs, load, volume):
     root = report["manifest"]
     markers = [f"RTS package root={root} profile=game_{profile} registry={report['registry']}",
                f"RTS manifest id={root} game=", f"Master={volume}"]
-    markers += (["RTS loaded slot=shared tick=1", "RTS history verified tick=1"] if load else
-                ["RTS saved slot=shared tick=1", "RTS history saved slot=shared"])
+    if load:
+        checkpoint((logs / (profile + "-save.log")).read_text(encoding="utf8", errors="replace"), text)
+    else:
+        checkpoint(text)
+        markers.append("RTS history saved slot=shared")
     for marker in markers:
         if marker not in text:
             raise ValueError(f"{log} missing {marker}")
@@ -176,13 +198,19 @@ def main():
         parser.error("Independent package builds currently target Win64")
     if any(not ID.fullmatch(name) for name in args.names):
         parser.error("Use a definition name in Packages")
-    specs = profiles(json.loads((ROOT / "Packages" / (name + ".json")).read_text()) for name in args.names)
+    build(args.names, args.skip_build)
+
+
+def build(names, skip_build):
+    if any(not ID.fullmatch(name) for name in names):
+        raise ValueError("Invalid package name")
+    specs = profiles(json.loads((ROOT / "Packages" / (name + ".json")).read_text()) for name in names)
     engine = Path(os.environ["UE_ROOT"]) / "Engine"
     base = ROOT / ".out/Independent"
     base.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(dir=base, prefix="run_"))
     print(work, flush=True)
-    if not args.skip_build:
+    if not skip_build:
         for target in ("RTSmachineEditor", "RTSmachine"):
             run([engine / "Build/BatchFiles/Build.bat", target, "Win64", "Development",
                  "-Project=" + str(ROOT / PROJECT), "-WaitMutex"], work / (target + ".log"))
@@ -193,6 +221,7 @@ def main():
         for index, (key, report) in enumerate(results.items()):
             smoke(work / key / "Windows", report, work / "shared", work, load, 20 + index % 70)
     print("Verified independent packages in", work)
+    return work
 
 
 if __name__ == "__main__":

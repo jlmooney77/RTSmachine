@@ -2,6 +2,8 @@
 
 [Phase 9](Phase9.md) · [Windows packaging](Packaging.md) · [Manifests](GameManifests.md) · [Tests](Testing.md#phase-913-independent-packages)
 
+See [Reference games](ReferenceGames.md) for four more definitions and a step-by-step package authoring exercise.
+
 ## Build and play
 
 Use a UE 5.9 Win64 development machine with the [Windows build prerequisites](Packaging.md), Python 3.10 or newer and MSYS Bash. Close the editor before compiling. From the repository root run
@@ -50,6 +52,6 @@ The cooked configuration pins the root and expected registry fingerprint. A diff
 
 Under the active Unreal Saved directory, `Profiles/game_desk` and `Profiles/game_field` hold separate match and campaign slots, command histories and player identities. RTS accessibility, audio and controller preferences use profile-specific sections of GameUserSettings.ini. Engine-wide graphics preferences still follow Unreal defaults. Changing profile IDs does not migrate earlier saves. Full-library launches retain their existing paths.
 
-The builder runs both packages against one temporary user directory. Each writes the same match and history slot names with a distinct master volume. Fresh processes then load both slots, verify history and read their own volume. Run `bash regression.sh architecture` for the complete Windows workflow. The architecture suite omits the independent cook when `--skip-build` is supplied.
+The builder runs both packages against one temporary user directory. Each writes the same match and history slot names with a distinct master volume. Each game saves one tick after recording starts. A scenario can already have advanced its initialization tick. Fresh processes then load both slots, compare the saved, restored and replayed ticks and hashes, and read their own volume. Run `bash regression.sh architecture` for the complete Windows workflow. The architecture suite omits the independent cook when `--skip-build` is supplied.
 
 This workflow targets Windows Development builds. Native macOS and Linux package generation, signed installers and clean-machine prerequisite testing remain outside this verification.

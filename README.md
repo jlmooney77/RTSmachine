@@ -24,6 +24,8 @@ Run `bash play.sh manifest ScenarioKit` to play SupplyLine on CrossDeck. Compare
 
 Run `bash play.sh manifest PlannerKit` to face an opponent that mines Crystal and trains FieldRigs. See [generalized AI](docs/GeneralizedAI.md) for the patrol alternative and profile settings.
 
+Try the [reference games](docs/ReferenceGames.md) with `bash play.sh manifest CourierKit` or build the four Windows examples with `bash package-game.sh Courier Intercept Mill Permit`.
+
 Run `bash package-game.sh Desk Field` on Windows to build [two independently installable games](docs/IndependentPackages.md) with separate content and player profiles.
 
 Run `bash play.sh manifest ExtensionKit` to try the [optional conversion plugin](docs/Extensions.md). Use `RTSConvert 41` to exchange 40 Ore for 14 Water.
