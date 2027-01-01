@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.10 Generalized AI
+
+- [ ] Launch `bash play.sh manifest PlannerKit` and enter `RTSRun PlannerTrial`. Check that Prospector gathers before training. The script leaves the simulation paused.
+- [ ] Run `RTSAIStatus` and `RTSSnapshotCheck`. Expect a strategic report and schema 17. Save with `RTSSave Planner`, advance with `RTSStep` and restore with `RTSLoad Planner`. Compare `RTSStateHash` before saving and after loading.
+- [ ] Exit and launch `bash play.sh manifest PlannerKit PlannerLab Patrol`. Repeat the script and verify DeckPatrol moves before engaging. Check that it has no strategic report.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.CatalogAI` and matching `planner_hashes` on both targets. See the [authoring guide](GeneralizedAI.md) for profile limits.
+
 ## Phase 9.9 Scenario and world composition
 
 - [ ] Run `bash play.sh manifest ScenarioKit`. Pause with `RTSPause`. Use `RTSMissionValidate`, `RTSMap` and `RTSPosition 1`. Expect SupplyLine on CrossDeck with type 407 at (0, −1500, 0).

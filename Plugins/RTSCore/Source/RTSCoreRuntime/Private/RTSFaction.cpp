@@ -318,6 +318,11 @@ FString InspectFaction(const FString& Id,const FString& Field)
 }
 }
 
+rts::AIProfile URTSAIProfileDefinition::ToProfile() const
+{
+    return ReadProfile(this);
+}
+
 bool URTSAIProfileDefinition::IsValidProfile() const
 {
     return SchemaVersion==1 && ReadProfile(this).valid({});

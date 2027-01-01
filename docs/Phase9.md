@@ -6,7 +6,7 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 
 ## Sequence
 
-9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration and 9.3 resolves scoped game names and checks peers. Phase 9.4 configures combat, abilities and AI. Phase 9.5 adds catalog pricing and keyed carryover. Phase 9.6 composes entity types from shared capability definitions. Phase 9.7 adds shared order rules and catalog bindings. Phase 9.8 adds shared, bounded conditions. Phase 9.9 binds mission rosters to maps and catalogs. Later milestones are proposals, with the last column describing what would demonstrate completion.
+9.0 establishes the baseline and 9.1 extracts the portable simulation. Phase 9.2 adds versioned launch configuration and 9.3 resolves scoped game names and checks peers. Phase 9.4 configures combat, abilities and AI. Phase 9.5 adds catalog pricing and keyed carryover. Phase 9.6 composes entity types from shared capability definitions. Phase 9.7 adds shared order rules and catalog bindings. Phase 9.8 adds shared, bounded conditions. Phase 9.9 binds mission rosters to maps and catalogs. Phase 9.10 adds capability discovery and sight-limited decisions for scenario opponents. Later milestones are proposals, with the last column describing what would demonstrate completion.
 
 | Milestone | Deliverable | Evidence |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Track A starts from `v0.8.15`. The goal is to create and package different games
 | [9.7 Actions and orders](Orders.md) | Shared command validation | Compare human, AI, scripted and replayed actions |
 | [9.8 Rules and conditions](Rules.md) | Typed, bounded predicates | Reuse conditions in production, research and victory checks |
 | [9.9 Scenario and world composition](Scenarios.md) | Catalog, world, player and mission bindings | Reuse maps across missions and test alternate maps |
-| 9.10 Generalized AI | Capability discovery and legal plans | Use unfamiliar resources and respect fog of war |
+| [9.10 Generalized AI](GeneralizedAI.md) | Capability discovery and legal plans | Use unfamiliar resources and respect fog of war |
 | 9.11 Dynamic interfaces | Definition-driven controls and explanations | Exercise large resource sets and controller navigation |
 | 9.12 Extensions | Versioned interfaces for trusted plugins | Add and remove an optional converter without engine edits |
 | 9.13 Independent packages | Dependency-aware cooking and profile isolation | Install two games without unrelated assets or save collisions |

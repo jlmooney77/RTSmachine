@@ -4,6 +4,8 @@
 
 ## Architecture
 
+The [PlannerKit](GeneralizedAI.md) launches test Harvest and Patrol on both targets. The suite checks decision counts, spending and combat evidence, then records `planner_hashes` from tick 161 across a save and restore.
+
 The [ScenarioKit](Scenarios.md) checks launch four entries on both targets. `comparison.json` records `scenario_hashes`. Each entry must restore the same state on both builds, and the two SupplyLine layouts must differ. The default `presentation-compare` timeout is 960 seconds.
 
 The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge resolves [NorthPack.Arena and SouthPack.Arena](Registries.md) through AllianceKit. Architecture controls launch directly with `RTSGame`.

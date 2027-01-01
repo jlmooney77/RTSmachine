@@ -89,6 +89,7 @@ TArray<FString> References(UObject* Object)
             Add(*Entry.Kind(),Entry.TargetId);
             Add(TEXT("Map"),Entry.MapId);
             Add(TEXT("Catalog"),Entry.ScenarioCatalog);
+            Add(TEXT("AI"),Entry.ScenarioAI);
             for (const auto& Pair:Entry.TypeBindings) Add(TEXT("Entity"),Pair.Value);
         }
     }

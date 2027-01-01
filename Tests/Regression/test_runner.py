@@ -664,6 +664,17 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 integration.patrol(text.replace(a, b), "PolarField")
 
+    def test_planner_evidence(self):
+        trace = ("AI East=Prospector decisions=2 moves=1 attacks=0 rejected=0\n"
+                 "Strategy East=Prospector research=0 builds=0 training=0 gathers=2\n"
+                 "AI East=Prospector decisions=40 moves=4 attacks=1 rejected=0\n"
+                 "Strategy East=Prospector research=0 builds=0 training=3 gathers=2\n")
+        packaged.check_planner(trace, "Prospector")
+        for bad in ("", trace + trace, trace.replace("training=3", "training=0"),
+                    trace.replace("attacks=0", "attacks=1"), trace.replace("rejected=0", "rejected=1")):
+            with self.assertRaises(ValueError):
+                packaged.check_planner(bad, "Prospector")
+
     def test_scenario_parity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -984,7 +995,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

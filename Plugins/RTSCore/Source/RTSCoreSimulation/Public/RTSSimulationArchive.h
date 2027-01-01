@@ -33,7 +33,7 @@ public:
     static constexpr unsigned policySchema=3,policyTerrainSchema=4;
     static unsigned versionFor(const Model& model) {
         const unsigned base=model.systems().standard() ? schema : policySchema;
-        return base+(model.ground().enabled()?1u:0u)+(model.ruleBook().empty()?0u:8u);
+        return base+(model.ground().enabled()?1u:0u)+(model.ruleBook().empty()?0u:8u)+(model.usesCatalogAI()?16u:0u);
     }
     static unsigned versionFor(const SimulationState& state) {
         const bool extended=!state.campaign.definition().resources.empty() ||
@@ -354,6 +354,10 @@ private:
         const auto& m=state.model;
         const auto& policy=m.systems();
         if (!m.conditions.empty() && !m.conditions.validate(m.types,m.ledger).empty()) return false;
+        if (m.catalogAI && (!policy.ai || !m.aiProfile.valid(m.world) || !m.sightRules.valid() ||
+            !state.mission.data.headquartersMatch || state.mission.data.slots.size()!=2 ||
+            !state.mission.data.slots[1].passive || m.aiSeat!=state.mission.owner(1) ||
+            !m.sight(m.aiSeat) || !m.ledger.find(m.aiSeat))) return false;
         if (!policy.valid() || (!policy.ai && (m.aiSeat>=0 || m.aiProfile.enabled())) ||
             (!policy.combat && !m.attackers.empty()) ||
             (!policy.abilities && (!m.casts.empty() || !m.cooldowns.empty() || !m.affected.empty()))) return false;
@@ -485,6 +489,7 @@ private:
         a.fields(m.hz,m.world,m.types,m.terrain,m.airTerrain,m.diplomacyState.teams,m.buildingClearance,m.lanes,m.formation,
             m.ledger.initial,m.ledger.limits,m.ledger.prices,m.sightRules,m.modeRules,m.aiProfile,
             state.intelligence,state.mission.data,state.campaign.data,state.pendingCampaign.data);
+        if (m.catalogAI) a.io(m.catalogAI);
         if (!m.conditions.empty()) a.io(m.conditions);
         if (!m.systems().standard()) a.fields(m.activeSystems.combat,m.activeSystems.abilities,m.activeSystems.ai);
         if (m.surface.enabled()) a.io(m.surface);
@@ -509,9 +514,10 @@ public:
         unsigned magic=0x53535452,version=versionFor(*copy),wire=runtimeVersion.archiveWire();
         Id signature=fingerprint(*copy);
         if (!signature) return false;
-        const bool rules=version>8;
+        const bool rules=((version-1)&8u)!=0;
         a.keyed=((version-1)&4u)!=0;
         a.fields(magic,version,wire,signature,*copy);
+        if (copy->model.catalogAI) version-=16;
         if (rules) { a.io(copy->model.conditions); version-=8; }
         if (a.keyed) version-=4;
         auto& policy=copy->model.activeSystems;
@@ -534,8 +540,11 @@ public:
         a.pos=0;
         unsigned magic=0,version=0,wire=0;
         a.fields(magic,version,wire,signature);
-        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema+12) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
+        if (magic!=0x53535452 || (version<schema || version>policyTerrainSchema+28) || wire!=runtimeVersion.archiveWire() || signature!=expected) return false;
         auto draft=std::make_unique<SimulationState>();
+        const unsigned ai=version>16 ? 16u : 0u;
+        version-=ai;
+        draft->model.catalogAI=ai!=0;
         const bool rules=version>8;
         a.keyed=((version-1)&4u)!=0;
         a.io(*draft);
@@ -544,7 +553,7 @@ public:
         auto& policy=draft->model.activeSystems;
         if (version>=policySchema) a.fields(policy.combat,policy.abilities,policy.ai);
         if (version==terrainSchema || version==policyTerrainSchema) a.io(draft->model.surface);
-        if (version+(a.keyed?4u:0u)+(rules?8u:0u)!=versionFor(*draft)) return false;
+        if (version+ai+(a.keyed?4u:0u)+(rules?8u:0u)!=versionFor(*draft)) return false;
         if (!a.ok || a.pos!=bytes.size()-8 || !valid(*draft) || fingerprint(*draft)!=expected) return false;
         auto& m=draft->model;
         for (auto* graph:{&m.navigation,&m.airNavigation})

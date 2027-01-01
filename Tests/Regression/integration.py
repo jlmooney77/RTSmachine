@@ -157,6 +157,13 @@ def report(root):
                 if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
                     raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
+    planner_hashes = {}
+    for entry in ("Harvest", "Patrol"):
+        for target in TARGETS:
+            trace = (root / f"{target}-PlannerLab-{entry}.log").read_text(encoding="utf8", errors="replace")
+            states = re.findall(r"RTS state tick=161 hash=([0-9A-F]{16})\b", trace)
+            if len(states) != 2 or states[0] != states[1] or planner_hashes.setdefault(entry, states[0]) != states[0]:
+                raise ValueError(f"{target}: {entry} AI restore or cross-build mismatch")
     scenario_hashes = scenario_parity(root)
     trial_hashes = []
     for target in TARGETS:
@@ -168,7 +175,7 @@ def report(root):
     if trial_hashes[0] != trial_hashes[1]:
         raise ValueError("RuleLab editor and package outcomes diverged")
     data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], scenario_hashes=scenario_hashes,
-                resolution=[1600, 900], runs=rows,
+                planner_hashes=planner_hashes, resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
     if desktop.HOST == "Windows":
         data["order_hash"] = order_parity(

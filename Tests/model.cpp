@@ -4795,7 +4795,69 @@ static void scenarioTests() {
     std::puts("RTS scenario composition tests passed");
 }
 
+static void catalogAITests() {
+    using namespace rts;
+    auto types=prototypeTypes();
+    for (auto& type:types) {
+        type.key+=800;
+        if (type.attributes.productKey) {
+            type.attributes.productKey+=800;
+            type.productionTicks=4;
+        }
+        if (type.depositKey) type.depositKey+=36;
+    }
+    AIProfile profile{"Survey",2,4,5000,{{-1400,0,0}}};
+    profile.wave=2;
+    profile.factory={1800,900,0};
+    profile.outpost={2300,900,0};
+    profile.rally={1000,0,0};
+    profile.research={"license"};
+    MissionDefinition mission{"Bot","Bot","","/Map",2,{
+        {"Home","WestBase",804,{-2000,0,0}},
+        {"Opponent","EastBase",804,{2000,0,0},true,{}, {},
+            {{"Miner",803,{1400,500,0}},{"Seam",806,{950,500,0}},
+             {"Store",808,{1400,1000,0}},{"Guard",805,{1000,0,0}},{"Other",807,{1800,500,0}}}}},true};
+    RuleBook book;
+    book.rules["opening"]={false,{{MatchFact::Tick,0,8}}};
+    book.rules["licensed"]={false,{{MatchFact::Researched,0,1,"license"}}};
+    book.studies["license"]={37,5,3,"opening"};
+    book.production[805]="licensed";
+    SimulationState state;
+    auto& m=state.model;
+    assert(m.configure(20,types));
+    assert(m.economy().configure({{37,0,200},{38,0,200}},{{805,{{37,30}}},{804,{{38,100}}}}));
+    assert(m.bindRules(book).empty());
+    auto invalid=profile;
+    invalid.research={"missing"};
+    assert(!m.bindCatalogAI(invalid,{600,600,0,false}));
+    assert(!m.bindCatalogAI(profile,{0,600,0,false}));
+    Model disabled;
+    assert(disabled.configure(20,types,{}, {},160,0,0,{true,true,false}));
+    invalid.research.clear();
+    assert(!disabled.bindCatalogAI(invalid,{600,600,0,false}));
+    assert(m.bindCatalogAI(profile,{600,600,10,false}));
+    assert(state.mission.initialize(mission,m,mission.map).empty());
+    assert(state.mission.admit(1,m) && m.setPaused(true));
+    const auto bot=state.mission.owner(1);
+    assert(!m.sight(bot)->live.count(1) && !m.sight(1)->live.count(2));
+    assert(SimulationArchive::versionFor(state)==25);
+    for (int i=0;i<4;++i) assert(m.step());
+    assert(m.computerStats().attacks==0 && m.computerStats().training==0 && m.computerStats().studies==0);
+    assert(m.state().at(3).harvest.source==4);
+    auto restored=roundTrip(state);
+    for (int i=0;i<160;++i) {
+        assert(m.step() && restored.model.step());
+        assert(m.diagnosticHash()==restored.model.diagnosticHash());
+        if (!m.sight(bot)->live.count(1) && m.time()<50) assert(!m.computerStats().attacks);
+    }
+    const auto& stats=m.computerStats();
+    assert(stats.gathers && stats.studies==1 && stats.training && stats.moves && stats.attacks && !stats.rejected);
+    assert(m.research(bot)->completed.count("license"));
+    std::puts("RTS catalog AI tests passed");
+}
+
 int main() {
+    catalogAITests();
     scenarioTests();
     conditionTests();
     orderRuleTests();

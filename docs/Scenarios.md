@@ -42,6 +42,8 @@ Open the console with **~** and use `RTSPause`, `RTSMap`, `RTSMissionRoster`, `R
 
 SupplyLine and RushOrder use all five bindings. SplitOrders uses only 3 and 4. For a two-seat headquarters match, choose the same stationary buildable starter type for both bases or use the native headquarters.
 
+For a two-seat headquarters mission, set [Scenario AI](GeneralizedAI.md) to give the second passive slot to a computer profile. The first slot must be human. Without a profile the passive seat remains idle.
+
 ## Placement and compatibility
 
 The slot takes its start position and camera from the layout. Each additional placement keeps its XYZ offset from the original starter. Authored regions, markers and scripted world positions stay fixed. Check their reachability on each layout. A successful deployment does not establish that every objective is achievable.

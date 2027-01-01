@@ -143,6 +143,20 @@ FString FRTSGameEntry::Kind() const
     }
 }
 
+FString FRTSGameEntry::BindScenarioAI(rts::Model& Model,rts::SightRules& Vision) const
+{
+    if (ScenarioAI.IsEmpty()) return {};
+    const URTSAIProfileDefinition* Profile=nullptr;
+    const FString Error=RTSGameCatalog::Find(TEXT("/Game/AI"),&URTSAIProfileDefinition::ProfileId,ScenarioAI,Profile);
+    if (!Error.IsEmpty()) return Error;
+    const int32 Radius=Model.ground().enabled() ? Model.ground().vision : VisionCm;
+    const rts::SightRules Rules{Radius,Radius,0,false};
+    if (Profile->SchemaVersion!=1 || !Model.bindCatalogAI(Profile->ToProfile(),Rules))
+        return TEXT("Check scenario AI capabilities, vision, posts, studies and system policy for ")+ScenarioAI;
+    Vision=Rules;
+    return {};
+}
+
 FString URTSMapDefinition::Resolve(const FString& Id,const URTSMapDefinition*& Found)
 {
     return RTSGameCatalog::Find(TEXT("/Game/MapDefinitions"),&URTSMapDefinition::MapId,Id,Found);
@@ -308,6 +322,7 @@ struct FScope
                 *Game->DefaultEntry,*Game->ThemeId));
             for (const auto& Entry:Game->Entries)
             {
+                if (!Policy.ai && !Entry.ScenarioAI.IsEmpty()) return TEXT("Scenario AI disabled by manifest ")+Asset.ManifestId;
                 if (Entry.HasScenario())
                 {
                     rts::MissionDefinition Bound;

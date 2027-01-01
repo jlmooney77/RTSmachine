@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.10 — Generalized AI](GeneralizedAI.md) (v0.9.10).** PlannerKit demonstrates a strategic opening and a patrol with catalog-defined units and resources. Phase 9.11 covers dynamic interfaces.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-205313-2b3u3a37/results.json`. The run covered 64 portable groups, 76 passing framework tests with one skip, 90 Unreal tests and 212 definitions with zero errors and three existing optional sequence warnings. Both targets matched before and after restore at tick 161 for Harvest (`5298FD181EE48C14`) and Patrol (`955B722541A95AF4`).
+
 **[Phase 9.9 — Scenario and World Composition](Scenarios.md) (v0.9.9).** ScenarioKit combines three missions, two layouts and two catalogs in four entries. Phase 9.10 covers generalized AI.
 
 Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-191232-6430ntja/results.json`. The suite covered 63 portable groups, 75 passing framework tests with one skip, 89 Unreal tests and 205 definitions with zero errors and three existing optional sequence warnings. All four scenarios restored matching state across both targets.

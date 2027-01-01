@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+Run `RTSRun PlannerTrial` in a fresh [PlannerKit match](GeneralizedAI.md) to advance 160 ticks and inspect decisions with [PlannerTrial](../Scripts/PlannerTrial.rts).
+
 Run [RuleTrial](../Scripts/RuleTrial.rts) in a fresh [RuleKit match](Rules.md). Use `RTSRules` to inspect conditions on the host.
 
 In OrderKit, pause and step once, then run `RTSRun FieldOrders`. The [order guide](Orders.md) covers `RTSOrders`, `RTSOrder`, `RTSOrderAt` and `RTSOrderOn`.

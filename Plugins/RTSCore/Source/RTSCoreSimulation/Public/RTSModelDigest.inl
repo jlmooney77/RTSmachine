@@ -98,6 +98,7 @@ inline Id Model::diagnosticHash() const {
             vector(c.second.point);
         }
     }
+    if (catalogAI) hash.add(catalogAI);
     hash.fields(aiSeat,aiProfile.id,aiStats.decisions,aiStats.moves,aiStats.attacks,aiStats.rejected,
         aiStats.lastTick,aiStats.gathers,aiStats.builds,aiStats.studies,aiStats.training,aiStats.attacking);
     hash.add(pending.size());

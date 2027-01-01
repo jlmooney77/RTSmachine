@@ -72,7 +72,13 @@ FString FRTSGameEntry::ComposeScenario(rts::MissionDefinition& Out,uint64& Signa
     rts::RuleBook Book;
     Error=Catalog->CompileRules(Book);
     if (!Error.IsEmpty()) return Error;
+    if (!ScenarioAI.IsEmpty() && (!Bound.headquartersMatch || Bound.slots.size()!=2 ||
+        Bound.slots[0].passive || !Bound.slots[1].passive))
+        return TEXT("Scenario AI requires a human first and passive second headquarters seat");
     Problem=Model.bindRules(Book);
+    rts::SightRules Vision;
+    Error=BindScenarioAI(Model,Vision);
+    if (!Error.IsEmpty()) return Error;
     if (Problem.empty()) Problem=Preview->mission.initialize(Bound,Model,Bound.map);
     if (!Problem.empty()) return UTF8_TO_TCHAR(Problem.c_str());
     const uint64 Fingerprint=rts::SimulationArchive::content(*Preview);
@@ -82,6 +88,23 @@ FString FRTSGameEntry::ComposeScenario(rts::MissionDefinition& Out,uint64& Signa
         if (!Slot.passive && !Preview->mission.admit(++Owner,Model,Slot.id))
             return TEXT("Cannot deploy scenario slot ")+FString(UTF8_TO_TCHAR(Slot.id.c_str()));
     if (Preview->mission.waiting()) return TEXT("Incomplete scenario roster");
+    if (Model.usesCatalogAI())
+    {
+        const auto OwnerId=Preview->mission.owner(1);
+        bool Fighter=false,Trainer=false,Builder=false;
+        for (const auto& Pair:Model.state())
+        {
+            if (Pair.second.owner!=OwnerId) continue;
+            const auto& Spec=*Model.definition(Pair.second.key);
+            Fighter|=!Spec.spatial.stationary && Spec.supports(rts::Capability::Attack);
+            Builder|=Spec.supports(rts::Capability::Build);
+            Trainer|=Spec.attributes.productKey && Model.definition(Spec.attributes.productKey)->supports(rts::Capability::Attack);
+        }
+        if (!Fighter && !(Model.computerProfile().strategic() && Trainer))
+            return TEXT("Scenario AI needs a mobile fighter or a producer of fighters");
+        if (Model.computerProfile().strategic() && !Trainer && !Builder)
+            return TEXT("Strategic AI needs a producer or builder");
+    }
     Signature=Fingerprint;
     Out=std::move(Bound);
     return {};

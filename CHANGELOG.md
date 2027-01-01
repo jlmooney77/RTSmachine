@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.10
+
+### Phase 9.10 — Generalized AI
+
+- Assign a tactical or strategic AI profile to the second seat in a two-player headquarters scenario.
+- Discover capabilities, prices and visible deposits from the catalog. Check research and production rules and use the authority command queue.
+- Add [PlannerKit](docs/GeneralizedAI.md), two AI profiles, CrystalFleet, a demonstration script and save and restore comparisons across targets.
+
 ## v0.9.9
 
 ### Phase 9.9 — Scenario and World Composition

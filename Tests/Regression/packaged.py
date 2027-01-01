@@ -48,6 +48,19 @@ def validate_capture(folder, platform="Windows"):
     raise ValueError(f"Missing 1600 x 900 PNG under {folder}")
 
 
+def check_planner(trace, profile):
+    decisions = re.findall(rf"AI East={profile} decisions=(\d+) moves=(\d+) attacks=(\d+) rejected=(\d+)", trace)
+    if (len(decisions) != 2 or decisions[0][0] != "2" or decisions[0][2:] != ("0", "0")
+            or decisions[1][0] != "40" or int(decisions[1][1]) < 1 or decisions[1][3] != "0"):
+        raise ValueError(f"{profile}: unexpected decisions, premature attack or rejected order {decisions}")
+    if profile == "Prospector":
+        economy = re.findall(r"Strategy East=Prospector .*?training=(\d+) gathers=(\d+)", trace)
+        if len(economy) != 2 or economy[0][0] != "0" or not all(map(int, economy[1])):
+            raise ValueError(f"Invalid Crystal opening {economy}")
+    elif int(decisions[1][2]) == 0:
+        raise ValueError("Patrol never engaged")
+
+
 def validate_log(text, markers):
     for line in text.splitlines():
         if any(token in line for token in FAILURES):
@@ -434,6 +447,18 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        for entry, profile in (("Harvest", "Prospector"), ("Patrol", "DeckPatrol")):
+            role = f"{target}-PlannerLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=PlannerKit?RTSEntry=" + entry,
+                             "-NullRHI", "-seconds=9", "-ExecCmds=RTSRun PlannerTrial,RTSStateHash,"
+                             "RTSSave Planner,RTSStep,RTSLoad Planner,RTSStateHash,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, [f"RTS scenario AI={profile} sight=1200", "Script complete",
+                                 "RTS saved slot=planner tick=161", "RTS loaded slot=planner tick=161",
+                                 "RTS snapshot verified schema=17 tick=161"])
+            check_planner(trace, profile)
         for entry, mission, catalog, layout, first, second in (
             ("CrossSupply", "SupplyLine", "FieldOrders", "CrossDeck", (407, 0, -1500), (509, 400, -1500)),
             ("LongSupply", "SupplyLine", "FieldOrders", "LongDeck", (407, -2500, 0), (509, -2100, 0)),

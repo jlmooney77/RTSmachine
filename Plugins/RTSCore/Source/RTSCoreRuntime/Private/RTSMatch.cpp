@@ -385,6 +385,10 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
             return;
         }
     }
+    ErrorMessage=SelectedEntry.BindScenarioAI(Simulation,SightRules);
+    if (!ErrorMessage.IsEmpty()) return;
+    if (Simulation.usesCatalogAI())
+        UE_LOG(LogRTS,Display,TEXT("RTS scenario AI=%s sight=%d"),*SelectedEntry.ScenarioAI,SightRules.mobile);
     if (!ConfigureFactions(Effective,ErrorMessage))
     {
         UE_LOG(LogRTS,Error,TEXT("RTS faction configuration rejected: %s"),*ErrorMessage);

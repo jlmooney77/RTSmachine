@@ -11,7 +11,7 @@ enum class ERTSGameTarget : uint8 { Mission, Campaign, Strategy, Catalog };
 UENUM(BlueprintType)
 enum class ERTSGameAccess : uint8 { Standalone, Host, Either };
 
-namespace rts { struct MissionDefinition; }
+namespace rts { struct MissionDefinition; class Model; struct SightRules; }
 
 USTRUCT(BlueprintType)
 struct RTSCORERUNTIME_API FRTSScenarioSeat
@@ -49,7 +49,13 @@ struct RTSCORERUNTIME_API FRTSGameEntry
     UPROPERTY(EditAnywhere,Category="Scenario")
     TMap<int32,FString> TypeBindings;
 
-    bool HasScenario() const { return !ScenarioCatalog.IsEmpty() || !Seats.IsEmpty() || !TypeBindings.IsEmpty(); }
+    UPROPERTY(EditAnywhere,Category="Scenario")
+    FString ScenarioAI;
+    UPROPERTY(EditAnywhere,Category="Scenario",meta=(ClampMin="1",ClampMax="100000"))
+    int32 VisionCm=1200;
+
+    FString BindScenarioAI(rts::Model& Model,rts::SightRules& Vision) const;
+    bool HasScenario() const { return !ScenarioAI.IsEmpty() || !ScenarioCatalog.IsEmpty() || !Seats.IsEmpty() || !TypeBindings.IsEmpty(); }
     FString ComposeScenario(rts::MissionDefinition& Out,uint64& Signature) const;
     FString Kind() const;
 };

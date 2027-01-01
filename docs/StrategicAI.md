@@ -2,6 +2,8 @@
 
 [AI framework](AIFramework.md) · [Research](Research.md) · [Acceptance tests](Testing.md#phase-612-strategic-ai)
 
+For scenarios with custom entity types and resources, use [generalized AI](GeneralizedAI.md). The reference strategies below retain their original loadouts.
+
 ## Play West against Academy
 
 Run one of these commands from the project root. Use a built editor with `UE_ROOT` set or point `RTS_ARCHIVE` to a Development archive. In a listen match use `host-strategy` instead of `strategy`. Additional players observe. The HUD names the East profile.

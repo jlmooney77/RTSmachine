@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.10 update.** [PlannerLab](GeneralizedAI.md) uses live sight, entity capabilities, resource prices and catalog gates. Legacy strategy profiles keep their original type keys. The new planner currently controls one opponent in a two-seat headquarters mission.
+
 **9.9 update.** [ScenarioLab](Scenarios.md) runs SupplyLine on two layouts, reuses CrossDeck for RushOrder and remaps entity types by catalog ID. Mission slots can bind to differently named starts and passive owners. The native lobby still uses its own two seats. Fixed world coordinates and resource keys remain author responsibilities.
 
 **9.8 update.** [Catalog rules](Rules.md) share one evaluator across production, research and victory. RuleKit demonstrates a research requirement and an alternate production path based on ownership.

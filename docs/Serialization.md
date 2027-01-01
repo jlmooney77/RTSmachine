@@ -49,6 +49,8 @@ Navigation graphs are rebuilt from recorded barriers and clearance without repla
 
 The archive excludes Unreal objects, connections, replication caches, HUD, local camera, input, audio and Sequencer instances. It contains private intelligence for every seat. Keep it on the authority. Continue using [filtered replication](Snapshots.md) for clients.
 
+[Catalog AI](GeneralizedAI.md) adds 16 to the applicable schema. PlannerKit uses 17 and the portable fixture with catalog rules uses 25. The schema distinguishes planner behavior. The content signature includes the profile and sight settings. The archive preserves the assigned owner, decision counters, pending orders, sight frames and patrol cursor.
+
 ## Schemas 1 and 2
 
 With all systems enabled, maps without a terrain profile retain the schema 1 encoding. [Terrain maps](Terrain.md) use schema 2. The archive appends grid dimensions, cell size, walk and build grades, sight range, origin and corner heights after the common state and before the checksum. These values participate in the content fingerprint. The same rule applies to save slots and recordings. Older readers cannot open schema 2.

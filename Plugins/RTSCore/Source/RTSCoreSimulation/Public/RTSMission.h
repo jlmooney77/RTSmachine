@@ -397,6 +397,13 @@ class MissionRuntime {
         Model draft=model;
         draft.waitingForRoster=false;
         draft.traceMotion=!data.regions.empty();
+        if (draft.catalogAI) {
+            if (!data.headquartersMatch || owners.size()!=2 || data.slots[0].passive || !data.slots[1].passive)
+                return false;
+            draft.aiSeat=owners[1];
+            draft.views.clear();
+            for (int owner:owners) draft.views.try_emplace(owner);
+        }
         std::vector<MissionPlacement> placements;
         for (size_t i=0;i<data.slots.size();++i) {
             const auto& slot=data.slots[i];

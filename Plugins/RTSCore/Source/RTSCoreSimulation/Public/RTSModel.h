@@ -1273,6 +1273,7 @@ class Model {
 
     int aiSeat=-1;
     AIProfile aiProfile;
+    bool catalogAI=false;
     AIPlanner aiPlanner;
     AIStats aiStats;
     AIObservation observeAI() const {
@@ -1284,7 +1285,7 @@ class Model {
             if (e.harvest.depositKey) continue;
             if (e.owner==aiSeat) {
                 const auto& spec=types.at(e.key);
-                if (e.key==5 && !spec.spatial.stationary && spec.supports(Capability::Attack) &&
+                if ((catalogAI || e.key==5) && !spec.spatial.stationary && spec.supports(Capability::Attack) &&
                     !casts.count(id) && !jobs.count(id) && !gathering.count(id))
                     result.units.push_back({id,e.transform.position,routes.count(id)!=0,e.attackTarget!=0});
             } else if (diplomacyState.between(aiSeat,e.owner)==Relation::Hostile)
@@ -1385,11 +1386,146 @@ class Model {
             }
         }
     }
+    // Catalog planners consume only live contacts and their own accounts. Keep
+    // orders disjoint when a single type can harvest, build and fight.
+    void planCatalog(AIObservation view) {
+        const auto& live=sight(aiSeat)->live;
+        const auto& funds=ledger.find(aiSeat)->available;
+        const auto* tech=research(aiSeat);
+        const auto* access=accessFor(aiSeat);
+        int budget=aiProfile.budget;
+        std::set<Id> working;
+        std::set<int> covered,needed;
+        std::vector<Id> workers,nodes,stores,plants;
+        size_t force=0;
+        for (Id id:live) {
+            const auto& e=entities.at(id);
+            const auto& spec=types.at(e.key);
+            if (e.harvest.depositKey) {
+                if (e.harvest.remaining && ledger.space(aiSeat,e.harvest.depositKey)) nodes.push_back(id);
+                continue;
+            }
+            if (e.owner!=aiSeat || e.site.builder) continue;
+            if (e.harvest.storage) stores.push_back(id);
+            if (supportsOrder(spec,Action::Produce)) {
+                plants.push_back(id);
+                force+=e.production.orders.size();
+            }
+            if (gathering.count(id)) {
+                if (live.count(e.harvest.source)) covered.insert(entities.at(e.harvest.source).harvest.depositKey);
+                continue;
+            }
+            if (jobs.count(id) || casts.count(id)) continue;
+            if (supportsOrder(spec,Action::Attack) && !spec.spatial.stationary) ++force;
+            if (!routes.count(id) && !e.attackTarget && !spec.spatial.stationary &&
+                (supportsOrder(spec,Action::Gather) || supportsOrder(spec,Action::Build))) workers.push_back(id);
+        }
+        auto issue=[&](Command order) {
+            working.insert(order.target);
+            --budget;
+            if (!submit(order)) ++aiStats.rejected;
+        };
+        auto affordable=[&](const Amounts& cost) {
+            bool ok=true;
+            for (const auto& item:cost) if (funds.at(item.first)<item.second) {
+                needed.insert(item.first);
+                ok=false;
+            }
+            return ok;
+        };
+        if (aiProfile.strategic()) {
+            bool purchased=false;
+            if (tech && tech->active.empty()) for (const auto& name:aiProfile.research) {
+                const auto key=missionKey(name);
+                if (tech->completed.count(key)) continue;
+                const auto& study=tech->tree.at(key);
+                if (affordable(study.costs) && tech->eligible(study) && studyAllowed(aiSeat,key)) {
+                    --budget;
+                    purchased=requestResearch(aiSeat,key);
+                    if (!purchased) ++aiStats.rejected;
+                }
+                break;
+            }
+            if (!purchased && force<static_cast<size_t>(aiProfile.wave)) for (Id id:plants) {
+                const auto& plant=entities.at(id);
+                const int key=plant.production.product;
+                const auto* cost=ledger.price(key);
+                const auto gate=conditions.production.find(key);
+                if (!cost || !plant.production.orders.empty() || !affordable(*cost) ||
+                    (access && (!access->products.count(key) || tech->locked(key))) ||
+                    (gate!=conditions.production.end() && !meets(aiSeat,gate->second)) ||
+                    !world.contains(exitPoint(plant)) || !types.at(key).spatial.allows(exitPoint(plant))) continue;
+                issue({Action::Produce,aiSeat,0,id});
+                purchased=true;
+                break;
+            }
+            if (!purchased && plants.empty()) {
+                for (const auto& row:types) {
+                    const auto* cost=ledger.price(row.first);
+                    if (!row.second.buildWork || !supportsOrder(row.second,Action::Produce) ||
+                        !cost || !affordable(*cost)) continue;
+                    for (Id id:workers) {
+                        if (preview(aiSeat,id,row.first,aiProfile.factory)!=Result::Started) continue;
+                        issue({Action::Build,aiSeat,row.first,id,{aiProfile.factory,{}}});
+                        purchased=true;
+                        break;
+                    }
+                    if (purchased) break;
+                }
+            }
+            for (Id id:workers) {
+                if (budget<=1 || stores.empty()) break;
+                const auto& worker=entities.at(id);
+                const auto& spec=types.at(worker.key);
+                if (working.count(id) || !supportsOrder(spec,Action::Gather)) continue;
+                const bool loaded=worker.harvest.cargo>0;
+                if (loaded && !ledger.space(aiSeat,worker.harvest.cargoKey)) continue;
+                Id best=0;
+                double distance=0;
+                bool urgent=false;
+                for (Id target:loaded ? stores : nodes) {
+                    const auto& e=entities.at(target);
+                    const int key=e.harvest.depositKey;
+                    if (!loaded && covered.count(key)) continue;
+                    const bool priority=needed.count(key)!=0;
+                    const double d=pathLength(worker.transform.position,e.transform.position);
+                    if (best && (priority!=urgent ? !priority : d>=distance)) continue;
+                    if (!spec.spatial.allows(e.transform.position) || approach(worker,e).empty()) continue;
+                    best=target;
+                    distance=d;
+                    urgent=priority;
+                }
+                if (!best) continue;
+                issue({loaded ? Action::Deliver : Action::Gather,aiSeat,0,id,{},false,0,best});
+                if (!loaded) covered.insert(entities.at(best).harvest.depositKey);
+            }
+        }
+        auto& units=view.units;
+        units.erase(std::remove_if(units.begin(),units.end(),[&](const AIUnit& u){return working.count(u.id);}),units.end());
+        auto orders=aiProfile;
+        orders.budget=budget;
+        if (orders.strategic()) {
+            if (units.empty()) aiStats.attacking=false;
+            if (units.size()>=static_cast<size_t>(orders.wave)) aiStats.attacking=true;
+            if (!aiStats.attacking) orders.posts.front()=orders.rally;
+        }
+        for (const auto& intent:aiPlanner.decide(orders,view)) {
+            const auto& unit=entities.at(intent.unit);
+            if (intent.target) {
+                Route path;
+                if (!approachEnemy(unit,entities.at(intent.target),path)) continue;
+            } else if (!types.at(unit.key).spatial.allows(intent.destination) ||
+                       planner(unit.key).plan(unit.transform.position,intent.destination).empty()) continue;
+            issue({intent.target ? Action::Attack : Action::Move,aiSeat,0,intent.unit,
+                {intent.destination,{}},false,0,intent.target});
+        }
+    }
     void planAI() {
-        if (aiSeat<0 || !outcomeState.started || !canPlay(aiSeat) ||
+        if (aiSeat<0 || (catalogAI && tick==outcomeState.started) || !outcomeState.started || !canPlay(aiSeat) ||
             (tick-outcomeState.started)%aiProfile.interval) return;
         ++aiStats.decisions;
         aiStats.lastTick=tick;
+        if (catalogAI) return planCatalog(observeAI());
         const auto view=observeAI();
         auto orders=aiProfile;
         if (aiProfile.strategic()) {
@@ -1719,7 +1855,28 @@ public:
     const SystemPolicy& systems() const { return activeSystems; }
     const AIProfile& computerProfile() const { return aiProfile; }
     const AIStats& computerStats() const { return aiStats; }
+    bool usesCatalogAI() const { return catalogAI; }
+    bool bindCatalogAI(const AIProfile& profile,const SightRules& vision) {
+        if (!ready || tick || !activeSystems.ai || !activeSystems.combat || aiSeat>=0 || catalogAI ||
+            !entities.empty() || !pending.empty() || !profile.valid(world) || !vision.valid() || vision.share ||
+            (surface.enabled() && (surface.vision!=vision.mobile || surface.vision!=vision.building))) return false;
+        for (const auto& name:profile.research) if (!conditions.studies.count(missionKey(name))) return false;
+        bool fighter=false;
+        for (const auto& row:types) {
+            const auto& type=row.second;
+            if (type.spatial.stationary || !supportsOrder(type,Action::Attack)) continue;
+            auto legal=[&](Vector3 pos){return type.spatial.allows(pos) && clearFor(row.first,pos);};
+            if (std::all_of(profile.posts.begin(),profile.posts.end(),legal) &&
+                (!profile.strategic() || legal(profile.rally))) fighter=true;
+        }
+        if (!fighter) return false;
+        aiProfile=profile;
+        catalogAI=true;
+        sightRules=vision;
+        return true;
+    }
     bool bindAI(const AIProfile& profile,int player) {
+        if (catalogAI) return false;
         if (!activeSystems.ai || !ready || aiSeat>=0 || player<0 || !entities.empty() || !pending.empty() ||
             outcomeState.started || outcomeState.missionControlled || !accessFor(player) ||
             !sight(player) || !profile.valid(world) || !accessFor(player)->entities.count(5) ||
