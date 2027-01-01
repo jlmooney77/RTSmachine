@@ -4,6 +4,8 @@
 
 ## Architecture
 
+The [ScenarioKit](Scenarios.md) checks launch four entries on both targets. `comparison.json` records `scenario_hashes`. Each entry must restore the same state on both builds, and the two SupplyLine layouts must differ. The default `presentation-compare` timeout is 960 seconds.
+
 The eight reference launches use [game manifests](GameManifests.md). Patrol checks the inherited PolarField default and an explicit CinderField entry. Ridge resolves [NorthPack.Arena and SouthPack.Arena](Registries.md) through AllianceKit. Architecture controls launch directly with `RTSGame`.
 
 Use the [integration prerequisites](PresentationIntegration.md#run-on-one-desktop-host), including Pillow. Run `RTS_ARCHIVE="$PWD/.out/Phase90" bash regression.sh architecture`. With matching editor and Development builds already verified, add `--skip-build` to reuse them. The suite runs portable, framework, [boundary](SubsystemDependencies.md), validation, Unreal automation, [module lifecycles](Modules.md), save and replay continuity, multiplayer mission visibility, [system activation](Systems.md), [registry admission](Registries.md), [market save and campaign checks](../Tests/Regression/quick/markets.sh), [owner-only market updates](../Tests/Regression/full/markets.sh) and paired presentation checks. Both targets run [RuleTrial](Rules.md) and compare the final state in `rule_hash`. Both targets compare direct and [scripted orders](Orders.md) and verify each recorded history. On Windows, `comparison.json` also records `order_hash` and requires all four OrderLab logs to agree. Both targets run [AssemblyKit](EntityComposition.md), train FieldRig and compare state hashes across a save and restore. The package also restores and refunds a 15-resource reservation.

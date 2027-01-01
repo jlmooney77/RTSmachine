@@ -88,6 +88,8 @@ TArray<FString> References(UObject* Object)
         {
             Add(*Entry.Kind(),Entry.TargetId);
             Add(TEXT("Map"),Entry.MapId);
+            Add(TEXT("Catalog"),Entry.ScenarioCatalog);
+            for (const auto& Pair:Entry.TypeBindings) Add(TEXT("Entity"),Pair.Value);
         }
     }
     if (auto* Layout=Cast<URTSMapDefinition>(Object); Layout && Layout->Environment)

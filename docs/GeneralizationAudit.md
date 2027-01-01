@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.9 update.** [ScenarioLab](Scenarios.md) runs SupplyLine on two layouts, reuses CrossDeck for RushOrder and remaps entity types by catalog ID. Mission slots can bind to differently named starts and passive owners. The native lobby still uses its own two seats. Fixed world coordinates and resource keys remain author responsibilities.
+
 **9.8 update.** [Catalog rules](Rules.md) share one evaluator across production, research and victory. RuleKit demonstrates a research requirement and an alternate production path based on ownership.
 
 **9.7 update.** [Order rules](Orders.md) cover 12 typed actions. Portable tests compare direct and planner moves, including a restricted move that leaves the factory in place. Command history verifies replay. Dynamic conditions remain scheduled for 9.8.

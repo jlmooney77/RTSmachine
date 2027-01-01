@@ -238,7 +238,7 @@ void ARTSMatch::RestoreParticipant(ARTSCommander* PC,int32 Id)
                 UTF8_TO_TCHAR(Seat.Data.id.c_str()),Seat.Accent);
         }
     }
-    else if (Mission.active() && Mission.definition().headquartersMatch)
+    else if (Mission.active() && !Rules && Mission.definition().headquartersMatch)
         SetupCommandPanel(PC,Home);
     if (Simulation.economy().find(Id)) PC->ClientFunds(BalanceFor(Id),TEXT("Account restored"));
     if (SightRules.mobile) PC->PrivateView.ProjectFor(Simulation,Id,IntelRules,{},true);

@@ -4760,7 +4760,43 @@ static void conditionTests() {
     std::puts("RTS condition tests passed");
 }
 
+static void scenarioTests() {
+    using namespace rts;
+    MissionDefinition source{"Outpost","Outpost","","/Engine/Maps/Entry",2,{
+        {"West","Home",12,{0,500,0},false,{},{{1,250}},{{"Ore",6,{400,500,0},77}}},
+        {"East","Enemy",12,{0,-500,0}}},true};
+    std::vector<ScenarioSeat> seats{
+        {"EAST","North",{2500,0,0},{2250,0,0},true},
+        {"west","South",{-2500,0,0},{-2250,0,0},false}};
+    MissionDefinition bound;
+    assert(composeScenario(source,"/Deck",seats,{{12,4}},bound).empty());
+    assert(bound.slots[0].camera.x==-2250 && bound.slots[1].passive && bound.slots[0].type==4);
+    assert(bound.slots[0].additions[0].position.x==-2100 && source.slots[0].type==12);
+    SimulationState state;
+    auto& m=state.model;
+    assert(m.configure(20,prototypeTypes()) && configureNativeEconomy(m.economy()));
+    assert(state.mission.initialize(bound,m,bound.map).empty());
+    assert(state.mission.admit(1,m) && !state.mission.waiting() && m.state().size()==3);
+    assert(roundTrip(state).model.state().size()==3);
+    auto bad=seats;
+    bad[1].start="north";
+    assert(!composeScenario(source,"/Bad",bad,{},bound).empty());
+    bad[1]=seats[1];
+    bad[1].slot="Unknown";
+    assert(!composeScenario(source,"/Bad",bad,{},bound).empty());
+    assert(!composeScenario(source,"/Bad",seats,{{9,1}},bound).empty() && bound.map=="/Deck");
+    source.objectives={{"Ore","Metal","West",ObjectiveKind::Deliver,6},
+                       {"Build","Build","West",ObjectiveKind::Construct,12}};
+    seats[1].position={1,2,3};
+    assert(composeScenario(source,"/Hill",seats,{{6,509},{12,301}},bound).empty());
+    const auto& ore=bound.slots[0].additions[0];
+    assert(ore.position.x==401 && ore.position.y==2 && ore.position.z==3 && ore.type==509);
+    assert(bound.objectives[0].key==6 && bound.objectives[1].key==301);
+    std::puts("RTS scenario composition tests passed");
+}
+
 int main() {
+    scenarioTests();
     conditionTests();
     orderRuleTests();
     compositionTests();

@@ -1886,8 +1886,8 @@ public:
         if (error.empty()) conditions=book;
         return error;
     }
-    bool openCatalogPlayer(int player) {
-        if (conditions.studies.empty()) return ledger.open(player);
+    bool openCatalogPlayer(int player,const Amounts& balances={}) {
+        if (conditions.studies.empty()) return ledger.open(player,balances);
         FactionAccess access;
         for (const auto& row:types) {
             access.entities.insert(row.first);
@@ -1898,7 +1898,7 @@ public:
             const auto& study=row.second;
             access.research.tree.emplace(row.first,Technology{row.first,{{study.resource,study.cost}},study.ticks});
         }
-        return openFaction(player,{},std::move(access));
+        return openFaction(player,balances,std::move(access));
     }
     bool meets(int player,const std::string& id) const {
         const auto found=conditions.rules.find(missionKey(id));

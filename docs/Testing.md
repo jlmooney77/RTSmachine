@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 9.9 Scenario and world composition
+
+- [ ] Run `bash play.sh manifest ScenarioKit`. Pause with `RTSPause`. Use `RTSMissionValidate`, `RTSMap` and `RTSPosition 1`. Expect SupplyLine on CrossDeck with type 407 at (0, −1500, 0).
+- [ ] Run `RTSSave Route`, `RTSStep` and `RTSLoad Route`. Compare `RTSStateHash` before saving and after loading.
+- [ ] Exit and repeat with `bash play.sh manifest ScenarioKit ScenarioLab LongSupply`. Check the same mission on LongDeck with the starter at (−2500, 0, 0) and `RTSPosition 2` at (−2100, 0, 0).
+- [ ] Try [CrossRush and SplitWatch](Scenarios.md#try-the-examples). Check the timed Stockpile goal with `RTSObjectives` and the passive East seat with `RTSMissionRoster` respectively.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.Scenarios` and four matching editor/package results in `scenario_hashes`.
+
 ## Phase 9.8 Rules and conditions
 
 - [ ] Run `bash check.sh`. Check rejection without spending, cancellation after the rule changes, restoration, replay, simultaneous qualification and elimination priority.

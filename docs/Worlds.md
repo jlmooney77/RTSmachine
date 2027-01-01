@@ -52,7 +52,7 @@ Use 1–64 ASCII letters, digits or underscores for IDs, starting with a letter.
 
 ## Launch, persistence and packaging
 
-- A blank **Map Id** keeps existing catalog behavior. Mission, campaign and strategy entries retain their existing level and spawn systems. Map IDs on those entries fail validation.
+- A blank **Map Id** keeps existing catalog behavior. A schema 2 Mission entry can bind to a layout through [scenario composition](Scenarios.md). Direct missions, campaigns and strategies keep their own level and spawn systems.
 - `URTSGameEngine` resolves a local Entry URL before loading the level. The match verifies the actual package before admitting players. Use `/Engine/Maps/Entry?RTSGame=AtlasLab?RTSEntry=LongDeck` as a single quoted Development executable argument. Use the game entry to select a layout. Opening the level alone does not select Workshop.
 - The level package and map ID identify mapped saves, command histories and replays. CrossDeck and LongDeck cannot load each other's files. Keep IDs stable and use separate slot names. To reload a CrossDeck slot named Deck use `bash play.sh load Deck game AtlasLab CrossDeck`.
 - The project cooks the Levels, Worlds and MapDefinitions directories. Rebuild the package after editing content. The [packaged game checks](../Tests/Regression/packaged.py) verify the actual level, camera focus and first spawn. Native packaging is a separate check from the editor suite.

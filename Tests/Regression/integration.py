@@ -115,6 +115,21 @@ def order_parity(logs):
     return hashes.pop()
 
 
+def scenario_parity(root):
+    scenario_hashes = {}
+    for entry in ("CrossSupply", "LongSupply", "CrossRush", "SplitWatch"):
+        for target in TARGETS:
+            trace = (root / f"{target}-ScenarioLab-{entry}.log").read_text(encoding="utf8", errors="replace")
+            states = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})\b", trace)
+            if len(states) != 2 or states[0] != states[1]:
+                raise ValueError(f"{target}: {entry} restore evidence missing or inconsistent")
+            if scenario_hashes.setdefault(entry, states[0]) != states[0]:
+                raise ValueError(f"{target}: {entry} state mismatch across restore or builds")
+    if scenario_hashes["CrossSupply"] == scenario_hashes["LongSupply"]:
+        raise ValueError("SupplyLine layouts produced identical state")
+    return scenario_hashes
+
+
 def report(root):
     rows = {}
     for target in TARGETS:
@@ -142,6 +157,7 @@ def report(root):
                 if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
                     raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
+    scenario_hashes = scenario_parity(root)
     trial_hashes = []
     for target in TARGETS:
         trace = (root / f"{target}-RuleLab.log").read_text(encoding="utf8", errors="replace")
@@ -151,7 +167,8 @@ def report(root):
         trial_hashes.append(hashes[0])
     if trial_hashes[0] != trial_hashes[1]:
         raise ValueError("RuleLab editor and package outcomes diverged")
-    data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], resolution=[1600, 900], runs=rows,
+    data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], scenario_hashes=scenario_hashes,
+                resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
     if desktop.HOST == "Windows":
         data["order_hash"] = order_parity(

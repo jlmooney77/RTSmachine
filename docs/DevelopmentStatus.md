@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.9 — Scenario and World Composition](Scenarios.md) (v0.9.9).** ScenarioKit combines three missions, two layouts and two catalogs in four entries. Phase 9.10 covers generalized AI.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-191232-6430ntja/results.json`. The suite covered 63 portable groups, 75 passing framework tests with one skip, 89 Unreal tests and 205 definitions with zero errors and three existing optional sequence warnings. All four scenarios restored matching state across both targets.
+
 **[Phase 9.8 — Rules and Conditions](Rules.md) (v0.9.8).** RuleKit uses tick, available resource, owned entity and completed research checks to control production, study access and victory. Phase 9.9 covers scenario and world composition.
 
 Win64 UE 5.9 editor and Development package builds passed. All 13 architecture stages passed in `Saved/Regression/20261231-150333-runhmaxi/results.json`. The run covered 62 portable groups, 74 passing framework tests with one platform skip, 88 Unreal tests and 203 definitions with zero errors and three existing optional sequence warnings. Both targets finished RuleTrial at tick 15 with 425 Metal and hash `8E1F0C83813DD731`. A separate packaged save restored Permit at 1/3 progress and completed it at tick 7.

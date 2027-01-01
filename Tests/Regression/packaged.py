@@ -434,6 +434,26 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        for entry, mission, catalog, layout, first, second in (
+            ("CrossSupply", "SupplyLine", "FieldOrders", "CrossDeck", (407, 0, -1500), (509, 400, -1500)),
+            ("LongSupply", "SupplyLine", "FieldOrders", "LongDeck", (407, -2500, 0), (509, -2100, 0)),
+            ("CrossRush", "RushOrder", "Workshop", "CrossDeck", (103, 0, -1500), (104, 400, -1500)),
+            ("SplitWatch", "SplitOrders", "FieldOrders", "LongDeck", (407, -2500, 0), (407, 2500, 0)),
+        ):
+            role = f"{target}-ScenarioLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ScenarioKit?RTSEntry=" + entry,
+                             "-NullRHI", "-seconds=7", "-ExecCmds=RTSPause,RTSMissionValidate,RTSPosition 1,"
+                             "RTSPosition 2,RTSStateHash,RTSSave Route,RTSStep,RTSLoad Route,RTSStateHash,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            trace = read(role)
+            validate_log(trace, [f"RTS scenario entry={entry} mission={mission} catalog={catalog} map={layout}",
+                                 "Mission validation passed", "RTS saved slot=route", "RTS loaded slot=route",
+                                 "RTS snapshot verified"])
+            for index, (key, x, y) in enumerate((first, second), 1):
+                owner = 2147483646 if entry == "SplitWatch" and index == 2 else 1
+                if f"#{index} P{owner} K{key} XYZ ({x:.3f}, {y:.3f}, 0.000)" not in trace:
+                    raise ValueError(f"{role}: wrong placement for #{index}")
         role = target + "-RuleLab"
         process = launch(role, "/Engine/Maps/Entry?RTSManifest=RuleKit", "-NullRHI", "-seconds=8",
                          "-ExecCmds=RTSPause,RTSRun RuleTrial,RTSOutcome,RTSStateHash,RTSSnapshotCheck")

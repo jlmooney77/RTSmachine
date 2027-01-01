@@ -45,7 +45,7 @@ FString URTSMapDefinition::ValidateMap(const URTSEntityCatalog* Catalog) const
         for (const auto& Type:Catalog->Types)
             if (!Type || !Type->ToDefinition().spatial.valid(Bounds))
                 return TEXT("Catalog spawn outside world bounds");
-        Radius=Catalog->Types[0]->FootprintHalfWidth;
+        Radius=Catalog->Types[0]->ToDefinition().halfWidth;
     }
     rts::GroundSurface Field;
     rts::Navigation Graph;

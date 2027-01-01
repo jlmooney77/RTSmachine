@@ -70,6 +70,50 @@ struct MissionDefinition {
     std::vector<OutcomeRule> outcomes{};
 };
 
+struct ScenarioSeat {
+    std::string slot,start;
+    Vector3 position,camera;
+    bool passive=false;
+};
+
+// Rebase the roster, preserving local offsets. Region and script coordinates remain world space.
+inline std::string composeScenario(const MissionDefinition& source,const std::string& level,
+        const std::vector<ScenarioSeat>& seats,const std::map<int,int>& bindings,MissionDefinition& output) {
+    if (source.schema!=2 || seats.empty() || seats.size()!=source.slots.size() || seats.size()>8 ||
+        level.empty() || level.front()!='/' || bindings.size()>256) return "Invalid scenario roster or level";
+    MissionDefinition draft=source;
+    draft.map=level;
+    std::set<std::string> starts;
+    std::set<int> used;
+    auto resolve=[&](int& key) {
+        const auto it=bindings.find(key);
+        if (it!=bindings.end()) { used.insert(key); key=it->second; }
+    };
+    for (auto& slot:draft.slots) {
+        const auto row=std::find_if(seats.begin(),seats.end(),[&](const auto& seat){
+            return missionKey(seat.slot)==missionKey(slot.id);
+        });
+        if (row==seats.end() || !missionName(row->start) || !starts.insert(missionKey(row->start)).second ||
+            !row->position.valid() || !row->camera.valid()) return "Missing or duplicate start for "+slot.id;
+        for (auto& item:slot.additions) {
+            resolve(item.type);
+            auto& p=item.position;
+            p={row->position.x+(p.x-slot.position.x),row->position.y+(p.y-slot.position.y),
+               row->position.z+(p.z-slot.position.z)};
+        }
+        resolve(slot.type);
+        slot.position=row->position;
+        slot.camera=row->camera;
+        slot.passive=row->passive;
+    }
+    for (auto& goal:draft.objectives) if (goal.kind!=ObjectiveKind::Deliver) resolve(goal.key);
+    for (auto& region:draft.regions) if (region.type) resolve(region.type);
+    for (auto& group:draft.groups) for (auto& member:group.members) resolve(member.type);
+    if (used.size()!=bindings.size()) return "Unused scenario type binding";
+    output=std::move(draft);
+    return {};
+}
+
 // Compile dependencies once. Keep author order for display and indices for tick processing.
 class MissionObjectives {
     friend class SimulationArchive;
@@ -195,15 +239,16 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
     if (map.empty() || map.front()!='/' || d.map!=map) return "Mission map mismatch";
     if (d.slots.empty() || d.slots.size()>8) return "Expected 1 to 8 player slots";
     if (d.headquartersMatch && (d.schema!=2 || d.slots.size()!=2)) return "Headquarters requires two roster slots";
+    const int baseType=d.headquartersMatch ? d.slots.front().type : 0;
     size_t humans=0,blocks=model.mapObstacleCount();
     std::vector<std::pair<Vector3,double>> occupied;
     auto place=[&](int key,Vector3 pos,int stock) -> std::string {
         const auto* type=model.definition(key);
         if (!type || type->lifetime || stock<0 || (stock && !type->depositKey)) return "Invalid type or stock";
         if (!pos.valid() || !model.bounds().contains(pos) || !type->spatial.allows(pos)) return "Invalid position";
-        const double radius=key==headquarters && d.headquartersMatch ? 145. :
+        const double radius=key==baseType && d.headquartersMatch && !type->buildWork ? 145. :
             type->buildWork ? type->halfWidth : type->spatial.stationary ? 120. : 0.;
-        const bool obstacle=type->buildWork || (key==headquarters && d.headquartersMatch);
+        const bool obstacle=type->buildWork || (key==baseType && d.headquartersMatch);
         if (obstacle && ++blocks>32) return "Navigation barrier limit";
         if (!model.bounds().contains({pos.x-radius,pos.y-radius,pos.z}) ||
             !model.bounds().contains({pos.x+radius,pos.y+radius,pos.z})) return "Footprint outside map";
@@ -241,13 +286,14 @@ inline std::string validateMission(const MissionDefinition& d,const Model& model
         if (!slot.passive) ++humans;
         if (!slot.camera.valid() || !model.bounds().contains(slot.camera)) return "Invalid camera: "+slot.id;
         if (!model.economy().validOpening(slot.resources)) return "Invalid balance: "+slot.id;
-        if (d.headquartersMatch && slot.type!=headquarters) return "Expected headquarters starter";
+        if (d.headquartersMatch && (slot.type!=baseType || !type->spatial.stationary ||
+            (baseType!=headquarters && !type->buildWork))) return "Expected headquarters starter";
         if (slot.additions.size()>127) return "Roster exceeds 128 placements";
         const auto problem=place(slot.type,slot.position,0);
         if (!problem.empty()) return problem+": "+slot.starter;
         for (const auto& item:slot.additions) {
             if (!missionName(item.id) || !names.insert(missionKey(item.id)).second) return "Invalid or repeated placement: "+item.id;
-            if (d.headquartersMatch && item.type==headquarters) return "Duplicate headquarters";
+            if (d.headquartersMatch && item.type==baseType) return "Duplicate headquarters";
             const auto error=place(item.type,item.position,item.stock);
             if (!error.empty()) return error+": "+item.id;
         }
@@ -354,7 +400,7 @@ class MissionRuntime {
         std::vector<MissionPlacement> placements;
         for (size_t i=0;i<data.slots.size();++i) {
             const auto& slot=data.slots[i];
-            if (!draft.economy().open(owners[i],slot.resources)) return false;
+            if (!draft.openCatalogPlayer(owners[i],slot.resources)) return false;
             const auto first=placements.size();
             placements.push_back({slot.starter,slot.type,slot.position});
             placements.insert(placements.end(),slot.additions.begin(),slot.additions.end());
@@ -363,7 +409,7 @@ class MissionRuntime {
                 if (!draft.submit({Action::SpawnAt,owners[i],item.type,0,{item.position,{}}})) return false;
             }
         }
-        if (data.headquartersMatch && !draft.startMatch(headquarters)) return false;
+        if (data.headquartersMatch && !draft.startMatch(data.slots.front().type)) return false;
         draft.runTick();
         if (draft.entities.size()!=placements.size() || (data.headquartersMatch && !draft.outcome().started)) return false;
         // Initial spawn commands are the only commands on this tick. Bind their actual IDs in creation order.
@@ -375,7 +421,7 @@ class MissionRuntime {
             if (item.stock) unit.harvest.remaining=item.stock;
             const int work=draft.definition(unit.key)->buildWork;
             if (work) unit.site={0,work,work};
-            if (data.headquartersMatch && unit.key==headquarters)
+            if (data.headquartersMatch && !work && unit.key==data.slots.front().type)
                 draft.terrain.push_back(Model::footprint(item.position,145));
         }
         draft.rebuildNavigation();

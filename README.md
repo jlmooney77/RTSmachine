@@ -20,6 +20,8 @@ Run `bash play.sh manifest OrderKit` to compare named orders with native command
 
 Run `bash play.sh manifest RuleKit` and use `RTSRun RuleTrial` to see research unlock production and a worker complete the match. See [rules and conditions](docs/Rules.md).
 
+Run `bash play.sh manifest ScenarioKit` to play SupplyLine on CrossDeck. Compare it with `bash play.sh manifest ScenarioKit ScenarioLab LongSupply` on LongDeck. See [scenario and world composition](docs/Scenarios.md) for roster and type bindings.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

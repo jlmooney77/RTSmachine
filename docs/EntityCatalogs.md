@@ -43,4 +43,6 @@ For a listen server run `bash play.sh host-game FoundryLab Workshop` and use `ba
 5. Duplicate [FoundryLab](../Content/Games/FoundryLab.uasset) under `/Game/Games`. Change **Game Id** to `MyLab`. Set the entry's **Target** to **Catalog** and **Target Id** to the new catalog ID. Save all three assets. Use **Window → RTS Workspace → Related** to follow the links and **Validate all** to check them.
 6. Run `bash validate-content.sh` on saved content. Launch `bash play.sh game MyLab`, inspect `RTSType 106` and try `RTSSpawnAt 106 700 0 0` in a running game with space at that position.
 
+A [scenario](Scenarios.md) can use this catalog for a mission. Bind source type keys to entity IDs and check opening resources and delivery goals against the catalog economy.
+
 Catalog entries are independent of existing mission, campaign and strategy entries. They do not replace the native roster globally. Keep keys and gameplay definitions stable for saves and recordings. The gameplay state records simulation data while clients resolve visual assets locally. Protocol 5 is unchanged. Use the optional [animation profile](Animation.md) to animate a static model.

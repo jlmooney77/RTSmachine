@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.9
+
+### Phase 9.9 — Scenario and World Composition
+
+- Bind schema 2 missions to named map starts and catalog entities, including passive seats, camera homes and relative placements.
+- Validate the composed roster in a temporary simulation and include resolved content in manifest compatibility checks.
+- Add [ScenarioKit](docs/Scenarios.md), four example entries, portable and Unreal tests, and editor/package comparisons across save and load.
+
 ## v0.9.8
 
 - Evaluate bounded, named conditions for production, research and victory in entity catalogs.

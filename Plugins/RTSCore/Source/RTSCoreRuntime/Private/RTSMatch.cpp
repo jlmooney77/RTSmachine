@@ -206,7 +206,8 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
     const bool Host=GetNetMode()==NM_DedicatedServer || GetNetMode()==NM_ListenServer ||
         UGameplayStatics::HasOption(Options,TEXT("listen"));
     const URTSMapDefinition* Layout=nullptr;
-    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective,&Layout);
+    FRTSGameEntry SelectedEntry;
+    const FString GameError=URTSGameDefinition::ResolveLaunch(Options,FCommandLine::Get(),Host,Effective,&Layout,&SelectedEntry);
     if (!GameError.IsEmpty())
     {
         ErrorMessage=GameError;
@@ -276,7 +277,15 @@ void ARTSMatch::ConfigureAuthority(const FString& Options,FString& ErrorMessage)
         return;
     }
     rts::MissionDefinition Input;
-    if (!ReadMissionOptions(Effective,Input,ErrorMessage)) return;
+    if (SelectedEntry.HasScenario())
+    {
+        uint64 Signature=0;
+        ErrorMessage=SelectedEntry.ComposeScenario(Input,Signature);
+        if (!ErrorMessage.IsEmpty()) return;
+        UE_LOG(LogRTS,Display,TEXT("RTS scenario entry=%s mission=%s catalog=%s map=%s signature=%016llX"),
+            *SelectedEntry.EntryId,*SelectedEntry.TargetId,*SelectedEntry.ScenarioCatalog,*SelectedEntry.MapId,Signature);
+    }
+    else if (!ReadMissionOptions(Effective,Input,ErrorMessage)) return;
     if (bLobby && !Input.id.empty())
     {
         ErrorMessage=TEXT("Lobby cannot use a mission or campaign");

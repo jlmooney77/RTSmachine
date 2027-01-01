@@ -2,6 +2,8 @@
 
 Use **Window → RTS Workspace → Validate all** to check loaded definitions, including unsaved edits. The results appear in the left pane. Use **Refresh list** to return to the catalog, search for the reported ID and follow **Related** to inspect its dependencies. Save the corrected assets and rerun the check.
 
+For [composed missions](Scenarios.md), game validation checks every alternative, resolves starts and entity IDs and admits the roster into a temporary model. Check reported slot, placement and binding errors on the game entry as well as the referenced assets.
+
 ## Check what will ship
 
 Set `UE_ROOT` to the Unreal Engine 5.9 installation. Close the editor before rebuilding. From the project root run

@@ -2,6 +2,8 @@
 
 A [manifest](GameManifests.md) defines one launch scope. Its registry contains games owned by the root and every manifest it imports, including transitive dependencies. The same local name can mean different games in different packs. The caller names the owner explicitly, so directory order and import order cannot decide which game wins.
 
+[Scenario entries](Scenarios.md) contribute the resolved mission signature and catalog data to the game registry. Changes to starting positions, seat roles or resolved types can change the registry required of peers.
+
 ## Try the examples
 
 Use a built editor or set `RTS_ARCHIVE` to a fresh [package](Packaging.md). Run one command at a time.

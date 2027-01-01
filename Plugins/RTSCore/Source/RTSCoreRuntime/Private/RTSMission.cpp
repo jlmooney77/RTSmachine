@@ -264,7 +264,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
     {
         Controller->ClientMessage(TEXT("Observing mission"));
         UE_LOG(LogTemp,Display,TEXT("Mission observer player=%d"),Player);
-        if (Definition.headquartersMatch) SetupCommandPanel(Controller,FVector::ZeroVector);
+        if (Definition.headquartersMatch && !Rules) SetupCommandPanel(Controller,FVector::ZeroVector);
         return;
     }
     RuntimePlayers.assign(Player,Slot->id);
@@ -272,7 +272,7 @@ void ARTSMatch::JoinRoster(APlayerController* Controller,int32 Player)
         if (Definition.slots[I].passive) RuntimePlayers.assign(Mission.owner(I),Definition.slots[I].id);
     if (Commander && bCampaignWorld) Commander->CampaignSeat=UTF8_TO_TCHAR(Slot->id.c_str());
     const FVector Home(Slot->camera.x,Slot->camera.y,Slot->camera.z);
-    if (Definition.headquartersMatch) SetupCommandPanel(Controller,Home);
+    if (Definition.headquartersMatch && !Rules) SetupCommandPanel(Controller,Home);
     else if (auto* PC=Cast<ARTSCommander>(Controller))
     {
         const auto& B=Simulation.bounds();

@@ -56,6 +56,12 @@ FString Find(const TCHAR* Path,FString T::*Key,const FString& Id,const T*& Found
 
 FString CheckTarget(const FRTSGameEntry& Entry)
 {
+    if (Entry.HasScenario())
+    {
+        rts::MissionDefinition Mission;
+        uint64 Signature=0;
+        return Entry.ComposeScenario(Mission,Signature);
+    }
     if (Entry.Target==ERTSGameTarget::Catalog)
     {
         const URTSEntityCatalog* Catalog=nullptr;
@@ -102,7 +108,7 @@ FString CheckTarget(const FRTSGameEntry& Entry)
     return {};
 }
 
-FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options,const URTSMapDefinition** SelectedMap=nullptr)
+FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host,FString& Options,const URTSMapDefinition** SelectedMap,FRTSGameEntry* SelectedEntry)
 {
     const FString& Id=Requested.IsEmpty() ? Game.DefaultEntry : Requested;
     for (const auto& Entry:Game.Entries)
@@ -116,6 +122,8 @@ FString Select(const URTSGameDefinition& Game,const FString& Requested,bool Host
             if (!Problem.IsEmpty()) return Problem;
         }
         if (Entry.Target==ERTSGameTarget::Strategy) Options+=Host ? TEXT("?RTSReference") : TEXT("?RTSPractice");
+        if (SelectedEntry) *SelectedEntry=Entry;
+        if (Entry.HasScenario()) Options+=TEXT("?RTSCatalog=")+Entry.ScenarioCatalog;
         Options+=TEXT("?RTS")+Entry.Kind()+TEXT("=")+Entry.TargetId;
         return {};
     }
@@ -300,6 +308,15 @@ struct FScope
                 *Game->DefaultEntry,*Game->ThemeId));
             for (const auto& Entry:Game->Entries)
             {
+                if (Entry.HasScenario())
+                {
+                    rts::MissionDefinition Bound;
+                    uint64 Signature=0;
+                    Error=Entry.ComposeScenario(Bound,Signature);
+                    if (!Error.IsEmpty()) return Error;
+                    Records.Add(FString::Printf(TEXT("scenario|%s|%s|%s|%016llX"),
+                        *Id,*Entry.EntryId,*Entry.ScenarioCatalog,Signature));
+                }
                 if (Entry.Target==ERTSGameTarget::Campaign)
                 {
                     const URTSCampaignDefinition* Campaign=nullptr;
@@ -309,10 +326,10 @@ struct FScope
                         Records.Add(FString::Printf(TEXT("carry|%s|%d|%s|%d|%d|%d"),*Entry.TargetId,Row.Key,
                             *Row.Label,Row.Initial,Row.Limit,Row.CarryLimit));
                 }
-                if (Entry.Target==ERTSGameTarget::Catalog)
+                if (Entry.Target==ERTSGameTarget::Catalog || Entry.HasScenario())
                 {
                     const URTSEntityCatalog* Catalog=nullptr;
-                    Error=URTSEntityCatalog::Resolve(Entry.TargetId,Catalog);
+                    Error=URTSEntityCatalog::Resolve(Entry.HasScenario() ? Entry.ScenarioCatalog : Entry.TargetId,Catalog);
                     if (!Error.IsEmpty()) return Error;
                     rts::RuleBook Book;
                     Error=Catalog->CompileRules(Book);
@@ -462,8 +479,9 @@ FString URTSGameManifest::SelectGame(FString& GameId,FString& EntryId) const
     return {};
 }
 
-FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap)
+FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Arguments,bool Host,FString& Effective,const URTSMapDefinition** SelectedMap,FRTSGameEntry* SelectedEntry)
 {
+    if (SelectedEntry) *SelectedEntry=FRTSGameEntry{};
     if (SelectedMap) *SelectedMap=nullptr;
     Effective=Options;
     TArray<FString> Parts;
@@ -521,7 +539,7 @@ FString URTSGameDefinition::ResolveLaunch(const FString& Options,const TCHAR* Ar
     if (!Error.IsEmpty()) return Error;
     Error=Game->ValidateGame();
     if (!Error.IsEmpty()) return Error;
-    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap);
+    return RTSGameCatalog::Select(*Game,EntryId,Host,Effective,SelectedMap,SelectedEntry);
 }
 
 FString URTSFrontEndDefinition::Resolve(const FString& Id,const URTSFrontEndDefinition*& Menu)
