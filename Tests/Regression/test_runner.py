@@ -18,6 +18,7 @@ import packaged
 import integration
 import independent
 import reference_games
+import windows_firewall as fw
 import architecture
 import modules
 import dedicated
@@ -29,6 +30,80 @@ import server
 sys.path.pop(0)
 
 CHECKER = Path(__file__).with_name("automation.awk").resolve()
+
+
+class FirewallTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve() / "private"
+        self.base.mkdir()
+        self.rows = []
+        for name, (app, profiles, protocol, action, remote, port) in fw.rules(self.base).items():
+            self.rows.append({"Rule Name": name, "Description": fw.OWNER, "Program": str(app),
+                              "Direction": "In", "Enabled": "Yes", "Action": action.title(),
+                              "Profiles": "Domain,Private,Public" if profiles == "any" else profiles,
+                              "Protocol": protocol.upper(), "RemoteIP": remote, "LocalPort": port,
+                              "Edge traversal": "No"})
+
+    def test_private_only(self):
+        self.assertEqual(len(fw.inspect(self.rows, self.base)), 4)
+        allows = [row for row in self.rows if row["Action"] == "Allow"]
+        self.assertEqual(len(allows), 1)
+        allow = allows[0]
+        self.assertEqual((allow["Profiles"], allow["RemoteIP"], allow["Protocol"], allow["LocalPort"]),
+                         ("private", "localsubnet", "UDP", "17860"))
+        self.assertEqual(Path(allow["Program"]), self.base / "LanHost" / fw.BINARY)
+        for key, value in (("Profiles", "Domain,Private,Public"), ("RemoteIP", "Any"),
+                           ("LocalPort", "Any"), ("Edge traversal", "Yes"), ("Program", "other.exe")):
+            with self.assertRaises(RuntimeError):
+                fw.inspect(self.rows[:-1] + [{**allow, key: value}], self.base)
+        with self.assertRaises(RuntimeError):
+            fw.inspect(self.rows + [allow], self.base)
+        with self.assertRaises(RuntimeError):
+            fw.inspect(self.rows + [{**allow, "Rule Name": "other"}], self.base)
+
+    @unittest.skipUnless(os.name == "nt", "Windows application paths")
+    def test_prune_is_scoped(self):
+        exe = self.base / "game" / "Windows" / fw.BINARY
+        rows = [{"Rule Name": "UnrealGame", "Description": "UnrealGame", "Rule source": "Local Setting",
+                 "Enabled": "Yes", "Direction": "In", "Action": "Allow", "Grouping": "",
+                 "Profiles": "Private,Public", "LocalIP": "Any", "RemoteIP": "Any",
+                 "LocalPort": "Any", "RemotePort": "Any", "Edge traversal": "Defer to user",
+                 "Protocol": proto, "Program": str(exe)} for proto in ("TCP", "UDP")]
+        self.assertEqual(list(fw.obsolete(rows, self.base)), [exe])
+        for invalid in (rows[:1], rows + rows, [rows[0], dict(rows[1], Action="Block")]):
+            self.assertFalse(list(fw.obsolete(invalid, self.base)))
+        self.assertFalse(list(fw.obsolete(rows, self.base / "other")))
+        exe.parent.mkdir(parents=True)
+        exe.touch()
+        self.assertFalse(list(fw.obsolete(rows, self.base)))
+
+    @unittest.skipUnless(os.name == "nt", "Windows staging paths")
+    def test_stage_cleanup_and_conflict(self):
+        source = self.base.parent / "package"
+        (source / fw.BINARY).parent.mkdir(parents=True)
+        (source / fw.BINARY).write_bytes(b"test")
+        (source / "RTSmachine.exe").touch()
+        marker = self.base / "active"
+        with patch.object(fw, "BASE", self.base), patch.object(fw, "MARK", marker), patch.object(
+                fw, "show", return_value=self.rows):
+            with fw.stage(source) as game:
+                self.assertEqual(game, source)
+            marker.touch()
+            with self.assertRaises(ValueError):
+                with fw.stage(source, True, 7777):
+                    self.fail()
+            with self.assertRaisesRegex(RuntimeError, "simulated"):
+                with fw.stage(source) as game:
+                    self.assertEqual(game, self.base / "Local")
+                    self.assertEqual((game / fw.BINARY).read_bytes(), b"test")
+                    with self.assertRaises(FileExistsError):
+                        with fw.stage(source):
+                            self.fail()
+                    raise RuntimeError("simulated failure")
+            self.assertFalse(game.exists())
+            self.assertTrue((source / fw.BINARY).exists())
 
 
 class DeploymentTests(unittest.TestCase):

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 import independent
+import windows_firewall
 
 # Package, launch identity, script, final tick and expected active systems.
 CASES = {
@@ -53,8 +54,12 @@ def play(name, target, work, output):
                 independent.ROOT / independent.PROJECT, "/Engine/Maps/Entry?RTSManifest=" + root,
                 "-game", "-NoAutoConnect",
                 "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False"]
-    else:
-        args = [work / name.lower() / "Windows/RTSmachine.exe"]
+        return execute(name, args, role, log, output, script)
+    with windows_firewall.stage(work / name.lower() / "Windows") as game:
+        return execute(name, [game / "RTSmachine.exe"], role, log, output, script)
+
+
+def execute(name, args, role, log, output, script):
     independent.run([*args, "-UserDir=" + str(output / role), "-abslog=" + str(log), "-NullRHI",
                      "-NoSound", "-Unattended", "-NoSplash", "-NoP4", "-seconds=9",
                      f"-ExecCmds=RTSRun {script},RTSStateHash"], log.with_suffix(".stdout"), 180)

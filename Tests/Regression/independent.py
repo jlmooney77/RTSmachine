@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 
+import windows_firewall
+
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = "RTSmachine.uproject"
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
@@ -219,7 +221,8 @@ def build(names, skip_build):
         results[key] = cook(engine, spec, work, work / key)
     for load in (False, True):
         for index, (key, report) in enumerate(results.items()):
-            smoke(work / key / "Windows", report, work / "shared", work, load, 20 + index % 70)
+            with windows_firewall.stage(work / key / "Windows") as game:
+                smoke(game, report, work / "shared", work, load, 20 + index % 70)
     print("Verified independent packages in", work)
     return work
 

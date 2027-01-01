@@ -4,6 +4,8 @@
 
 See [Reference games](ReferenceGames.md) for four more definitions and a step-by-step package authoring exercise.
 
+On Windows, [development firewall setup](DevelopmentFirewall.md) reuses fixed test paths for packaged regression runs. Check the current policy with `bash firewall.sh status`.
+
 ## Build and play
 
 Use a UE 5.9 Win64 development machine with the [Windows build prerequisites](Packaging.md), Python 3.10 or newer and MSYS Bash. Close the editor before compiling. From the repository root run

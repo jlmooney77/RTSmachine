@@ -12,6 +12,7 @@ import tempfile
 import time
 
 import desktop
+import windows_firewall
 
 EXAMPLES = ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass", "FinalStand", "ReliefColumn", "AlliedRelief", "SignalGate", "GateRun", "SupplyLine", "Construct", "CancelBuild", "Factory", "Produce", "BlockedExit", "Health", "FactoryLoss", "Combat", "CeaseFire", "Victory", "Draw", "Opening", "Reference", "Delivery", "Unload", "Harvest", "MovementTest", "PreciseMove", "SnapshotTest", "Square", "TickTrace", "BorderClash", "ArmsRace", "FieldTrials", "AbilityTrials", "StatusTrials", "TreatyTrials", "ScoutWatch", "SilentWatch", "RidgeControl", "TwinWells", "SkyPass", "StormFront", "LinePass", "WedgePass", "GuardPost", "RiverPatrol", "FirstStrike", "TwinSpear", "FortressDuel", "LastForce", "RidgeCrown", "SummitOpening", "Effects", "FieldOrders", "RuleTrial")
 REFERENCE_GAMES = {"PolarField": ("Glacier", "SectorMap"), "CinderField": ("Ember", "SurveyMap")}
@@ -368,6 +369,9 @@ def main(mode="package"):
                     destination = logs / path.relative_to(runtime)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(path, destination)
+    elif desktop.HOST == "Windows" and not editor:
+        with windows_firewall.stage(folder, lan=mode == "lan-host", port=port) as staged:
+            run_checks(mode, staged, staged / launcher.name, logs, logs, address, port)
     else:
         run_checks(mode, folder, launcher, logs, logs, address, port)
 

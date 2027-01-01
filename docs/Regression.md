@@ -10,6 +10,8 @@ On Windows, the architecture suite adds [independent-packages](IndependentPackag
 
 [Extension checks](Extensions.md) compare editor and package hashes after conversion and reload. An editor run disables RTSExchange and checks unchanged balances and the legacy snapshot schema.
 
+On Windows, [development firewall setup](DevelopmentFirewall.md) reuses fixed test paths for packaged regression runs. Check the current policy with `bash firewall.sh status`.
+
 ## Architecture
 
 The [dynamic interface](DynamicInterfaces.md) checks render Exchange and Research with `-RTSInterfaceSmoke` in the editor and Development package. The checks exercise resource paging, controller dispatch, a completed 15-resource purchase and an unmet production rule.
