@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Change history](../CHANGELOG.md) · [Test checklist](Testing.md)
 
+**[Phase 9.12 — Extensions](Extensions.md) (v0.9.12).** ExchangeDesk uses a versioned plugin to convert resources. Phase 9.13 covers independent packages.
+
 **[Phase 9.11 — Dynamic Interfaces](DynamicInterfaces.md) (v0.9.11).** Ledger adapts to catalog orders, production requirements and resource prices. Phase 9.12 covers extensions.
 
 **[Phase 9.10 — Generalized AI](GeneralizedAI.md) (v0.9.10).** PlannerKit demonstrates a strategic opening and a patrol with catalog-defined units and resources. Phase 9.11 covers dynamic interfaces.

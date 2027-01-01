@@ -14,6 +14,15 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.12
+
+### Phase 9.12 — Extensions
+
+- Register trusted, versioned conversion providers and validate catalog recipes before play.
+- Settle exchanges on the authority and preserve rates in saves, history and compatibility checks.
+- Raise the automatic registry offer to 20 roots so clients can advertise all 17 installed manifests.
+- Add [ExtensionKit](docs/Extensions.md), the optional RTSExchange plugin and enabled and disabled regression cases.
+
 ## v0.9.11
 
 ### Phase 9.11 — Dynamic Interfaces

@@ -226,7 +226,8 @@ FString URTSEntityCatalog::ValidateCatalog() const
         Starts.Add(Point);
     }
     TMap<int32,FString> Names;
-    if (!RTSConfigureEconomy(this,*Model,Names)) return TEXT("Invalid resources or prices");
+    FString EconomyError=TEXT("Invalid resources, prices or conversion rates");
+    if (!RTSConfigureEconomy(this,*Model,Names,&EconomyError)) return EconomyError;
     rts::RuleBook Book;
     const FString RuleError=CompileRules(Book);
     if (!RuleError.IsEmpty()) return RuleError;

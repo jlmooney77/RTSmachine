@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "RTSRuntime.h"
 #include <map>
+#include <string>
 #include <vector>
 #include <utility>
 
@@ -14,7 +15,14 @@ struct Wallet {
     Amounts available, held, reservations;
     std::uint64_t lastRequest=0;
 };
-enum class TradeResult { Reserved, Refunded, Insufficient, Missing };
+struct Conversion {
+    int input=0, units=0, output=0, yield=0;
+    std::string provider;
+    int revision=0;
+};
+// Negative order types share the trade cursor without overlapping purchase keys.
+using Conversions=std::map<int,Conversion>;
+enum class TradeResult { Reserved, Refunded, Insufficient, Missing, Converted, StorageFull };
 struct Receipt { int player, type; std::uint64_t request; TradeResult result; };
 
 enum class JobKind { Construction, Production, Research, Ability };
@@ -23,6 +31,7 @@ class Economy {
     friend class SimulationArchive;
     friend class Model;
     struct Order { int player, type; std::uint64_t request; bool refund; CommandStamp stamp{}; };
+    Conversions conversions;
     Amounts initial, limits;
     std::map<int,Amounts> prices;
     std::map<int,Wallet> accounts;
@@ -32,6 +41,14 @@ class Economy {
     std::vector<Receipt> results;
 
     TradeResult transact(Wallet& wallet,const Order& order) {
+        if (order.type<0) {
+            const auto& rate=conversions.at(order.type);
+            if (wallet.available.at(rate.input)<rate.units) return TradeResult::Insufficient;
+            if (space(order.player,rate.output)<rate.yield) return TradeResult::StorageFull;
+            wallet.available.at(rate.input)-=rate.units;
+            wallet.available.at(rate.output)+=rate.yield;
+            return TradeResult::Converted;
+        }
         const auto& cost=prices.at(order.type);
         auto& count=wallet.reservations.at(order.type);
         if (order.refund && !count) return TradeResult::Missing;
@@ -48,7 +65,9 @@ class Economy {
         return order.refund ? TradeResult::Refunded : TradeResult::Reserved;
     }
 public:
-    bool configure(const std::vector<Resource>& resources,const std::vector<Price>& catalog) {
+    const Conversions& rates() const { return conversions; }
+    bool configure(const std::vector<Resource>& resources,const std::vector<Price>& catalog,
+                   const Conversions& recipes={}) {
         if (!limits.empty() || resources.empty()) return false;
         Economy draft;
         for (auto r:resources) {
@@ -64,6 +83,14 @@ public:
                     !draft.prices[price.type].emplace(item.resource,item.amount).second) return false;
             }
         }
+        if (recipes.size()>32) return false;
+        for (const auto& row:recipes) {
+            const auto& r=row.second;
+            if (row.first>=0 || r.provider.empty() || r.revision<=0 || r.input==r.output ||
+                r.units<=0 || r.yield<=0 || !draft.limits.count(r.input) || !draft.limits.count(r.output) ||
+                r.units>draft.limits.at(r.input) || r.yield>draft.limits.at(r.output)) return false;
+        }
+        draft.conversions=recipes;
         *this=std::move(draft);
         return true;
     }
@@ -148,7 +175,7 @@ public:
     }
     void finish() { finished=true; }
     bool submit(int player,int type,std::uint64_t request,bool refund=false) {
-        if (finished || !find(player) || !price(type) || orders.size()>=1024) return false;
+        if (finished || !find(player) || (!price(type) && (refund || !conversions.count(type))) || orders.size()>=1024) return false;
         auto& last=accounts.at(player).lastRequest;
         if (request<=last) return false;
         last=request;

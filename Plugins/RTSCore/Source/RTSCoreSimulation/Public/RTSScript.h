@@ -107,7 +107,7 @@ inline std::string compileScript(const std::string& text,std::vector<ScriptLine>
                 {"RTSClearRally",""},
                 {"RTSGather","i"},
                 {"RTSDeliver","i"},
-                {"RTSResources",""},
+                {"RTSResources",""},{"RTSConvert","i"},
                 {"RTSHarvest",""},
                 {"RTSRoutes",""},
                 {"RTSNavigation",""},

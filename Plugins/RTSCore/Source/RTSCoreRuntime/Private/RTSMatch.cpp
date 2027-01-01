@@ -737,6 +737,8 @@ void ARTSMatch::PublishEvents()
             case rts::TradeResult::Reserved: Status=TEXT("Reserved"); break;
             case rts::TradeResult::Refunded: Status=TEXT("Refunded"); break;
             case rts::TradeResult::Insufficient: Status=TEXT("Insufficient funds"); break;
+            case rts::TradeResult::Converted: Status=TEXT("Converted"); break;
+            case rts::TradeResult::StorageFull: Status=TEXT("Storage full"); break;
             case rts::TradeResult::Missing: break;
             }
             PC->ClientFunds(BalanceFor(Receipt.player),FString::Printf(TEXT("Trade %llu type %d: %s"),

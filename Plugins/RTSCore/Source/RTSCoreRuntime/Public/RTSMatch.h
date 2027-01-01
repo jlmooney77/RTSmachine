@@ -624,6 +624,8 @@ public:
     UFUNCTION(Exec)
     void RTSBuy(int32 TypeKey);
     UFUNCTION(Exec)
+    void RTSConvert(int32 CommandId);
+    UFUNCTION(Exec)
     void RTSRefund(int32 TypeKey);
     UFUNCTION(Server, Reliable)
     void ServerTrade(uint64 Sequence,int32 TypeKey,bool bRefund);

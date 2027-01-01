@@ -1,5 +1,11 @@
 # Regression and acceptance checklist
 
+## Phase 9.12 Extensions
+
+- [ ] Start `bash play.sh manifest ExtensionKit` and follow the [conversion walkthrough](Extensions.md). Verify 460 Ore and 514 Water.
+- [ ] Repeat in a fresh editor process with `-DisablePlugins=RTSExchange`. Verify rejection, 500 of each resource and a working base game.
+- [ ] Run `bash regression.sh architecture` with a fresh Development package. Check `RTS.Foundation.Extensions` and the editor and package ExtensionLab logs for history verification and matching save and reload hashes.
+
 ## Phase 9.11 Dynamic interfaces
 
 - [ ] Launch `bash play.sh manifest InterfaceKit` and select the Assembly Bay. Use the arrow buttons or square brackets to cycle through five pages and wrap back to the first. Check held balances and prices.

@@ -2,6 +2,8 @@
 
 [Phase 3](Phase3.md) · [Entity types](Capabilities.md) · [Console](Diagnostics.md) · [Tests](Testing.md)
 
+Use [RTSConvert](Extensions.md) to exchange resources at a catalog rate. The authority checks available funds and storage before changing either balance.
+
 Phase 3.1 lets each player inspect costs, reserve funds for a type and refund a reservation. The server owns the balances. A reservation holds the full price until refunded. It creates no unit or building. [Construction](Construction.md) reserves its own price on acceptance and consumes it at completion. [Production](Production.md) reserves the product price until deployment. A normal trade refund cannot cancel a site or production order. Diagnostic spawns remain free.
 
 ## Resource catalogs

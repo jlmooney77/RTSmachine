@@ -4891,7 +4891,44 @@ static void catalogAITests() {
     std::puts("RTS catalog AI tests passed");
 }
 
+static void conversionTests() {
+    using namespace rts;
+    const std::vector<Resource> resources{{1,70,100},{2,80,100}};
+    Conversions rates{{-41,{1,40,2,14,"exchange",1}}};
+    SimulationState state;
+    auto& game=state.model;
+    assert(game.configure(20,{{102,0}}) && game.setPaused(true));
+    auto& bank=game.economy();
+    for (const Conversion& bad:std::vector<Conversion>{{1,1,3,1,"x",1},{1,101,2,1,"x",1},
+              {1,1,1,1,"x",1},{1,1,2,0,"x",1},{1,1,2,1,"x",0}})
+        assert(!bank.configure(resources,{},{{-41,bad}}));
+    assert(bank.configure(resources,{{102,{{2,20}}}},rates));
+    assert(bank.open(1) && bank.open(2,{{2,90}}));
+    assert(!game.submitTrade(1,-40,1,false) && !game.submitTrade(1,-41,1,true));
+    assert(game.submitTrade(1,-41,1,false) && !game.submitTrade(1,-41,1,false));
+    assert(game.submitTrade(1,-41,2,false));
+    assert(game.submitTrade(2,102,1,false) && game.submitTrade(2,-41,2,false));
+    auto restored=roundTrip(state);
+    assert(game.step() && restored.model.step());
+    assert(game.diagnosticHash()==restored.model.diagnosticHash());
+    const auto results=bank.drain();
+    assert(results.size()==4 && results[0].result==TradeResult::Converted &&
+           results[1].result==TradeResult::Insufficient && results[3].result==TradeResult::StorageFull);
+    assert((bank.find(1)->available==Amounts{{1,30},{2,94}}));
+    assert((bank.find(2)->available==Amounts{{1,70},{2,70}}) && bank.find(2)->held.at(2)==20);
+    auto saved=roundTrip(state);
+    assert(saved.model.economy().rates().at(-41).provider=="exchange");
+    SimulationState changed;
+    rates.at(-41).revision++;
+    assert(changed.model.configure(20,{{102,0}}) && changed.model.economy().configure(resources,{{102,{{2,20}}}},rates));
+    SimulationArchive::Bytes bytes;
+    assert(SimulationArchive::capture(state,bytes));
+    assert(!SimulationArchive::restore(bytes,SimulationArchive::content(changed),changed));
+    std::puts("RTS extension conversion tests passed");
+}
+
 int main() {
+    conversionTests();
     catalogAITests();
     scenarioTests();
     conditionTests();

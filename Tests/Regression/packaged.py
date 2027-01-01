@@ -459,6 +459,24 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        role = f"{target}-ExtensionLab"
+        process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExtensionKit",
+                         "-NullRHI", "-seconds=8", "-ExecCmds=RTSPause,RTSHistoryStart,RTSConvert 41,RTSStep,"
+                         "RTSHistoryStop,RTSHistoryVerify,RTSStateHash,RTSSave Exchange,RTSStep,RTSLoad Exchange,"
+                         "RTSStateHash,RTSSnapshotCheck,RTSResources")
+        if process.wait() != 0:
+            raise RuntimeError(f"{role} exited with {process.returncode}")
+        validate_log(read(role), ["Trade 1 type -41: Converted | Ore 460/1000 (0 held) | Water 514/1000 (0 held)",
+                                  "RTS history verified tick=1 inputs=1", "RTS saved slot=exchange tick=1",
+                                  "RTS loaded slot=exchange tick=1", "RTS snapshot verified schema=33 tick=1"])
+        if editor:
+            role = "editor-ExtensionAbsent"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=ExtensionKit", "-DisablePlugins=RTSExchange",
+                             "-NullRHI", "-seconds=7", "-ExecCmds=RTSPause,RTSConvert 41,RTSStep,RTSResources,RTSSnapshotCheck")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            validate_log(read(role), ["Trade rejected: unavailable type, stale request or queue full | Ore 500/1000 (0 held) | Water 500/1000",
+                                      "RTS snapshot verified schema=1 tick=1"])
         for entry in ("Exchange", "Research"):
             role = f"{target}-InterfaceLab-{entry}"
             process = launch(role, "/Engine/Maps/Entry?RTSManifest=InterfaceKit?RTSEntry=" + entry,

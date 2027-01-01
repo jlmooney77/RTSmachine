@@ -2,6 +2,8 @@
 
 [Phase 9](Phase9.md) · [Dependencies](SubsystemDependencies.md) · [Testing](Testing.md#phase-91-modular-engine-architecture)
 
+[RTSExchange](Extensions.md) depends on RTSCoreRuntime. The runtime owns the versioned provider registry. RTSCoreSimulation consumes only compiled values.
+
 ## Which boundary should I use?
 
 | Work | Location | Contract |

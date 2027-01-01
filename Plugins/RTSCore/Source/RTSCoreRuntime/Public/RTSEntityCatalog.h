@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "RTSMatch.h"
+#include "RTSExtensions.h"
 #include "RTSEntityCatalog.generated.h"
 
 UENUM(BlueprintType)
@@ -171,6 +172,8 @@ public:
     TArray<FVector> AdditionalStarts;
     UPROPERTY(EditAnywhere,Category="RTS|Economy",meta=(TitleProperty="TypeKey"))
     TArray<FRTSCatalogPrice> PriceOverrides;
+    UPROPERTY(EditAnywhere,Category="RTS|Economy",meta=(TitleProperty="Provider"))
+    TArray<FRTSExtensionSpec> Extensions;
 
     UPROPERTY(EditAnywhere,Category="Orders",meta=(TitleProperty="OrderId"))
     TArray<FRTSOrderBinding> Orders;
@@ -188,4 +191,4 @@ public:
     static FString Resolve(const FString& Id,const URTSEntityCatalog*& Found);
 };
 
-bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulation,TMap<int32,FString>& ResourceNames);
+bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulation,TMap<int32,FString>& ResourceNames,FString* Problem=nullptr);

@@ -24,6 +24,8 @@ Run `bash play.sh manifest ScenarioKit` to play SupplyLine on CrossDeck. Compare
 
 Run `bash play.sh manifest PlannerKit` to face an opponent that mines Crystal and trains FieldRigs. See [generalized AI](docs/GeneralizedAI.md) for the patrol alternative and profile settings.
 
+Run `bash play.sh manifest ExtensionKit` to try the [optional conversion plugin](docs/Extensions.md). Use `RTSConvert 41` to exchange 40 Ore for 14 Water.
+
 Run `bash play.sh manifest InterfaceKit` to try the [dynamic interface](docs/DynamicInterfaces.md). Select the Assembly Bay and use the top arrows to inspect all 15 Surveyor costs.
 
 ## Check engine boundaries

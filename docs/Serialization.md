@@ -2,6 +2,8 @@
 
 [Runtime](Runtime.md) · [Acceptance checklist](Testing.md#phase-71-simulation-state-serialization) · [Phase 7](Phase7.md)
 
+[Compiled conversions](Extensions.md) add 32 to the schema and store the sorted rates after the base state. Provider revision and values participate in the content check. Pending trades use the same order records as purchases.
+
 A snapshot holds the authority's simulation at a stable boundary between ticks. The host can restore it into a detached state and continue stepping. [Phase 7.2](SaveLoad.md) stores the archive in a match slot and binds restored state to a compatible standalone world. Existing campaign checkpoint slots keep their format.
 
 ## Check a running game

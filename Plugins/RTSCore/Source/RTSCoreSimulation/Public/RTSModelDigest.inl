@@ -55,6 +55,11 @@ inline Id Model::diagnosticHash() const {
     list(gathering);
     list(attackers);
     list(producing);
+    for (const auto& row:ledger.rates()) {
+        const auto& r=row.second;
+        list(r.provider);
+        hash.fields(row.first,r.revision,r.input,r.units,r.output,r.yield);
+    }
     hash.fields(ledger.finished,ledger.accounts.size());
     for (const auto& row:ledger.accounts) {
         hash.fields(row.first,row.second.lastRequest);

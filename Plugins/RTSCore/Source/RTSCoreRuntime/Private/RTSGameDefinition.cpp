@@ -249,6 +249,7 @@ FString URTSGameDefinition::ValidateGame() const
 
 namespace RTSManifest
 {
+    constexpr int32 MaxAdvertisedRoots=20;
 struct FScope
 {
     TSet<FString> Visiting,Done;
@@ -370,12 +371,18 @@ struct FScope
                             A.productKey,A.damage,A.cooldownTicks,A.rangeCm,D.depositKey,D.stock,int32(D.storage),
                             D.buildWork,D.halfWidth,D.productionTicks));
                     }
-                    if (Composed || !Book.empty() || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty())
+                    if (Composed || !Book.empty() || !Catalog->Resources.IsEmpty() || !Catalog->PriceOverrides.IsEmpty() || !Catalog->Extensions.IsEmpty())
                     {
                         rts::Model Model;
                         TMap<int32,FString> Labels;
                         if (!RTSConfigureEconomy(Catalog,Model,Labels)) return TEXT("Invalid economy ")+Entry.TargetId;
                         const auto& Bank=Model.economy();
+                        for (const auto& Row:Bank.rates())
+                        {
+                            const auto& R=Row.second;
+                            Records.Add(FString::Printf(TEXT("conversion|%s|%d|%s|%d|%d|%d|%d|%d"),*Entry.TargetId,
+                                Row.first,UTF8_TO_TCHAR(R.provider.c_str()),R.revision,R.input,R.units,R.output,R.yield));
+                        }
                         for (const auto& Row:Bank.caps())
                             Records.Add(FString::Printf(TEXT("resource|%s|%d|%s|%d|%d"),*Entry.TargetId,Row.first,
                                 *Labels.FindChecked(Row.first),Bank.opening().at(Row.first),Row.second));
@@ -450,7 +457,7 @@ FString URTSGameManifest::Advertise(const FString& Only)
         if (Asset) Roots.Add(Asset->ManifestId.ToLower());
     }
     // Bound the login URL. Larger installations select one root explicitly.
-    if (Roots.Num()>16) return {};
+    if (Roots.Num()>RTSManifest::MaxAdvertisedRoots) return {};
     TArray<FString> Ids;
     for (const auto& Root:Roots)
     {
@@ -463,7 +470,7 @@ FString URTSGameManifest::Advertise(const FString& Only)
 
 bool URTSGameManifest::Compatible(const FString& Required,const FString& Offered)
 {
-    if (Required.Len()!=32 || Offered.IsEmpty() || Offered.Len()>527) return false;
+    if (Required.Len()!=32 || Offered.IsEmpty() || Offered.Len()>RTSManifest::MaxAdvertisedRoots*33-1) return false;
     TArray<FString> Tokens;
     Offered.ParseIntoArray(Tokens,TEXT("_"),false);
     bool Found=false;

@@ -130,6 +130,17 @@ def scenario_parity(root):
     return scenario_hashes
 
 
+def extension_parity(root):
+    extension_hash = None
+    for target in TARGETS:
+        trace = (root / f"{target}-ExtensionLab.log").read_text(encoding="utf8", errors="replace")
+        states = re.findall(r"RTS state tick=1 hash=([0-9A-F]{16})\b", trace)
+        if len(states) != 2 or states[0] != states[1] or extension_hash not in (None, states[0]):
+            raise ValueError(f"{target}: extension restore or cross-build mismatch")
+        extension_hash = states[0]
+    return extension_hash
+
+
 def report(root):
     rows = {}
     for target in TARGETS:
@@ -157,6 +168,7 @@ def report(root):
                 if row["hashes"] != {"22": "2431A0AFA0405475", "23": "E19DF80A7AAB1FAE"}:
                     raise ValueError(f"{key}: Ridge changed since v0.8.15")
             rows[key] = row
+    extension_hash = extension_parity(root)
     planner_hashes = {}
     for entry in ("Harvest", "Patrol"):
         for target in TARGETS:
@@ -175,7 +187,7 @@ def report(root):
     if trial_hashes[0] != trial_hashes[1]:
         raise ValueError("RuleLab editor and package outcomes diverged")
     data = dict(platform=desktop.HOST, rule_hash=trial_hashes[0], scenario_hashes=scenario_hashes,
-                planner_hashes=planner_hashes, resolution=[1600, 900], runs=rows,
+                extension_hash=extension_hash, planner_hashes=planner_hashes, resolution=[1600, 900], runs=rows,
                 package_minus_editor_p95_ms=compare(rows))
     if desktop.HOST == "Windows":
         data["order_hash"] = order_parity(

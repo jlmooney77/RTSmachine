@@ -67,6 +67,10 @@ bool FRTSRegistryTest::RunTest(const FString&)
         TEXT("?RTSManifest=AllianceKit?RTSGame=AllianceKit.Battle?RTSEntry=Duel"),TEXT(""),true,Out).IsEmpty()
         && Out.Contains(TEXT("RTSGame=IronFront?")) && Out.Contains(TEXT("RTSStrategy=CrownCrossing")));
     TestTrue(TEXT("All installed"),URTSGameManifest::Compatible(Id,URTSGameManifest::Advertise(TEXT(""))));
+    FString FullOffer=Id;
+    for (int32 I=1;I<20;++I) FullOffer+=FString::Printf(TEXT("_%032x"),static_cast<uint32>(I));
+    TestTrue(TEXT("Twenty fingerprints"),URTSGameManifest::Compatible(Id,FullOffer));
+    TestFalse(TEXT("Overlong offer"),URTSGameManifest::Compatible(Id,FullOffer+TEXT("_")+Id));
     TestTrue(TEXT("Explicit root"),URTSGameManifest::Compatible(Id,URTSGameManifest::Advertise(Root)));
     TestFalse(TEXT("Different closure"),URTSGameManifest::Compatible(Id,URTSGameManifest::Advertise(North)));
     TestFalse(TEXT("Malformed list"),URTSGameManifest::Compatible(Id,Id+TEXT("_bad")));

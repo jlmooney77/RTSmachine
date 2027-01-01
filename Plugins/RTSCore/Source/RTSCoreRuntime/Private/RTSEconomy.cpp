@@ -23,7 +23,7 @@ bool ARTSMatch::ConfigureEconomy()
     return RTSConfigureEconomy(Rules,Simulation,ResourceNames);
 }
 
-bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulation,TMap<int32,FString>& ResourceNames)
+bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulation,TMap<int32,FString>& ResourceNames,FString* Problem)
 {
     std::vector<rts::Resource> Resources;
     std::vector<rts::Price> Prices;
@@ -72,7 +72,17 @@ bool RTSConfigureEconomy(const URTSmachineDefinition* Rules,rts::Model& Simulati
         }
         if (!Overrides.IsEmpty()) return false;
     }
-    return Simulation.economy().configure(Resources,Prices);
+    rts::Conversions Rates;
+    if (const auto* Catalog=Cast<URTSEntityCatalog>(Rules))
+    {
+        const FString Error=FRTSExtensions::Compile(Catalog->Extensions,Rates);
+        if (!Error.IsEmpty())
+        {
+            if (Problem) *Problem=Error;
+            return false;
+        }
+    }
+    return Simulation.economy().configure(Resources,Prices,Rates);
 }
 
 FString ARTSMatch::BalanceFor(int32 AccountId)
@@ -110,7 +120,8 @@ void ARTSCommander::RTSResources()
 }
 
 void ARTSCommander::RTSCost(int32 TypeKey) { ServerQuote(TypeKey); }
-void ARTSCommander::RTSBuy(int32 TypeKey) { ServerTrade(++NextTrade,TypeKey,false); }
+void ARTSCommander::RTSConvert(int32 CommandId) { if (CommandId>0) ServerTrade(++NextTrade,-CommandId,false); }
+void ARTSCommander::RTSBuy(int32 TypeKey) { if (TypeKey>0) ServerTrade(++NextTrade,TypeKey,false); }
 void ARTSCommander::RTSRefund(int32 TypeKey) { ServerTrade(++NextTrade,TypeKey,true); }
 
 void ARTSCommander::ServerQuote_Implementation(int32 TypeKey)

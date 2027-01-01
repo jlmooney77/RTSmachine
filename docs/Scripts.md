@@ -1,5 +1,7 @@
 # Phase 2.4.1 | Command scripts
 
+`RTSConvert 41` queues one [ExchangeDesk conversion](Extensions.md) in ExtensionKit. While paused, follow it with `RTSStep` and `RTSResources`.
+
 Run `RTSRun PlannerTrial` in a fresh [PlannerKit match](GeneralizedAI.md) to advance 160 ticks and inspect decisions with [PlannerTrial](../Scripts/PlannerTrial.rts).
 
 Run [RuleTrial](../Scripts/RuleTrial.rts) in a fresh [RuleKit match](Rules.md). Use `RTSRules` to inspect conditions on the host.

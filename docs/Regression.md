@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+[Extension checks](Extensions.md) compare editor and package hashes after conversion and reload. An editor run disables RTSExchange and checks unchanged balances and the legacy snapshot schema.
+
 ## Architecture
 
 The [dynamic interface](DynamicInterfaces.md) checks render Exchange and Research with `-RTSInterfaceSmoke` in the editor and Development package. The checks exercise resource paging, controller dispatch, a completed 15-resource purchase and an unmet production rule.
