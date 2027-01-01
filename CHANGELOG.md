@@ -14,6 +14,15 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.15
+
+### Phase 9.15 — Integration
+
+- Add the [Track A integration suite](docs/Phase9Integration.md) and a native report for compatibility, package contents and repeatable simulation checkpoints.
+- Exercise four foreign save and replay pairs in isolated Windows profiles. Compare the four configurations in the shared library on other desktop hosts.
+- Support the stock macOS Bash compiler invocation for movement benchmarks. Keep simulated controller selection and confirmation in one frame when a test window loses focus.
+- Retry Windows test directory cleanup while handles close. Preserve directory identity checks and existing firewall rules.
+
 ## v0.9.14
 
 ### Phase 9.14 — Reference Games

@@ -4,6 +4,8 @@ RTSmachine is a C++ real-time strategy simulation for Unreal Engine 5.9. In the 
 
 The [module guide](docs/Modules.md) describes how to build the portable simulation without an Unreal include path and how the runtime starts and stops an authority world.
 
+**[Phase 9.15 — Integration](docs/Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
 ## Launch a game manifest
 
 Run `bash play.sh manifest ReferencePair` for CinderField on Ridge or `bash play.sh manifest ReferencePair PolarField` for Patrol. See [game manifests](docs/GameManifests.md) for dependencies, configuration and hosting.

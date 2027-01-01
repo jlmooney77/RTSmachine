@@ -288,15 +288,17 @@ def plan(args):
         stages["independent-packages"] = BASE / "independent.py"
         stages["reference-games"] = BASE / "reference_games.py"
         return stages
-    if args.suite in ("integration", "architecture"):
+    if args.suite in ("integration", "architecture", "phase9"):
         stages = {"portable": None, "framework": None}
-        if args.suite == "architecture":
+        if args.suite in ("architecture", "phase9"):
+            if args.suite == "phase9":
+                stages["scale"] = BASE / "movement.sh"
             stages["boundaries"] = BASE / "architecture.py"
         if not args.skip_build:
             stages["build"] = None
         stages["content"] = BASE / "content.sh"
         stages["quick-automation"] = BASE / "quick/automation.sh"
-        if args.suite == "architecture":
+        if args.suite in ("architecture", "phase9"):
             stages["modules"] = BASE / "modules.sh"
             stages["continuity"] = BASE / "continuity.sh"
             stages["full-mission-view"] = BASE / "full/mission-view.sh"
@@ -306,10 +308,12 @@ def plan(args):
             stages["full-markets"] = BASE / "full/markets.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
-        if args.suite == "architecture" and desktop.HOST == "Windows" and not args.skip_build:
+        if args.suite in ("architecture", "phase9") and desktop.HOST == "Windows" and not args.skip_build:
             stages["independent-packages"] = BASE / "independent.py"
             stages["reference-games"] = BASE / "reference_games.py"
         stages["presentation-compare"] = BASE / "integration.py"
+        if args.suite == "phase9":
+            stages["phase9-evidence"] = BASE / "phase9.py"
         return stages
     if args.suite == "presentation":
         stages = {"portable": None, "framework": None}
@@ -377,7 +381,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["phase9", "reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -387,6 +391,8 @@ def options(argv):
     args = parser.parse_args(argv)
     if args.suite == "reference-games" and desktop.HOST != "Windows":
         parser.error("Reference game package verification requires Win64")
+    if args.suite == "phase9" and args.skip_build:
+        parser.error("phase9 requires fresh editor and package builds")
     if args.suite == "production" and args.skip_build:
         parser.error("production requires an editor build")
     stages = plan(args)
@@ -402,7 +408,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"reference-games": 3600, "independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"phase9-evidence": 900, "reference-games": 3600, "independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -415,7 +421,7 @@ def prepare(name, path, args, env):
     tools = []
     if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name == "boundaries":
+    if name in ("boundaries", "phase9-evidence"):
         files.append(path)
         command = [sys.executable, "-B", str(path)]
     elif name == "audit":
@@ -445,7 +451,7 @@ def prepare(name, path, args, env):
         project = Path("RTSmachine.uproject").resolve()
         files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + EXTENSION_ASSETS + INTERFACE_ASSETS + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
         env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
-                   RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
+                   RTS_ARCHITECTURE_PROBE="1" if args.suite in ("architecture", "phase9") else "0")
         command = [sys.executable, "-B", str(path)]
     elif name == "package-build":
         files.append(path)

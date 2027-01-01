@@ -12,11 +12,11 @@ if command -v cl.exe >/dev/null && [[ -z ${CXX:-} ]]; then
     "/Fo$out.obj" "/Fe$out.exe" "$source_file"
   out="$out.exe"
 else
-  flags=()
+  flags=(-O2 -std=c++17 -Wall -Wextra -Werror)
   case $("${CXX:-c++}" -dumpmachine) in
     *-cygwin*|*-msys*|*-mingw*) flags+=(-Wa,-mbig-obj); out="$out.exe" ;;
   esac
-  "${CXX:-c++}" -O2 -std=c++17 -Wall -Wextra -Werror "${flags[@]}" -I"$inc" "$source_file" -o "$out"
+  "${CXX:-c++}" "${flags[@]}" -I"$inc" "$source_file" -o "$out"
 fi
 if [[ ${1:-movement} == scale ]]; then
   "$out" > "$RTS_CASE_DIR/first.txt"

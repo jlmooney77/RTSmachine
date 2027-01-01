@@ -20,6 +20,7 @@ import independent
 import reference_games
 import windows_firewall as fw
 import architecture
+import phase9
 import modules
 import dedicated
 import source_engine
@@ -104,6 +105,22 @@ class FirewallTests(unittest.TestCase):
                     raise RuntimeError("simulated failure")
             self.assertFalse(game.exists())
             self.assertTrue((source / fw.BINARY).exists())
+            with patch.object(fw.time, "sleep") as delay:
+                rename = Path.rename
+                attempts = []
+
+                def transient(path, destination):
+                    if path == game:
+                        attempts.append(path)
+                        if len(attempts) == 1:
+                            raise PermissionError("image in use")
+                    return rename(path, destination)
+
+                with patch.object(Path, "rename", transient), fw.stage(source):
+                    self.assertTrue(game.exists())
+                self.assertEqual(len(attempts), 2)
+                delay.assert_called_once_with(1)
+                self.assertFalse(game.exists())
 
 
 class DeploymentTests(unittest.TestCase):
@@ -1186,6 +1203,86 @@ run_editor() {
         self.assertFalse(passes(lines, len(names)+1))
         self.assertFalse(passes(lines + lines[:1], len(names)+1))
         self.assertFalse(passes([lines[0].replace("Success", "Fail")] + lines[1:], len(names)))
+
+
+class PhaseNineTests(unittest.TestCase):
+    def test_native_plans(self):
+        for host in ("Mac", "Linux", "Windows"):
+            with patch.object(desktop, "HOST", host):
+                _, plan, _ = runner.options(["phase9"])
+            report = dict(platform=host, suite="phase9", planned=list(plan),
+                          stages=[dict(stage=k, result="PASS") for k in list(plan)[:-1]])
+            self.assertIn("scale", phase9.stages(report, host))
+            self.assertEqual("reference-games" in plan, host == "Windows")
+            report["stages"][0]["result"] = "SKIP"
+            with self.assertRaises(ValueError):
+                phase9.stages(report, host)
+            report["stages"].pop(0)
+            with self.assertRaises(ValueError):
+                phase9.stages(report, host)
+        with self.assertRaises(SystemExit):
+            runner.options(["phase9", "--skip-build"])
+
+    def test_outcome_drift(self):
+        data = dict(platform="Windows", runs={k: dict(hashes=v) for k, v in phase9.BASELINE["fields"].items()},
+                    **phase9.BASELINE["controls"])
+        phase9.controls(data, "Windows")
+        data["rule_hash"] = "0" * 16
+        with self.assertRaisesRegex(ValueError, "rule_hash"):
+            phase9.controls(data, "Windows")
+        with self.assertRaisesRegex(ValueError, "reference outcomes"):
+            phase9.packages(dict(hashes={}), None)
+
+    def test_repeatable_but_changed_simulation(self):
+        with self.assertRaisesRegex(ValueError, "scale checkpoints"):
+            phase9.checkpoints({"runs": [[dict(scenario="march", units=4096, checkpoints="0"*16)]] * 2})
+
+    def test_native_fingerprints_stay_scoped(self):
+        windows = phase9.reference_hashes("Windows")
+        mac = phase9.reference_hashes("Mac")
+        self.assertEqual([k for k in windows if mac[k] != windows[k]], ["Courier"])
+        self.assertEqual(windows, phase9.BASELINE["hashes"])
+        data = dict(platform="Mac", runs={k: dict(hashes=v) for k, v in phase9.BASELINE["fields"].items()},
+                    **phase9.BASELINE["controls"])
+        with self.assertRaisesRegex(ValueError, "planner_hashes"):
+            phase9.controls(data, "Mac")
+        data["planner_hashes"] = dict(data["planner_hashes"], Harvest="970A92101830F30B")
+        phase9.controls(data, "Mac")
+        data["platform"] = "Windows"
+        with self.assertRaisesRegex(ValueError, "planner_hashes"):
+            phase9.controls(data, "Windows")
+
+    def test_recheck_cannot_skip_runtime_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = dict(status="FAIL", failures=1, stages=[dict(stage="quick-markets", result="FAIL")])
+            (root / "results.json").write_text(json.dumps(report), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "analysis failure"):
+                phase9.collect(root / "phase9-evidence", "Mac", True)
+            with self.assertRaisesRegex(ValueError, "non-Windows"):
+                phase9.collect(root / "phase9-evidence", "Windows", True)
+
+    def test_receipt_drift(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name, receipt in phase9.BASELINE["packages"].items():
+                path = root / name.lower() / "Windows/Package.json"
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(dict(receipt, registry="0"*32)), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Courier"):
+                phase9.packages(dict(archive=temp, hashes=phase9.BASELINE["hashes"]), root)
+
+    def test_foreign_state(self):
+        receipt = phase9.BASELINE["packages"]["Courier"]
+        line = "RTS state tick=1 hash=0123456789ABCDEF"
+        trace = "\n".join(["RTS package root=CourierKit profile=game_courier registry=" + receipt["registry"],
+                           line, "RTS load rejected: corrupt or incompatible match", line,
+                           "RTS history rejected: invalid or incompatible recording", line])
+        self.assertEqual(phase9.rejection(trace, receipt)["tick"], 1)
+        for invalid in (trace.replace("corrupt", "missing"), trace.replace("tick=1", "tick=2", 1),
+                        trace[:-1], trace + "\nRTS history verified", trace.replace("CourierKit", "Other")):
+            with self.assertRaises(ValueError):
+                phase9.rejection(invalid, receipt)
 
 
 if __name__ == "__main__":

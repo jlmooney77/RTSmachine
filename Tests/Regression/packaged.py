@@ -416,6 +416,16 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
         video.append("-dx11")
     if mode in ("integration-editor", "integration-package"):
         target = "editor" if editor else "package"
+        if desktop.HOST != "Windows" and os.getenv("RTS_ARCHITECTURE_PROBE") == "1":
+            # Independent cooks are Win64 only. Exercise the same manifests in the native library.
+            import reference_games
+            for name, (manifest, _, _, script, _, _) in reference_games.CASES.items():
+                role = f"{target}-Reference-{name}"
+                process = launch(role, "/Engine/Maps/Entry?RTSManifest=" + manifest, "-NullRHI",
+                                 "-seconds=9", f"-ExecCmds=RTSRun {script},RTSStateHash")
+                if process.wait() != 0:
+                    raise RuntimeError(f"{role} exited with {process.returncode}")
+                reference_games.validate(name, read(role))
         for game in REFERENCE_GAMES:
             legacy = "/Engine/Maps/Entry?RTSGame=" + game
             manifest = "ReferenceCore" if game == "PolarField" else "ReferencePair"

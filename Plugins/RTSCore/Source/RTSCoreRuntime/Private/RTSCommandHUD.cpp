@@ -675,14 +675,17 @@ void ARTSCommander::InterfaceSmoke()
         UE_LOG(LogTemp,Display,TEXT("RTS interface resources=%d page=%d lastCost=%d order=%s enabled=%d hint=%s"),
             Keys.Num(),ResourceIndex+1,RTSPanel::Price(OrderCatalog(),PadUnit(1)->production.product,Keys.Last()),
             *ControlText(Button),Button.enabled,*ControlText(Button,true));
-        Pad.active=true;
-        Pad.page=rts::pad::Page::Wheel;
-        for (int I=0;I<rts::hud::Layout::count;++I)
-            if (PaintedPanel.slotForRow(I)==4) Pad.row=I;
         ++PanelStep;
         return;
     }
     if (GetWorld()->GetTimeSeconds()<3.f) return;
+    // Inject the wheel selection and confirmation together. An unfocused test
+    // viewport clears controller state between frames during desktop automation.
+    Pad.active=true;
+    Pad.page=rts::pad::Page::Wheel;
+    Pad.row=INDEX_NONE;
+    for (int I=0;I<rts::hud::Layout::count;++I)
+        if (PaintedPanel.slotForRow(I)==4) Pad.row=I;
     const auto Items=PadItems();
     if (!Items.IsValidIndex(Pad.row)) return;
     UE_LOG(LogTemp,Display,TEXT("RTS interface controller row=%d label=%s"),Pad.row,*Items[Pad.row]);

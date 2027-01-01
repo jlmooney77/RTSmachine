@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+**[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
+
 Run `bash regression.sh reference-games` for the Windows packaging tests alone. With current editor and Development binaries, `bash regression.sh reference-games --skip-build` still cooks the individual packages. It runs framework checks, Desk and Field isolation and all four reference games.
 
 The Windows `reference-games` stage builds [four games](ReferenceGames.md), checks script and game isolation and compares final simulation hashes between the editor and each package. It has a 3,600 second timeout. `--skip-build` omits this stage.

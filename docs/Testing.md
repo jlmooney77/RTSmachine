@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.15 Integration
+
+1. From a native desktop session, set `UE_ROOT` to the writable UE 5.9 installation. Use a Python environment with Pillow. Follow the [integration guide](Phase9Integration.md) to run `bash regression.sh phase9`.
+2. Check `results.json` for a passing suite with every stage present. Inspect `phase9-evidence/integration.json` and compare its contracts, reference hashes and movement checkpoints across hosts.
+3. On Windows check all four `rejected` entries. Inspect the corresponding `foreign-*.log` files for both rejections and identical state before, between and after the attempts. The original slots should still be in the archive's shared profile directory.
+4. Run `bash regression.sh selftest` after changes to the gate. The negative tests reject skipped stages, changed game or movement results, registry drift, missing rejection messages and state changes.
+
 ## Phase 9.14 Reference games
 
 - [ ] Follow the [reference games guide](ReferenceGames.md) and start each demonstration in a fresh game.

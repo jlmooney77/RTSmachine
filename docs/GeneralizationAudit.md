@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.15 update.** The [integration suite](Phase9Integration.md) compares the two legacy presentations and four distinct rule sets against recorded outcomes. It checks the portable movement digests separately from timings and exercises foreign profile data in the four Win64 installs. No game-specific branches were added to the runtime.
+
 **9.14 update.** [Courier and Rolling Mill](ReferenceGames.md) share the same mobile type with different orders and costs. Intercept reuses existing AI and scenario assets. Permit changes the package configuration without new runtime code.
 
 **9.13 update.** [Independent packages](IndependentPackages.md) resolve string references alongside Unreal dependencies. New types that use logical IDs require planner coverage. The full library remains available for development.

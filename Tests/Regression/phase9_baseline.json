@@ -1,0 +1,164 @@
+{
+  "contracts": {
+    "flat_and_terrain_archive": [
+      1,
+      2
+    ],
+    "simulation_protocol_content": [
+      1,
+      5,
+      1
+    ]
+  },
+  "controls": {
+    "rule_hash": "8E1F0C83813DD731",
+    "scenario_hashes": {
+      "CrossSupply": "F24AC6AD9865BD80",
+      "LongSupply": "9A0EDE9EB8AF6332",
+      "CrossRush": "1F70083350DCF7D0",
+      "SplitWatch": "6C6F597F25046C8D"
+    },
+    "extension_hash": "ABE69A9E89E12C96",
+    "planner_hashes": {
+      "Harvest": "5298FD181EE48C14",
+      "Patrol": "955B722541A95AF4"
+    },
+    "order_hash": "1B83E78FEF4EE94E"
+  },
+  "fields": {
+    "editor-PolarField": {
+      "22": "2431A0AFA0405475",
+      "23": "E19DF80A7AAB1FAE"
+    },
+    "editor-CinderField": {
+      "22": "2431A0AFA0405475",
+      "23": "E19DF80A7AAB1FAE"
+    },
+    "package-PolarField": {
+      "22": "2431A0AFA0405475",
+      "23": "E19DF80A7AAB1FAE"
+    },
+    "package-CinderField": {
+      "22": "2431A0AFA0405475",
+      "23": "E19DF80A7AAB1FAE"
+    }
+  },
+  "hashes": {
+    "Courier": "AA55EF671EA5905C",
+    "Intercept": "27B66E6909F1D745",
+    "Mill": "196206E1CAA60B57",
+    "Permit": "8E1F0C83813DD731"
+  },
+  "packages": {
+    "Courier": {
+      "schema": 1,
+      "profile": "Courier",
+      "manifest": "CourierKit",
+      "scripts": [
+        "CartRoute"
+      ],
+      "registry": "c34e00bc6edfab506ffc82170a11046f",
+      "packages": [
+        "/Game/Capabilities/Treads",
+        "/Game/Entities/Cart",
+        "/Game/EntityCatalogs/SoloRoute",
+        "/Game/Games/Courier",
+        "/Game/Manifests/CourierKit"
+      ]
+    },
+    "Intercept": {
+      "schema": 1,
+      "profile": "Intercept",
+      "manifest": "InterceptKit",
+      "scripts": [
+        "GuardLine"
+      ],
+      "registry": "d92c58409dc91f5a7fcd88236f49e183",
+      "packages": [
+        "/Game/AI/DeckPatrol",
+        "/Game/Capabilities/AssemblyLine",
+        "/Game/Capabilities/CrystalPocket",
+        "/Game/Capabilities/Extractor",
+        "/Game/Capabilities/FoundationPad",
+        "/Game/Capabilities/OrePocket",
+        "/Game/Capabilities/PulseGun",
+        "/Game/Capabilities/ReceivingDock",
+        "/Game/Capabilities/ToolArm",
+        "/Game/Capabilities/Treads",
+        "/Game/Entities/AlloyVein",
+        "/Game/Entities/CrystalSeam",
+        "/Game/Entities/FieldDock",
+        "/Game/Entities/FieldRig",
+        "/Game/Entities/RelayForge",
+        "/Game/EntityCatalogs/CrystalFleet",
+        "/Game/Games/Intercept",
+        "/Game/Levels/RelayDeck",
+        "/Game/Manifests/InterceptKit",
+        "/Game/MapDefinitions/LongDeck",
+        "/Game/Missions/TwinBases",
+        "/Game/Worlds/RelayWorld"
+      ]
+    },
+    "Mill": {
+      "schema": 1,
+      "profile": "Mill",
+      "manifest": "MillKit",
+      "scripts": [
+        "RollCart"
+      ],
+      "registry": "e34759b78c1151d2fb32018f37584f83",
+      "packages": [
+        "/Game/Capabilities/AssemblyLine",
+        "/Game/Capabilities/Treads",
+        "/Game/Entities/Cart",
+        "/Game/Entities/Press",
+        "/Game/EntityCatalogs/AssemblyShift",
+        "/Game/Games/RollingMill",
+        "/Game/Manifests/MillKit"
+      ]
+    },
+    "Permit": {
+      "schema": 1,
+      "profile": "Permit",
+      "manifest": "RuleKit",
+      "scripts": [
+        "RuleTrial"
+      ],
+      "registry": "5b97bc78eec1582aac1b90db000e479a",
+      "packages": [
+        "/Game/Capabilities/AssemblyLine",
+        "/Game/Capabilities/Extractor",
+        "/Game/Capabilities/FoundationPad",
+        "/Game/Capabilities/OrePocket",
+        "/Game/Capabilities/PulseGun",
+        "/Game/Capabilities/ReceivingDock",
+        "/Game/Capabilities/ToolArm",
+        "/Game/Capabilities/Treads",
+        "/Game/Entities/AlloyVein",
+        "/Game/Entities/FieldDock",
+        "/Game/Entities/FieldRig",
+        "/Game/Entities/RelayForge",
+        "/Game/EntityCatalogs/TrialRules",
+        "/Game/Games/RuleLab",
+        "/Game/Manifests/RuleKit"
+      ]
+    }
+  },
+  "checkpoints": {
+    "idle256": "8871f07ce3109fa5",
+    "march256": "9865a6e96aa9a433",
+    "idle1024": "da74e349561d2432",
+    "march1024": "feb3fddcfcc3fe7b",
+    "idle4096": "a5fe9fd06bea03d0",
+    "march4096": "e4d5715fb0ba5721",
+    "row1024": "fd563926f5875d7a",
+    "jam1024": "2e6de8d14b549953",
+    "endurance1024": "47173f28ac431159"
+  },
+  "native_differences": {
+    "Mac": {
+      "Harvest": "970A92101830F30B",
+      "Courier": "87939A48669F5C61"
+    }
+  }
+}

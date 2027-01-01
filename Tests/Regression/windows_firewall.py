@@ -137,10 +137,18 @@ def stage(game, lan=False, port=17860):
         try:
             yield slot
         finally:
-            check_dir(slot)
-            if not os.path.samestat(slot.stat(), identity):
-                raise RuntimeError("Test directory changed during execution")
-            slot.rename(copy)
+            # Windows can briefly retain an image handle after the launcher exits.
+            for attempt in range(121):
+                check_dir(slot)
+                if not os.path.samestat(slot.stat(), identity):
+                    raise RuntimeError("Test directory changed during execution")
+                try:
+                    slot.rename(copy)
+                    break
+                except PermissionError:
+                    if attempt == 120:
+                        raise
+                    time.sleep(1)
 
 
 def obsolete(rows, output):
