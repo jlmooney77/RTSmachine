@@ -1,4 +1,5 @@
 #include "RTSMatchSave.h"
+#include "RTSPackageProfile.h"
 #include "RTSMatch.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -11,7 +12,7 @@ namespace
 {
 FString MatchFolder()
 {
-    return FPaths::ProjectSavedDir()/TEXT("SaveGames/Matches");
+    return RTSPackage::Saved()/TEXT("SaveGames/Matches");
 }
 
 FString MatchPath(const FString& Slot)

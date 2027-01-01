@@ -16,6 +16,7 @@ import production
 import performance
 import packaged
 import integration
+import independent
 import architecture
 import modules
 import dedicated
@@ -195,9 +196,11 @@ class ArchitectureTests(unittest.TestCase):
         _, plan, _ = runner.options(["architecture"])
         self.assertEqual(list(plan), ["portable", "framework", "boundaries", "build", "content",
                                       "quick-automation", "modules", "continuity", "full-mission-view", "quick-systems", "full-registries", "quick-markets", "full-markets",
-                                      "package-build", "presentation-compare"])
+                                      "package-build"] + (["independent-packages"] if desktop.HOST == "Windows" else [])
+                         + ["presentation-compare"])
         _, plan, _ = runner.options(["architecture", "--skip-build"])
         self.assertNotIn("package-build", plan)
+        self.assertNotIn("independent-packages", plan)
         self.assertIn("boundaries", plan)
 
     def test_adapter_lifetimes(self):
@@ -688,6 +691,37 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packaged.check_planner(bad, "Prospector")
 
+    def test_independent_definitions(self):
+        spec = {"schema": 1, "manifest": "Sample", "profile": "Desk", "scripts": ["Demo"]}
+        self.assertEqual(independent.profiles([spec]), {"desk": spec})
+        for change in ({"schema": True}, {"schema": 2}, {"extra": 0}, {"profile": "../Desk"},
+                       {"manifest": ""}, {"scripts": ["Test", "test"]}, {"scripts": ["Bad/Path"]}):
+            with self.assertRaises(ValueError):
+                independent.definition(dict(spec, **change))
+        with self.assertRaises(ValueError):
+            independent.profiles([spec, dict(spec, profile="DESK", manifest="Other")])
+
+    def test_independent_package_plan(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "One.uasset").touch()
+            key = "1" * 32
+            self.assertEqual(independent.plan([key, "/Game/One"], folder),
+                             (key, {"/Game/One": Path("One.uasset")}))
+            for rows in ([], [key], ["abc", "/Game/One"], [key, "/Game/../One"],
+                         [key, "/Game/Missing"], [key, "/Game/One", "/Game/One"]):
+                with self.assertRaises(ValueError):
+                    independent.plan(rows, folder)
+
+    def test_package_container_audit(self):
+        entry = 'LogIoStore: Display: "../../../RTSmachine/Content/Worlds/A.umap" offset: 7'
+        assets = {"A": Path("Worlds/A.umap")}
+        independent.audit(entry, assets, ["One.rts"], ["One"])
+        for listing, scripts in (("", ["One.rts"]), (entry, []), (entry, ["One.rts", "Extra.rts"]),
+                                 (entry + entry.replace("A.umap", "Other.uasset"), ["One.rts"])):
+            with self.assertRaises(ValueError):
+                independent.audit(listing, assets, scripts, ["One"])
+
     def test_extension_parity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1021,7 +1055,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces Extensions".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces Extensions IndependentPackages".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

@@ -2,6 +2,8 @@
 
 [Phase 9 plan](Phase9.md) · [Engine architecture](EngineArchitecture.md) · [Dependency policy](SubsystemDependencies.md)
 
+**9.13 update.** [Independent packages](IndependentPackages.md) resolve string references alongside Unreal dependencies. New types that use logical IDs require planner coverage. The full library remains available for development.
+
 **9.12 update.** The [conversion provider](Extensions.md) separates recipe parsing from settlement. The core still owns the fixed two-resource transaction and archive format. More complex transaction shapes require a future contract.
 
 **9.11 update.** [InterfaceLab](DynamicInterfaces.md) reads catalog display names, build bindings, ordered balances and price overrides. Its controller list shares command slots with the mouse HUD. Native names remain fallbacks for the original reference games.

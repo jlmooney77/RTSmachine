@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.13 — Independent Packages](IndependentPackages.md) (v0.9.13).** Build Desk and Field separately from shared native code with isolated player profiles. Phase 9.14 covers reference games.
+
+The UE 5.9 Win64 architecture run passed all 16 stages in `Saved/Regression/20270101-081242-n6chgqi3/results.json`. It covered 66 portable groups, 81 passing framework tests with one POSIX skip, 93 Unreal tests and 218 definitions with three existing optional sequence warnings. Desk cooked 10 project assets and Field cooked 15. Both restored the same slot name with distinct state and audio preferences. Separate top-level launcher checks verified Desk conversion and the FieldOrders script.
+
 **[Phase 9.12 — Extensions](Extensions.md) (v0.9.12).** ExchangeDesk uses a versioned plugin to convert resources. Phase 9.13 covers independent packages.
 
 Win64 UE 5.9 passed all 15 architecture stages including the editor and Development builds. See `Saved/Regression/20261231-235623-57eib15q/results.json`. The suite passed 66 portable groups, 78 framework tests and 92 Unreal tests. One POSIX permissions test was skipped. Validation covered 218 definitions with three existing optional sequence warnings. Both targets reproduced `ABE69A9E89E12C96` after exchange and reload. Disabling RTSExchange in the editor preserved starting balances and schema 1.

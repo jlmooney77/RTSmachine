@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+On Windows, the architecture suite adds [independent-packages](IndependentPackages.md) after package-build. It checks both archive inventories and shared-user profile isolation. Its timeout is 3,600 seconds. `--skip-build` skips this stage.
+
 [Extension checks](Extensions.md) compare editor and package hashes after conversion and reload. An editor run disables RTSExchange and checks unchanged balances and the legacy snapshot schema.
 
 ## Architecture

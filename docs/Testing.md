@@ -1,5 +1,12 @@
 # Regression and acceptance checklist
 
+## Phase 9.13 Independent packages
+
+- [ ] Run `bash package-game.sh Desk Field` and wait for verification. Compare each `Windows/Package.json` with the [package guide](IndependentPackages.md).
+- [ ] Copy each Windows folder to a different location. Start each root executable with no options. Check the default game and run the example commands.
+- [ ] Save `RTSSave Shared` in each game and choose different master volumes. Restart, run `RTSLoad Shared` and `RTSAudio` in each and verify the expected game state and volume.
+- [ ] Run the full Windows architecture suite and check `RTS.Foundation.IndependentPackages` and `independent-packages`.
+
 ## Phase 9.12 Extensions
 
 - [ ] Start `bash play.sh manifest ExtensionKit` and follow the [conversion walkthrough](Extensions.md). Verify 460 Ore and 514 Water.

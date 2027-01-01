@@ -1,4 +1,5 @@
 #include "RTSGamepad.h"
+#include "RTSPackageProfile.h"
 #include "RTSHUDDefinition.h"
 #include "RTSMatch.h"
 #include "RTSCampaignDefinition.h"
@@ -35,11 +36,11 @@ void ARTSCommander::PadSettings(bool Save)
 {
     if (PadInjecting) return;
     auto& P=Pad.prefs;
-    const TCHAR* Section=TEXT("RTSmachine.Gamepad");
+    const FString Section=RTSPackage::Section(TEXT("RTSmachine.Gamepad"));
     auto Value=[&](const TCHAR* Key,int& V,int Min,int Max)
     {
-        if (Save) GConfig->SetInt(Section,Key,V,GGameUserSettingsIni);
-        else if (GConfig->GetInt(Section,Key,V,GGameUserSettingsIni)) V=FMath::Clamp(V,Min,Max);
+        if (Save) GConfig->SetInt(*Section,Key,V,GGameUserSettingsIni);
+        else if (GConfig->GetInt(*Section,Key,V,GGameUserSettingsIni)) V=FMath::Clamp(V,Min,Max);
     };
     Value(TEXT("DeadZone"),P.dead,5,45);
     Value(TEXT("Sensitivity"),P.speed,50,150);

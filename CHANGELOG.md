@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.13
+
+### Phase 9.13 — Independent Packages
+
+- Resolve manifest imports, logical IDs and Unreal references into per-game cook plans.
+- Build [Desk and Field](docs/IndependentPackages.md) with dedicated launch defaults and isolated RTS data.
+- Compare archived assets and scripts with the plan and verify same-name saves, histories and audio settings across restarts.
+
 ## v0.9.12
 
 ### Phase 9.12 — Extensions

@@ -294,6 +294,8 @@ def plan(args):
             stages["full-markets"] = BASE / "full/markets.sh"
         if not args.skip_build:
             stages["package-build"] = Path("package.sh")
+        if args.suite == "architecture" and desktop.HOST == "Windows" and not args.skip_build:
+            stages["independent-packages"] = BASE / "independent.py"
         stages["presentation-compare"] = BASE / "integration.py"
         return stages
     if args.suite == "presentation":
@@ -385,7 +387,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -413,6 +415,9 @@ def prepare(name, path, args, env):
         tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         env["RTS_PYTHON"] = Path(sys.executable).as_posix()
         command = [bash, path.as_posix(), "scale"]
+    elif name == "independent-packages":
+        files += [path, "Packages/Desk.json", "Packages/Field.json", "Scripts/FieldOrders.rts"]
+        command = [sys.executable, "-B", str(path), "--skip-build", "Desk", "Field"]
     elif name == "presentation-compare":
         if not env.get("UE_ROOT"):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")

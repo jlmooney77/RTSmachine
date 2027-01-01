@@ -1,5 +1,7 @@
 # Game manifests and configuration
 
+A manifest can also serve as the root of an [independent Windows package](IndependentPackages.md). All entries and imported games contribute to its cook plan.
+
 A manifest is a versioned launch configuration for a set of [games](GameDefinitions.md). It selects a default game and optionally an entry. Each game still owns its scenarios, access policy, maps and presentation. Selecting a manifest is optional. Direct game launches and the existing menus continue to work.
 
 ## Run the examples

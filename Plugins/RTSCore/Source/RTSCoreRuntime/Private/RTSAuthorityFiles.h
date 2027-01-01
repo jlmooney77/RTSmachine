@@ -1,4 +1,5 @@
 #pragma once
+#include "RTSPackageProfile.h"
 #include "RTSSimulationArchive.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -8,7 +9,7 @@ namespace RTSAuthorityFiles
 {
 inline FString HistoryPath(const FString& Slot)
 {
-    return FPaths::ProjectSavedDir()/TEXT("CommandHistory")/(TEXT("history_")+Slot.ToLower()+TEXT(".rtsh"));
+    return RTSPackage::Saved()/TEXT("CommandHistory")/(TEXT("history_")+Slot.ToLower()+TEXT(".rtsh"));
 }
 
 inline bool ValidSlot(const FString& Slot)

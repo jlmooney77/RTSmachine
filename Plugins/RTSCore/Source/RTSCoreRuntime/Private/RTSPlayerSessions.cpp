@@ -1,4 +1,5 @@
 #include "RTSPlayerSessions.h"
+#include "RTSPackageProfile.h"
 #include "RTSMatch.h"
 #include "RTSReference.h"
 #include "Engine/World.h"
@@ -20,7 +21,7 @@ namespace
 {
 FString ProfilePath(const TCHAR* Name)
 {
-    return FPaths::ProjectSavedDir()/TEXT("Identity")/Name;
+    return RTSPackage::Saved()/TEXT("Identity")/Name;
 }
 
 bool ProfileSign(const TArray<uint8>& Seed,const FString& Challenge,FString& Key,FString& Proof)

@@ -1,4 +1,6 @@
 #include "RTSGameEngine.h"
+#include "RTSPackageProfile.h"
+#include "Engine/World.h"
 #include "RTSGameDefinition.h"
 #include "RTSGameManifest.h"
 #include "RTSWorldDefinition.h"
@@ -24,6 +26,23 @@ EBrowseReturnVal::Type URTSGameEngine::Browse(FWorldContext& Context,FURL URL,FS
         });
         const FString Ids=URTSGameManifest::Advertise(Only);
         if (!Ids.IsEmpty()) URL.AddOption(*(TEXT("RTSRegistries=")+Ids));
+    }
+    const FString Root=RTSPackage::Setting(TEXT("Manifest"));
+    if (!Root.IsEmpty() && URL.IsLocalInternal() && URL.Map==TEXT("/Engine/Maps/Entry"))
+    {
+        const FString Requested=URL.GetOption(TEXT("RTSManifest="),TEXT(""));
+        const FString Fingerprint=URTSGameManifest::RequiredRegistry(Root);
+        if (!RTSPackage::ValidId(Root) || RTSPackage::Profile().IsEmpty() || Fingerprint.IsEmpty() ||
+            Fingerprint!=RTSPackage::Setting(TEXT("Registry")) ||
+            (!Requested.IsEmpty() && !Requested.Equals(Root,ESearchCase::IgnoreCase)))
+        {
+            Error=TEXT("Invalid package profile, manifest or registry");
+            UE_LOG(LogTemp,Error,TEXT("%s"),*Error);
+            return EBrowseReturnVal::Failure;
+        }
+        UE_LOG(LogTemp,Display,TEXT("RTS package root=%s profile=%s registry=%s"),*Root,*RTSPackage::Profile(),*Fingerprint);
+        if (!Context.World() || !Context.World()->HasBegunPlay())
+            URL.AddOption(*(TEXT("RTSManifest=")+Root));
     }
     const bool Manifest=URL.HasOption(TEXT("RTSManifest")) || URL.GetOption(TEXT("RTSManifest="),nullptr);
     if (!SessionMenu.IsEmpty() && (URL.HasOption(TEXT("closed")) || URL.HasOption(TEXT("failed")) ||

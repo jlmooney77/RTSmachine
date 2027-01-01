@@ -1,4 +1,5 @@
 #include "RTSCampaign.h"
+#include "RTSPackageProfile.h"
 #include "RTSCampaignSave.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -156,7 +157,7 @@ namespace
 {
 FString CheckpointFolder()
 {
-    return FPaths::ProjectSavedDir()/TEXT("SaveGames/Campaigns");
+    return RTSPackage::Saved()/TEXT("SaveGames/Campaigns");
 }
 
 FString CheckpointFile(const FString& Slot)
