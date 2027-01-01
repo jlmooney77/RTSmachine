@@ -106,6 +106,11 @@ void ARTSCommander::PostProcessInput(float DeltaTime,bool bGamePaused)
         if (ViewerInput()) return;
     }
     else if (ReportInput() || StrategyInput() || ProcessPad(DeltaTime)) return;
+    if (!ViewerSession && DynamicHUD())
+    {
+        const int Direction=WasInputKeyJustPressed(EKeys::RightBracket)-WasInputKeyJustPressed(EKeys::LeftBracket);
+        if (Direction) { CycleResources(Direction); return; }
+    }
     if (!ViewerSession && !MissionView.MissionId.IsEmpty() && WasInputKeyJustPressed(EKeys::O)) RTSMissionPanel();
     if (WasInputKeyJustPressed(EKeys::Home))
     {

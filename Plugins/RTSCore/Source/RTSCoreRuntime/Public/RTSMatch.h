@@ -803,6 +803,14 @@ private:
     void OrderAtCursor(const FVector2D& Cursor,bool Append);
     const class URTSHUDDefinition* CommandProfile() const;
     rts::hud::Panel CommandPanel() const;
+    bool DynamicHUD() const;
+    int32 BuildType() const;
+    FString ControlText(const rts::hud::Button& Button,bool Help=false) const;
+    FString ControlBlock(const rts::hud::Button& Button) const;
+    bool ActivatePanel(int32 Slot,bool Controller);
+    int32 ResourceIndex=0;
+    void CycleResources(int32 Direction);
+    void InterfaceSmoke();
     rts::hud::Panel PaintedPanel;
     uint64 PanelTarget=0,PanelWorker=0;
     rts::hud::Action PanelTool=rts::hud::Action::None;

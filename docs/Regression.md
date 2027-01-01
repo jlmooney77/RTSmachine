@@ -4,6 +4,8 @@
 
 ## Architecture
 
+The [dynamic interface](DynamicInterfaces.md) checks render Exchange and Research with `-RTSInterfaceSmoke` in the editor and Development package. The checks exercise resource paging, controller dispatch, a completed 15-resource purchase and an unmet production rule.
+
 The [PlannerKit](GeneralizedAI.md) launches test Harvest and Patrol on both targets. The suite checks decision counts, spending and combat evidence, then records `planner_hashes` from tick 161 across a save and restore.
 
 The [ScenarioKit](Scenarios.md) checks launch four entries on both targets. `comparison.json` records `scenario_hashes`. Each entry must restore the same state on both builds, and the two SupplyLine layouts must differ. The default `presentation-compare` timeout is 960 seconds.

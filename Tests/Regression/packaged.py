@@ -48,6 +48,18 @@ def validate_capture(folder, platform="Windows"):
     raise ValueError(f"Missing 1600 x 900 PNG under {folder}")
 
 
+def check_interface(trace, entry):
+    common = ["RTS interface controller row="]
+    if entry == "Exchange":
+        validate_log(trace, common + ["resources=15 page=5 lastCost=15 order=Recruit Surveyor enabled=1",
+                                     "label=Recruit Surveyor", "RTS HUD action=Train unit=1",
+                                     "Production completed | Ore 499/1000", "Ink 485/1000"])
+    else:
+        validate_log(trace, common + ["order=Recruit Field Rig enabled=0 hint=Requires rule licensed"])
+        if "RTS HUD action=Train" in trace or "Production reserved" in trace:
+            raise ValueError("Locked controller action reached production")
+
+
 def check_planner(trace, profile):
     decisions = re.findall(rf"AI East={profile} decisions=(\d+) moves=(\d+) attacks=(\d+) rejected=(\d+)", trace)
     if (len(decisions) != 2 or decisions[0][0] != "2" or decisions[0][2:] != ("0", "0")
@@ -447,6 +459,13 @@ def run_checks(mode, folder, launcher, logs, runtime, address, port):
                 evidence.count("Combat #2 target=0 nextFireTick=0") != 2 or
                 not re.search(r"RTS loaded slot=quiet.*?Order [0-9]+: Combat disabled by manifest", evidence, re.S)):
             raise ValueError(f"{role}: disabled combat or policy restore failed")
+        for entry in ("Exchange", "Research"):
+            role = f"{target}-InterfaceLab-{entry}"
+            process = launch(role, "/Engine/Maps/Entry?RTSManifest=InterfaceKit?RTSEntry=" + entry,
+                             *video, "-RTSInterfaceSmoke", "-seconds=12")
+            if process.wait() != 0:
+                raise RuntimeError(f"{role} exited with {process.returncode}")
+            check_interface(read(role), entry)
         for entry, profile in (("Harvest", "Prospector"), ("Patrol", "DeckPatrol")):
             role = f"{target}-PlannerLab-{entry}"
             process = launch(role, "/Engine/Maps/Entry?RTSManifest=PlannerKit?RTSEntry=" + entry,

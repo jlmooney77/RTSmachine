@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 9.11 Dynamic interfaces
+
+- [ ] Launch `bash play.sh manifest InterfaceKit` and select the Assembly Bay. Use the arrow buttons or square brackets to cycle through five pages and wrap back to the first. Check held balances and prices.
+- [ ] Hover over Recruit Surveyor. Check the explanation and confirm that recruiting spends 1 Ore and 15 Ink. Repeat with compact mode and high contrast enabled.
+- [ ] With an Xbox controller, open Orders with D-pad Up, page with LB / RB and highlight Recruit with the D-pad. Confirm with A. Reopen and back out with B. Verify that no extra unit is queued.
+- [ ] Try [Field and Research](DynamicInterfaces.md#compare-the-other-catalogs). Preview a Relay Forge site, cancel it, then confirm a valid site. In Research verify that the disabled Recruit action explains the rule and cannot reserve funds through mouse or gamepad input.
+- [ ] Run `bash check.sh` and the [architecture suite](Regression.md#architecture). Require `RTS.Foundation.DynamicInterfaces` and the editor and package InterfaceLab logs.
+
 ## Phase 9.10 Generalized AI
 
 - [ ] Launch `bash play.sh manifest PlannerKit` and enter `RTSRun PlannerTrial`. Check that Prospector gathers before training. The script leaves the simulation paused.

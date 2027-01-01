@@ -86,6 +86,8 @@ MANIFEST_ASSETS = [f"Content/Manifests/{name}.uasset" for name in ("ReferenceCor
                                                                "QuietWorkshop", "ManualDefense", "BasicBattle")]
 SCENARIO_ASSETS = WORLD_ASSETS + ["Content/Games/ScenarioLab.uasset", "Content/Manifests/ScenarioKit.uasset"] + [
     f"Content/Missions/{name}.uasset" for name in ("SupplyLine", "RushOrder", "SplitOrders")]
+INTERFACE_ASSETS = ["Content/HUDs/Ledger.uasset", "Content/Games/InterfaceLab.uasset",
+                    "Content/Manifests/InterfaceKit.uasset"]
 AI_ASSETS = ["Content/AI/Prospector.uasset", "Content/AI/DeckPatrol.uasset", "Content/Missions/TwinBases.uasset",
              "Content/Capabilities/CrystalPocket.uasset", "Content/Entities/CrystalSeam.uasset",
              "Content/EntityCatalogs/CrystalFleet.uasset", "Content/Games/PlannerLab.uasset",
@@ -237,7 +239,7 @@ FIXTURES = {
                       "Content/Campaigns/BorderCommand.uasset", "Content/Missions/LastScout.uasset"],
     "quick-gamepad": [f"Content/Missions/{name}.uasset" for name in
                       ("IndustrialExpansion", "HoldTheLine", "OperationNorthernPass")],
-    "quick-automation": AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
+    "quick-automation": INTERFACE_ASSETS + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + PREVIEW_ASSETS + ROOM_ASSETS + SETTINGS_ASSETS + TACTICAL_ASSETS + FRONT_END_ASSETS + INTEGRATION_ASSETS + ["Tests/Regression/automation.awk", "Content/Campaigns/ConvoyRoad.uasset",
                          "Content/Campaigns/RiverPatrol.uasset"],
     "quick-mission-outcomes": ["Content/Missions/FinalStand.uasset", "Scripts/FinalStand.rts"],
     "full-mission-outcomes": ["Content/Missions/LastScout.uasset"],
@@ -414,7 +416,7 @@ def prepare(name, path, args, env):
             raise ValueError("Set UE_ROOT to the Unreal installation containing Engine")
         editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
         project = Path("RTSmachine.uproject").resolve()
-        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
+        files += [editor, project, path, BASE / "packaged.py", "Scripts/Effects.rts"] + INTERFACE_ASSETS + AI_ASSETS + SCENARIO_ASSETS + RULE_ASSETS + ORDER_ASSETS + COMPOSITION_ASSETS + MARKET_ASSETS + MANIFEST_ASSETS + REFERENCE_FIELD + EFFECT_ASSETS
         env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix(),
                    RTS_ARCHITECTURE_PROBE="1" if args.suite == "architecture" else "0")
         command = [sys.executable, "-B", str(path)]

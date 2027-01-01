@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.9.11
+
+### Phase 9.11 — Dynamic Interfaces
+
+- Add configurable command captions and explanations, catalog-aware building selection and paged balances and prices.
+- Share command slots between mouse and controller input and reject unavailable actions.
+- Add [InterfaceKit](docs/DynamicInterfaces.md), Ledger, three example entries and automated interface checks.
+
 ## v0.9.10
 
 ### Phase 9.10 — Generalized AI

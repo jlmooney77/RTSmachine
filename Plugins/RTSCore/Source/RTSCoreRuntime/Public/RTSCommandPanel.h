@@ -8,8 +8,9 @@ enum class Action { None, Previous, Next, Target, Attack, Gather, Deliver, Move,
 struct Button {
     Action action=Action::None;
     Id subject=0,object=0;
+    bool enabled=true;
     bool matches(const Button& other) const {
-        return action!=Action::None && action==other.action && subject==other.subject && object==other.object;
+        return enabled && other.enabled && action!=Action::None && action==other.action && subject==other.subject && object==other.object;
     }
 };
 
@@ -42,11 +43,35 @@ struct Layout {
     }
 };
 
+struct ResourcePage {
+    static constexpr int size=3;
+    int count,index,first,end;
+    ResourcePage(int total,int requested) {
+        total=std::max(0,total);
+        count=std::max(1,(total+size-1)/size);
+        index=(requested%count+count)%count;
+        first=index*size;
+        end=std::min(first+size,total);
+    }
+    static int hit(const Layout& layout,double x,double y) {
+        x=(x-layout.left)/layout.scale;
+        y=(y-layout.top)/layout.scale;
+        if (Rect{300,6,39,40}.contains(x,y)) return -1;
+        if (Rect{1039,6,39,40}.contains(x,y)) return 1;
+        return 0;
+    }
+};
+
 struct Panel {
     std::array<Button,Layout::count> buttons{};
     SelectionIds selection;
     Id target=0;
     bool locked=true;
+    int slotForRow(int row) const {
+        if (!locked) for (int i=0;i<Layout::count;++i)
+            if (buttons[i].action!=Action::None && row--==0) return i;
+        return -1;
+    }
     bool allows(int slot,const Panel& displayed) const {
         return !locked && !displayed.locked && slot>=0 && slot<Layout::count &&
             selection==displayed.selection && buttons[slot].matches(displayed.buttons[slot]);

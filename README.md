@@ -24,6 +24,8 @@ Run `bash play.sh manifest ScenarioKit` to play SupplyLine on CrossDeck. Compare
 
 Run `bash play.sh manifest PlannerKit` to face an opponent that mines Crystal and trains FieldRigs. See [generalized AI](docs/GeneralizedAI.md) for the patrol alternative and profile settings.
 
+Run `bash play.sh manifest InterfaceKit` to try the [dynamic interface](docs/DynamicInterfaces.md). Select the Assembly Bay and use the top arrows to inspect all 15 Surveyor costs.
+
 ## Check engine boundaries
 
 Start with the [Phase 9 plan](docs/Phase9.md) and [generalization audit](docs/GeneralizationAudit.md). From the project root, run `python -B Tests/Regression/architecture.py` for source checks or `bash regression.sh architecture` for the [complete baseline](docs/Regression.md#architecture).

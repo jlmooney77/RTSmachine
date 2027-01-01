@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 9.11 — Dynamic Interfaces](DynamicInterfaces.md) (v0.9.11).** Ledger adapts to catalog orders, production requirements and resource prices. Phase 9.12 covers extensions.
+
+Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-221801-d4nc3kcn/results.json`. The run covered 65 portable groups, 77 passing framework tests with one skip, 91 Unreal tests and 215 definitions with zero errors and three existing optional sequence warnings. Exchange and Research passed rendered checks on both targets. Controller tests used the menu handler. Physical controller testing remains separate.
+
 **[Phase 9.10 — Generalized AI](GeneralizedAI.md) (v0.9.10).** PlannerKit demonstrates a strategic opening and a patrol with catalog-defined units and resources. Phase 9.11 covers dynamic interfaces.
 
 Win64 UE 5.9 editor and Development package builds passed all 13 architecture stages in `Saved/Regression/20261231-205313-2b3u3a37/results.json`. The run covered 64 portable groups, 76 passing framework tests with one skip, 90 Unreal tests and 212 definitions with zero errors and three existing optional sequence warnings. Both targets matched before and after restore at tick 161 for Harvest (`5298FD181EE48C14`) and Patrol (`955B722541A95AF4`).

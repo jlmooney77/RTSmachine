@@ -664,6 +664,19 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 integration.patrol(text.replace(a, b), "PolarField")
 
+    def test_interface_evidence(self):
+        trace = ("RTS interface controller row=2 label=Recruit Surveyor\n"
+                 "resources=15 page=5 lastCost=15 order=Recruit Surveyor enabled=1\n"
+                 "RTS HUD action=Train unit=1\nProduction completed | Ore 499/1000 | Ink 485/1000")
+        packaged.check_interface(trace, "Exchange")
+        blocked = ("RTS interface controller row=2\n"
+                   "order=Recruit Field Rig enabled=0 hint=Requires rule licensed")
+        packaged.check_interface(blocked, "Research")
+        for entry, broken in (("Exchange", trace.replace("page=5", "page=1")),
+                              ("Research", blocked + "\nProduction reserved")):
+            with self.assertRaises(ValueError):
+                packaged.check_interface(broken, entry)
+
     def test_planner_evidence(self):
         trace = ("AI East=Prospector decisions=2 moves=1 attacks=0 rejected=0\n"
                  "Strategy East=Prospector research=0 builds=0 training=0 gathers=2\n"
@@ -995,7 +1008,7 @@ run_editor() {
         self.assertFalse(Path("orphan").exists())
 
     def test_automation_results(self):
-        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI".split()
+        names = "AIFramework Abilities Animation Briefing Camera Campaign CampaignAuthoring Capabilities ClientView Combat CommandHistory Construction ContentValidation Delivery Diagnostics Dialogue Diplomacy Economy EditorTools EntityCatalog Factions Formations GameDefinitions GameModes Gamepad Harvest Health Intelligence LargeScale Lifecycle Lobby Mission MissionActions MissionAuthoring MissionIntegration MissionObjectives MissionOutcomes MissionRegions MissionRoster MissionState MissionTriggers MissionView Movement Navigation Outcome PlayerSessions Presentation Production Reconnection Reference ReplayViewer Research RuntimeContract SaveLoad Scripts Selection Serialization SharedPlayback Snapshots Spatial StatusEffects StrategicAI StrategyAuthoring StrategyBrowser StrategyIntegration Territory Themes Upgrades Visibility Visuals Worlds Terrain Effects Audio FrontEnd CommandHUD TacticalMap Settings MultiplayerUI Authoring ReferenceContent GameManifests Registries Systems ResourceCatalogs Composition Orders Conditions Scenarios CatalogAI DynamicInterfaces".split()
         lines = ["Test Completed. Result={Success} Path={RTS.Foundation." + name + "}" for name in names]
         def passes(records, count):
             text = f"Found {count} automation tests based on '^RTS.'\n" + "\n".join(records) + "\n"

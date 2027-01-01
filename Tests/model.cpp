@@ -4372,7 +4372,42 @@ static void terrainTests() {
     std::puts("RTS terrain tests passed");
 }
 
+static void interfaceTests() {
+    using namespace rts::hud;
+    for (int total:{0,1,2,3,4,6,14,15}) {
+        const ResourcePage first(total,0),last(total,-1);
+        assert(first.first==0 && last.end==total && ResourcePage(total,last.index+1).index==0);
+        int visited=0;
+        for (int i=0;i<first.count;++i) {
+            ResourcePage page(total,i);
+            assert(page.first==visited && page.end-page.first<=3);
+            visited=page.end;
+        }
+        assert(visited==total);
+    }
+    for (bool compact:{true,false}) {
+        const Layout layout(1024,768,compact);
+        const auto hit=[&](int x,int y){return ResourcePage::hit(layout,layout.left+x*layout.scale,layout.top+y*layout.scale);};
+        assert(hit(312,25)==-1 && hit(1055,25)==1 && hit(500,25)==0 && hit(312,50)==0);
+    }
+    Panel panel;
+    panel.locked=false;
+    panel.selection={11};
+    panel.buttons[1]={Action::Next,11,22};
+    panel.buttons[4]={Action::Train,11};
+    panel.buttons[9]={Action::Clear};
+    assert(panel.slotForRow(0)==1 && panel.slotForRow(1)==4 && panel.slotForRow(2)==9);
+    assert(panel.slotForRow(3)==-1 && panel.slotForRow(-1)==-1);
+    auto changed=panel;
+    changed.buttons[4].enabled=false;
+    assert(!changed.allows(4,panel) && !panel.allows(4,changed) && !changed.allows(4,changed));
+    changed.locked=true;
+    assert(changed.slotForRow(0)==-1);
+    std::puts("RTS dynamic interface tests passed");
+}
+
 static void commandPanelTests() {
+    interfaceTests();
     using namespace rts;
     using A=hud::Action;
     for (auto [w,h]:std::array<std::pair<int,int>,4>{{{960,540},{1280,720},{1024,768},{2560,1080}}}) {
