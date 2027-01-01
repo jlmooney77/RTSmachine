@@ -531,17 +531,17 @@ The Fey should generally prefer to **control the circumstances under which a bat
 
 | # | Name | Size | Classification | Tier | Primary Role |
 |---:|---|:---:|---|:---:|---|
-| 1 | Leprechaun | S | Laborer | 1 | Resource 1 Gathering |
-| 2 | Brownie | S | Laborer | 1 | Resource 2 Gathering |
-| 3 | Unseelie Warrior | M | Melee Infantry | 1 | Frontline Combat |
-| 4 | Seelie Archer | M | Ranged Infantry | 1 | Ranged Combat |
-| 5 | Bean Sí | M | Offensive Spellcaster | 2 | Curses and Debilitation |
-| 6 | Glaistig | M | Defensive Spellcaster | 2 | Protection and Restoration |
-| 7 | Boobrie | L | Flying Beast | 2 | Aerial Interception |
-| 8 | Tarbh Uisge | L | Siege Beast | 2 | Melee Siege |
-| 9 | Dullahan | L | Heavy Cavalry | 3 | Elite Melee Combat |
-| 10 | Sluagh | L | Flying Supernatural Collective | 3 | Aerial Assault |
-| 11 | Fachan | L | Siege Monster | 3 | Ranged Siege |
+| 1 | Duergar | S | Laborer | 1 | Resource Gathering |
+| 2 | Sentinel | M | Melee Infantry | 1 | Frontline Combat |
+| 3 | Stider | M | Ranged Infantry | 1 | Ranged Combat |
+| 4 | Harbinger | M | Offensive Spellcaster | 2 | Curses and Debilitation |
+| 5 | Glaistig | M | Defensive Spellcaster | 2 | Protection and Restoration |
+| 6 | Boobrie | L | Flying Beast | 2 | Aerial Interception |
+| 7 | Tarbh Uisge | L | Siege Beast | 2 | Melee Siege |
+| 8 | Dullahan | L | Heavy Cavalry | 3 | Elite Melee Combat |
+| 9 | Sluagh | L | Flying Supernatural Collective | 3 | Aerial Assault |
+| 10 | Balorite | L | Siege Monster | 3 | Ranged Siege |
+| 11 | Leprechaun | S | Auxiliary | 1 | Transport and Repair |
 
 The proposed roster uses two specialized laborers. A single-worker alternative is discussed later.
 
@@ -1209,7 +1209,7 @@ The following roster uses provisional production structure names. These are inte
 
 ```tsv
 #	Name	Size	Classification	Role	Tier	Production Structure	Brief Description
-1	Leprechaun	[S]	Labor Unit	Resource 1 Gathering	1	Hollow Hill	A diminutive fairy craftsman specializing in gathering precious resources and uncovering hidden wealth.
+1	Duergar	[S]	Labor Unit	Resource 1 Gathering	1	Hollow Hill	A diminutive fairy craftsman specializing in gathering precious resources and uncovering hidden wealth.
 2	Brownie	[S]	Labor Unit	Resource 2 Gathering	1	Hollow Hill	A hardworking household fairy responsible for gathering natural materials, construction and repairs.
 3	Unseelie Warrior	[M]	Light Melee Infantry	Frontline Combat	1	Court of Thorns	A swift and aggressive warrior of the Unseelie Court specializing in melee combat and harassment.
 4	Seelie Archer	[M]	Ranged Infantry	Ranged Combat	1	Court of Thorns	A skilled fairy archer wielding enchanted arrows against ground and airborne enemies.
