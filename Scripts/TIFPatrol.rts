@@ -1,0 +1,9 @@
+# Proving Ground. Move the placeholder Trustee east.
+RTSPause
+RTSStep
+RTSSelect 1
+RTSOrderAt Travel 520 0 0
+RTSRepeat 22
+RTSStep
+RTSEnd
+RTSPosition 1

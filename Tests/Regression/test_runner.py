@@ -604,6 +604,12 @@ class RunnerTests(unittest.TestCase):
             invoke("package.sh", failure=True)
             self.write(editor, "#!/usr/bin/env bash\necho 'RTS validation passed'\nexit 1").chmod(0o755)
             invoke("package.sh", failure=True)
+            launch = invoke("play.sh", "ThoseInfernalFey")
+            self.assertIn("/Engine/Maps/Entry?RTSManifest=TIFCore", launch)
+            self.assertIn("-ini:Game:[RTS.Package]:Profile=ThoseInfernalFey", launch)
+            self.assertEqual(launch, invoke("play.sh", "manifest", "TIFCore"))
+            self.assertIn("-ExecCmds=RTSLoad Shared", invoke("play.sh", "load", "Shared", "ThoseInfernalFey"))
+            invoke("play.sh", "ThoseInfernalFey", "Courier", failure=True)
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Library", invoke("play.sh", "menu"))
             self.assertIn("/Engine/Maps/Entry?RTSMenu=Showcase", invoke("play.sh", "menu", "Showcase"))
             self.assertIn("/Engine/Maps/Entry?RTSManifest=ReferencePair",

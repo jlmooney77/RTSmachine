@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Those Infernal Fey project
+
+With UE 5.9 configured and the editor closed, run `bash regression.sh fey`. This includes the design checks below, framework and package contract tests, editor build, content validation and Unreal automation. The editor stage requires `RTS.Game.ThoseInfernalFey.Launch`, saves a patrol, runs Courier in the same user directory and verifies the original state after reloading. See `fey-editor/editor.json` in the run directory.
+
+On Windows the suite also builds two [independent packages](IndependentPackages.md), audits their cooked assets and scripts, compares editor and package hashes and checks separate settings, saves and command histories. It copies foreign saves and histories in both directions and requires explicit rejection with no simulation change. `fey-packages/packages.json` records the archive location and results. Other hosts omit the package stage. For just the Python project contract run `python -B Tests/Regression/test_fey_project.py`.
+
 ## Those Infernal Fey design
 
 `bash regression.sh fey-design` uses Bash and Python 3.9+ without an editor build. It runs design mutation tests, validates the [design data](../Games/ThoseInfernalFey/Design.json) against the roster, profiles and roadmap, and checks engine architecture boundaries. See `Saved/Regression/<run>/results.json` and `design/openings.json`. Run `bash regression.sh selftest` for runner changes. The design suite checks dependency availability and efficiency ranks. It does not simulate time, affordability, graphics or networking.

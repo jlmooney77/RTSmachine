@@ -19,6 +19,7 @@ The command prints a fresh directory under `.out/Independent/run_…`. Wait for 
 
 | Definition | Launcher relative to the run | Default game | Quick check |
 | --- | --- | --- | --- |
+| [Those Infernal Fey](../Games/ThoseInfernalFey/Documentation/Project.md) | `thoseinfernalfey/Windows/RTSmachine.exe` | ThoseInfernalFey / ProvingGround | `RTSRun TIFPatrol` moves the Trustee east |
 | [Desk](../Packages/Desk.json) | `desk/Windows/RTSmachine.exe` | ExtensionLab / Desk | `RTSConvert 41` exchanges 40 Ore for 14 Water |
 | [Field](../Packages/Field.json) | `field/Windows/RTSmachine.exe` | OrderLab / Field | In a fresh match run `RTSPause`, `RTSStep` and `RTSRun FieldOrders` |
 

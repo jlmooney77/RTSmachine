@@ -58,7 +58,7 @@ The fourth example packages the existing [research trial](Rules.md). The checked
 3. Inspect `mypermit/Windows/Package.json`. Check for RuleKit, RuleLab and TrialRules. The only script should be RuleTrial. Keep the whole Windows directory when copying the game.
 4. Launch `mypermit/Windows/RTSmachine.exe`. Run `RTSRun RuleTrial` in a fresh game. The trial researches Permit and trains a FieldRig. Check `RTSOutcome` for victory by `firstrig` and `RTSResources` for 425 Metal.
 
-This exercise creates a package configuration and reuses existing gameplay. To change the rules themselves, duplicate the catalog, game and manifest in the editor, assign unique IDs, reconnect the entry and root, then select the new root in the package file. The library currently contains 20 manifests. If you add another, use [explicit manifest joins](Registries.md#multiplayer-compatibility) for multiplayer.
+This exercise creates a package configuration and reuses existing gameplay. To change the rules themselves, duplicate the catalog, game and manifest in the editor, assign unique IDs, reconnect the entry and root, then select the new root in the package file. If more than 20 installed manifests include hostable entries, use [explicit manifest joins](Registries.md#multiplayer-compatibility) for multiplayer.
 
 ## Build and verify all four
 

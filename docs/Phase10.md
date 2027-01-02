@@ -2,9 +2,9 @@
 
 [Roadmap](Roadmap.md) · [Fey roster and decisions](../Themes/ThoseInfernalFey/Fey_Faction.md) · [Infernal proposals](../Themes/ThoseInfernalFey/Infernal_Faction.md) · [Engine baseline](Phase9Integration.md)
 
-**10.0 complete · v0.10.0.** [Game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) · [Decisions and assets](../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) · [Capability audit](../Games/ThoseInfernalFey/Documentation/EngineRequirements.md)
+**10.1 complete · v0.10.1.** [Launch guide](../Games/ThoseInfernalFey/Documentation/Project.md) · [Game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) · [Decisions and assets](../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) · [Capability audit](../Games/ThoseInfernalFey/Documentation/EngineRequirements.md)
 
-10.1 starts runtime integration. The first playable target is a two-faction skirmish at 10.10. The alpha target at 10.24 adds all three tiers, original presentation, multiplayer and verified packages.
+The Proving Ground exercises standalone launch and movement. The first playable target is a two-faction skirmish at 10.10. The alpha target at 10.24 adds all three tiers, original presentation, multiplayer and verified packages.
 
 Track B owns the game identifier `ThoseInfernalFey`, occupational titles, faction rules, assets, balance and scenarios. Track A owns reusable engine capabilities. For example, implement transport eligibility in a shared rule and configure Rainbow Transmission in game data. Keep the existing reference games playable.
 
@@ -25,7 +25,7 @@ The 11 profiles are the starting point for game definitions. Race and mythologic
 | Phase | Deliverable | Acceptance check |
 |---|---|---|
 | 10.0 | Game design and capability audit, complete | `bash regression.sh fey-design` verifies both opening dependency paths, roster consistency and the purchase rules. Costs and ability tuning remain open. |
-| 10.1 | Game manifest and content isolation | Launch a dedicated game profile, check its asset dependencies and verify independent saves alongside the Phase 9 fixtures. |
+| 10.1 | Game project and content architecture, complete | `bash regression.sh fey` checks the TIFCore profile, Trustee patrol, asset dependencies and save isolation alongside Courier on Win64. |
 | 10.2 | Art direction and import pipeline | Import, animate and select a Trustee using the Duergar reference. Check silhouette, scale and player color. Keep retired artwork outside production catalogs. |
 | 10.3 | Factions and unit catalogs | Resolve 11 unique Fey titles and the approved Infernal roster. Reject cross-faction recruitment. Test title changes without breaking saved identity. |
 | 10.4 | Economy | Mine finite Gems and refine renewable Resin into Pixie Dust or Heatless Flame. Test spending, storage, interruption and refunds. |

@@ -14,6 +14,12 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.10.1
+
+- Launch the [Those Infernal Fey Proving Ground](Games/ThoseInfernalFey/Documentation/Project.md) with a dedicated profile, standalone manifest, starter catalog and Trustee patrol.
+- Add a Win64 independent package and `bash regression.sh fey` to check content boundaries, editor and package parity, same-slot saves and rejection of foreign histories and saves.
+- Exclude standalone-only manifest roots from the 20 automatic multiplayer login offers.
+
 ## v0.10.0
 
 ### Those Infernal Fey — game design foundation

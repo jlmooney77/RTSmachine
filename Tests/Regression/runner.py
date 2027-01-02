@@ -280,9 +280,17 @@ FIXTURES = {
 
 
 def plan(args):
-    if args.suite == "fey-design":
-        return {"design-tests": BASE / "test_fey_design.py", "design": BASE / "fey_design.py",
+    if args.suite in ("fey-design", "fey"):
+        stages = {"design-tests": BASE / "test_fey_design.py", "design": BASE / "fey_design.py",
                 "boundaries": BASE / "architecture.py"}
+        if args.suite == "fey":
+            stages.update({"framework": None, "fey-tests": BASE / "test_fey_project.py",
+                           "build": None, "content": BASE / "content.sh",
+                           "quick-automation": BASE / "quick/automation.sh",
+                           "fey-editor": BASE / "fey_project.py"})
+            if desktop.HOST == "Windows":
+                stages["fey-packages"] = BASE / "fey_project.py"
+        return stages
     if args.suite == "reference-games":
         stages = {"framework": None}
         if not args.skip_build:
@@ -384,7 +392,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["fey-design", "phase9", "reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["fey", "fey-design", "phase9", "reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -394,6 +402,8 @@ def options(argv):
     args = parser.parse_args(argv)
     if args.suite == "reference-games" and desktop.HOST != "Windows":
         parser.error("Reference game package verification requires Win64")
+    if args.suite == "fey" and args.skip_build:
+        parser.error("fey requires current game assets and binaries")
     if args.suite == "phase9" and args.skip_build:
         parser.error("phase9 requires fresh editor and package builds")
     if args.suite == "production" and args.skip_build:
@@ -411,7 +421,7 @@ def options(argv):
             overrides[name] = int(seconds)
         else:
             default = int(seconds)
-    defaults = {"phase9-evidence": 900, "reference-games": 3600, "independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
+    defaults = {"fey-editor": 900, "fey-packages": 7200, "phase9-evidence": 900, "reference-games": 3600, "independent-packages": 3600, "full-markets": 600, "presentation-compare": 960, "scale": 900, "build": 1800, "package-build": 3600, "dedicated-build": 86400,
                 "quick-campaign": 600, "quick-save-load": 600, "quick-persistence": 600, "deployment": 480, "dedicated": 720, "dedicated-editor": 480, "full-reconnection": 600, "full-sessions": 600, "package-smoke": 1200}
     limits = {name: overrides.get(name, default or defaults.get(name, 360)) for name in stages}
     return args, stages, limits
@@ -424,7 +434,7 @@ def prepare(name, path, args, env):
     tools = []
     if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name in ("boundaries", "phase9-evidence", "design-tests", "design"):
+    if name in ("boundaries", "phase9-evidence", "design-tests", "design", "fey-tests"):
         files.append(path)
         command = [sys.executable, "-B", str(path)]
     elif name == "audit":
@@ -439,6 +449,12 @@ def prepare(name, path, args, env):
         tools = [env.get("CXX") or ("cl.exe" if shutil.which("cl.exe") else "c++")]
         env["RTS_PYTHON"] = Path(sys.executable).as_posix()
         command = [bash, path.as_posix(), "scale"]
+    elif name in ("fey-editor", "fey-packages"):
+        editor = desktop.editor(Path(env["UE_ROOT"]) / "Engine")
+        project = Path("RTSmachine.uproject").resolve()
+        files += [editor, project, path, "Packages/ThoseInfernalFey.json", "Scripts/TIFPatrol.rts"]
+        env.update(RTS_EDITOR=editor.as_posix(), RTS_PROJECT=project.as_posix())
+        command = [sys.executable, "-B", str(path), name.split("-")[1]]
     elif name == "independent-packages":
         files += [path, "Packages/Desk.json", "Packages/Field.json", "Scripts/FieldOrders.rts"]
         command = [sys.executable, "-B", str(path), "--skip-build", "Desk", "Field"]
@@ -612,6 +628,8 @@ def main(argv=None):
             report["stages"].append(row)
             if name in ("build", "package-build", "dedicated-build") and row["result"] != "PASS":
                 blocked = f"{name} did not pass. Skipping tests against stale binaries."
+            if args.suite == "fey" and row["result"] != "PASS" and not blocked:
+                blocked = f"{name} failed. Fix the prerequisite before continuing game verification."
             record(out, report)
     except KeyboardInterrupt:
         report["status"] = "INTERRUPTED"

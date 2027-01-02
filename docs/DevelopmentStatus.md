@@ -2,7 +2,9 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
-**[Phase 10.0 — Those Infernal Fey](Phase10.md) (v0.10.0).** The [game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) defines both openings, the eleven Fey titles and the Fairy Ring ritual. Run `bash regression.sh fey-design` to check progression without Unreal. Game launch and content isolation follow in 10.1.
+**[Phase 10.1 — Those Infernal Fey](../Games/ThoseInfernalFey/Documentation/Project.md) (v0.10.1).** After building the editor, run `bash play.sh ThoseInfernalFey` and enter `RTSRun TIFPatrol` to move one placeholder Trustee. Run `bash regression.sh fey` for integration checks or `bash regression.sh fey-design` for the [design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) alone.
+
+Win64 UE 5.9 passed all 10 stages in `Saved/Regression/20270102-001322-7wovg9wv/results.json`. All 95 Unreal tests passed. Validation covered 232 definitions with three existing optional sequence warnings. The editor and independent package both reached `0D0F13AE8CDD953D` at tick 23 for the Trustee patrol. Courier retained its Phase 9 Windows hash. Both packages rejected foreign saves and histories without changing state. These headless checks cover movement and isolation. Visual acceptance and other operating systems remain unverified for this milestone.
 
 **[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 

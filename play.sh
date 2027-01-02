@@ -20,10 +20,14 @@ if [[ ${1:-} == load ]]; then
   match_slot=$2
   shift 2
   case "${1:-}" in
-    sandbox|practice) [[ $# == 1 ]] || exit 2 ;;
+    sandbox|practice|ThoseInfernalFey) [[ $# == 1 ]] || exit 2 ;;
     strategy|mission|campaign|game|manifest) ;;
     *) echo 'Choose the same standalone scenario used to save the match.' >&2; exit 2 ;;
   esac
+fi
+if [[ ${1:-} == ThoseInfernalFey ]]; then
+  [[ $# == 1 ]] || { echo 'ThoseInfernalFey takes no manifest arguments.' >&2; exit 2; }
+  set -- manifest TIFCore
 fi
 case "${1:-}" in
   menu)
@@ -53,6 +57,7 @@ case "${1:-}" in
     if (( $# >= 3 )); then map+="?RTSGame=$3"; fi
     if (( $# == 4 )); then map+="?RTSEntry=$4"; fi
     mode=("$map")
+    if [[ $2 == TIFCore ]]; then mode+=("-ini:Game:[RTS.Package]:Profile=ThoseInfernalFey"); fi
     ;;
   game|host-game)
     if [[ $# -lt 2 || $# -gt 3 || ! "${2:-}" =~ ^[A-Za-z][A-Za-z0-9_]{0,63}$ ||
@@ -106,7 +111,7 @@ case "${1:-}" in
     mode=("${3:-127.0.0.1}?RTSJoinManifest=$2")
     ;;
   join) mode=("${2:-127.0.0.1}") ;;
-  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | sandbox | menu [ID] | manifest ID [GAME [ENTRY]] | host-manifest ID [GAME [ENTRY]] | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | join-manifest ID [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
+  *) echo 'Usage: bash play.sh [reserved] [load SLOT] profile | ThoseInfernalFey | sandbox | menu [ID] | manifest ID [GAME [ENTRY]] | host-manifest ID [GAME [ENTRY]] | game ID [ENTRY] | host-game ID [ENTRY] | practice | strategy ID | host-strategy ID | lobby | observe [address] | host | join [address] | join-manifest ID [address] | mission ID | host-mission ID | campaign ID | host-campaign ID | resume SLOT' >&2; exit 2 ;;
 esac
 if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi

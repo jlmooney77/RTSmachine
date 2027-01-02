@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Phase 10.1 — game project
+
+- [ ] Follow the [project guide](../Games/ThoseInfernalFey/Documentation/Project.md) to launch the Proving Ground. Check one selectable placeholder Trustee and no opponent.
+- [ ] Run `RTSRun TIFPatrol` on a fresh start. Confirm #1 reaches (520, 0, 0) at tick 23. Save with `RTSSave Trial` and quit.
+- [ ] Launch `bash play.sh manifest CourierKit`, run `RTSRun CartRoute` and save to the same slot. Use a disposable slot if Trial already exists.
+- [ ] Quit, run `bash play.sh load Trial ThoseInfernalFey` and confirm `RTSPosition 1` shows the Trustee at the patrol destination.
+- [ ] On Windows, start the independent executable without arguments. Check that the patrol works and `RTSRun CartRoute` is unavailable.
+
 ## Phase 10.0 — design foundation
 
 Run `bash regression.sh fey-design` from the repository root. Expect three passing stages. Check `design/openings.json` for a Tier 1 path to `dust` through `ring` and `ritual` and to `flame` through `brazier`. Neither opening may need a Tier 2 unit. Verify `wishwright` appears in Tier 2 and `balorite` in Tier 3.

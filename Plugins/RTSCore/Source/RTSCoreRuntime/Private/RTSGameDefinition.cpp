@@ -450,19 +450,33 @@ FString URTSGameManifest::RequiredRegistry(const FString& Id,rts::SystemPolicy* 
 FString URTSGameManifest::Advertise(const FString& Only)
 {
     if (!Only.IsEmpty()) return RequiredRegistry(Only);
-    TSet<FString> Roots;
+    TMap<FString,const URTSGameManifest*> Roots;
     for (const auto& Row:RTSGameCatalog::Assets<URTSGameManifest>(TEXT("/Game/Manifests")))
     {
         const auto* Asset=Cast<URTSGameManifest>(Row.GetAsset());
-        if (Asset) Roots.Add(Asset->ManifestId.ToLower());
+        if (!Asset) return {};
+        const FString Key=Asset->ManifestId.ToLower();
+        // Never advertise an ambiguous ID, even if the first copy validates.
+        Roots.Add(Key,Roots.Contains(Key) ? nullptr : Asset);
     }
-    // Bound the login URL. Larger installations select one root explicitly.
-    if (Roots.Num()>RTSManifest::MaxAdvertisedRoots) return {};
+    // Standalone-only installs must not consume the bounded multiplayer offer.
     TArray<FString> Ids;
     for (const auto& Root:Roots)
     {
-        const FString Id=RequiredRegistry(Root);
-        if (!Id.IsEmpty()) Ids.Add(Id);
+        const auto* Asset=Root.Value;
+        if (!Asset) continue;
+        RTSManifest::FScope Scope;
+        if (!Scope.Visit(*Asset).IsEmpty()) continue;
+        // Imported games can also be selected by a host.
+        for (const auto& Game:Scope.Games)
+        {
+            if (!Game.Value->Entries.ContainsByPredicate([](const FRTSGameEntry& Entry){
+                return Entry.Access!=ERTSGameAccess::Standalone;
+            })) continue;
+            if (Ids.Num()>=RTSManifest::MaxAdvertisedRoots) return {};
+            Ids.Add(Scope.Fingerprint(Asset->ManifestId));
+            break;
+        }
     }
     Ids.Sort();
     return FString::Join(Ids,TEXT("_"));
