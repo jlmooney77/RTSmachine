@@ -1,0 +1,413 @@
+{
+  "schema": 1,
+  "game": "ThoseInfernalFey",
+  "resources": [
+    {
+      "id": "gems",
+      "title": "Gems",
+      "source": "finite",
+      "owner": "both"
+    },
+    {
+      "id": "resin",
+      "title": "Resin",
+      "source": "renewable",
+      "owner": "neutral"
+    },
+    {
+      "id": "dust",
+      "title": "Pixie Dust",
+      "source": "refined",
+      "owner": "fey"
+    },
+    {
+      "id": "flame",
+      "title": "Heatless Flame",
+      "source": "refined",
+      "owner": "infernal"
+    }
+  ],
+  "factions": [
+    {
+      "id": "fey",
+      "worker": "trustee",
+      "refined": "dust",
+      "installation": "ring",
+      "start": [
+        "hill",
+        "trustee"
+      ],
+      "sites": [
+        {
+          "id": "hill",
+          "name": "Hollow Hill",
+          "tier": 1
+        },
+        {
+          "id": "court",
+          "name": "Court of Thorns",
+          "tier": 1
+        },
+        {
+          "id": "ring",
+          "name": "Fairy Ring",
+          "tier": 1
+        },
+        {
+          "id": "cairn",
+          "name": "Enchanted Cairn",
+          "tier": 2
+        },
+        {
+          "id": "storm",
+          "name": "Storm Cairn",
+          "tier": 2
+        },
+        {
+          "id": "giant",
+          "name": "Giant's Cairn",
+          "tier": 2
+        },
+        {
+          "id": "stables",
+          "name": "Otherworld Stables",
+          "tier": 3
+        },
+        {
+          "id": "host",
+          "name": "Host Cairn",
+          "tier": 3
+        },
+        {
+          "id": "auxiliary",
+          "name": null,
+          "tier": 2
+        }
+      ],
+      "units": [
+        {
+          "id": "trustee",
+          "title": "Trustee",
+          "tier": 1,
+          "site": "hill"
+        },
+        {
+          "id": "reaver",
+          "title": "Reaver",
+          "tier": 1,
+          "site": "court"
+        },
+        {
+          "id": "strider",
+          "title": "Strider",
+          "tier": 1,
+          "site": "court"
+        },
+        {
+          "id": "harbinger",
+          "title": "Harbinger",
+          "tier": 2,
+          "site": "cairn"
+        },
+        {
+          "id": "custodian",
+          "title": "Custodian",
+          "tier": 2,
+          "site": "cairn"
+        },
+        {
+          "id": "stormfury",
+          "title": "Stormfury",
+          "tier": 2,
+          "site": "storm"
+        },
+        {
+          "id": "ravager",
+          "title": "Ravager",
+          "tier": 2,
+          "site": "giant"
+        },
+        {
+          "id": "dreadrider",
+          "title": "Dreadrider",
+          "tier": 3,
+          "site": "stables"
+        },
+        {
+          "id": "thecollective",
+          "title": "The Collective",
+          "tier": 3,
+          "site": "host"
+        },
+        {
+          "id": "balorite",
+          "title": "Balorite",
+          "tier": 3,
+          "site": "giant"
+        },
+        {
+          "id": "wishwright",
+          "title": "Wishwright",
+          "tier": 2,
+          "site": "auxiliary"
+        }
+      ],
+      "requirements": {
+        "gems": [
+          "trustee",
+          "hill"
+        ],
+        "build": [
+          "trustee"
+        ],
+        "repair": [
+          "trustee",
+          "gems"
+        ],
+        "dust": [
+          "ring",
+          "resin",
+          "ritual"
+        ],
+        "tier2": [
+          "court",
+          "gems",
+          "dust"
+        ],
+        "tier3": [
+          "tier2",
+          "gems",
+          "dust"
+        ],
+        "ritual": [
+          "ring",
+          "gems"
+        ]
+      },
+      "ritual": {
+        "visual": "Pixie",
+        "representation": "effect",
+        "initial": 0,
+        "minimum": 1,
+        "maximum": 5,
+        "efficiency": "strictly-increasing",
+        "purchaseCurrency": "gems"
+      },
+      "workerDuties": [
+        "mine",
+        "deliver",
+        "build",
+        "repair"
+      ]
+    },
+    {
+      "id": "infernal",
+      "worker": "shade",
+      "refined": "flame",
+      "installation": "brazier",
+      "start": [
+        "palace",
+        "shade"
+      ],
+      "sites": [
+        {
+          "id": "palace",
+          "name": "Palace of Hades",
+          "tier": 1
+        },
+        {
+          "id": "hall",
+          "name": "Hall of Strife",
+          "tier": 1
+        },
+        {
+          "id": "brazier",
+          "name": "Stygian Brazier",
+          "tier": 1
+        },
+        {
+          "id": "temple",
+          "name": "Temple of Vengeance",
+          "tier": 2
+        },
+        {
+          "id": "aerie",
+          "name": "Ebon Aerie",
+          "tier": 2
+        },
+        {
+          "id": "forge",
+          "name": "Tartarean Forge",
+          "tier": 2
+        },
+        {
+          "id": "kennels",
+          "name": "Kennels of Echidna",
+          "tier": 3
+        },
+        {
+          "id": "prison",
+          "name": "Tartarean Prison",
+          "tier": 3
+        },
+        {
+          "id": "port",
+          "name": null,
+          "tier": 2
+        }
+      ],
+      "units": [
+        {
+          "id": "shade",
+          "title": "Shade",
+          "tier": 1,
+          "site": "palace"
+        },
+        {
+          "id": "hysmine",
+          "title": "Hysmine",
+          "tier": 1,
+          "site": "hall"
+        },
+        {
+          "id": "archer",
+          "title": "Asphodel Archer",
+          "tier": 1,
+          "site": "hall"
+        },
+        {
+          "id": "alastor",
+          "title": "Alastor",
+          "tier": 2,
+          "site": "temple"
+        },
+        {
+          "id": "lampad",
+          "title": "Lampad",
+          "tier": 2,
+          "site": "temple"
+        },
+        {
+          "id": "ker",
+          "title": "Ker",
+          "tier": 2,
+          "site": "aerie"
+        },
+        {
+          "id": "ram",
+          "title": "Tartarean Ram",
+          "tier": 2,
+          "site": "forge"
+        },
+        {
+          "id": "hound",
+          "title": "Orthran Hound",
+          "tier": 3,
+          "site": "kennels"
+        },
+        {
+          "id": "oneiros",
+          "title": "Oneiros",
+          "tier": 3,
+          "site": "aerie"
+        },
+        {
+          "id": "giantguard",
+          "title": "Hundred-Handed Giant",
+          "tier": 3,
+          "site": "prison"
+        },
+        {
+          "id": "ferry",
+          "title": "Stygian Ferry",
+          "tier": 2,
+          "site": "port"
+        }
+      ],
+      "requirements": {
+        "gems": [
+          "shade",
+          "palace"
+        ],
+        "build": [
+          "shade"
+        ],
+        "repair": [
+          "shade",
+          "gems"
+        ],
+        "flame": [
+          "brazier",
+          "resin"
+        ],
+        "tier2": [
+          "hall",
+          "gems",
+          "flame"
+        ],
+        "tier3": [
+          "tier2",
+          "gems",
+          "flame"
+        ]
+      },
+      "refinement": "automatic",
+      "workerDuties": [
+        "mine",
+        "deliver",
+        "build",
+        "repair"
+      ]
+    }
+  ],
+  "abilities": [
+    {
+      "id": "rainbow",
+      "name": "Rainbow Transmission",
+      "unit": "wishwright",
+      "status": "approved-name"
+    },
+    {
+      "id": "charmed",
+      "name": "Charmed Worker",
+      "unit": "wishwright",
+      "status": "approved-name"
+    },
+    {
+      "id": "gaze",
+      "name": "Baleful Gaze",
+      "unit": "balorite",
+      "status": "proposed"
+    },
+    {
+      "id": "ruin",
+      "name": "Ruinous Gaze",
+      "unit": "balorite",
+      "status": "proposed"
+    },
+    {
+      "id": "eye",
+      "name": "Eye of Destruction",
+      "unit": "balorite",
+      "status": "proposed"
+    },
+    {
+      "id": "reinforce",
+      "name": "Runic Reinforcement",
+      "unit": "balorite",
+      "status": "proposed"
+    },
+    {
+      "id": "passage",
+      "name": "Passage of Souls",
+      "unit": "ferry",
+      "status": "proposed"
+    },
+    {
+      "id": "chains",
+      "name": "Chains of Tartarus",
+      "unit": "ferry",
+      "status": "proposed"
+    }
+  ]
+}

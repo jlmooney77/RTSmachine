@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [Manual acceptance](Testing.md) · [Windows packaging](Packaging.md)
 
+## Those Infernal Fey design
+
+`bash regression.sh fey-design` uses Bash and Python 3.9+ without an editor build. It runs design mutation tests, validates the [design data](../Games/ThoseInfernalFey/Design.json) against the roster, profiles and roadmap, and checks engine architecture boundaries. See `Saved/Regression/<run>/results.json` and `design/openings.json`. Run `bash regression.sh selftest` for runner changes. The design suite checks dependency availability and efficiency ranks. It does not simulate time, affordability, graphics or networking.
+
+## Integration suites
+
 **[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 
 Run `bash regression.sh reference-games` for the Windows packaging tests alone. With current editor and Development binaries, `bash regression.sh reference-games --skip-build` still cooks the individual packages. It runs framework checks, Desk and Field isolation and all four reference games.

@@ -37,13 +37,17 @@ The eleven titles and their order follow the revised roster. Wishwright is confi
 - Wishwright's signature abilities are **Rainbow Transmission** and **Charmed Worker**. The latter accelerates structural repair. The proposed Master Cobbler's Craft research is distinct from the ability.
 - Balorite is a large, magically animated miniature likeness of Balor with one central eye, two arms and two legs. The earlier Fachan design and boulder attacks are retired. Ravager remains a separate Tier 2 melee unit.
 
+## Opening economy
+
+Trustees mine and deliver Gems, construct buildings including Fairy Rings and perform ordinary repairs. Wishwright adds accelerated repair at Tier 2. The completed Ring starts empty. Buy one to five Pixies to perform the ritual. Every additional Pixie increases efficiency. The purchased count belongs to the Ring. Pixies are visual effects with no independent unit, selection, damage or assignment behavior.
+
+See the [10.0 game design](../../Games/ThoseInfernalFey/Documentation/GameDesign.md) for both factions and the [decision register](../../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) for open costs.
+
 ## Decisions before implementation
 
 | Question | Working proposal | Decision needed by |
 |---|---|---|
-| Who constructs the first buildings and Fairy Rings? | Prototype a Trustee build order and compare it with placement that requires no worker. Both paths must work before Tier 2. | 10.0 design, 10.5 implementation |
-| Who handles ordinary repairs? | Decide whether Trustees can repair or structures recover through another rule. Test a damaged starting base without Wishwright. | 10.6 |
-| How do Fairy Rings work? | Treat Pixies as installation participants outside the recruitable roster. Decide whether they can be individually targeted and reassigned. | 10.5 |
+| How much does the ritual cost? | Prototype Gem purchases and measure each output level against the automatic Brazier. | 10.5 |
 | How is Wishwright recruited? | Keep Tier 2 fixed. Select a production site, prerequisites, mana budget and transport limits. | 10.8 |
 | Which effects apply to constructs? | Evaluate Charmed Worker, Custodian healing and spell targeting separately. Test eligible and rejected targets. | 10.12–10.13 |
 | What can Balorite do? | Prototype Baleful Gaze, Ruinous Gaze, Eye of Destruction and Runic Reinforcement. Test counterplay and distinguish ranged siege from melee breaching. | 10.13 |

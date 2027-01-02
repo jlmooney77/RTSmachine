@@ -1,5 +1,11 @@
 # Regression and acceptance checklist
 
+## Phase 10.0 — design foundation
+
+Run `bash regression.sh fey-design` from the repository root. Expect three passing stages. Check `design/openings.json` for a Tier 1 path to `dust` through `ring` and `ritual` and to `flame` through `brazier`. Neither opening may need a Tier 2 unit. Verify `wishwright` appears in Tier 2 and `balorite` in Tier 3.
+
+The [design cases](../Games/ThoseInfernalFey/Documentation/GameDesign.md) cover the purchase cap and roster. During 10.5, test two concurrent purchases for the final slot, insufficient funds, disable effects and compare production, and save and restore a suppressed Ring. These runtime checks are pending.
+
 ## Phase 9.15 Integration
 
 1. From a native desktop session, set `UE_ROOT` to the writable UE 5.9 installation. Use a Python environment with Pillow. Follow the [integration guide](Phase9Integration.md) to run `bash regression.sh phase9`.

@@ -14,6 +14,14 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.10.0
+
+### Those Infernal Fey — game design foundation
+
+- Record Trustee and Shade construction and repair, automatic Brazier refinement and Fairy Ring purchases of up to five visual Pixies.
+- Add [opening dependencies, decisions and the engine audit](Games/ThoseInfernalFey/Documentation/GameDesign.md).
+- Add `bash regression.sh fey-design` to test both factions, the eleven Fey profiles, purchase bounds and technology progression before runtime integration.
+
 ## v0.9.15
 
 ### Phase 9.15 — Integration

@@ -6,7 +6,7 @@ The [module guide](docs/Modules.md) describes how to build the portable simulati
 
 **[Phase 9.15 — Integration](docs/Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 
-**[Phase 10 — Those Infernal Fey](docs/Phase10.md)** begins Track B game development alongside reusable engine work. The [Fey design checkpoint](Themes/ThoseInfernalFey/Fey_Faction.md) defines 11 occupational titles, including Tier 2 Wishwright and Tier 3 Balorite. Gameplay implementation is planned.
+**[Phase 10.0 — Those Infernal Fey](docs/Phase10.md) (v0.10.0).** The [game design](Games/ThoseInfernalFey/Documentation/GameDesign.md) defines both openings, the eleven Fey titles and the Fairy Ring ritual. Run `bash regression.sh fey-design` to check progression without Unreal. Game launch and content isolation follow in 10.1.
 
 ## Launch a game manifest
 

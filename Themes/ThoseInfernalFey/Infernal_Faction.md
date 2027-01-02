@@ -1,3 +1,5 @@
+> **Historical proposals.** The [Phase 10.0 design](../../Games/ThoseInfernalFey/Documentation/GameDesign.md) supersedes older labor and Pixie alternatives below. Trustee and Shade mine Gems, build and repair. Buy 1–5 Pixies at a completed Ring to improve output. They are effects only. The Brazier refines automatically. Brownie and Lemur are excluded.
+
 # Infernal — Preliminary Unit Roster
 
 **Design Status:** PROPOSED

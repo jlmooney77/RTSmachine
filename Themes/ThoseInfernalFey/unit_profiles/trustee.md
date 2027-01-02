@@ -4,9 +4,9 @@
 
 The Trustee is a Fey laborer inspired by the Duergar, a diminutive supernatural being associated with northern English folklore, particularly Northumberland. Its sinister, solitary character provides the foundation for a secretive Otherworld miner. Mining expertise and enchanted prospecting are gameplay adaptations, not established attributes of every folkloric Duergar.
 
-**Classification:** Labor Unit — Gem Gathering\
+**Classification:** Labor Unit — Gem Gathering, Construction and Repair\
 **Production structure:** Hollow Hill (provisional)\
-**Economic specialization:** Extraction and transportation of Gems\
+**Economic specialization:** Gem extraction and delivery, construction and ordinary repair\
 **Design identity:** Entrusted mineral wealth, subterranean craftsmanship and enchanted mining
 
 **Mythological inspiration:** Duergar
@@ -32,6 +32,8 @@ The Trustee should resemble an unsettling folkloric dwarf rather than a cheerful
 
 | Mechanic | Description | Purpose |
 |---|---|---|
+| Build | Construct eligible structures, including Fairy Rings. | Base expansion |
+| Repair | Restore damaged friendly structures. | Ordinary maintenance |
 | Prospecting | Extracts Gems from designated deposits using an iron pickaxe. | Primary gathering function |
 | Resource Hauling | Carries extracted material to an eligible drop-off structure. | Economic delivery |
 | Enchanted Lantern | Illuminates the immediate work area as a visual effect. | Supernatural identity |
@@ -99,7 +101,7 @@ Temper the cumulative economic benefits through research costs and prerequisites
 
 **Experimental alternative — False Lantern:** A temporary decoy light inspired by the Duergar's association with misleading travelers. It could distract enemies visually without forcing target changes or granting invulnerability. This is not recommended for the initial implementation: a dedicated worker escape ability may weaken economic harassment and increase micromanagement.
 
-The preferred baseline is a conventional gathering command set with passive research improvements. Construction, ordinary repair and Resin harvesting remain open design decisions.
+The preferred baseline is a conventional gathering command set with passive research improvements. Build and ordinary repair are available at Tier 1. The completed Fairy Ring handles Resin refinement once its owner purchases Pixies.
 
 ## 6. Economic strengths and weaknesses
 
@@ -115,7 +117,7 @@ Enemy harassment, contested deposits and disrupted delivery routes should remain
 
 ## 7. Economic responsibilities
 
-The Trustee mines and delivers Gems. The Wishwright provides accelerated repair at Tier 2. Phase 10.0 must settle who builds the first structures, establishes Fairy Rings and handles ordinary repair before Tier 2. Emergency cross-resource gathering remains open.
+Trustees mine and deliver Gems, build structures and perform ordinary repairs. A Trustee can leave after assembling a Fairy Ring. The player purchases the ritual at the Ring. Tier 2 Wishwright support accelerates repairs.
 
 ## 8. Concept art descriptions
 

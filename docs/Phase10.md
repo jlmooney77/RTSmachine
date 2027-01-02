@@ -2,7 +2,9 @@
 
 [Roadmap](Roadmap.md) · [Fey roster and decisions](../Themes/ThoseInfernalFey/Fey_Faction.md) · [Infernal proposals](../Themes/ThoseInfernalFey/Infernal_Faction.md) · [Engine baseline](Phase9Integration.md)
 
-**Design checkpoint.** The Fey roster is consolidated. The milestones below are planned. The first playable target is a complete two-faction skirmish at 10.10. The alpha target at 10.24 adds all three tiers, original presentation, multiplayer and verified packages.
+**10.0 complete · v0.10.0.** [Game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) · [Decisions and assets](../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) · [Capability audit](../Games/ThoseInfernalFey/Documentation/EngineRequirements.md)
+
+10.1 starts runtime integration. The first playable target is a two-faction skirmish at 10.10. The alpha target at 10.24 adds all three tiers, original presentation, multiplayer and verified packages.
 
 Track B owns the game identifier `ThoseInfernalFey`, occupational titles, faction rules, assets, balance and scenarios. Track A owns reusable engine capabilities. For example, implement transport eligibility in a shared rule and configure Rainbow Transmission in game data. Keep the existing reference games playable.
 
@@ -16,19 +18,19 @@ Track B owns the game identifier `ThoseInfernalFey`, occupational titles, factio
 
 The 11 profiles are the starting point for game definitions. Race and mythological inspiration remain separate from the player-facing title. Use stable identifiers for orders, saves and networking. Enhancements and visual variants keep the same unit identity.
 
-**Opening economy is the first decision.** Brownies are retired. Compare Trustee construction with worker-independent placement. Resolve normal repair, Fairy Ring establishment and Pixie behavior before committing production dependencies. A player must be able to reach Tier 2 without first training a Wishwright. Test that route with no developer commands and with the AI.
+**Confirmed opening.** Trustees and Shades mine Gems, construct buildings and perform ordinary repairs. A Trustee assembles the Fairy Ring. The player purchases one to five Pixies at the completed Ring. Each increases ritual efficiency. Pixies appear only as an effect. The Shade can leave the completed Stygian Brazier to refine automatically. Neither faction needs its auxiliary to reach Tier 2.
 
 ## Foundation and first match
 
 | Phase | Deliverable | Acceptance check |
 |---|---|---|
-| 10.0 | Game design and capability audit | Approve the opening workflow, record unresolved costs and choose the Infernal labor model. Distinguish approved design from experimental abilities. |
+| 10.0 | Game design and capability audit, complete | `bash regression.sh fey-design` verifies both opening dependency paths, roster consistency and the purchase rules. Costs and ability tuning remain open. |
 | 10.1 | Game manifest and content isolation | Launch a dedicated game profile, check its asset dependencies and verify independent saves alongside the Phase 9 fixtures. |
 | 10.2 | Art direction and import pipeline | Import, animate and select a Trustee using the Duergar reference. Check silhouette, scale and player color. Keep retired artwork outside production catalogs. |
 | 10.3 | Factions and unit catalogs | Resolve 11 unique Fey titles and the approved Infernal roster. Reject cross-faction recruitment. Test title changes without breaking saved identity. |
 | 10.4 | Economy | Mine finite Gems and refine renewable Resin into Pixie Dust or Heatless Flame. Test spending, storage, interruption and refunds. |
-| 10.5 | Elder Oak installations | Establish a Fairy Ring or Stygian Brazier on a neutral Oak. Test exclusive rights, dormancy, suppression, transfer and recovery. |
-| 10.6 | Labor and ordinary repair | Exercise Trustee delivery, construction assignments and recovery after worker loss. Verify the selected Pixie model adds no extra recruitable unit. |
+| 10.5 | Elder Oak installations | Test mutually exclusive claims, a zero-count Ring, five increasing output levels, invalid purchases, automatic Brazier output, suppression and transfer. |
+| 10.6 | Labor and ordinary repair | Exercise mining, delivery, construction, repairs and worker loss for both factions. Check that changing Pixie effects leaves simulation and targeting unchanged. |
 | 10.7 | Base construction | Test placement, valid footprints, progress, cancellation and restoration of unfinished buildings. |
 | 10.8 | Production and research | Validate all three tiers for cycles and unreachable prerequisites. Select Wishwright's production site. Test Tier 2 recruitment and queue refunds. |
 | 10.9 | Opening combat | Fight Reaver and Strider against the approved Infernal melee and ranged units. Check targeting, range and losses. |
@@ -63,4 +65,4 @@ The 11 profiles are the starting point for game definitions. Race and mythologic
 - Pair game definitions with playable scenarios and automated acceptance checks. Test rejected orders as well as successful ones.
 - When the roster changes, compare every linked profile's position, title, size, role and tier against the faction table and this roadmap.
 - Run `bash regression.sh phase9` at integration checkpoints. Preserve the known native Courier and Harvest differences until a compatibility change is independently verified.
-- Record results and outstanding hardware or artwork dependencies before marking a milestone complete. This document describes planned tests, not an existing Phase 10 test suite.
+- Record results and outstanding hardware or artwork dependencies before marking a milestone complete. The design suite is available now. Timed gameplay, AI and package acceptance remain future work.

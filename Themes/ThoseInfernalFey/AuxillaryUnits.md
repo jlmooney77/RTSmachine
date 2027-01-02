@@ -1,4 +1,4 @@
-> **Phase 10 design history.** Use the [current Fey roster](Fey_Faction.md) for names and tiers. Trustee mines Gems. Wishwright provides Tier 2 transport and accelerated repair. Brownies are retired. Early construction and ordinary repair remain open.
+> **Historical proposals.** The [Phase 10.0 design](../../Games/ThoseInfernalFey/Documentation/GameDesign.md) supersedes older labor and Pixie alternatives below. Trustee and Shade mine Gems, build and repair. Buy 1–5 Pixies at a completed Ring to improve output. They are effects only. The Brazier refines automatically. Brownie and Lemur are excluded.
 
 # Design Evaluation — Auxiliary Units
 

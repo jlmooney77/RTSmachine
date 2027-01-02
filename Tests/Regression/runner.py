@@ -280,6 +280,9 @@ FIXTURES = {
 
 
 def plan(args):
+    if args.suite == "fey-design":
+        return {"design-tests": BASE / "test_fey_design.py", "design": BASE / "fey_design.py",
+                "boundaries": BASE / "architecture.py"}
     if args.suite == "reference-games":
         stages = {"framework": None}
         if not args.skip_build:
@@ -381,7 +384,7 @@ def plan(args):
 def options(argv):
     parser = argparse.ArgumentParser(prog="bash regression.sh")
     parser.add_argument("suite", nargs="?", default="quick",
-                        choices=["phase9", "reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
+                        choices=["fey-design", "phase9", "reference-games", "architecture", "integration", "presentation", "production", "scale", "portable", "selftest", "quick", "full", "performance", "package", "lan-host", "lan-client",
                                  "dedicated", "dedicated-editor", "deployment"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--skip-build", action="store_true")
@@ -421,7 +424,7 @@ def prepare(name, path, args, env):
     tools = []
     if name in ("dedicated", "deployment") and desktop.HOST != "Windows":
         raise ValueError("Native dedicated binaries require Windows. Use dedicated-editor.")
-    if name in ("boundaries", "phase9-evidence"):
+    if name in ("boundaries", "phase9-evidence", "design-tests", "design"):
         files.append(path)
         command = [sys.executable, "-B", str(path)]
     elif name == "audit":
