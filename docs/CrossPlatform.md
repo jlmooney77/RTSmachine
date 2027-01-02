@@ -46,6 +46,32 @@ bash play.sh mission HoldTheLine
 
 The default root is `.out/Packages`. Preserve the entire platform directory and executable permissions. The [path resolver](../Tests/Regression/desktop.py) runs the Mac bundle executable so it can pass arguments and wait for exit. If a launcher is missing, check the archive path and UAT result before retrying. Use `unset RTS_ARCHIVE` to return to editor play.
 
+## Switching Unreal installations
+
+A checkout has one set of editor binaries per platform. `UE_ROOT` selects the Unreal installation for the current shell. A source build and an Epic Launcher build can have different `BuildId` values even when both say 5.9. The scripts never change your shell profile, delete files or switch engines automatically.
+
+To use existing binaries, point `UE_ROOT` at the installation that built them. For example, in Windows Bash run
+
+```bash
+unset RTS_ARCHIVE
+export UE_ROOT="C:/Users/JohnM/Epic Games/UE_5.9"
+bash play.sh ThoseInfernalFey
+```
+
+To switch deliberately, close the editor and game, choose the new root and build before launching. For a prepared source checkout, for example, run
+
+```bash
+unset RTS_ARCHIVE
+export UE_ROOT="D:/UE59"
+bash build.sh && bash play.sh ThoseInfernalFey
+```
+
+- `play.sh` stops before starting Unreal when the engine and project build IDs disagree or a required project module is missing. A packaged launch with `RTS_ARCHIVE` bypasses these checks.
+- `build.sh` warns about incompatible or missing binaries and proceeds so it can repair them. It preserves compiler failures and checks the outputs again after a successful build. A first build can start without existing manifests.
+- The [checker](../Tests/Regression/engine_modules.py) compares `UnrealEditor.modules` in the engine, project, RTSCore and RTSExchange binary directories and checks the four project module files. Update its module list if the required plugins change. It cannot detect every stale source change or missing DLL dependency. Rebuild after changing C++.
+- On Windows, a missing engine manifest prevents verified launch. On Mac and Linux, a missing standard engine manifest produces a warning and leaves verification to Unreal. The scripts use `RTS_PYTHON` when specified, then Unreal's bundled Windows Python 3.13 if present, then a system Python. Use Python 3.9 or newer.
+- An Unreal log ending in `FailedDueToEngineChange` after an in-editor rebuild request can mean the selected engine needs files updated. Check the engine path before troubleshooting Live Coding.
+
 ## Automated verification
 
 Run these sequentially with the editor closed. Use a fresh archive for a release run. For a package already built from these exact sources use `bash regression.sh package --skip-build`.

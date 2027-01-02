@@ -11,6 +11,8 @@ bash build.sh
 bash play.sh ThoseInfernalFey
 ```
 
+If the launcher reports a binary mismatch, [check the selected Unreal installation](../../../docs/CrossPlatform.md#switching-unreal-installations) before rebuilding.
+
 This opens the standalone Proving Ground on the engine Entry map. One Trustee uses a cylinder as a temporary model. In the console, run `RTSRun TIFPatrol` once on a fresh start. The script pauses, selects #1 and advances the simulation to tick 23. Check `RTSPosition 1` for key 1001 at (520, 0, 0) cm. To move again, select it, issue `RTSOrderAt Travel 0 0 0` and run `RTSResume`. Use `RTSSave Trial` to save, close the game and run `bash play.sh load Trial ThoseInfernalFey` to restore.
 
 This scene tests launch, movement and persistence. Combat, abilities and AI are off. The second faction, mining, buildings, rituals and victory conditions belong to later milestones. The first two-faction skirmish is scheduled for 10.10.

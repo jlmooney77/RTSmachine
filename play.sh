@@ -115,6 +115,15 @@ case "${1:-}" in
 esac
 if [[ -n $reserved ]]; then mode+=("$reserved"); fi
 if [[ -n $match_slot ]]; then mode+=("-ExecCmds=RTSLoad $match_slot"); fi
+if [[ -z ${RTS_ARCHIVE:-} ]]; then
+  : "${UE_ROOT:?Set UE_ROOT to UE 5.9 or RTS_ARCHIVE to a packaged archive}"
+  source Tests/Regression/engine_modules.sh
+  case "$OSTYPE" in
+    msys*|cygwin*) check_editor_modules play Win64 ;;
+    darwin*) check_editor_modules play Mac ;;
+    linux*) check_editor_modules play Linux ;;
+  esac
+fi
 case "$OSTYPE" in
   darwin*|linux*)
     exec "${RTS_PYTHON:-python3}" -B Tests/Regression/desktop.py play "${mode[@]}" -windowed -ResX=1280 -ResY=720 ;;
@@ -124,7 +133,6 @@ esac
 if [[ -n "${RTS_ARCHIVE:-}" ]]; then
   game=("$RTS_ARCHIVE/Windows/RTSmachine.exe")
 else
-  : "${UE_ROOT:?Set UE_ROOT to UE 5.9 or RTS_ARCHIVE to a packaged archive}"
   game=("$UE_ROOT/Engine/Binaries/Win64/UnrealEditor.exe" "$(cygpath -am RTSmachine.uproject)")
   mode+=(-game)
 fi

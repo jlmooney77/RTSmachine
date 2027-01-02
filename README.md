@@ -385,6 +385,8 @@ bash build.sh
 
 3. Look for `Result: Succeeded` or an up-to-date target. Open `RTSmachine.uproject` with UE 5.9. The build produces editor modules. Launching the project is a separate step.
 
+Use the same `UE_ROOT` for `bash build.sh` and `bash play.sh ThoseInfernalFey`. The scripts check editor module build IDs, including both project plugins. If you see a mismatch, follow [Switching Unreal installations](docs/CrossPlatform.md#switching-unreal-installations). A source checkout and a Launcher installation can both report UE 5.9 and still require different binaries.
+
 For the standalone C++17 tests, run `bash check.sh` from a shell with a compiler on PATH. With MSVC, start Git Bash from an x64 Visual Studio developer prompt. See the [shared desktop checks](docs/CrossPlatform.md#automated-verification) for other platforms.
 
 ## Regression and packaging

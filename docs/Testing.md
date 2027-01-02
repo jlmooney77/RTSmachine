@@ -1,5 +1,13 @@
 # Regression and acceptance checklist
 
+## Editor binary compatibility
+
+Run `bash regression.sh selftest`. Temporary fixtures cover first builds, incompatible plugin IDs, invalid manifests, missing files, compiler exit codes, post-build verification, recovery and packaged launch bypass.
+
+- [ ] With `RTS_ARCHIVE` unset, build with one engine and confirm the final verification prints its build ID.
+- [ ] Point `UE_ROOT` at a second installation with a different build ID. Run `bash play.sh ThoseInfernalFey`. Expect both IDs and a nonzero exit before any editor dialog.
+- [ ] Restore the original root and launch again. See [Switching Unreal installations](CrossPlatform.md#switching-unreal-installations) to rebuild with another installation intentionally.
+
 ## Phase 10.1 — game project
 
 - [ ] Follow the [project guide](../Games/ThoseInfernalFey/Documentation/Project.md) to launch the Proving Ground. Check one selectable placeholder Trustee and no opponent.

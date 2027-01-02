@@ -377,6 +377,67 @@ class RunnerTests(unittest.TestCase):
         path.write_text(text + "\n", encoding="utf-8")
         return path
 
+    def test_editor_module_checks(self):
+        # Exercise both wrappers without starting UE or requiring a native toolchain.
+        root = CHECKER.parents[2]
+        for script in ("build.sh", "play.sh", "Tests/Regression/engine_modules.sh",
+                       "Tests/Regression/engine_modules.py"):
+            self.write(script, (root / script).read_text(encoding="utf8"))
+        self.write("Tests/Regression/desktop.py", 'print("launcher invoked")')
+        build = "Mock engine/Engine/Build/BatchFiles/Linux/Build.sh"
+        self.write(build, "echo compiler")
+        engine = "Mock engine/Engine/Binaries/Linux/UnrealEditor.modules"
+        self.write(engine, '\ufeff{"BuildId":"source-id"}')
+
+        def run(script, archive=""):
+            env = dict(os.environ, RTS_PYTHON=Path(sys.executable).as_posix(), RTS_ARCHIVE=archive,
+                       UE_ROOT="Mock engine")
+            return subprocess.run([env["RTS_BASH"], "-c", 'OSTYPE=linux-gnu; source "$@"', "test",
+                                   script, "ThoseInfernalFey"], env=env, capture_output=True, text=True,
+                                  timeout=20)
+
+        def blocked(reason):
+            result = run("play.sh")
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(reason, result.stderr)
+            self.assertNotIn("launcher invoked", result.stdout)
+
+        blocked("RTSCore")
+        self.assertIn("launcher invoked", run("play.sh", "package").stdout)
+        modules = {"": ["RTSmachine"], "Plugins/RTSCore": ["RTSCoreRuntime", "RTSCoreEditor"],
+                   "Plugins/RTSExchange": ["RTSExchange"]}
+        for folder, names in modules.items():
+            base = Path(folder) / "Binaries/Linux"
+            for name in names:
+                self.write(base / (name + ".so"), "fixture")
+            self.write(base / "UnrealEditor.modules", json.dumps(
+                dict(BuildId="source-id", Modules={name: name + ".so" for name in names})))
+        self.assertIn("launcher invoked", run("play.sh").stdout)
+        self.assertEqual(run("build.sh").returncode, 0)
+        plugin = Path("Plugins/RTSCore/Binaries/Linux/UnrealEditor.modules")
+        good = plugin.read_text()
+        self.write(plugin, good.replace("source-id", "61469031"))
+        blocked("61469031")
+        stale = run("build.sh")
+        self.assertIn("compiler", stale.stdout)
+        self.assertEqual(stale.returncode, 2)
+        self.assertIn("failed verification", stale.stderr)
+        self.write(build, "exit 17")
+        self.assertEqual(run("build.sh").returncode, 17)
+        self.write(build, 'cp fixed.modules "' + plugin.as_posix() + '"')
+        self.write("fixed.modules", good)
+        repaired = run("build.sh")
+        self.assertEqual(repaired.returncode, 0, repaired.stderr)
+        self.assertIn("Continuing", repaired.stderr)
+        self.assertIn("Verified", repaired.stderr)
+        self.write(plugin, "{")
+        blocked("UnrealEditor.modules")
+        self.write(plugin, good)
+        (plugin.parent / "RTSCoreEditor.so").unlink()
+        blocked("missing binary for RTSCoreEditor")
+        self.write(engine, '{"BuildId":""}')
+        blocked("invalid BuildId")
+
     def test_source_engine_validation(self):
         root = Path("source engine")
         for name in ("Setup.bat", "GenerateProjectFiles.bat", "Engine/Build/BatchFiles/Build.bat",
@@ -533,7 +594,7 @@ class RunnerTests(unittest.TestCase):
     def test_native_shell_commands(self):
         # Stub UE and Python, exercising the real wrappers with spaces in paths.
         root = CHECKER.parents[2]
-        for script in ("build.sh", "package.sh", "play.sh"):
+        for script in ("build.sh", "package.sh", "play.sh", "Tests/Regression/engine_modules.sh"):
             self.write(script, (root / script).read_text(encoding="utf-8"))
         for shell, platform in (("darwin23", "Mac"), ("linux-gnu", "Linux")):
             # The native wrappers start child shells. Keep the simulated host there too.
