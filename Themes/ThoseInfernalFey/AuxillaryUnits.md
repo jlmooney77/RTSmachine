@@ -1,3 +1,5 @@
+> **Phase 10 design history.** Use the [current Fey roster](Fey_Faction.md) for names and tiers. Trustee mines Gems. Wishwright provides Tier 2 transport and accelerated repair. Brownies are retired. Early construction and ordinary repair remain open.
+
 # Design Evaluation — Auxiliary Units
 
 **Design Status: PROPOSED**

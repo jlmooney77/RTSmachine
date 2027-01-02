@@ -2,6 +2,8 @@
 
 [Project home](../README.md) · [Roadmap](Roadmap.md) · [Release history](../CHANGELOG.md)
 
+**[Phase 10 — Those Infernal Fey](Phase10.md)** begins Track B game development alongside reusable engine work. The [Fey design checkpoint](../Themes/ThoseInfernalFey/Fey_Faction.md) defines 11 occupational titles, including Tier 2 Wishwright and Tier 3 Balorite. Gameplay implementation is planned.
+
 **[Phase 9.15 — Integration](Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 
 **[Phase 9.14 — Reference Games](ReferenceGames.md) (v0.9.14).** Courier, Intercept and Rolling Mill demonstrate movement, combat and production. Permit demonstrates a fourth package using existing rules. Phase 9.15 covers integration.

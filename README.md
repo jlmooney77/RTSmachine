@@ -6,6 +6,8 @@ The [module guide](docs/Modules.md) describes how to build the portable simulati
 
 **[Phase 9.15 — Integration](docs/Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 
+**[Phase 10 — Those Infernal Fey](docs/Phase10.md)** begins Track B game development alongside reusable engine work. The [Fey design checkpoint](Themes/ThoseInfernalFey/Fey_Faction.md) defines 11 occupational titles, including Tier 2 Wishwright and Tier 3 Balorite. Gameplay implementation is planned.
+
 ## Launch a game manifest
 
 Run `bash play.sh manifest ReferencePair` for CinderField on Ridge or `bash play.sh manifest ReferencePair PolarField` for Patrol. See [game manifests](docs/GameManifests.md) for dependencies, configuration and hosting.
