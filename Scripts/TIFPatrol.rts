@@ -1,4 +1,4 @@
-# Proving Ground. Move the placeholder Trustee east.
+# Proving Ground. Move the Trustee east.
 RTSPause
 RTSStep
 RTSSelect 1

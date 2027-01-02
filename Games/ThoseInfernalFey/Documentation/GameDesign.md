@@ -2,7 +2,7 @@
 
 [Design data](../Design.json) · [Decisions and open questions](DesignDecisions.md) · [Engine audit](EngineRequirements.md) · [Phase 10](../../../docs/Phase10.md)
 
-This is the v0.10.0 design for the first two-player skirmish. The project ID is `ThoseInfernalFey`. The engine remains RTSmachine. The design file describes dependencies for testing. The [10.1 Proving Ground](Project.md) uses a separate native manifest and one placeholder Trustee. The skirmish below is a design target.
+This is the v0.10.0 design for the first two-player skirmish. The project ID is `ThoseInfernalFey`. The engine remains RTSmachine. The design file describes dependencies for testing. The [10.1 Proving Ground](Project.md) uses a separate native manifest and one [animated Trustee](Art.md). The skirmish below is a design target.
 
 ## What a player does
 

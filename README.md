@@ -6,7 +6,7 @@ The [module guide](docs/Modules.md) describes how to build the portable simulati
 
 **[Phase 9.15 — Integration](docs/Phase9Integration.md) (v0.9.15).** Run `bash regression.sh phase9` to check compatibility with earlier games, replay and save isolation on Win64, and deterministic movement at scale. Each host produces its own evidence report.
 
-**[Phase 10.1 — Those Infernal Fey](Games/ThoseInfernalFey/Documentation/Project.md) (v0.10.1).** After building the editor, run `bash play.sh ThoseInfernalFey` and enter `RTSRun TIFPatrol` to move one placeholder Trustee. Run `bash regression.sh fey` for integration checks or `bash regression.sh fey-design` for the [design](Games/ThoseInfernalFey/Documentation/GameDesign.md) alone.
+**[Phase 10.2 — Those Infernal Fey](Games/ThoseInfernalFey/Documentation/Project.md) (v0.10.2).** After building the editor, run `bash play.sh ThoseInfernalFey` and enter `RTSRun TIFPatrol` to move the [animated Trustee](Games/ThoseInfernalFey/Documentation/Art.md). Run `bash regression.sh fey` for integration checks or `bash regression.sh fey-design` for the [design](Games/ThoseInfernalFey/Documentation/GameDesign.md) alone.
 
 ## Launch a game manifest
 

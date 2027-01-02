@@ -8,9 +8,15 @@ Run `bash regression.sh selftest`. Temporary fixtures cover first builds, incomp
 - [ ] Point `UE_ROOT` at a second installation with a different build ID. Run `bash play.sh ThoseInfernalFey`. Expect both IDs and a nonzero exit before any editor dialog.
 - [ ] Restore the original root and launch again. See [Switching Unreal installations](CrossPlatform.md#switching-unreal-installations) to rebuild with another installation intentionally.
 
+## Phase 10.2 — Trustee art
+
+- [ ] Use the [camera and movement checks](../Games/ThoseInfernalFey/Documentation/Art.md#inspect-in-game) in the editor and packaged game. Inspect the pick, lantern, pack, cap, grounded boots and selection ring.
+- [ ] Compare the two-player-color captures in `fey-editor` and `fey-packages`. Confirm both retain the painted body. The scripted opponent is only present in this test.
+- [ ] Inspect `Windows/Package.json` for the seven expected assets. Check that no concept image or retired unit is present.
+
 ## Phase 10.1 — game project
 
-- [ ] Follow the [project guide](../Games/ThoseInfernalFey/Documentation/Project.md) to launch the Proving Ground. Check one selectable placeholder Trustee and no opponent.
+- [ ] Follow the [project guide](../Games/ThoseInfernalFey/Documentation/Project.md) to launch the Proving Ground. Check one selectable Trustee and no opponent.
 - [ ] Run `RTSRun TIFPatrol` on a fresh start. Confirm #1 reaches (520, 0, 0) at tick 23. Save with `RTSSave Trial` and quit.
 - [ ] Launch `bash play.sh manifest CourierKit`, run `RTSRun CartRoute` and save to the same slot. Use a disposable slot if Trial already exists.
 - [ ] Quit, run `bash play.sh load Trial ThoseInfernalFey` and confirm `RTSPosition 1` shows the Trustee at the patrol destination.

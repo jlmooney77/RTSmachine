@@ -13,7 +13,8 @@ import windows_firewall
 GAME = "ThoseInfernalFey"
 SPEC = dict(schema=1, profile=GAME, manifest="TIFCore", scripts=["TIFPatrol"])
 ASSETS = sorted(f"/Game/{family}/{GAME}/{name}" for family, name in (
-    ("Manifests", "TIFCore"), ("Games", GAME), ("EntityCatalogs", "TIFOpening"), ("Entities", "TIFTrustee")))
+    ("Manifests", "TIFCore"), ("Games", GAME), ("EntityCatalogs", "TIFOpening"), ("Entities", "TIFTrustee"),
+    ("Animations", "TrusteeMotion"), ("Models", "SM_Trustee"), ("Models", "M_Facet")))
 
 
 def patrol(text):
@@ -38,10 +39,67 @@ def launch(args, out, role, commands):
     return log.read_text(encoding="utf8", errors="replace")
 
 
+def silhouette(path):
+    from PIL import Image
+    with Image.open(path) as png:
+        if png.format != "PNG" or png.size != (1280, 720):
+            raise ValueError("Expected a 1280 x 720 Trustee comparison")
+        frame = png.convert("RGB")
+    # Exclude ground chevrons and HUD. Require a broad, detailed body and its own cap band.
+    for left, local in ((370, False), (670, True)):
+        body = frame.crop((left, 250, left + 220, 455))
+        bounds = body.convert("L").point(lambda v: 255 if v > 30 else 0).getbbox()
+        if not bounds or not (125 <= bounds[2]-bounds[0] <= 190 and 100 <= bounds[3]-bounds[1] <= 160):
+            raise ValueError(f"Trustee silhouette out of scale: {bounds}")
+        pixels = body.getcolors(220*205)
+        leather = sum(n for n, (r,g,b) in pixels if r > g > b and r-b > 25 and r < 239)
+        band = sum(n for n, (r,g,b) in pixels if
+                   (min(g,b)-r > 45 and g > 165 if local else r > 215 and g > 145 and g-b > 70))
+        if leather < 600 or band < 120:
+            raise ValueError(f"Incorrect Trustee paint or player color: {local=} {leather=} {band=}")
+
+
+def render(args, out):
+    commands = ("RTSHUD,RTSLabels,RTSGrid,RTSPause,RTSSpawnEnemy 1001 130 320 0,RTSStep,"
+                "RTSSelect 1,RTSAnimation 1,RTSOrderAt Travel 520 0 0,RTSStep,RTSStep,RTSStep,"
+                "RTSStep,RTSStep,RTSAnimation 1,RTSSelection,RTSPosition 1,RTSFocus 130 160 75,"
+                "RTSCameraShot 12 -175 -48 1000 58")
+    # A cold shader cache can leave the paint black on the first capture.
+    for attempt in range(2):
+        user = out / f"art-{attempt}"
+        log = user.with_suffix(".log")
+        independent.run([*args, "-UserDir=" + str(user), "-abslog=" + str(log), "-NoSound",
+                         "-NoSplash", "-NoP4", "-Unattended", "-seconds=12", "-RenderOffscreen", "-dx11",
+                         "-windowed", "-ForceRes", "-ResX=1280", "-ResY=720", "-RTSVisualSmoke",
+                         "-ExecCmds=" + commands], log.with_suffix(".stdout"), 300)
+        text = log.read_text(encoding="utf8", errors="replace")
+        for marker in ("Selected 1 #1", "Animation #1 TrusteeMotion state=Idle",
+                       "Animation #1 TrusteeMotion state=Move age=4 offset=4.85",
+                       "#1 P1 K1001 XYZ (130.000, 0.000, 0.000)"):
+            if marker not in text:
+                raise ValueError(f"Missing {marker} in {log}")
+        if re.search(r": Error:|Fatal error:|Assertion failed|Ensure condition failed|Failed to compile Material", text):
+            raise ValueError(f"Render failed in {log}")
+        files = list((user / "Saved/Screenshots").glob("*/*.png"))
+        if len(files) != 1:
+            raise ValueError(f"Expected one Trustee capture under {user}, got {files}")
+        capture = files[0]
+        try:
+            silhouette(capture)
+        except ValueError:
+            if attempt:
+                raise
+            continue
+        print("Verified Trustee player colors", capture, flush=True)
+        return
+
+
 def editor(out):
     automation = (out.parent / "quick-automation/output.txt").read_text(encoding="utf8", errors="replace")
     if not re.search(r"Test Completed\. Result=\{Success\}.*Path=\{RTS\.Game\.ThoseInfernalFey\.Launch\}", automation):
         raise ValueError("Missing native game launch test")
+    if not re.search(r"Test Completed\. Result=\{Success\}.*Path=\{RTS\.Game\.ThoseInfernalFey\.Art\}", automation):
+        raise ValueError("Missing Trustee art verification")
     args = [os.environ["RTS_EDITOR"], os.environ["RTS_PROJECT"]]
     flags = ["-game", "-NoAutoConnect",
              "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False"]
@@ -49,6 +107,8 @@ def editor(out):
     fey = [*args, entry + "TIFCore", *flags, "-ini:Game:[RTS.Package]:Profile=ThoseInfernalFey"]
     log = launch(fey, out, GAME, "RTSRun TIFPatrol,RTSStateHash,RTSSave Shared")
     result = patrol(log)
+    if os.name == "nt":
+        render(fey, out)
     slot = out / "user/Saved/Profiles/game_thoseinfernalfey/SaveGames/Matches/slot_shared.rtsg"
     if not slot.stat().st_size or "RTS saved slot=shared tick=23 hash=" + result["hash"] not in log:
         raise ValueError("Patrol save failed")
@@ -77,6 +137,7 @@ def packages(out):
     phase9.require_equal("Courier", courier, phase9.BASELINE["packages"]["Courier"])
     with windows_firewall.stage(folder) as game:
         result = patrol(launch([game / "RTSmachine.exe"], out, GAME, "RTSRun TIFPatrol,RTSStateHash"))
+        render([game / "RTSmachine.exe"], out)
     result["courier"] = reference_games.play("Courier", "package", work, out)
     phase9.require_equal("Editor and package", result, expected)
     result["archive"] = str(work)

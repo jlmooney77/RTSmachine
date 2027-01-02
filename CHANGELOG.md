@@ -14,6 +14,15 @@
 - Add a targeting reticle, group selection, contextual orders, a radial command menu and standalone mission navigation.
 - Test controller input in the model, editor, packaged missions and dedicated multiplayer sessions.
 
+## v0.10.2
+
+- Replace the Proving Ground cylinder with the [Trustee](Games/ThoseInfernalFey/Documentation/Art.md). Include the geometry source, editor import, painted mesh and rigid animation profile.
+- Support an optional `TeamColor` material slot and test player colors, silhouette, movement and content isolation in Win64 editor and packaged runs.
+
+## v0.10.1.1
+
+- Check editor module build IDs before launching and after building. Document engine switching and recovery.
+
 ## v0.10.1
 
 - Launch the [Those Infernal Fey Proving Ground](Games/ThoseInfernalFey/Documentation/Project.md) with a dedicated profile, standalone manifest, starter catalog and Trustee patrol.

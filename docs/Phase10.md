@@ -2,7 +2,7 @@
 
 [Roadmap](Roadmap.md) · [Fey roster and decisions](../Themes/ThoseInfernalFey/Fey_Faction.md) · [Infernal proposals](../Themes/ThoseInfernalFey/Infernal_Faction.md) · [Engine baseline](Phase9Integration.md)
 
-**10.1 complete · v0.10.1.** [Launch guide](../Games/ThoseInfernalFey/Documentation/Project.md) · [Game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) · [Decisions and assets](../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) · [Capability audit](../Games/ThoseInfernalFey/Documentation/EngineRequirements.md)
+**10.2 complete · v0.10.2.** [Trustee art](../Games/ThoseInfernalFey/Documentation/Art.md) · [Launch guide](../Games/ThoseInfernalFey/Documentation/Project.md) · [Game design](../Games/ThoseInfernalFey/Documentation/GameDesign.md) · [Decisions and assets](../Games/ThoseInfernalFey/Documentation/DesignDecisions.md) · [Capability audit](../Games/ThoseInfernalFey/Documentation/EngineRequirements.md)
 
 The Proving Ground exercises standalone launch and movement. The first playable target is a two-faction skirmish at 10.10. The alpha target at 10.24 adds all three tiers, original presentation, multiplayer and verified packages.
 
@@ -26,7 +26,7 @@ The 11 profiles are the starting point for game definitions. Race and mythologic
 |---|---|---|
 | 10.0 | Game design and capability audit, complete | `bash regression.sh fey-design` verifies both opening dependency paths, roster consistency and the purchase rules. Costs and ability tuning remain open. |
 | 10.1 | Game project and content architecture, complete | `bash regression.sh fey` checks the TIFCore profile, Trustee patrol, asset dependencies and save isolation alongside Courier on Win64. |
-| 10.2 | Art direction and import pipeline | Import, animate and select a Trustee using the Duergar reference. Check silhouette, scale and player color. Keep retired artwork outside production catalogs. |
+| 10.2 | Art direction and import pipeline, complete | Import the faceted Trustee and verify selection, scale, motion, team colors and silhouette in the editor and Win64 package. Exclude retired artwork. |
 | 10.3 | Factions and unit catalogs | Resolve 11 unique Fey titles and the approved Infernal roster. Reject cross-faction recruitment. Test title changes without breaking saved identity. |
 | 10.4 | Economy | Mine finite Gems and refine renewable Resin into Pixie Dust or Heatless Flame. Test spending, storage, interruption and refunds. |
 | 10.5 | Elder Oak installations | Test mutually exclusive claims, a zero-count Ring, five increasing output levels, invalid purchases, automatic Brazier output, suppression and transfer. |

@@ -55,8 +55,12 @@ UInstancedStaticMeshComponent* ARTSVisuals::BatchFor(UStaticMesh* Mesh,int32 Pal
     {
         auto* Material=UMaterialInstanceDynamic::Create(Tint,Batch);
         Material->SetVectorParameterValue(TEXT("Color"),Presentation.IsValid() ? Presentation->Ink(Palette) : FLinearColor::White);
-        for (int32 Slot=0;Slot<FMath::Max(1,Mesh->GetStaticMaterials().Num());++Slot)
-            Batch->SetMaterial(Slot,Material);
+        // Opt in to selective tint. Legacy meshes still tint every material.
+        const int32 TeamSlot=Mesh->GetMaterialIndex(TEXT("TeamColor"));
+        if (TeamSlot!=INDEX_NONE) Batch->SetMaterial(TeamSlot,Material);
+        else
+            for (int32 Slot=0;Slot<FMath::Max(1,Mesh->GetStaticMaterials().Num());++Slot)
+                Batch->SetMaterial(Slot,Material);
     }
     Batch->RegisterComponent();
     Lookup.Add(Key,Batch);
@@ -111,8 +115,11 @@ void ARTSVisuals::Refresh(const FSoftObjectPath& Path)
         ClearEffects();
         for (const auto& Pair:Lookup)
             if (Pair.Key.Value>=0)
-                if (auto* Material=Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
+            {
+                const int32 Slot=Pair.Key.Key->GetMaterialIndex(TEXT("TeamColor"));
+                if (auto* Material=Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(FMath::Max(0,Slot))))
                     Material->SetVectorParameterValue(TEXT("Color"),Presentation->Ink(Pair.Key.Value));
+            }
     }
     // A load may complete after an entity disappears or while the game is paused.
     // Rebuild only current permitted poses, without emitting another gameplay change.

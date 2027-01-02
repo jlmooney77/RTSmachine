@@ -13,7 +13,7 @@ bash play.sh ThoseInfernalFey
 
 If the launcher reports a binary mismatch, [check the selected Unreal installation](../../../docs/CrossPlatform.md#switching-unreal-installations) before rebuilding.
 
-This opens the standalone Proving Ground on the engine Entry map. One Trustee uses a cylinder as a temporary model. In the console, run `RTSRun TIFPatrol` once on a fresh start. The script pauses, selects #1 and advances the simulation to tick 23. Check `RTSPosition 1` for key 1001 at (520, 0, 0) cm. To move again, select it, issue `RTSOrderAt Travel 0 0 0` and run `RTSResume`. Use `RTSSave Trial` to save, close the game and run `bash play.sh load Trial ThoseInfernalFey` to restore.
+This opens the standalone Proving Ground on the engine Entry map. The [Trustee](Art.md) carries a pick and lantern. The cap band and sleeves display player color. In the console, run `RTSRun TIFPatrol` once on a fresh start. The script pauses, selects #1 and advances the simulation to tick 23. Check `RTSPosition 1` for key 1001 at (520, 0, 0) cm. To move again, select it, issue `RTSOrderAt Travel 0 0 0` and run `RTSResume`. Use `RTSSave Trial` to save, close the game and run `bash play.sh load Trial ThoseInfernalFey` to restore.
 
 This scene tests launch, movement and persistence. Combat, abilities and AI are off. The second faction, mining, buildings, rituals and victory conditions belong to later milestones. The first two-faction skirmish is scheduled for 10.10.
 
@@ -27,8 +27,11 @@ Use the shared `RTSmachine.uproject` and RTSCore modules. The [design contract](
 | `Games/ThoseInfernalFey/ThoseInfernalFey` | Standalone default entry `ProvingGround` |
 | `EntityCatalogs/ThoseInfernalFey/TIFOpening` | Starter type, `Travel` → Move and `Halt` → Stop |
 | `Entities/ThoseInfernalFey/TIFTrustee` | Design ID `trustee`, entity ID `Trustee`, simulation key `1001` |
+| `Models/ThoseInfernalFey/SM_Trustee` | Grounded worker mesh with two material slots |
+| `Models/ThoseInfernalFey/M_Facet` | Unlit vertex paint |
+| `Animations/ThoseInfernalFey/TrusteeMotion` | Idle, Move, Harvest and Build poses |
 
-Edit the committed assets in Unreal. Keep keys stable across title or model changes. Add future types under the same family layout, register their dependencies, update the expected asset list in [the project regression](../../../Tests/Regression/fey_project.py) and review save compatibility. The editor test's optional `-TIFCreateAssets` flag seeds missing initial assets only. Restore tracked assets from Git for normal recovery.
+Edit the committed definitions in Unreal. Use the [art pipeline](Art.md) to regenerate geometry and motion. Keep keys stable across title or model changes. Add future types under the same family layout, register their dependencies, update the expected asset list in [the project regression](../../../Tests/Regression/fey_project.py) and review save compatibility. The editor test's optional `-TIFCreateAssets` flag seeds missing initial assets only. Restore tracked assets from Git for normal recovery.
 
 ## Profile and distribution
 

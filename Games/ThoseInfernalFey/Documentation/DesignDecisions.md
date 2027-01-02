@@ -38,4 +38,4 @@ Use the decisions below when earlier documents describe alternatives. The roster
 | [Stygian Ferry](../../../Themes/ThoseInfernalFey/art/concept/infernal/StygianFerry.png) | Proposed Infernal transport | Check airborne height and readable loading state. |
 | [Brownie](../../../Themes/ThoseInfernalFey/art/concept/fey/Brownie.png) | Retired reference | Exclude from active catalogs and packages. |
 
-The four images are concepts. Track production meshes, rigs, animation, materials and source rights during 10.2. Give the Fey distinct silhouettes and ritual motion. Use funerary metalwork and luminous Heatless Flame for the Infernal. Test both against terrain and player colors. The Fairy Ring needs an effect with five readable levels and a nonvisual count in the HUD data.
+The four images are concepts. The [Trustee art record](Art.md) tracks the model, motion, materials and source rights. Give the Fey distinct silhouettes and ritual motion. Use funerary metalwork and luminous Heatless Flame for the Infernal. Test both against terrain and player colors. The Fairy Ring needs an effect with five readable levels and a nonvisual count in the HUD data.
